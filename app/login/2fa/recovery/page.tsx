@@ -9,6 +9,7 @@ import { getSessionToken, isTwoFactorPending } from "@/lib/auth/current-user"
 import { recoveryPhoneChoices } from "@/lib/auth/sms-recovery"
 import { pendingUserFor } from "@/lib/auth/two-factor"
 import { supportEmail } from "@/lib/support"
+import { SupportContact } from "@/components/support-contact"
 
 export const metadata: Metadata = {
   title: "Lost your authenticator?",
@@ -52,11 +53,7 @@ export default async function SmsRecoveryPage() {
           </p>
         )}
         <p className="text-q-caption-sm-regular text-q-text-secondary">
-          Can&apos;t sign in? Contact{" "}
-          <a className="underline" href={`mailto:${supportEmail()}`}>
-            {supportEmail()}
-          </a>
-          .
+          Can&apos;t sign in? Contact <SupportContact email={supportEmail()} />.
         </p>
         <TwoFactorSignOut />
       </div>

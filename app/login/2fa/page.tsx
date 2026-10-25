@@ -17,6 +17,7 @@ import { pendingUserFor } from "@/lib/auth/two-factor"
 import { recoveryPhoneChoices } from "@/lib/auth/sms-recovery"
 import { supportEmail } from "@/lib/support"
 import Link from "next/link"
+import { SupportContact } from "@/components/support-contact"
 
 export const metadata: Metadata = {
   title: "Two-factor sign-in",
@@ -75,11 +76,7 @@ export default async function TwoFactorPage({
           </Link>
         ) : null}
         <p className="text-q-caption-sm-regular text-q-text-secondary">
-          Can&apos;t sign in? Contact{" "}
-          <a className="underline" href={`mailto:${supportEmail()}`}>
-            {supportEmail()}
-          </a>
-          .
+          Can&apos;t sign in? Contact <SupportContact email={supportEmail()} />.
         </p>
         <TwoFactorSignOut />
       </div>

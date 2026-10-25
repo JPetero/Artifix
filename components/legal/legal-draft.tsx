@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 
 import { PRODUCT_NAME, SUPPORT_EMAIL } from "@/lib/brand"
+import { SupportContact } from "@/components/support-contact"
 
 /** The legal documents, in the order the footer and the consent link them. */
 export const LEGAL_DOCUMENTS = [
@@ -118,14 +119,8 @@ export function LegalDraft({
           </section>
         ))}
         <p className="text-q-body-sm-regular text-q-text-secondary">
-          Questions? Email{" "}
-          <a
-            href={`mailto:${SUPPORT_EMAIL}`}
-            className="text-foreground underline"
-          >
-            {SUPPORT_EMAIL}
-          </a>
-          .
+          Questions? Contact{" "}
+          <SupportContact email={SUPPORT_EMAIL} className="text-foreground" />.
         </p>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2">
           {LEGAL_DOCUMENTS.filter((d) => d.href !== href).map((d) => (

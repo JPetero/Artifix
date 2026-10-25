@@ -13,6 +13,7 @@ import {
 import { isAffiliate } from "@/lib/affiliates/reads"
 import { getBillingAccount, getLedgerPage } from "@/lib/billing/account"
 import { getViewer } from "@/lib/site/server"
+import { SupportContact } from "@/components/support-contact"
 
 export const metadata: Metadata = { title: "Account" }
 
@@ -83,11 +84,7 @@ export default async function AccountPage() {
         <LedgerList rows={recent.rows} />
       </Panel>
       <p className="text-q-caption-sm-regular text-q-text-secondary">
-        Need help with your account?{" "}
-        <a className="underline" href={`mailto:${supportEmail()}`}>
-          {supportEmail()}
-        </a>{" "}
-        ·{" "}
+        Need help with your account? <SupportContact email={supportEmail()} /> ·{" "}
         <a className="underline" href="/support">
           Help and support
         </a>

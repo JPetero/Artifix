@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { BRAND_NAME } from "@/lib/brand"
 import { supportEmail } from "@/lib/support"
+import { SupportContact } from "@/components/support-contact"
 
 export const metadata: Metadata = {
   title: "Help and support",
@@ -20,7 +21,7 @@ export default function SupportPage() {
         </h1>
         <p className="text-q-body-md-regular text-q-text-secondary">
           Something not working, a charge you don&apos;t recognise, or a
-          question about your account? Write to us and a person will answer.
+          question about your account? Message us and a person will answer.
         </p>
       </header>
       <section aria-labelledby="contact" className="flex flex-col gap-3">
@@ -28,13 +29,11 @@ export default function SupportPage() {
           Contact
         </h2>
         <p>
-          Email{" "}
-          <a
-            className="text-primary underline underline-offset-4"
-            href={`mailto:${email}`}
-          >
-            {email}
-          </a>
+          Reach us through{" "}
+          <SupportContact
+            email={email}
+            className="text-primary underline-offset-4"
+          />
           . We answer within two business days, usually sooner.
         </p>
       </section>

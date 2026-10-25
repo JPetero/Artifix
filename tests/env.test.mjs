@@ -57,7 +57,7 @@ test("defaults apply when nothing is set", () => {
   assert.equal(result.env.APP_URL, "http://localhost:3000");
   assert.equal(result.env.AUTH_URL, "http://localhost:3000");
   assert.equal(result.env.NEXT_PUBLIC_BRAND_NAME, "Artifix");
-  assert.equal(result.env.EMAIL_FROM, "Artifix <login@artifix.ai>");
+  assert.equal(result.env.EMAIL_FROM, "Artifix <login@artifixstudio.com>");
   assert.equal(result.env.SIGNUP_BONUS_CREDITS, 0);
   assert.equal(result.env.MONGODB_DB, "artifix-studio");
   assert.equal(result.env.HF_API_BASE_URL, "https://api.higgsfield.ai");
@@ -70,9 +70,9 @@ test("defaults apply when nothing is set", () => {
 });
 
 test("AUTH_URL follows APP_URL, and URLs lose trailing slashes", () => {
-  const result = schema.parseServerEnv({ APP_URL: "https://artifix.ai/", R2_PUBLIC_BASE_URL: "https://media.example.com/" });
-  assert.equal(result.env.APP_URL, "https://artifix.ai");
-  assert.equal(result.env.AUTH_URL, "https://artifix.ai");
+  const result = schema.parseServerEnv({ APP_URL: "https://artifixstudio.com/", R2_PUBLIC_BASE_URL: "https://media.example.com/" });
+  assert.equal(result.env.APP_URL, "https://artifixstudio.com");
+  assert.equal(result.env.AUTH_URL, "https://artifixstudio.com");
   assert.equal(result.env.R2_PUBLIC_BASE_URL, "https://media.example.com");
 });
 
@@ -122,13 +122,13 @@ test("shapes are validated by prefix, length and protocol", () => {
     HF_EXPIRES_AFTER_SECONDS: "3599",
     SIGNUP_BONUS_CREDITS: "-5",
     CREDIT_MARKUP: "abc",
-    EMAIL_FROM: "Artifix login@artifix.ai",
+    EMAIL_FROM: "Artifix login@artifixstudio.com",
     R2_BUCKET: "Bad_Bucket",
   };
   const result = schema.parseServerEnv(cases);
   assert.deepEqual(result.issues.map((issue) => issue.variable).sort(), Object.keys(cases).sort());
 
-  const ok = schema.parseServerEnv({ ...SECRETS, HF_WEBHOOK_SIGNING_SECRET: "whsec_abc", HF_EXPIRES_AFTER_SECONDS: "3600", EMAIL_FROM: "login@artifix.ai" });
+  const ok = schema.parseServerEnv({ ...SECRETS, HF_WEBHOOK_SIGNING_SECRET: "whsec_abc", HF_EXPIRES_AFTER_SECONDS: "3600", EMAIL_FROM: "login@artifixstudio.com" });
   assert.deepEqual(ok.issues, []);
   assert.deepEqual(ok.unconfigured, []);
   assert.equal(ok.env.HF_EXPIRES_AFTER_SECONDS, 3600);
@@ -210,19 +210,19 @@ test("a production boot needs auth, database, higgsfield, r2, cron and paddle, a
   const result = env.validateEnvAtBoot({ source: phase3, nodeEnv: "production", warn: log.warn });
   assert.equal(log.messages.length, 1);
   assert.match(log.messages[0], /webhooks \(HF_WEBHOOK_SECRET, HF_WEBHOOK_BASE_URL\)/);
-  assert.match(log.messages[0], /APP_URL is unset, so links use https:\/\/artifix\.ai/);
-  assert.equal(result.env.APP_URL, "https://artifix.ai");
+  assert.match(log.messages[0], /APP_URL is unset, so links use https:\/\/artifixstudio\.com/);
+  assert.equal(result.env.APP_URL, "https://artifixstudio.com");
   const noWebhooks = Object.fromEntries(Object.entries(SECRETS).filter(([key]) => !key.startsWith("HF_WEBHOOK_")));
   assert.doesNotThrow(() => env.validateEnvAtBoot({ source: noWebhooks, nodeEnv: "production", warn: () => {} }));
 });
 
 test("APP_URL never falls back to localhost in production", () => {
-  assert.equal(schema.parseServerEnv({}, "production").env.APP_URL, "https://artifix.ai");
-  assert.equal(schema.parseServerEnv({ NODE_ENV: "production" }).env.AUTH_URL, "https://artifix.ai");
+  assert.equal(schema.parseServerEnv({}, "production").env.APP_URL, "https://artifixstudio.com");
+  assert.equal(schema.parseServerEnv({ NODE_ENV: "production" }).env.AUTH_URL, "https://artifixstudio.com");
   assert.equal(schema.parseServerEnv({}, "development").env.APP_URL, "http://localhost:3000");
   assert.equal(schema.parseServerEnv({ APP_URL: "https://staging.example.com/" }, "production").env.APP_URL, "https://staging.example.com");
   assert.equal(schema.parseServerEnv({}).appUrlDefaulted, true);
-  assert.equal(schema.parseServerEnv({ APP_URL: "https://artifix.ai" }).appUrlDefaulted, false);
+  assert.equal(schema.parseServerEnv({ APP_URL: "https://artifixstudio.com" }).appUrlDefaulted, false);
 });
 
 test("HF_API_BASE_URL and HF_WEBHOOK_BASE_URL are https, with plain http only for loopback mocks outside production", () => {

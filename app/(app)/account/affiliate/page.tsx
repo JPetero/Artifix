@@ -21,6 +21,7 @@ import type { PayoutRequestStatus } from "@/lib/db/schemas"
 import { cancelPayout } from "@/lib/payouts/actions"
 import { refreshPendingMethods } from "@/lib/payouts/methods"
 import { getViewer } from "@/lib/site/server"
+import { SupportContact } from "@/components/support-contact"
 
 export const metadata: Metadata = { title: "Affiliate" }
 
@@ -289,10 +290,7 @@ export default async function AffiliatePage() {
       </Panel>
       <p className="text-q-caption-sm-regular text-q-text-secondary">
         Questions about commissions or a payout? Contact{" "}
-        <a className="underline" href={`mailto:${supportEmail()}`}>
-          {supportEmail()}
-        </a>
-        .
+        <SupportContact email={supportEmail()} />.
       </p>
     </div>
   )

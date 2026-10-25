@@ -1,6 +1,7 @@
 "use client"
 
 import { SUPPORT_EMAIL } from "@/lib/brand"
+import { SupportContact } from "@/components/support-contact"
 
 /** The error boundary under the root layout: a plain message and a retry. */
 export default function ErrorPage({
@@ -15,11 +16,8 @@ export default function ErrorPage({
         Something went wrong
       </h1>
       <p className="text-q-body-sm-regular text-q-text-secondary">
-        Try again in a moment. If it keeps happening, tell us at{" "}
-        <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>
-          {SUPPORT_EMAIL}
-        </a>
-        .
+        Try again in a moment. If it keeps happening, contact us:{" "}
+        <SupportContact email={SUPPORT_EMAIL} />.
       </p>
       <button
         type="button"

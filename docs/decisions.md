@@ -2560,3 +2560,35 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Unverified:** a live OpenAI plan, real shots end to end (pipeline polling, last-frame upload, ElevenLabs), the ffmpeg graphs on a real ffmpeg (sidechaincompress, xfade, libass), narration longer than its scene (overlaps the next one), and the Local GPU path.
 - **Not built (future):** the user-facing version with credits, the plan caps (Free 30 s … Ultra 30+ min) and the Ultra consistency tier (fixed seed/style, continuity check).
 - **Status:** Decided and built (admin-lean).
+
+### 13.44 Local-only owner tools (no paid APIs)
+
+**Date:** 2026-10-26. The owner: the clipper, the movie creator and the AI OFM engine (Local GPU mode) must run "without Higgsfield API, no credits, no tokens, or any other consumable usage limits. Just my GPU, RAM, and pure internet", with RAM helping the GPU.
+
+- **One switch (`lib/local-tools.ts`):** `paidApisAllowed()` is true only with `LOCAL_TOOLS_PAID_APIS=1`. Off by default, so a stray `OPENAI_API_KEY` or ElevenLabs key never gets used by these tools.
+- **Clipper:** the OpenAI edit plan only in paid mode; otherwise the free heuristic (already the no-key path). Transcription stays faster-whisper on this PC.
+- **Movie creator:** in local-only mode the shot models are Local GPU (Wan 2.1 1.3B) alone (`availableShotModels(rules, localOnly)`, also enforced on POST), the scene plan is the heuristic, narration is Piper on this PC (`scripts/movies/tts.py`, `lib/movies/local-audio.ts`: voices are `<name>.onnx` + `.onnx.json` in `LOCAL_TTS_VOICES_DIR`, default `<dataDir>/voices`; Python `LOCAL_TTS_PYTHON`, default `LOCAL_CLIPPER_PYTHON`), and music is a file the owner puts in `<dataDir>/music` (picked by plain file name, no paths). Jobs record `audioSource: "local"` and `musicFile`, so a paid-mode switch later never re-routes an existing job. Music defaults off. The local disclaimer replaces the provider-billing one.
+- **Voices installed:** Kristin, John, Cori (LibriVox, public domain) and Joe (CC0) from rhasspy/piper-voices; the Ryan, HiFi Captain (CC BY-NC-SA) and Lessac (Blizzard research terms) voices are avoided because they are not cleared for commercial use.
+- **RAM assist:** ComfyUI runs with its own memory management: models that do not fit the 8 GB of VRAM are partly kept in system RAM and streamed to the GPU (docs/local-gpu.md §11 has the launch line). faster-whisper falls back to the CPU when CUDA is unavailable.
+- **Not consumable:** Local GPU jobs run one at a time because one GPU renders one job; that is a hardware queue, not a usage limit. No credits, ledger rows or rate limits apply to the renders.
+- **Status:** Decided and built.
+
+### 13.45 Plan prices under Higgsfield, country prices, hardware tiers
+
+**Date:** 2026-10-26. The owner: prices "cheaper but we still make profit", regional prices that lower-income countries can afford "but we don't lose on profit", the Philippines at about ₱500, and the local tools on PCs without a GPU.
+
+- **Plans (lib/billing/plans.ts), tier for tier against Higgsfield's live page (2026-10-26: Basic $9, Pro $29 or $23/mo yearly, Max $79 or $59/mo yearly):** Starter $8.99 (900 credits), Plus $26.99 (2,780), Ultra $71.99 (7,630); yearly stays 20% off. Credits were scaled with the price, so each credit sells for what it did (Ultra yearly, the cheapest credit, is $691.10 for 91,560: $0.007548, as before) and every model keeps its margin.
+- **No crossed-out competitor price.** The owner asked for "$12" struck through next to $9.99. Higgsfield has no $12 plan, a struck-through price reads as our own former price, and per image our credits buy less than Higgsfield's on floor-bound models (Higgsfield sells Nano Banana Pro below Google's API price). Comparisons, if any, name Higgsfield, its plan and the date, and compare like for like.
+- **Country prices (lib/billing/regional.ts):** Paddle `unit_price_overrides` per price, written by `pnpm paddle:catalog` (new prices on create, existing ones synced). UK GBP, Eurozone EUR, Australia AUD, Canada CAD, India INR, Brazil BRL; the Philippines (Paddle has no PHP) and Türkiye (lira unconfirmed) in USD. The Philippines: Starter USD 8.49 ≈ ₱500. Every other country pays the US price. Factors and reference rates are provisional.
+- **No-loss guard:** a regional price is dropped when it would sell a credit below `cheapestUsdPerCredit()` at the reference rate, so discounts land on monthly plans and packs, never on the cheapest credit; prices without credits (local tools) are always eligible.
+- **Eligibility:** Paddle picks the country from the buyer's location and billing details at checkout. No ID upload for regional prices: it would add a KYC vendor and sensitive personal data for a few dollars, and Paddle already ties the price to the billing country.
+- **Hardware tiers (lib/local-gpu/hardware.ts):** `nvidia-smi` + RAM + CPU threads → `cpu` (no NVIDIA GPU), `low` (< 6 GB VRAM), `standard` (6–11 GB), `high` (≥ 12 GB), with ComfyUI flags (`--cpu` or dynamic VRAM + async offload; `--cache-ram` keeps a quarter of RAM, 2–8 GB, free), the whisper device and model (`medium` on high), and the clip encoder (NVENC, falling back to libx264 when it fails). The three tools show the PC and a plain speed note; CPU-only PCs work, with "several minutes per image, video only practical overnight".
+- **Status:** Decided and built; prices provisional until the owner confirms.
+
+### 13.46 Domain artifixstudio.com; Discord support with an email fallback
+
+**Date:** 2026-10-26. artifix.ai was never registered and artifix.com has been taken (parked) since 2009; the owner picked **artifixstudio.com** (not yet bought).
+
+- `PRODUCTION_URL` (fallback when `APP_URL` is unset), the sender default `login@artifixstudio.com` and the support default `support@artifixstudio.com` (free forwarding to Gmail with Cloudflare Email Routing once the domain exists).
+- **Support:** `NEXT_PUBLIC_SUPPORT_DISCORD` (a discord.gg invite) shows "our Discord" first, wherever support is offered (`components/support-contact.tsx`), with the email as the fallback Paddle's website review and privacy requests expect. WhatsApp was considered and dropped: the owner's number is also an admin recovery number and stays private.
+- **Status:** Decided and built; the domain and the Discord invite are owner actions.

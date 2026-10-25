@@ -26,7 +26,7 @@ export type MagicLinkMessage = {
   to: string
   /** The Auth.js callback URL. Secret: it signs the recipient in. */
   url: string
-  /** The site host shown in the email, e.g. "artifix.ai". */
+  /** The site host shown in the email, e.g. "artifixstudio.com". */
   host: string
   /** When the token expires (Auth.js's `expires`). */
   expires: Date

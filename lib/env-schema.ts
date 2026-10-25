@@ -129,7 +129,7 @@ const FIELDS = {
   EMAIL_FROM: z
     .string()
     .regex(EMAIL_FROM_PATTERN, 'must look like "Name <login@domain>"')
-    .default("Artifix <login@artifix.ai>"),
+    .default("Artifix <login@artifixstudio.com>"),
   SIGNUP_BONUS_CREDITS: integer({
     min: 0,
     label: "a whole number >= 0",

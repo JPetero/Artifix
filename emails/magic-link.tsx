@@ -25,7 +25,7 @@ export type MagicLinkEmailProps = {
   brandName: string
   /** The Auth.js callback URL that signs the user in. */
   url: string
-  /** The site host, e.g. "artifix.ai". */
+  /** The site host, e.g. "artifixstudio.com". */
   host: string
   /** e.g. "24 hours"; matches the provider's maxAge. */
   expiresIn: string
@@ -51,7 +51,7 @@ export function MagicLinkEmail({
   url,
   host,
   expiresIn,
-  supportEmail = "support@artifix.ai",
+  supportEmail = "support@artifixstudio.com",
 }: MagicLinkEmailProps) {
   return (
     <Html lang="en">

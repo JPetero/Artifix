@@ -81,7 +81,7 @@ export function SiteFooter() {
             © {year} {BRAND_NAME}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <a href={`mailto:${SUPPORT_EMAIL}`} className={LEGAL}>
+            <a href="/support" className={LEGAL}>
               Support
             </a>
             <CookieSettingsButton className={LEGAL} />

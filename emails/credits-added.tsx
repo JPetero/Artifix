@@ -69,7 +69,7 @@ export function CreditsAddedEmail({
   credits,
   balance,
   accountUrl,
-  supportEmail = "support@artifix.ai",
+  supportEmail = "support@artifixstudio.com",
 }: CreditsAddedEmailProps) {
   const added = `${NUMBER.format(credits)} credits`
   return (

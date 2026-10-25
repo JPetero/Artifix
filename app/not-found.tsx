@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { supportEmail } from "@/lib/support"
+import { SupportContact } from "@/components/support-contact"
 
 /** The 404 page (also every route that answers "not found"). */
 export default function NotFound() {
@@ -15,11 +16,7 @@ export default function NotFound() {
         Back to Explore
       </Link>
       <p className="text-q-caption-sm-regular text-q-text-secondary">
-        Need help? Contact{" "}
-        <a className="underline" href={`mailto:${email}`}>
-          {email}
-        </a>
-        .
+        Need help? Contact <SupportContact email={email} />.
       </p>
     </main>
   )
