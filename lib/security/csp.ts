@@ -38,6 +38,8 @@ export type CspOptions = {
   r2PublicBaseUrl?: string
   /** R2_ACCOUNT_ID: the upload endpoint's host. */
   r2AccountId?: string
+  /** R2_ENDPOINT: an S3-compatible upload endpoint (Backblaze B2, …). */
+  r2Endpoint?: string
   /** CSP_MEDIA_HOSTS: extra media origins; empty = any https host. */
   mediaHosts?: readonly string[]
   /** PADDLE_ENV when Paddle checkout is on (a client token is set). */
@@ -98,10 +100,12 @@ const R2_ACCOUNT = /^[0-9a-z]{1,64}$/i
 export function buildCsp(options: CspOptions): string {
   const dev = options.development
   const r2Public = originOf(options.r2PublicBaseUrl)
+  // R2_ENDPOINT (any S3-compatible store, decision 13.48) wins over the R2 host.
   const r2Upload =
-    options.r2AccountId && R2_ACCOUNT.test(options.r2AccountId)
+    originOf(options.r2Endpoint) ??
+    (options.r2AccountId && R2_ACCOUNT.test(options.r2AccountId)
       ? `https://${options.r2AccountId.toLowerCase()}.r2.cloudflarestorage.com`
-      : null
+      : null)
   const extra = options.mediaHosts ?? []
   const paddle = options.paddle ? PADDLE_CSP_HOSTS[options.paddle] : null
   const paddleAssets = paddle ? paddle.assets : []
@@ -163,6 +167,7 @@ export function cspFromEnv(nonce: string): string {
     development: process.env.NODE_ENV !== "production",
     r2PublicBaseUrl: process.env.R2_PUBLIC_BASE_URL?.trim() || undefined,
     r2AccountId: process.env.R2_ACCOUNT_ID?.trim() || undefined,
+    r2Endpoint: process.env.R2_ENDPOINT?.trim() || undefined,
     mediaHosts: parseMediaHosts(process.env.CSP_MEDIA_HOSTS),
     paddle: process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN?.trim()
       ? process.env.PADDLE_ENV?.trim() === "production"

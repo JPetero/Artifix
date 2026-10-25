@@ -291,3 +291,20 @@ test("requireEnv and isFeatureConfigured read process.env", () => {
     env.resetEnvCache();
   }
 });
+
+test("r2 works with any S3-compatible store: R2_ENDPOINT stands in for R2_ACCOUNT_ID (13.48)", () => {
+  const store = {
+    R2_ACCESS_KEY_ID: "key-id-1234",
+    R2_SECRET_ACCESS_KEY: "secret-1234567890",
+    R2_BUCKET: "artifix-media",
+    R2_PUBLIC_BASE_URL: "https://f004.backblazeb2.com/file/artifix-media",
+  };
+  assert.equal(schema.parseServerEnv(store).configured.r2, false);
+  const b2 = schema.parseServerEnv({ ...store, R2_ENDPOINT: "https://s3.us-west-004.backblazeb2.com", R2_REGION: "us-west-004" });
+  assert.equal(b2.configured.r2, true);
+  assert.deepEqual(b2.missing.r2, []);
+  assert.equal(schema.parseServerEnv({ ...store, R2_ACCOUNT_ID: "abc123" }).configured.r2, true);
+  const prod = schema.parseServerEnv({ ...store, R2_ENDPOINT: "http://s3.example.com" }, "production");
+  assert.ok(prod.issues.some((i) => i.variable === "R2_ENDPOINT"));
+  assert.equal(prod.configured.r2, false);
+});

@@ -1,11 +1,14 @@
 "use server"
 
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { z } from "zod"
 
 import { signIn, signOut } from "@/auth"
+import { isGoogleSignInConfigured } from "@/lib/env"
 
 import {
+  GOOGLE_CONSENT_COOKIE,
+  GOOGLE_CONSENT_MAX_AGE_SECONDS,
   safeCallbackPath,
   SIGN_IN_ERROR_MESSAGES,
   type SignInErrorCode,
@@ -94,6 +97,31 @@ export async function requestMagicLink(
     )
     return failure("unavailable")
   }
+}
+
+/**
+ * "Continue with Google" (decision 13.48): needs the same 18+ / Terms /
+ * Privacy consent as a magic link. The consent is kept in a short-lived
+ * cookie that `callbacks.signIn` requires for Google, so the provider's
+ * route cannot be used to skip the checkbox. Redirects to Google on success.
+ */
+export async function signInWithGoogle(input: {
+  consent: boolean
+  callbackUrl?: string
+}): Promise<RequestMagicLinkResult> {
+  if (input?.consent !== true) return failure("consent_required")
+  if (!isAuthAvailable() || !isGoogleSignInConfigured())
+    return failure("unavailable")
+  ;(await cookies()).set(GOOGLE_CONSENT_COOKIE, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: GOOGLE_CONSENT_MAX_AGE_SECONDS,
+  })
+  // Throws the redirect to Google (a NEXT_REDIRECT), as intended.
+  await signIn("google", { redirectTo: safeCallbackPath(input.callbackUrl) })
+  return failure("unavailable")
 }
 
 /**

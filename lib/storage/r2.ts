@@ -74,13 +74,15 @@ export type R2StorageOptions = {
   publicBaseUrl: string
   /** For the source download only (the S3 client has its own transport). */
   fetch?: typeof fetch
-  /** Tests point the S3 client elsewhere. */
+  /** Another S3-compatible store (R2_ENDPOINT, decision 13.48); tests too. */
   endpoint?: string
+  /** Its signing region (R2_REGION); R2 uses "auto". */
+  region?: string
 }
 
 export function createR2Storage(options: R2StorageOptions): MediaStorage {
   const client = new S3Client({
-    region: "auto",
+    region: options.region ?? "auto",
     endpoint:
       options.endpoint ??
       `https://${options.accountId}.r2.cloudflarestorage.com`,

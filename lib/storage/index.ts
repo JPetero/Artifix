@@ -46,6 +46,8 @@ export function getStorage(): MediaStorage {
       ? [
           "r2",
           env.R2_ACCOUNT_ID,
+          env.R2_ENDPOINT,
+          env.R2_REGION,
           env.R2_ACCESS_KEY_ID,
           env.R2_BUCKET,
           env.R2_PUBLIC_BASE_URL,
@@ -57,7 +59,10 @@ export function getStorage(): MediaStorage {
   const storage =
     driver === "r2"
       ? createR2Storage({
-          accountId: env.R2_ACCOUNT_ID!,
+          accountId: env.R2_ACCOUNT_ID ?? "",
+          // Any S3-compatible store (decision 13.48), e.g. Backblaze B2.
+          endpoint: env.R2_ENDPOINT,
+          region: env.R2_REGION,
           accessKeyId: env.R2_ACCESS_KEY_ID!,
           secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
           bucket: env.R2_BUCKET!,

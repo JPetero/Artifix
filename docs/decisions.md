@@ -2603,3 +2603,12 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Guides:** a "How to … (start here)" panel on each tool (`components/admin/tool-guide.tsx`, text in `tool-guides.ts`): steps, settings for good results, tips and copyable example prompts.
 - **Limits, stated plainly:** an 8 GB card cannot match cloud models such as Seedance 2.5 (1080p, ~30 s, native sound); the local tools sell as free and unlimited at good quality, the website's cloud models as the top-quality option.
 - **Status:** Decided and built; the Wan 2.2 and RealVisXL runs are verified once their downloads finish.
+
+### 13.48 Free-tier launch: S3-compatible storage and Google sign-in
+
+**Date:** 2026-10-26. The owner has no budget for a domain or a paid store yet; the site launches on free tiers (Vercel Hobby, MongoDB Atlas M0).
+
+- **Storage:** `R2_ENDPOINT` (+ `R2_REGION`) points the R2 driver at any S3-compatible store, e.g. Backblaze B2 (10 GB free, no card); it stands in for `R2_ACCOUNT_ID` (a new `alternatives` rule in the feature specs), is https-only in production, and the CSP allows its origin for uploads.
+- **Sign-in:** "Continue with Google" (Auth.js Google provider) when `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set; it stands in for `AUTH_RESEND_KEY`, so production boots without an email domain. The magic-link provider is only registered when email can be sent. Google needs the same 18+ / Terms / Privacy consent: `signInWithGoogle` sets a 10-minute httpOnly cookie that `callbacks.signIn` requires. Accounts link by verified email. The forms read `NEXT_PUBLIC_AUTH_GOOGLE=1` and `NEXT_PUBLIC_AUTH_EMAIL=0`.
+- **Admin 2FA is unchanged:** any sign-in method still waits for the authenticator code.
+- **Status:** Decided and built.

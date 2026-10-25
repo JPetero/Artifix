@@ -69,6 +69,12 @@ export function isProduction(): boolean {
   return process.env.NODE_ENV === "production"
 }
 
+/** Both halves of the Google OAuth client are set (decision 13.48). */
+export function isGoogleSignInConfigured(): boolean {
+  const env = getEnv()
+  return Boolean(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET)
+}
+
 /** True when every required variable of the feature is set and valid. */
 export function isFeatureConfigured(feature: Feature): boolean {
   return result().configured[feature]

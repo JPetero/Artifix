@@ -1,10 +1,13 @@
 import "server-only"
 
 import { MongoDBAdapter } from "@auth/mongodb-adapter"
+import { cookies } from "next/headers"
 import NextAuth, { type NextAuthConfig } from "next-auth"
+import Google from "next-auth/providers/google"
 import Resend from "next-auth/providers/resend"
 
 import {
+  GOOGLE_CONSENT_COOKIE,
   MAGIC_LINK_MAX_AGE_SECONDS,
   SESSION_MAX_AGE_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
@@ -20,7 +23,7 @@ import { initializeNewUser } from "@/lib/auth/new-user"
 import { mongoClientPromise } from "@/lib/db/mongo"
 import { redactConnectionString } from "@/lib/db/redact"
 import type { UserExtension } from "@/lib/db/schemas"
-import { getEnv } from "@/lib/env"
+import { getEnv, isGoogleSignInConfigured, isProduction } from "@/lib/env"
 
 /**
  * Auth.js v5 (brief §5): Resend magic links, the MongoDB adapter on the shared
@@ -76,12 +79,28 @@ export function authConfig(): NextAuthConfig {
       updateAge: SESSION_UPDATE_AGE_SECONDS,
     },
     providers: [
-      Resend({
-        from: env.EMAIL_FROM,
-        apiKey: env.AUTH_RESEND_KEY,
-        maxAge: MAGIC_LINK_MAX_AGE_SECONDS,
-        sendVerificationRequest,
-      }),
+      // Magic links whenever email can be sent (dev mail in development).
+      ...(env.AUTH_RESEND_KEY || !isProduction()
+        ? [
+            Resend({
+              from: env.EMAIL_FROM,
+              apiKey: env.AUTH_RESEND_KEY,
+              maxAge: MAGIC_LINK_MAX_AGE_SECONDS,
+              sendVerificationRequest,
+            }),
+          ]
+        : []),
+      // Google (13.48): Google verifies the address, so an account made by a
+      // magic link with the same email is linked rather than refused.
+      ...(isGoogleSignInConfigured()
+        ? [
+            Google({
+              clientId: env.AUTH_GOOGLE_ID,
+              clientSecret: env.AUTH_GOOGLE_SECRET,
+              allowDangerousEmailAccountLinking: true,
+            }),
+          ]
+        : []),
     ],
     pages: {
       signIn: "/login",
@@ -90,6 +109,14 @@ export function authConfig(): NextAuthConfig {
     },
     callbacks: {
       async signIn({ account, email }) {
+        // Google needs the consent our form records (signInWithGoogle).
+        if (account?.provider === "google") {
+          const jar = await cookies()
+          if (jar.get(GOOGLE_CONSENT_COOKIE)?.value !== "1")
+            return "/login?error=consent_required"
+          jar.delete(GOOGLE_CONSENT_COOKIE)
+          return true
+        }
         if (!email?.verificationRequest) return true
         return authorizeVerificationRequest(account?.providerAccountId ?? "")
       },

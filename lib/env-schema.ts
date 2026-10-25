@@ -126,6 +126,10 @@ const FIELDS = {
   AUTH_SECRET: longSecret(32).optional(),
   AUTH_URL: httpUrl().optional(),
   AUTH_RESEND_KEY: token("a Resend API key").optional(),
+  // "Continue with Google" (decision 13.48): an OAuth client from Google Cloud
+  // (free). With both set, sign-in works without an email domain.
+  AUTH_GOOGLE_ID: token("a Google OAuth client id").optional(),
+  AUTH_GOOGLE_SECRET: token("a Google OAuth client secret").optional(),
   EMAIL_FROM: z
     .string()
     .regex(EMAIL_FROM_PATTERN, 'must look like "Name <login@domain>"')
@@ -318,6 +322,14 @@ const FIELDS = {
     )
     .optional(),
   R2_PUBLIC_BASE_URL: httpUrl().optional(),
+  // Any S3-compatible store instead of Cloudflare R2 (decision 13.48), e.g.
+  // Backblaze B2 https://s3.us-west-004.backblazeb2.com; stands in for R2_ACCOUNT_ID.
+  R2_ENDPOINT: httpUrl().optional(),
+  // The store's signing region (B2: from its endpoint, e.g. us-west-004); default "auto" (R2).
+  R2_REGION: z
+    .string()
+    .regex(/^[a-z0-9-]{2,32}$/, "must be a region name such as us-west-004")
+    .optional(),
   // Extra origins allowed to serve media in the CSP (comma-separated); empty = any https host (decision 13.35).
   CSP_MEDIA_HOSTS: z.string().optional(),
   // Cron
@@ -372,6 +384,8 @@ type FeatureSpec = {
   required: readonly EnvKey[]
   /** Read by the feature but never required, even in production. */
   optional: readonly EnvKey[]
+  /** A required key another (valid) key can stand in for. */
+  alternatives?: Partial<Record<EnvKey, EnvKey>>
 }
 
 /** Feature groups. In development a missing group only disables that feature. */
@@ -381,7 +395,11 @@ export const FEATURES = {
     // (lib/email): links are logged and saved under .data/dev-mail.
     label: "Sign-in (Auth.js + Resend magic links)",
     required: ["AUTH_SECRET", "AUTH_RESEND_KEY"],
+    // Google sign-in alone is enough to sign in (13.48).
+    alternatives: { AUTH_RESEND_KEY: "AUTH_GOOGLE_SECRET" },
     optional: [
+      "AUTH_GOOGLE_ID",
+      "AUTH_GOOGLE_SECRET",
       "AUTH_URL",
       "EMAIL_FROM",
       "SIGNUP_BONUS_CREDITS",
@@ -446,7 +464,9 @@ export const FEATURES = {
       "R2_BUCKET",
       "R2_PUBLIC_BASE_URL",
     ],
-    optional: ["CSP_MEDIA_HOSTS"],
+    optional: ["CSP_MEDIA_HOSTS", "R2_ENDPOINT", "R2_REGION"],
+    // Another S3-compatible store (13.48) needs its endpoint, not an R2 account.
+    alternatives: { R2_ACCOUNT_ID: "R2_ENDPOINT" },
   },
   cron: {
     label: "Reconciler cron",
@@ -543,6 +563,7 @@ export const PRODUCTION_HTTPS_ONLY: readonly EnvKey[] = [
   "OPENAI_API_BASE_URL",
   "ELEVENLABS_API_BASE_URL",
   "BYTEPLUS_API_BASE_URL",
+  "R2_ENDPOINT",
 ]
 
 export type EnvIssue = { variable: EnvKey; message: string }
@@ -618,11 +639,16 @@ export function parseServerEnv(
   const missing = {} as Record<Feature, EnvKey[]>
   const configured = {} as Record<Feature, boolean>
   for (const feature of FEATURE_NAMES) {
-    const required: readonly EnvKey[] = FEATURES[feature].required
-    missing[feature] = required.filter((key) => !present.has(key))
-    configured[feature] = required.every(
-      (key) => present.has(key) && !invalid.has(key)
+    const spec: FeatureSpec = FEATURES[feature]
+    const ok = (key: EnvKey) => present.has(key) && !invalid.has(key)
+    const stand = (key: EnvKey) => {
+      const alt = spec.alternatives?.[key]
+      return alt !== undefined && ok(alt)
+    }
+    missing[feature] = spec.required.filter(
+      (key) => !present.has(key) && !stand(key)
     )
+    configured[feature] = spec.required.every((key) => ok(key) || stand(key))
   }
   const unconfigured = FEATURE_NAMES.filter((feature) => !configured[feature])
 

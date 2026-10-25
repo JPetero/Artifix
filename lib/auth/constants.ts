@@ -37,6 +37,19 @@ export const SIGN_IN_ERROR_CODES = [
 
 export type SignInErrorCode = (typeof SIGN_IN_ERROR_CODES)[number]
 
+/** "Continue with Google" carries the sign-in consent in this cookie (13.48). */
+export const GOOGLE_CONSENT_COOKIE = "artifix-signin-consent"
+export const GOOGLE_CONSENT_MAX_AGE_SECONDS = 10 * 60
+
+/**
+ * Which sign-in methods the forms show (decision 13.48), public build-time
+ * flags: NEXT_PUBLIC_AUTH_GOOGLE=1 adds "Continue with Google";
+ * NEXT_PUBLIC_AUTH_EMAIL=0 hides the magic-link form (no email domain yet).
+ */
+export const GOOGLE_SIGN_IN_ENABLED =
+  process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1"
+export const EMAIL_SIGN_IN_ENABLED = process.env.NEXT_PUBLIC_AUTH_EMAIL !== "0"
+
 export const SIGN_IN_ERROR_MESSAGES: Record<SignInErrorCode, string> = {
   invalid_email: "Enter a valid email address.",
   consent_required:

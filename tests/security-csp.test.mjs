@@ -81,3 +81,9 @@ test("CSP_MEDIA_HOSTS keeps http(s) origins only, deduplicated", () => {
   assert.equal(originOf("not a url"), null);
   assert.equal(originOf("data:text/html,x"), null);
 });
+
+test("an S3-compatible store (R2_ENDPOINT, 13.48) takes uploads instead of the R2 host", () => {
+  const csp = buildCsp({ nonce: "n", development: false, r2AccountId: "abc123", r2Endpoint: "https://s3.us-west-004.backblazeb2.com" });
+  assert.ok(directive(csp, "connect-src").includes("https://s3.us-west-004.backblazeb2.com"));
+  assert.ok(!directive(csp, "connect-src").some((s) => s.includes("r2.cloudflarestorage.com")));
+});

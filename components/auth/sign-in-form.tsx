@@ -11,8 +11,10 @@ import Link from "next/link"
 import { ArrowLeft, Loader2, Mail } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
-import { requestMagicLink } from "@/lib/auth/actions"
+import { requestMagicLink, signInWithGoogle } from "@/lib/auth/actions"
 import {
+  EMAIL_SIGN_IN_ENABLED,
+  GOOGLE_SIGN_IN_ENABLED,
   magicLinkLifetimeLabel,
   SIGN_IN_ERROR_MESSAGES,
 } from "@/lib/auth/constants"
@@ -23,7 +25,9 @@ import { cn } from "@/lib/utils"
  * The magic-link form shared by the auth modal and /login (decision 6.7): one
  * email field, Continue (disabled until the address looks valid), the
  * 18+ / Terms / Privacy consent checkbox, and the "check your email" state in
- * the same column. No OAuth buttons.
+ * the same column. "Continue with Google" joins it when
+ * NEXT_PUBLIC_AUTH_GOOGLE=1 (decision 13.48), behind the same consent; with
+ * NEXT_PUBLIC_AUTH_EMAIL=0 (no email domain yet) Google is the only way in.
  *
  * The checkbox shows on every request, not once per device: the server
  * cannot tell a first sign-in from a returning one without revealing whether
@@ -86,6 +90,24 @@ export function SignInForm({
       setSentTo(result.email)
       onSent?.(result.email)
       onSentChange?.(true)
+    })
+  }
+
+  const google = () => {
+    if (pending) return
+    if (!consent) {
+      setError(SIGN_IN_ERROR_MESSAGES.consent_required)
+      return
+    }
+    setError(null)
+    startTransition(async () => {
+      // Redirects to Google on success; a value comes back only on failure.
+      const result = await signInWithGoogle({
+        consent: true,
+        callbackUrl:
+          callbackUrl ?? `${window.location.pathname}${window.location.search}`,
+      })
+      if (!result.ok) setError(result.error)
     })
   }
 
@@ -152,40 +174,59 @@ export function SignInForm({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-3">
-        <label
-          htmlFor={ids.email}
-          className="text-q-caption-sm-regular text-q-text-secondary"
-        >
-          Email
-        </label>
-        <Input
-          id={ids.email}
-          type="email"
-          name="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          placeholder="name@example.com"
-          value={email}
-          invalid={error === SIGN_IN_ERROR_MESSAGES.invalid_email}
-          onChange={(event) => {
-            setEmail(event.target.value)
-            if (error) setError(null)
-          }}
-          className="h-[52px] rounded-xl"
-        />
+      {EMAIL_SIGN_IN_ENABLED ? (
+        <div className="flex flex-col gap-3">
+          <label
+            htmlFor={ids.email}
+            className="text-q-caption-sm-regular text-q-text-secondary"
+          >
+            Email
+          </label>
+          <Input
+            id={ids.email}
+            type="email"
+            name="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            placeholder="name@example.com"
+            value={email}
+            invalid={error === SIGN_IN_ERROR_MESSAGES.invalid_email}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              if (error) setError(null)
+            }}
+            className="h-[52px] rounded-xl"
+          />
+          <button
+            type="submit"
+            disabled={!valid || pending}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-white text-q-body-sm-semi-bold text-[#131517] transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:bg-[rgb(41,43,44)] disabled:text-[rgb(115,116,117)]"
+          >
+            {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+            {pending ? "Sending link…" : "Continue"}
+          </button>
+        </div>
+      ) : null}
+
+      {GOOGLE_SIGN_IN_ENABLED ? (
         <button
-          type="submit"
-          disabled={!valid || pending}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-white text-q-body-sm-semi-bold text-[#131517] transition-colors hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:bg-[rgb(41,43,44)] disabled:text-[rgb(115,116,117)]"
+          type="button"
+          onClick={google}
+          disabled={pending}
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-white/15 bg-white/5 text-q-body-sm-semi-bold text-foreground transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
         >
-          {pending ? <Loader2 className="size-4 animate-spin" /> : null}
-          {pending ? "Sending link…" : "Continue"}
+          <svg aria-hidden viewBox="0 0 24 24" className="size-4">
+            <path
+              fill="#EA4335"
+              d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12z"
+            />
+          </svg>
+          Continue with Google
         </button>
-      </div>
+      ) : null}
 
       <div className="flex items-start gap-3">
         <input
