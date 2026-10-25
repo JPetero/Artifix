@@ -81,7 +81,7 @@ export function getLocalStorage(): LocalMediaStorage | null {
 
 /** Where the local driver keeps files: `.data/media` in the working directory. */
 export function localMediaRoot(): string {
-  return join(process.cwd(), ".data", "media")
+  return join(/* turbopackIgnore: true */ process.cwd(), ".data", "media")
 }
 
 /**

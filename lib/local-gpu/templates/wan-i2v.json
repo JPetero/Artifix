@@ -1,0 +1,33 @@
+{
+  "37": { "class_type": "UNETLoader", "inputs": { "unet_name": "{{videoModel}}", "weight_dtype": "default" } },
+  "38": { "class_type": "CLIPLoader", "inputs": { "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan", "device": "default" } },
+  "39": { "class_type": "VAELoader", "inputs": { "vae_name": "wan_2.1_vae.safetensors" } },
+  "49": { "class_type": "CLIPVisionLoader", "inputs": { "clip_name": "clip_vision_h.safetensors" } },
+  "10": { "class_type": "LoadImage", "inputs": { "image": "{{startImage}}" } },
+  "51": { "class_type": "CLIPVisionEncode", "inputs": { "clip_vision": ["49", 0], "image": ["10", 0], "crop": "none" } },
+  "48": { "class_type": "ModelSamplingSD3", "inputs": { "model": ["37", 0], "shift": 8 } },
+  "6": { "class_type": "CLIPTextEncode", "inputs": { "text": "{{prompt}}", "clip": ["38", 0] } },
+  "7": { "class_type": "CLIPTextEncode", "inputs": { "text": "{{negative}}", "clip": ["38", 0] } },
+  "52": {
+    "class_type": "WanFunInpaintToVideo",
+    "inputs": {
+      "positive": ["6", 0], "negative": ["7", 0], "vae": ["39", 0], "width": "{{width}}", "height": "{{height}}", "length": "{{frames}}",
+      "batch_size": 1, "clip_vision_output": ["51", 0], "start_image": ["10", 0]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": "{{seed}}", "steps": "{{steps}}", "cfg": "{{cfg}}", "sampler_name": "{{sampler}}", "scheduler": "{{scheduler}}", "denoise": 1,
+      "model": ["48", 0], "positive": ["52", 0], "negative": ["52", 1], "latent_image": ["52", 2]
+    }
+  },
+  "8": { "class_type": "VAEDecodeTiled", "inputs": { "samples": ["3", 0], "vae": ["39", 0], "tile_size": 256, "overlap": 64, "temporal_size": 32, "temporal_overlap": 4 } },
+  "50": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": ["8", 0], "frame_rate": "{{fps}}", "loop_count": 0, "filename_prefix": "artifix/{{jobId}}", "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p", "crf": 19, "save_metadata": true, "pingpong": false, "save_output": true, "trim_to_audio": false
+    }
+  }
+}

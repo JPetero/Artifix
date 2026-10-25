@@ -119,7 +119,7 @@ function twilio(): SmsProvider | null {
 }
 
 export function devSmsDir(): string {
-  return path.join(process.cwd(), ".data", "dev-sms")
+  return path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "dev-sms")
 }
 
 const hashPhone = (phone: string) =>

@@ -1,0 +1,145 @@
+# Local GPU mode
+
+An admin-only studio at **/admin/local-gpu** that generates on your own GPU (or a rented GPU server) through **ComfyUI**. Decision 13.41.
+
+- **Who:** role admin with a verified two-factor session (decision 13.37). Everyone else gets a 404.
+- **Where:** only when Artifix runs on your machine (`pnpm dev`). It is refused when `NODE_ENV=production`, so it never runs on Vercel.
+- **Storage:** prompts, uploads, job records and outputs stay under `.data/local-gpu/` (gitignored). They never go to R2, MongoDB, the community feed, the showcase or any cloud provider. There is no publish, share or cloud export in this mode.
+- **Cost:** admin runs cost 0 credits. Electricity, or the GPU rental, is yours.
+
+## Rules (enforced)
+- **No minors.** The server hard-blocks prompts that suggest anyone under 18. This covers terms such as child, kid, teen, loli, underage and schoolgirl, ages under 18 ("15 year old", "16yo", "age 12") and a number from 10 to 17 next to a person word ("girl 14"). The negative prompt is not checked, so you can put "child, teen" there to steer away.
+- **Real people need consent. Public figures are prohibited.** Every face, reference or source upload needs the attestation "This face is AI-generated, or I have the person's written consent". The attestation is stored with its timestamp in the job record.
+- **Labels.** Every output is marked AI-generated in its metadata: PNG `tEXt` (Comment, Disclaimer, Software) and the MP4 `comment` / `description` tags. A visible corner label is on by default; turn it off per job.
+- **Legality is yours.** If you rent a server, the provider's terms must permit your content. Free notebooks such as Colab or Kaggle do not.
+
+## 1. Install ComfyUI (Windows portable)
+1. Download the latest **ComfyUI Windows portable (NVIDIA)** `.7z` from the ComfyUI GitHub releases page (github.com/comfyanonymous/ComfyUI/releases). Extract it to an NVMe drive, e.g. `D:\ComfyUI_windows_portable`.
+2. Update your NVIDIA driver. Then run `run_nvidia_gpu.bat`. ComfyUI listens on `http://127.0.0.1:8188`.
+3. Install **ComfyUI-Manager** (github.com/ltdrdata/ComfyUI-Manager): clone it into `ComfyUI\custom_nodes`, or use the portable build's bundled manager. Use it to install the custom nodes below.
+4. **8 GB launch flags.** Edit `run_nvidia_gpu.bat` and add `--lowvram` (or `--reserve-vram 1`) to the python line. For video, also add `--disable-smart-memory` if you hit out-of-memory errors. Use 32 GB of system RAM if you can; offloaded weights live there.
+5. In Artifix's `.env.local`: `LOCAL_GPU_URL=http://127.0.0.1:8188`. Restart `pnpm dev` and open /admin/local-gpu. The Connection panel shows the GPU name and free VRAM (from `/system_stats`). The workflow picker names any missing nodes (from `/object_info`).
+6. **ffmpeg** (needed for video jobs: the label and the long-form stitch). Either `winget install Gyan.FFmpeg`, or `pnpm add -D ffmpeg-static`, or set `LOCAL_GPU_FFMPEG=C:\path\to\ffmpeg.exe`. The Connection panel shows which one was found.
+
+No ComfyUI yet? Run `pnpm comfy:mock` (port 8189) and set `LOCAL_GPU_URL=http://127.0.0.1:8189` to try the UI with placeholder outputs.
+
+## 2. Custom nodes
+| Workflow | Custom node pack | Nodes used |
+|---|---|---|
+| SDXL text to image, image to image | none (built in) | CheckpointLoaderSimple, KSampler, VAEDecodeTiled, VAEEncodeTiled |
+| SDXL face reference | **ComfyUI_IPAdapter_plus** (cubiq), plus `insightface` in ComfyUI's Python (`python_embeded\python.exe -m pip install insightface onnxruntime-gpu`; on Windows use a prebuilt insightface wheel matching the Python version) | IPAdapterUnifiedLoaderFaceID, IPAdapterFaceID |
+| Flux GGUF | **ComfyUI-GGUF** (city96) | UnetLoaderGGUF |
+| Wan 2.1 text/image to video | **ComfyUI-VideoHelperSuite** (Kosinkadink) for MP4 output; Wan nodes are built in (update ComfyUI) | UNETLoader, CLIPLoader (type wan), WanFunInpaintToVideo, CLIPVisionEncode, VHS_VideoCombine |
+| Face detail pass (optional, SDXL) | **ComfyUI-Impact-Pack** + **ComfyUI-Impact-Subpack** (ltdrdata) | FaceDetailer, UltralyticsDetectorProvider |
+| Tiled upscale | **ComfyUI_UltimateSDUpscale** (ssitu) | UltimateSDUpscale, UpscaleModelLoader |
+| LoRA (any) | none | LoraLoader / LoraLoaderModelOnly |
+
+## 3. Models for 8 GB (RTX 4060), with license notes
+Check each license yourself before commercial use. The notes below are from the model cards as of 2026-10. They are not legal advice.
+
+| Folder (`ComfyUI\models\…`) | File | Notes |
+|---|---|---|
+| `checkpoints` | `sd_xl_base_1.0.safetensors` (or an fp8/pruned SDXL finetune) | CreativeML Open RAIL++-M: commercial use allowed with use restrictions. Finetunes carry their own license (check Civitai/HF). |
+| `unet` (or `diffusion_models`) | `flux1-schnell-Q4_K_S.gguf` / `Q5_K_S` (city96/FLUX.1-schnell-gguf) | Schnell: Apache-2.0, commercial OK. |
+| `unet` | `flux1-dev-Q4_K_S.gguf` / `Q5_K_S` (city96/FLUX.1-dev-gguf) | FLUX.1 [dev] Non-Commercial License. Outputs may be used commercially per its terms, but the weights may not serve a commercial service. Read it. |
+| `clip` (or `text_encoders`) | `t5xxl_fp8_e4m3fn.safetensors`, `clip_l.safetensors` | For Flux. Apache-2.0 / MIT. |
+| `vae` | `ae.safetensors` (Flux) | Same license as the Flux variant. |
+| `diffusion_models` | `wan2.1_t2v_1.3B_fp16.safetensors` (Comfy-Org/Wan_2.1_ComfyUI_repackaged) | Wan 2.1: Apache-2.0. |
+| `diffusion_models` | `wan2.1_fun_inp_1.3B_bf16.safetensors` (Wan2.1-Fun-1.3B-InP, alibaba-pai, repackaged by Comfy-Org) | Apache-2.0. The 1.3B start-frame (image-to-video) model. The official Wan I2V is 14B only. On 8 GB use a Q3/Q4 GGUF of it via UnetLoaderGGUF (the template would need that loader). |
+| `text_encoders` | `umt5_xxl_fp8_e4m3fn_scaled.safetensors` | For Wan. Apache-2.0. |
+| `vae` | `wan_2.1_vae.safetensors` | For Wan. |
+| `clip_vision` | `clip_vision_h.safetensors` | For Wan image to video. |
+| `ipadapter` | `ip-adapter-faceid-plusv2_sdxl.bin` | IP-Adapter FaceID: **non-commercial research only** (it relies on InsightFace models, which are non-commercial). |
+| `loras` | `ip-adapter-faceid-plusv2_sdxl_lora.safetensors` | Loaded by the FaceID unified loader. |
+| `clip_vision` | `CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors` | For IPAdapter. MIT. |
+| `insightface` | `buffalo_l` (downloaded on first use) / `antelopev2` | **Non-commercial.** For commercial work, use a character LoRA instead of FaceID. |
+| `ultralytics/bbox` | `face_yolov8m.pt` (Bingsu/adetailer) | For FaceDetailer. Ultralytics YOLOv8 is **AGPL-3.0**: fine for local use; check before shipping it in a product. |
+| `upscale_models` | `RealESRGAN_x4plus.pth` | BSD-3-Clause, commercial OK. (4x-UltraSharp is CC BY-NC-SA, non-commercial.) |
+
+The defaults are lowvram-friendly:
+- **Native resolution:** 1024² for SDXL and Flux; 832×480 at 81 frames and 16 fps (~5 s) for Wan 1.3B.
+- **Tiled decode:** VAEDecodeTiled everywhere. For video, temporal tiles of 32 frames.
+- **Lighter weights:** fp8 text encoders and GGUF Flux.
+- **2K/4K:** go through the tiled upscale with Ultimate SD Upscale (1024² tiles, tiled decode). Use upscale ×2 for 2K and ×4 for 4K.
+- **If you run out of memory:** lower the frames, use 640×368, or use `--lowvram`.
+
+If your files have other names, pick them in the Model selector, which lists what ComfyUI has.
+
+## 4. Character consistency (LoRA)
+The LoRA selector lists `ComfyUI\models\loras` (from `/object_info`). Training stays outside Artifix. To train with **kohya_ss** (github.com/bmaltais/kohya_ss) on 8 GB:
+- **Dataset:** 15–40 images of one character, AI-generated or with written consent, never a real person without it. Use varied poses and lighting, at 1024² for SDXL. Caption each image with a unique trigger word (e.g. `zxc_character`) plus a short description. WD14 tagging works for anime styles.
+- **SDXL LoRA on 8 GB:** network_dim 16–32 and alpha 8–16; Adafactor or AdamW8bit at 1e-4; batch size 1; gradient checkpointing on; `cache_latents` and `cache_text_encoder_outputs` on; `--lowram`; mixed precision bf16 (or fp16); 1500–3000 steps; save every 250 steps.
+- **Flux LoRA on 8 GB:** use kohya's sd-scripts `flux_train_network.py` with `--fp8_base`, `--blocks_to_swap` 18–22, network_dim 16, and split mode. Expect several hours per run. Training Flux on 8 GB is slow, so SDXL is the practical choice.
+- Copy the `.safetensors` into `ComfyUI\models\loras`, press Refresh in the Connection panel, pick it, set strength 0.6–0.9 and put the trigger word in the prompt.
+
+## 5. Long-form
+The Long-form builder queues N Wan clips:
+1. Clip 1 comes from the prompt (text to video) or from an attested start image.
+2. Each later clip runs image to video from the previous clip's last frame. ffmpeg extracts the frame locally and uploads it to ComfyUI.
+3. ffmpeg stitches the clips with cuts or crossfades (up to 2 s), adds the metadata label and draws the corner label.
+
+Progress shows as clip k/N. Jobs persist in `.data/local-gpu/jobs.json`, and the in-process worker keeps polling while `pnpm dev` runs, overnight included. If ComfyUI is briefly unreachable, the job waits instead of failing. Cancel interrupts or dequeues the running prompt. Retry keeps the finished clips.
+
+Consistency across clips is not guaranteed. A fixed seed per job (seed + clip index), a character LoRA and the same prompt wording help.
+
+## 6. Rented GPU server
+Rent a GPU (e.g. RunPod or Vast.ai, 16–24 GB) with a ComfyUI template. **Never expose ComfyUI directly**: it has no authentication. Put a reverse proxy in front that requires the bearer token, and use HTTPS:
+
+```caddy
+gpu.example.com {
+  # Replace with your token (the same value as LOCAL_GPU_TOKEN).
+  @authorized header Authorization "Bearer REPLACE_WITH_LONG_RANDOM_SECRET"
+  handle @authorized {
+    reverse_proxy 127.0.0.1:8188
+  }
+  respond 401
+}
+```
+
+Then set `LOCAL_GPU_URL=https://gpu.example.com` and `LOCAL_GPU_TOKEN=<long random secret>` in your local `.env.local`. Artifix still runs on your PC, and outputs are downloaded to your disk. Alternatives: an SSH tunnel (`ssh -L 8188:127.0.0.1:8188 user@server`, then `LOCAL_GPU_URL=http://127.0.0.1:8188`), or Tailscale. The rental is billed to you by the provider. Their terms must permit your content.
+
+## 7. Troubleshooting
+| Symptom | Fix |
+|---|---|
+| "Cannot reach ComfyUI" | Is ComfyUI running? Check `LOCAL_GPU_URL` (no trailing path), the firewall, or the tunnel. |
+| "refused the request: check LOCAL_GPU_TOKEN" | The proxy got a missing or wrong token. |
+| "ComfyUI is missing X" | Install the pack named in the message (ComfyUI-Manager), or update ComfyUI for built-in nodes such as WanFunInpaintToVideo. Restart ComfyUI. |
+| `/prompt` 400 "value not in list" | The model file name differs. Pick it in the Model selector, or put the file in the right folder. |
+| CUDA out of memory | Add `--lowvram`, lower the resolution or frames, close other GPU apps, prefer Q4 GGUF. Use `--reserve-vram 1` on laptops. |
+| FaceID errors about insightface | Install insightface and onnxruntime-gpu into `python_embeded`, then restart. |
+| "Video jobs need ffmpeg" | Install ffmpeg (step 1.6). |
+| No visible label ("no visible label" badge) | ffmpeg lacks drawtext or found no font. The metadata label is still there. |
+| Not available / 404 | You must be an admin with a verified 2FA session, running `pnpm dev`, with `LOCAL_GPU_URL` set. |
+
+## Verified vs unverified
+- **Verified:** the ComfyUI routes against docs.comfy.org ("Routes"). Unit tests and `scripts/mock-comfyui` cover the client, the runner, the filters, the labels and the stitch planning (`tests/local-gpu.test.mjs`).
+- **Not verified here (no ComfyUI or GPU on the build machine):** the bundled templates against real node versions. This covers input names of IPAdapter_plus, UltimateSDUpscale, VideoHelperSuite and WanFunInpaintToVideo, and the exact Comfy-Org file names. Also unverified: real VRAM use on 8 GB, and ffmpeg drawtext on your build. On first use, run each workflow once and fix any "value not in list" or missing-input error in `lib/local-gpu/templates/*.json`.
+
+## 8. Face detail pass and character presets
+- **Face detail pass:**
+  - After sampling, the SDXL workflows (text to image, image to image, face reference) can run an Impact Pack **FaceDetailer**: a YOLO face detector, then the face crop re-rendered at 512 px with the same model, LoRAs and prompts at denoise 0.4.
+  - The pass sits before SaveImage, so the tiled upscale gets the detailed face.
+  - Artifix checks for `FaceDetailer` and `UltralyticsDetectorProvider` in `/object_info`. The checkbox is on by default when both are installed, and disabled otherwise.
+  - It is skipped for Flux and Wan.
+- **Character presets** (Character presets panel, stored in `.data/local-gpu/characters.json`) hold:
+  - a name and a model family (SDXL, Flux GGUF or Wan);
+  - an optional model file and up to 4 LoRAs with weights;
+  - an optional face reference (with the same attestation, stored with its timestamp);
+  - a base prompt (put the LoRA trigger word first) and a base negative prompt;
+  - a seed policy: fixed, or locked variations (one of seed … seed+n−1);
+  - sampler, scheduler, steps and CFG.
+- **Applying a preset:** pick it in Generate or in the Long-form builder.
+  - Prompts, seed and sampler settings apply everywhere.
+  - The model and LoRAs apply only to workflows of the same family, because an SDXL LoRA cannot load into Wan.
+  - The face fills the face-reference and image-to-image workflows when you upload nothing.
+  - In long-form, every clip prompt gets the base prompt, and clip k uses seed + k.
+
+## 9. Hyper-realistic consistent characters
+1. **Pick a realism SDXL checkpoint whose license allows commercial use**, e.g. SDXL base 1.0 (Open RAIL++-M) or a realism finetune whose Civitai/HF page permits commercial use, including image sales. Many popular finetunes add restrictions, so read them. Prefer fp16 or fp8 pruned files of about 6.5 GB.
+2. **Build the dataset locally.** Generate 20–40 images of the character in Artifix: one fixed seed policy or face reference, varied angles (front, three-quarter, profile), lighting (studio, daylight, night), outfits, expressions and framings (close-up, half-body, full-body). Keep only the images where the identity is consistent. Never use a real person without written consent.
+3. **Train an SDXL LoRA with kohya_ss on 8 GB:**
+   - gradient checkpointing on; AdamW8bit (8-bit Adam) at 1e-4; batch size 1;
+   - network_dim 16–32, alpha 8–16; 1024² buckets;
+   - cache latents and text-encoder outputs; mixed precision bf16;
+   - about 1500–3000 steps, saving every 250; caption each image with a unique trigger word.
+4. **Use it:** create a character preset with the checkpoint, the LoRA (0.7–0.9) and the trigger word in the base prompt, and optionally a face reference. Then generate with **SDXL face reference** (or text to image) with the **face detail pass** on, and finish with the **tiled upscale** (×2 for 2K, ×4 for 4K, denoise 0.25–0.35).

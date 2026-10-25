@@ -52,7 +52,11 @@ The movie generator is a future update. Anything that doesn't fit gets a full bu
   - Mature eligibility = verified 18+ AND (6 straight months OR admin grant). An admin grant cannot skip verification.
   - Hidden when not configured.
 
-## After the weekly reset: Local GPU mode (owner project)
+## Local GPU mode (owner project) — DONE 2026-10-26 (decision 13.41)
+- **Built:** /admin/local-gpu (admin + verified 2FA, dev only, `LOCAL_GPU_URL` / `LOCAL_GPU_TOKEN`), ComfyUI client, 7 bundled workflows (SDXL t2i/i2i/FaceID, Flux GGUF, Wan 1.3B t2v/i2v, tiled upscale), LoRA/model selectors from `/object_info`, a local JSON job queue with cancel/retry, long-form clips stitched with ffmpeg, the minor filter, per-upload attestation, AI-generated labels, mock ComfyUI (`pnpm comfy:mock`). Setup: `docs/local-gpu.md`.
+- **Still to do by the owner:** install ComfyUI, the custom nodes, the models and ffmpeg; run each workflow once on the RTX 4060 (templates are unverified against real node versions).
+
+### Original brief
 - **Scope:**
   - admin-only;
   - works only when Artifix runs on the owner's machine;
@@ -79,7 +83,11 @@ The movie generator is a future update. Anything that doesn't fit gets a full bu
 - **Cloud providers (Higgsfield/Seedance etc.):** only for content within their rules (character design, SFW media). Never route adult content through them, and never use them as a step in an adult pipeline.
 - **Legal:** the owner accepts responsibility for legality in their jurisdiction (Philippine obscenity law noted). The tool includes nothing designed to evade law or platform rules.
 
-## Mature-content provider: WaveSpeed (owner idea, 2026-10-25)
+## Mature-content provider: WaveSpeed — REJECTED 2026-10-26
+- WaveSpeed's Acceptable Use Policy (wavespeed.ai/static/acceptable-use, updated 2026-09-28) and Terms §8.3 (wavespeed.ai/static/terms, updated 2026-10-16) prohibit "pornographic or sexually explicit content … whether of real or fictional persons", via the API too. They enforce with automated classification and manual review.
+- Not integrated. The adult route is Local GPU (own or rented GPU running open-weight models).
+
+### Original idea (kept for history)
 - **Add WaveSpeed AI as a direct provider (lib/providers adapter)**, only for models whose own docs and terms permit adult content (e.g. a documented safety-checker toggle on open models). Verify the terms and API docs first.
 - **Availability:**
   - only via the mature feature (`MATURE_CONTENT_ENABLED`);

@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
   // Local tooling only: lets parallel dev servers (one per agent or port) use
   // separate build folders such as .next-3130. Unset everywhere else.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Local dev data (MongoDB files, dev mail, local GPU outputs) never ships
+  // and must not be traced; a running dev mongod keeps its files locked.
+  outputFileTracingExcludes: { "*": [".data/**", "_reference/**", "docs/**"] },
   // Decision 8.4: no prompts, media URLs or tokens in logs. The dev server
   // otherwise prints server-action arguments (prompts) and request URLs
   // (the webhook URL's token, signed media upload URLs).

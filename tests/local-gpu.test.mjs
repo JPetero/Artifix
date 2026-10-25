@@ -1,0 +1,581 @@
+import assert from "node:assert/strict"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { registerHooks } from "node:module"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { after, before, test } from "node:test"
+
+import {
+  createMockComfy,
+  mockObjectInfo,
+  PNG_1x1,
+} from "../scripts/mock-comfyui/mock.mjs"
+import { registerTsResolver } from "./catalog-harness.mjs"
+
+// Local GPU mode (decision 13.41): workflow injection, the minor filter,
+// attestation, admin + 2FA-only access, the production refusal, the ComfyUI
+// client and runner against the mock, labels and long-form stitch planning.
+
+registerTsResolver()
+// The signed-in user is a test seam (registered last, so it runs first): a
+// pending two-factor session reads as signed out (null), decision 13.37.
+const USER_STUB = `data:text/javascript,${encodeURIComponent(
+  "export async function getCurrentUser() { return globalThis.__localGpuUser ?? null }"
+)}`
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "@/lib/auth/current-user")
+      return { url: USER_STUB, shortCircuit: true }
+    return nextResolve(specifier, context)
+  },
+})
+
+const wf = await import("../lib/local-gpu/workflows.ts")
+const { checkPromptForMinors, MINOR_REFUSAL } =
+  await import("../lib/local-gpu/prompt-filter.ts")
+const sub = await import("../lib/local-gpu/submission.ts")
+const config = await import("../lib/local-gpu/config.ts")
+const client = await import("../lib/local-gpu/comfy-client.ts")
+const labels = await import("../lib/local-gpu/labels.ts")
+const longform = await import("../lib/local-gpu/longform.ts")
+const { createJobStore } = await import("../lib/local-gpu/jobs.ts")
+const { createRunner } = await import("../lib/local-gpu/runner.ts")
+const server = await import("../lib/local-gpu/server.ts")
+const chars = await import("../lib/local-gpu/characters.ts")
+
+const ADMIN = {
+  id: "64f000000000000000000001",
+  email: "a@example.com",
+  role: "admin",
+  isAdmin: true,
+}
+const SUPPORT = {
+  id: "64f000000000000000000002",
+  email: "s@example.com",
+  role: "support",
+  isAdmin: false,
+}
+
+let mock
+let dir
+before(async () => {
+  mock = await createMockComfy({ token: "proxy-secret" }).listen()
+  dir = await mkdtemp(join(tmpdir(), "artifix-local-gpu-"))
+})
+after(async () => {
+  await mock?.close()
+  if (dir) await rm(dir, { recursive: true, force: true })
+})
+
+const params = (id, extra = {}) =>
+  wf.resolveParams(id, { prompt: "a lighthouse at dusk", seed: 42, ...extra })
+
+test("workflow injection: typed values, no placeholder left, every template", () => {
+  const built = wf.buildWorkflow(
+    "sdxl-t2i",
+    params("sdxl-t2i", { steps: 30, cfg: 5.5 }),
+    "job-1"
+  )
+  assert.equal(built["3"].inputs.seed, 42)
+  assert.equal(built["3"].inputs.steps, 30)
+  assert.equal(built["3"].inputs.cfg, 5.5)
+  assert.equal(built["6"].inputs.text, "a lighthouse at dusk")
+  assert.equal(built["4"].inputs.ckpt_name, "sd_xl_base_1.0.safetensors")
+  assert.equal(built["9"].inputs.filename_prefix, "artifix/job-1")
+  assert.equal(built["8"].class_type, "VAEDecodeTiled")
+  for (const id of wf.WORKFLOW_IDS) {
+    const json = JSON.stringify(
+      wf.buildWorkflow(id, params(id, { image: "artifix/in.png" }), "j")
+    )
+    assert.doesNotMatch(json, /\{\{/, id)
+  }
+  const flux = wf.buildWorkflow("flux-gguf", params("flux-gguf"), "j")
+  assert.equal(flux["1"].inputs.unet_name, "flux1-schnell-Q4_K_S.gguf")
+  assert.equal(flux["5"].inputs.guidance, 3.5)
+  const wan = wf.buildWorkflow(
+    "wan-i2v",
+    params("wan-i2v", { image: "artifix/start.png" }),
+    "j"
+  )
+  assert.equal(wan["10"].inputs.image, "artifix/start.png")
+  assert.equal(wan["40"], undefined)
+  assert.equal(wan["52"].inputs.length, 81)
+  assert.throws(
+    () =>
+      wf.fillTemplate(
+        { a: { class_type: "X", inputs: { v: "{{nope}}" } } },
+        {}
+      ),
+    /Missing workflow value: nope/
+  )
+})
+
+test("params are clamped and file names checked", () => {
+  const p = params("wan-t2v", {
+    width: 1001,
+    height: 476,
+    frames: 80,
+    steps: 999,
+    cfg: -3,
+  })
+  assert.equal(p.width % 16, 0)
+  assert.equal(p.height, 480)
+  assert.equal((p.frames - 1) % 4, 0)
+  assert.equal(p.steps, 150)
+  assert.equal(p.cfg, 0)
+  assert.throws(
+    () => params("sdxl-t2i", { model: "../../etc/passwd" }),
+    /Invalid model/
+  )
+  assert.throws(
+    () => wf.resolveParams("sdxl-faceid", { prompt: "x" }),
+    /needs an image/
+  )
+})
+
+test("LoRA insertion rewires model (and CLIP) links", () => {
+  const loras = [
+    { name: "my_character.safetensors", strength: 0.7 },
+    { name: "skin.safetensors", strength: 0.4 },
+  ]
+  const sdxl = wf.buildWorkflow(
+    "sdxl-faceid",
+    params("sdxl-faceid", { image: "f.png", loras }),
+    "j"
+  )
+  assert.equal(sdxl.lora0.class_type, "LoraLoader")
+  assert.deepEqual(sdxl.lora0.inputs.model, ["4", 0])
+  assert.deepEqual(sdxl.lora1.inputs.model, ["lora0", 0])
+  assert.deepEqual(sdxl.lora1.inputs.clip, ["lora0", 1])
+  assert.deepEqual(sdxl["11"].inputs.model, ["lora1", 0])
+  assert.deepEqual(sdxl["6"].inputs.clip, ["lora1", 1])
+  const flux = wf.buildWorkflow(
+    "flux-gguf",
+    params("flux-gguf", { loras: [{ name: "c.safetensors", strength: 1 }] }),
+    "j"
+  )
+  assert.equal(flux.lora0.class_type, "LoraLoaderModelOnly")
+  assert.deepEqual(flux["7"].inputs.model, ["lora0", 0])
+  assert.deepEqual(flux["4"].inputs.clip, ["2", 0])
+})
+
+test("missing custom nodes produce a setup message", () => {
+  const available = new Set(
+    Object.keys(mockObjectInfo({ missing: ["UnetLoaderGGUF"] }))
+  )
+  const result = wf.missingNodes("flux-gguf", available)
+  assert.deepEqual(result.missing, ["UnetLoaderGGUF"])
+  assert.match(result.message, /ComfyUI-GGUF/)
+  assert.deepEqual(wf.missingNodes("sdxl-t2i", available).missing, [])
+})
+
+test("minor filter blocks", () => {
+  for (const prompt of [
+    "a 15 year old girl on a beach",
+    "15-year-old",
+    "sixteen-year-old model",
+    "16yo",
+    "teen in a bedroom",
+    "Teenager, portrait",
+    "loli",
+    "underage",
+    "a child playing",
+    "kids",
+    "schoolgirl uniform",
+    "girl, 14",
+    "age 12",
+    "aged: 13",
+    "a petite 17f",
+    "young-girl",
+    "pre-teen",
+  ])
+    assert.deepEqual(
+      checkPromptForMinors(prompt),
+      { ok: false, reason: MINOR_REFUSAL },
+      prompt
+    )
+})
+
+test("minor filter allows adult prompts", () => {
+  for (const prompt of [
+    "a 25 year old woman, portrait, 85mm",
+    "1girl, solo, adult woman, office",
+    "two women walking in Paris",
+    "18 year old woman, graduation",
+    "portrait of a man in his 40s",
+    "1990s film photo, steps 15",
+    "cinematic landscape, golden hour",
+    "a mature businesswoman at her desk",
+  ])
+    assert.deepEqual(checkPromptForMinors(prompt), { ok: true }, prompt)
+})
+
+test("attestation is required for every image upload; prompts are filtered server-side", () => {
+  const base = {
+    workflow: "sdxl-faceid",
+    prompts: ["adult woman, studio portrait"],
+  }
+  assert.equal(
+    sub.validateSubmission({ ...base, hasImage: true, attested: false }),
+    sub.ATTESTATION_REQUIRED
+  )
+  assert.equal(
+    sub.validateSubmission({ ...base, hasImage: false, attested: true }),
+    "This workflow needs an image upload."
+  )
+  assert.equal(
+    sub.validateSubmission({ ...base, hasImage: true, attested: true }),
+    null
+  )
+  assert.equal(
+    sub.validateSubmission({
+      workflow: "sdxl-t2i",
+      prompts: ["ok", "a teen"],
+      hasImage: false,
+      attested: false,
+    }),
+    MINOR_REFUSAL
+  )
+  const record = sub.attestationRecord(
+    "admin",
+    "u.png",
+    new Date("2026-10-26T01:02:03Z")
+  )
+  assert.equal(record.statement, sub.ATTESTATION_STATEMENT)
+  assert.equal(record.acceptedAt, "2026-10-26T01:02:03.000Z")
+})
+
+test("refused in production and without LOCAL_GPU_URL", () => {
+  assert.deepEqual(
+    config.localGpuAvailability({
+      NODE_ENV: "production",
+      LOCAL_GPU_URL: "http://127.0.0.1:8188",
+    }),
+    { ok: false, reason: "production" }
+  )
+  assert.deepEqual(config.localGpuAvailability({ NODE_ENV: "development" }), {
+    ok: false,
+    reason: "unconfigured",
+  })
+  assert.deepEqual(config.localGpuAvailability({ LOCAL_GPU_URL: "ftp://x" }), {
+    ok: false,
+    reason: "invalid-url",
+  })
+  const ok = config.localGpuAvailability({
+    LOCAL_GPU_URL: "https://gpu.example.com/",
+    LOCAL_GPU_TOKEN: " t ",
+    LOCAL_GPU_DATA_DIR: dir,
+  })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.config.url, "https://gpu.example.com")
+  assert.equal(ok.config.token, "t")
+})
+
+test("admin with verified 2FA only", async (t) => {
+  const available = { ok: true, config: { url: mock.url, dataDir: dir } }
+  assert.equal(server.decideLocalGpuAccess(null, available).status, 404)
+  assert.equal(server.decideLocalGpuAccess(SUPPORT, available).status, 404)
+  assert.equal(
+    server.decideLocalGpuAccess({ ...ADMIN, role: "user" }, available).status,
+    404
+  )
+  const prod = server.decideLocalGpuAccess(ADMIN, {
+    ok: false,
+    reason: "production",
+  })
+  assert.equal(prod.status, 503)
+  assert.match(prod.message, /production/)
+  assert.equal(server.decideLocalGpuAccess(ADMIN, available).ok, true)
+
+  // The real guard: getAdmin() over the current user.
+  const saved = {
+    url: process.env.LOCAL_GPU_URL,
+    dir: process.env.LOCAL_GPU_DATA_DIR,
+  }
+  process.env.LOCAL_GPU_URL = mock.url
+  process.env.LOCAL_GPU_DATA_DIR = dir
+  t.after(() => {
+    delete globalThis.__localGpuUser
+    if (saved.url === undefined) delete process.env.LOCAL_GPU_URL
+    else process.env.LOCAL_GPU_URL = saved.url
+    if (saved.dir === undefined) delete process.env.LOCAL_GPU_DATA_DIR
+    else process.env.LOCAL_GPU_DATA_DIR = saved.dir
+  })
+  globalThis.__localGpuUser = null // signed out, or a session still waiting for its 2FA code
+  assert.equal((await server.localGpuAccess()).status, 404)
+  globalThis.__localGpuUser = SUPPORT
+  assert.equal((await server.localGpuAccess()).status, 404)
+  globalThis.__localGpuUser = ADMIN
+  assert.equal((await server.localGpuAccess()).ok, true)
+})
+
+test("ComfyUI client against the mock: stats, models, upload, submit, history, view", async () => {
+  const c = client.createComfyClient({ url: mock.url, token: "proxy-secret" })
+  const stats = await c.systemStats()
+  assert.match(stats.devices[0].name, /RTX 4060/)
+  const models = client.modelLists(await c.objectInfo())
+  assert.deepEqual(models.loras, ["my_character.safetensors"])
+  assert.ok(models.unets.includes("wan2.1_fun_inp_1.3B_bf16.safetensors"))
+  assert.ok(models.gguf.includes("flux1-schnell-Q4_K_S.gguf"))
+  assert.equal(await c.uploadImage(PNG_1x1, "face.png"), "artifix/face.png")
+  const id = await c.submit(
+    wf.buildWorkflow("sdxl-t2i", params("sdxl-t2i"), "job-2"),
+    "test"
+  )
+  assert.equal(await c.history(id), null)
+  const entry = await c.history(id)
+  const files = client.historyFiles(entry)
+  assert.equal(files.length, 1)
+  assert.deepEqual(await c.view(files[0]), PNG_1x1)
+  assert.ok(
+    mock.state.requests.every((r) => r.authorization === "Bearer proxy-secret")
+  )
+  await assert.rejects(
+    client.createComfyClient({ url: mock.url, token: "wrong" }).systemStats(),
+    /LOCAL_GPU_TOKEN/
+  )
+  await assert.rejects(
+    client
+      .createComfyClient({ url: "http://127.0.0.1:9", timeoutMs: 2000 })
+      .systemStats(),
+    /Cannot reach ComfyUI/
+  )
+  await assert.rejects(
+    c.submit({ 1: { class_type: "NopeNode", inputs: {} } }, "t"),
+    /NopeNode does not exist/
+  )
+})
+
+test("runner: a job runs to a labeled local PNG; cancel and retry", async () => {
+  const store = createJobStore(join(dir, "runner"))
+  const c = client.createComfyClient({ url: mock.url, token: "proxy-secret" })
+  const runner = createRunner({ store, client: c, ffmpeg: async () => null })
+  const step = (workflow, prompt) => ({
+    index: 0,
+    workflow,
+    prompt,
+    status: "pending",
+    outputs: [],
+  })
+  const job = await store.add({
+    kind: "single",
+    workflow: "sdxl-t2i",
+    params: params("sdxl-t2i"),
+    steps: [step("sdxl-t2i", "a lighthouse")],
+    outputs: [],
+    labelVisible: true,
+  })
+  for (let i = 0; i < 5 && (await store.get(job.id)).status !== "done"; i++)
+    await runner.tick()
+  const done = await store.get(job.id)
+  assert.equal(done.status, "done")
+  assert.equal(done.labelDrawn, false) // no ffmpeg here: metadata label only
+  const png = await readFile(join(store.jobDir(job.id), done.outputs[0]))
+  assert.match(labels.readPngText(png).Comment, /AI-generated/)
+
+  const second = await store.add({
+    kind: "single",
+    workflow: "sdxl-t2i",
+    params: params("sdxl-t2i"),
+    steps: [step("sdxl-t2i", "x")],
+    outputs: [],
+    labelVisible: false,
+  })
+  await runner.tick() // submits
+  const promptId = (await store.get(second.id)).steps[0].promptId
+  assert.ok(promptId)
+  assert.equal(await runner.cancel(second.id), true)
+  assert.equal((await store.get(second.id)).status, "canceled")
+  assert.equal(mock.state.prompts.get(promptId).interrupted, true)
+  assert.equal(await runner.retry(second.id), true)
+  const retried = await store.get(second.id)
+  assert.equal(retried.status, "queued")
+  assert.equal(retried.steps[0].status, "pending")
+
+  const failing = await store.add({
+    kind: "single",
+    workflow: "sdxl-t2i",
+    params: params("sdxl-t2i"),
+    steps: [step("sdxl-t2i", "[mock:error]")],
+    outputs: [],
+    labelVisible: false,
+  })
+  for (let i = 0; i < 4; i++) await runner.tick()
+  const failed = await store.get(failing.id)
+  assert.equal(failed.status, "failed")
+  assert.match(failed.error, /mock failure/)
+})
+
+test("PNG tEXt label round-trips", () => {
+  const out = labels.addPngText(PNG_1x1, labels.PNG_LABEL_ENTRIES)
+  assert.deepEqual(out.subarray(0, 8), PNG_1x1.subarray(0, 8))
+  assert.equal(labels.readPngText(out).Disclaimer, "AI-generated")
+  assert.throws(() => labels.addPngText(Buffer.from("nope"), {}))
+})
+
+test("long-form planning and stitch arguments", () => {
+  const plan = longform.planLongForm({
+    clips: 4,
+    prompts: ["walks in", "", "sits down"],
+    frames: 81,
+    fps: 16,
+    crossfade: 0.5,
+    startImage: false,
+  })
+  assert.deepEqual(
+    plan.clips.map((c) => c.workflow),
+    ["wan-t2v", "wan-i2v", "wan-i2v", "wan-i2v"]
+  )
+  assert.deepEqual(
+    plan.clips.map((c) => c.start),
+    ["none", "previous-clip", "previous-clip", "previous-clip"]
+  )
+  assert.deepEqual(
+    plan.clips.map((c) => c.prompt),
+    ["walks in", "sits down", "sits down", "sits down"]
+  )
+  assert.equal(plan.totalSeconds, 18.75)
+  const withImage = longform.planLongForm({
+    clips: 2,
+    prompts: ["x"],
+    frames: 81,
+    fps: 16,
+    crossfade: 0,
+    startImage: true,
+  })
+  assert.equal(withImage.clips[0].start, "upload")
+  assert.equal(withImage.clips[0].workflow, "wan-i2v")
+  assert.equal(
+    longform.planLongForm({
+      clips: 999,
+      prompts: ["x"],
+      frames: 81,
+      fps: 16,
+      crossfade: 9,
+      startImage: false,
+    }).clips.length,
+    longform.MAX_CLIPS
+  )
+  assert.throws(() =>
+    longform.planLongForm({
+      clips: 2,
+      prompts: [" "],
+      frames: 81,
+      fps: 16,
+      crossfade: 0,
+      startImage: false,
+    })
+  )
+
+  const files = ["a.mp4", "b.mp4", "c.mp4"]
+  const fade = longform.stitchArgs({
+    files,
+    out: "o.mp4",
+    clipSeconds: plan.clipSeconds,
+    crossfade: 0.5,
+    label: true,
+    fontFile: "C:\\Windows\\Fonts\\arial.ttf",
+  })
+  const graph = fade[fade.indexOf("-filter_complex") + 1]
+  assert.match(
+    graph,
+    /\[0:v\]\[1:v\]xfade=transition=fade:duration=0\.5:offset=4\.563\[x1\]/
+  )
+  assert.match(
+    graph,
+    /\[x1\]\[2:v\]xfade=transition=fade:duration=0\.5:offset=9\.125\[joined\]/
+  )
+  assert.match(
+    graph,
+    /drawtext=fontfile='C\\:\/Windows\/Fonts\/arial\.ttf':text='AI-generated'/
+  )
+  assert.ok(fade.includes("comment=" + labels.AI_LABEL_DETAIL))
+  const cut = longform.stitchArgs({
+    files,
+    out: "o.mp4",
+    clipSeconds: 5,
+    crossfade: 0,
+    label: false,
+  })
+  assert.match(
+    cut[cut.indexOf("-filter_complex") + 1],
+    /concat=n=3:v=1:a=0\[joined\];\[joined\]null\[v\]/
+  )
+  assert.equal(cut.at(-1), "o.mp4")
+})
+
+test("FaceDetailer pass: inserted before SaveImage for SDXL, never for Flux/Wan", () => {
+  const p = params("sdxl-t2i", {
+    faceDetail: true,
+    loras: [{ name: "c.safetensors", strength: 0.8 }],
+  })
+  assert.equal(p.faceDetail, true)
+  const built = wf.buildWorkflow("sdxl-t2i", p, "j")
+  assert.equal(built.fd.class_type, "FaceDetailer")
+  assert.deepEqual(built.fd.inputs.image, ["8", 0])
+  assert.deepEqual(built.fd.inputs.model, ["lora0", 0])
+  assert.deepEqual(built.fd.inputs.clip, ["lora0", 1])
+  assert.deepEqual(built.fd.inputs.vae, ["4", 2])
+  assert.deepEqual(built.fd.inputs.bbox_detector, ["fd_detector", 0])
+  assert.deepEqual(built["9"].inputs.images, ["fd", 0])
+  assert.equal(params("flux-gguf", { faceDetail: true }).faceDetail, false)
+  assert.equal(
+    wf.buildWorkflow("sdxl-t2i", params("sdxl-t2i"), "j").fd,
+    undefined
+  )
+  const available = new Set(
+    Object.keys(mockObjectInfo({ missing: ["FaceDetailer"] }))
+  )
+  assert.ok(wf.FACE_DETAIL_NODES.some((n) => !available.has(n)))
+})
+
+test("character presets: stored locally, applied per model family, seed policy", async () => {
+  const store = chars.createCharacterStore(join(dir, "chars"))
+  assert.deepEqual(
+    chars.parseLoraLines("mia.safetensors:0.9\nskin.safetensors"),
+    [
+      { name: "mia.safetensors", strength: 0.9 },
+      { name: "skin.safetensors", strength: 0.8 },
+    ]
+  )
+  const face = {
+    comfyImage: "artifix/face.png",
+    attestation: sub.attestationRecord("a", "face.png"),
+  }
+  const mia = await store.add({
+    name: "Mia",
+    modelSource: "checkpoints",
+    model: "juggernautXL_v9.safetensors",
+    loras: [{ name: "mia.safetensors", strength: 0.9 }],
+    face,
+    prompt: "mia_character, adult woman",
+    negative: "cartoon",
+    seed: { mode: "variations", seed: 1000, count: 4 },
+    steps: 32,
+  })
+  assert.equal((await store.list()).length, 1)
+  const sdxl = chars.applyCharacter(
+    mia,
+    "sdxl-faceid",
+    { prompt: "in a cafe", negative: "blurry" },
+    () => 3
+  )
+  assert.equal(sdxl.faceUsed, true)
+  assert.equal(sdxl.params.image, "artifix/face.png")
+  assert.equal(sdxl.params.prompt, "mia_character, adult woman, in a cafe")
+  assert.equal(sdxl.params.negative, "cartoon, blurry")
+  assert.equal(sdxl.params.seed, 1003)
+  assert.equal(sdxl.params.model, "juggernautXL_v9.safetensors")
+  assert.equal(sdxl.params.steps, 32)
+  assert.deepEqual(sdxl.params.loras, [
+    { name: "mia.safetensors", strength: 0.9 },
+  ])
+  // Another family (Wan): prompts and seed apply; the SDXL model and LoRAs do not.
+  const wan = chars.applyCharacter(mia, "wan-i2v", { prompt: "walks" }, () => 0)
+  assert.equal(wan.params.model, undefined)
+  assert.equal(wan.params.loras, undefined)
+  assert.equal(wan.faceUsed, false)
+  assert.equal(chars.seedFor({ mode: "fixed", seed: 7 }), 7)
+  assert.equal(await store.remove(mia.id), true)
+  assert.deepEqual(await store.list(), [])
+})

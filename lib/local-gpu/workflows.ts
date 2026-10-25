@@ -1,0 +1,553 @@
+import fluxGguf from "./templates/flux-gguf.json" with { type: "json" }
+import sdxlFaceId from "./templates/sdxl-faceid.json" with { type: "json" }
+import sdxlI2i from "./templates/sdxl-i2i.json" with { type: "json" }
+import sdxlT2i from "./templates/sdxl-t2i.json" with { type: "json" }
+import upscale from "./templates/upscale.json" with { type: "json" }
+import wanI2v from "./templates/wan-i2v.json" with { type: "json" }
+import wanT2v from "./templates/wan-t2v.json" with { type: "json" }
+
+/**
+ * Bundled ComfyUI workflows in API format (the JSON "Save (API)" exports),
+ * with `{{name}}` placeholders. A value that is exactly "{{name}}" becomes
+ * the typed parameter (number, string); a placeholder inside a longer
+ * string is replaced as text. Defaults are tuned for 8 GB VRAM: native
+ * resolutions, tiled VAE decode, fp8 text encoders, GGUF Flux, Wan 1.3B.
+ */
+
+export type ApiWorkflow = Record<
+  string,
+  { class_type: string; inputs: Record<string, unknown>; _meta?: unknown }
+>
+
+export type WorkflowId =
+  | "sdxl-t2i"
+  | "sdxl-i2i"
+  | "sdxl-faceid"
+  | "flux-gguf"
+  | "wan-t2v"
+  | "wan-i2v"
+  | "upscale"
+
+/** Which object_info list feeds the main model selector. */
+export type ModelSource = "checkpoints" | "unets" | "gguf"
+
+export type WorkflowParams = {
+  prompt: string
+  negative: string
+  seed: number
+  steps: number
+  cfg: number
+  width: number
+  height: number
+  sampler: string
+  scheduler: string
+  /** The main model file (checkpoint, diffusion model or GGUF). */
+  model: string
+  /** Up to 4 LoRAs, chained after the model loader. */
+  loras?: { name: string; strength: number }[]
+  /** Impact Pack FaceDetailer pass after sampling (SDXL workflows). */
+  faceDetail?: boolean
+  /** An uploaded ComfyUI input image name (face, start frame or source). */
+  image?: string
+  denoise: number
+  faceWeight: number
+  frames: number
+  fps: number
+  upscaleBy: number
+  upscaleModel: string
+}
+
+type WorkflowSpec = {
+  id: WorkflowId
+  label: string
+  output: "image" | "video"
+  template: ApiWorkflow
+  modelSource: ModelSource
+  /** The template placeholder that receives `model`. */
+  modelKey: "checkpoint" | "unet" | "videoModel"
+  /** The template placeholder that receives `image`, when one is needed. */
+  imageKey?: "referenceImage" | "startImage" | "sourceImage"
+  /** True when the image is a face/person reference: attestation required. */
+  faceReference: boolean
+  /** Where a LoRA attaches: the model output and (SDXL) the CLIP output. */
+  lora: { node: string; clip: boolean }
+  /** True when the FaceDetailer pass can run (SDXL image workflows). */
+  faceDetail: boolean
+  defaults: Partial<WorkflowParams>
+}
+
+const SDXL_DEFAULTS: Partial<WorkflowParams> = {
+  width: 1024,
+  height: 1024,
+  steps: 28,
+  cfg: 6,
+  sampler: "dpmpp_2m",
+  scheduler: "karras",
+  model: "sd_xl_base_1.0.safetensors",
+}
+
+const WAN_DEFAULTS: Partial<WorkflowParams> = {
+  width: 832,
+  height: 480,
+  frames: 81,
+  fps: 16,
+  steps: 30,
+  cfg: 6,
+  sampler: "uni_pc",
+  scheduler: "simple",
+}
+
+export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
+  "sdxl-t2i": {
+    id: "sdxl-t2i",
+    label: "SDXL text to image",
+    output: "image",
+    template: sdxlT2i as ApiWorkflow,
+    modelSource: "checkpoints",
+    modelKey: "checkpoint",
+    faceReference: false,
+    lora: { node: "4", clip: true },
+    faceDetail: true,
+    defaults: SDXL_DEFAULTS,
+  },
+  "sdxl-i2i": {
+    id: "sdxl-i2i",
+    label: "SDXL image to image",
+    output: "image",
+    template: sdxlI2i as ApiWorkflow,
+    modelSource: "checkpoints",
+    modelKey: "checkpoint",
+    imageKey: "referenceImage",
+    faceReference: true,
+    lora: { node: "4", clip: true },
+    faceDetail: true,
+    defaults: { ...SDXL_DEFAULTS, denoise: 0.55 },
+  },
+  "sdxl-faceid": {
+    id: "sdxl-faceid",
+    label: "SDXL face reference (IP-Adapter FaceID Plus V2)",
+    output: "image",
+    template: sdxlFaceId as ApiWorkflow,
+    modelSource: "checkpoints",
+    modelKey: "checkpoint",
+    imageKey: "referenceImage",
+    faceReference: true,
+    lora: { node: "4", clip: true },
+    faceDetail: true,
+    defaults: { ...SDXL_DEFAULTS, faceWeight: 0.85 },
+  },
+  "flux-gguf": {
+    id: "flux-gguf",
+    label: "Flux GGUF (Q4/Q5) text to image",
+    output: "image",
+    template: fluxGguf as ApiWorkflow,
+    modelSource: "gguf",
+    modelKey: "unet",
+    faceReference: false,
+    lora: { node: "1", clip: false },
+    faceDetail: false,
+    defaults: {
+      width: 1024,
+      height: 1024,
+      steps: 20,
+      // FluxGuidance (KSampler cfg stays 1).
+      cfg: 3.5,
+      sampler: "euler",
+      scheduler: "simple",
+      model: "flux1-schnell-Q4_K_S.gguf",
+    },
+  },
+  "wan-t2v": {
+    id: "wan-t2v",
+    label: "Wan 2.1 1.3B text to video (480p, ~5 s)",
+    output: "video",
+    template: wanT2v as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    faceReference: false,
+    lora: { node: "37", clip: false },
+    faceDetail: false,
+    defaults: { ...WAN_DEFAULTS, model: "wan2.1_t2v_1.3B_fp16.safetensors" },
+  },
+  "wan-i2v": {
+    id: "wan-i2v",
+    label: "Wan 2.1 Fun 1.3B image to video (480p, ~5 s)",
+    output: "video",
+    template: wanI2v as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    imageKey: "startImage",
+    faceReference: true,
+    lora: { node: "37", clip: false },
+    faceDetail: false,
+    defaults: {
+      ...WAN_DEFAULTS,
+      model: "wan2.1_fun_inp_1.3B_bf16.safetensors",
+    },
+  },
+  upscale: {
+    id: "upscale",
+    label: "Tiled upscale to 2K/4K (Ultimate SD Upscale)",
+    output: "image",
+    template: upscale as ApiWorkflow,
+    modelSource: "checkpoints",
+    modelKey: "checkpoint",
+    imageKey: "sourceImage",
+    faceReference: true,
+    lora: { node: "2", clip: true },
+    faceDetail: false,
+    defaults: {
+      ...SDXL_DEFAULTS,
+      steps: 20,
+      cfg: 5,
+      denoise: 0.3,
+      upscaleBy: 2,
+    },
+  },
+}
+
+export const WORKFLOW_IDS = Object.keys(WORKFLOWS) as WorkflowId[]
+
+export function isWorkflowId(value: unknown): value is WorkflowId {
+  return typeof value === "string" && value in WORKFLOWS
+}
+
+const BASE_DEFAULTS: WorkflowParams = {
+  prompt: "",
+  negative: "lowres, blurry, watermark, text, deformed",
+  seed: 0,
+  steps: 25,
+  cfg: 6,
+  width: 1024,
+  height: 1024,
+  sampler: "euler",
+  scheduler: "normal",
+  model: "",
+  denoise: 1,
+  faceWeight: 0.85,
+  frames: 81,
+  fps: 16,
+  upscaleBy: 2,
+  // RealESRGAN x4plus: BSD-3-Clause (4x-UltraSharp is non-commercial).
+  upscaleModel: "RealESRGAN_x4plus.pth",
+}
+
+const FILE_NAME = /^[\w][\w .()+\-/]{0,199}$/
+const SAMPLER = /^[a-z0-9_]{1,40}$/
+
+function clamp(value: unknown, min: number, max: number, fallback: number) {
+  const n = typeof value === "string" ? Number(value) : value
+  if (typeof n !== "number" || !Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
+}
+
+function fileName(value: unknown, label: string): string {
+  if (
+    typeof value !== "string" ||
+    !FILE_NAME.test(value) ||
+    value.includes("..")
+  )
+    throw new Error(`Invalid ${label}.`)
+  return value
+}
+
+/** Defaults, then the caller's values, clamped to safe ranges. */
+export function resolveParams(
+  id: WorkflowId,
+  input: Partial<WorkflowParams>
+): WorkflowParams {
+  const spec = WORKFLOWS[id]
+  const merged = {
+    ...BASE_DEFAULTS,
+    ...spec.defaults,
+    ...stripUndefined(input),
+  }
+  const video = spec.output === "video"
+  const step = video ? 16 : 8
+  const size = (v: unknown, fallback: number) =>
+    Math.round(clamp(v, 256, video ? 1280 : 2048, fallback) / step) * step
+  // Wan latents need 4n+1 frames.
+  const frames = Math.round((clamp(merged.frames, 5, 129, 81) - 1) / 4) * 4 + 1
+  const params: WorkflowParams = {
+    prompt: String(merged.prompt ?? "").slice(0, 4000),
+    negative: String(merged.negative ?? "").slice(0, 2000),
+    seed: Math.floor(clamp(merged.seed, 0, 2 ** 48, 0)),
+    steps: Math.round(clamp(merged.steps, 1, 150, 25)),
+    cfg: clamp(merged.cfg, 0, 30, 6),
+    width: size(merged.width, video ? 832 : 1024),
+    height: size(merged.height, video ? 480 : 1024),
+    sampler: SAMPLER.test(String(merged.sampler)) ? merged.sampler : "euler",
+    scheduler: SAMPLER.test(String(merged.scheduler))
+      ? merged.scheduler
+      : "normal",
+    model: fileName(merged.model, "model"),
+    denoise: clamp(merged.denoise, 0, 1, 1),
+    faceWeight: clamp(merged.faceWeight, 0, 2, 0.85),
+    frames,
+    fps: Math.round(clamp(merged.fps, 4, 30, 16)),
+    upscaleBy: clamp(merged.upscaleBy, 1, 4, 2),
+    upscaleModel: fileName(merged.upscaleModel, "upscale model"),
+  }
+  const loras = (merged.loras ?? []).filter((l) => l?.name).slice(0, 4)
+  if (loras.length)
+    params.loras = loras.map((l) => ({
+      name: fileName(l.name, "LoRA"),
+      strength: clamp(l.strength, -2, 2, 0.8),
+    }))
+  params.faceDetail = Boolean(merged.faceDetail && spec.faceDetail)
+  if (spec.imageKey) {
+    if (!merged.image) throw new Error("This workflow needs an image.")
+    params.image = fileName(merged.image, "image")
+  }
+  return params
+}
+
+function stripUndefined<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined && v !== "")
+  ) as Partial<T>
+}
+
+const PLACEHOLDER = /\{\{(\w+)\}\}/g
+const EXACT = /^\{\{(\w+)\}\}$/
+
+/** Replaces every placeholder; throws on a placeholder without a value. */
+export function fillTemplate(
+  template: ApiWorkflow,
+  values: Record<string, string | number>
+): ApiWorkflow {
+  const take = (key: string) => {
+    if (!(key in values)) throw new Error(`Missing workflow value: ${key}`)
+    return values[key]!
+  }
+  const visit = (value: unknown): unknown => {
+    if (typeof value === "string") {
+      const exact = EXACT.exec(value)
+      if (exact) return take(exact[1]!)
+      return value.replace(PLACEHOLDER, (_, key: string) => String(take(key)))
+    }
+    if (Array.isArray(value)) return value.map(visit)
+    if (value && typeof value === "object")
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [k, visit(v)])
+      )
+    return value
+  }
+  return visit(template) as ApiWorkflow
+}
+
+/**
+ * Inserts a LoRA after the model loader: LoraLoader (model + CLIP) for SDXL,
+ * LoraLoaderModelOnly for Flux and Wan; every link from the loader's model
+ * (and CLIP) output is rewired through it.
+ */
+export function applyLora(
+  workflow: ApiWorkflow,
+  target: { node: string; clip: boolean },
+  lora: { name: string; strength: number },
+  LORA_NODE = "lora"
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const isLink = (v: unknown, index: number) =>
+    Array.isArray(v) && v[0] === target.node && v[1] === index
+  for (const node of Object.values(out))
+    for (const [key, value] of Object.entries(node.inputs)) {
+      if (isLink(value, 0)) node.inputs[key] = [LORA_NODE, 0]
+      else if (target.clip && isLink(value, 1))
+        node.inputs[key] = [LORA_NODE, 1]
+    }
+  out[LORA_NODE] = target.clip
+    ? {
+        class_type: "LoraLoader",
+        inputs: {
+          model: [target.node, 0],
+          clip: [target.node, 1],
+          lora_name: lora.name,
+          strength_model: lora.strength,
+          strength_clip: lora.strength,
+        },
+      }
+    : {
+        class_type: "LoraLoaderModelOnly",
+        inputs: {
+          model: [target.node, 0],
+          lora_name: lora.name,
+          strength_model: lora.strength,
+        },
+      }
+  return out
+}
+
+/** The ready-to-submit API workflow for `id` with resolved params. */
+export function buildWorkflow(
+  id: WorkflowId,
+  params: WorkflowParams,
+  jobId: string
+): ApiWorkflow {
+  const spec = WORKFLOWS[id]
+  const values: Record<string, string | number> = {
+    prompt: params.prompt,
+    negative: params.negative,
+    seed: params.seed,
+    steps: params.steps,
+    cfg: params.cfg,
+    width: params.width,
+    height: params.height,
+    sampler: params.sampler,
+    scheduler: params.scheduler,
+    denoise: params.denoise,
+    faceWeight: params.faceWeight,
+    frames: params.frames,
+    fps: params.fps,
+    upscaleBy: params.upscaleBy,
+    upscaleModel: params.upscaleModel,
+    jobId: jobId.replace(/[^\w-]/g, ""),
+    [spec.modelKey]: params.model,
+  }
+  if (spec.imageKey) values[spec.imageKey] = params.image ?? ""
+  const filled = fillTemplate(spec.template, values)
+  let out = filled
+  let target = spec.lora
+  for (const [i, lora] of (params.loras ?? []).entries()) {
+    const node = `lora${i}`
+    out = applyLora(out, target, lora, node)
+    target = { node, clip: spec.lora.clip }
+  }
+  return params.faceDetail ? applyFaceDetail(out, params) : out
+}
+
+/** The Impact Pack nodes of the FaceDetailer pass. */
+export const FACE_DETAIL_NODES = ["FaceDetailer", "UltralyticsDetectorProvider"]
+
+/**
+ * Inserts an Impact Pack FaceDetailer between the decode and SaveImage:
+ * a YOLO face detector, then the face crop re-rendered with the same model,
+ * prompts and sampler at a low denoise.
+ */
+export function applyFaceDetail(
+  workflow: ApiWorkflow,
+  params: Pick<
+    WorkflowParams,
+    "seed" | "steps" | "cfg" | "sampler" | "scheduler"
+  >
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const save = Object.values(out).find((n) => n.class_type === "SaveImage")
+  const sampler = Object.values(out).find((n) => n.class_type === "KSampler")
+  if (!save || !sampler) return out
+  const decodeRef = save.inputs.images as [string, number]
+  const decode = out[decodeRef[0]]
+  const positive = sampler.inputs.positive as [string, number]
+  const clip = out[positive[0]]?.inputs.clip
+  if (!decode || !clip) return out
+  out.fd_detector = {
+    class_type: "UltralyticsDetectorProvider",
+    inputs: { model_name: "bbox/face_yolov8m.pt" },
+  }
+  out.fd = {
+    class_type: "FaceDetailer",
+    inputs: {
+      image: decodeRef,
+      model: sampler.inputs.model,
+      clip,
+      vae: decode.inputs.vae,
+      positive: sampler.inputs.positive,
+      negative: sampler.inputs.negative,
+      bbox_detector: ["fd_detector", 0],
+      guide_size: 512,
+      guide_size_for: true,
+      max_size: 1024,
+      seed: params.seed,
+      steps: Math.min(params.steps, 24),
+      cfg: params.cfg,
+      sampler_name: params.sampler,
+      scheduler: params.scheduler,
+      denoise: 0.4,
+      feather: 5,
+      noise_mask: true,
+      force_inpaint: true,
+      bbox_threshold: 0.5,
+      bbox_dilation: 10,
+      bbox_crop_factor: 3,
+      sam_detection_hint: "center-1",
+      sam_dilation: 0,
+      sam_threshold: 0.93,
+      sam_bbox_expansion: 0,
+      sam_mask_hint_threshold: 0.7,
+      sam_mask_hint_use_negative: "False",
+      drop_size: 10,
+      wildcard: "",
+      cycle: 1,
+      inpaint_model: false,
+      noise_mask_feather: 20,
+    },
+  }
+  save.inputs.images = ["fd", 0]
+  return out
+}
+
+/** Every node class a workflow needs (with a LoRA when `withLora`). */
+export function requiredNodes(id: WorkflowId, withLora = false): string[] {
+  const spec = WORKFLOWS[id]
+  const nodes = new Set(
+    Object.values(spec.template).map((node) => node.class_type)
+  )
+  if (withLora) nodes.add(spec.lora.clip ? "LoraLoader" : "LoraLoaderModelOnly")
+  return [...nodes].sort()
+}
+
+/** Custom node packs for the classes ComfyUI does not ship. */
+export const CUSTOM_NODE_PACKS: Record<string, { pack: string; url: string }> =
+  {
+    UnetLoaderGGUF: {
+      pack: "ComfyUI-GGUF",
+      url: "https://github.com/city96/ComfyUI-GGUF",
+    },
+    IPAdapterUnifiedLoaderFaceID: {
+      pack: "ComfyUI_IPAdapter_plus (+ insightface)",
+      url: "https://github.com/cubiq/ComfyUI_IPAdapter_plus",
+    },
+    IPAdapterFaceID: {
+      pack: "ComfyUI_IPAdapter_plus (+ insightface)",
+      url: "https://github.com/cubiq/ComfyUI_IPAdapter_plus",
+    },
+    FaceDetailer: {
+      pack: "ComfyUI-Impact-Pack",
+      url: "https://github.com/ltdrdata/ComfyUI-Impact-Pack",
+    },
+    UltralyticsDetectorProvider: {
+      pack: "ComfyUI-Impact-Subpack",
+      url: "https://github.com/ltdrdata/ComfyUI-Impact-Subpack",
+    },
+    UltimateSDUpscale: {
+      pack: "ComfyUI_UltimateSDUpscale",
+      url: "https://github.com/ssitu/ComfyUI_UltimateSDUpscale",
+    },
+    VHS_VideoCombine: {
+      pack: "ComfyUI-VideoHelperSuite",
+      url: "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite",
+    },
+  }
+
+/** Missing node classes, with a setup message naming the pack to install. */
+export function missingNodes(
+  id: WorkflowId,
+  available: ReadonlySet<string>,
+  withLora = false
+): { missing: string[]; message?: string } {
+  const missing = requiredNodes(id, withLora).filter((n) => !available.has(n))
+  if (!missing.length) return { missing }
+  const packs = [
+    ...new Set(
+      missing.map((n) =>
+        CUSTOM_NODE_PACKS[n]
+          ? `${CUSTOM_NODE_PACKS[n].pack} (${CUSTOM_NODE_PACKS[n].url})`
+          : `${n} (update ComfyUI: it is a built-in node)`
+      )
+    ),
+  ]
+  return {
+    missing,
+    message: `ComfyUI is missing ${missing.join(", ")}. Install: ${packs.join("; ")}. See docs/local-gpu.md.`,
+  }
+}
