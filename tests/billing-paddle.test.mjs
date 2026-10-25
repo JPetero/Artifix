@@ -50,12 +50,12 @@ const PRICES = {
   PADDLE_PRICE_TOPUP_LARGE: PRICE.pack_l,
 }
 const AMOUNTS = {
-  [PRICE.starter_m]: [1000, "month"],
-  [PRICE.starter_y]: [9600, "year"],
-  [PRICE.plus_m]: [3000, "month"],
-  [PRICE.plus_y]: [28800, "year"],
-  [PRICE.ultra_m]: [7500, "month"],
-  [PRICE.ultra_y]: [72000, "year"],
+  [PRICE.starter_m]: [899, "month"],
+  [PRICE.starter_y]: [8630, "year"],
+  [PRICE.plus_m]: [2699, "month"],
+  [PRICE.plus_y]: [25910, "year"],
+  [PRICE.ultra_m]: [7199, "month"],
+  [PRICE.ultra_y]: [69110, "year"],
   [PRICE.pack_s]: [1000, null],
   [PRICE.pack_m]: [2500, null],
   [PRICE.pack_l]: [5000, null],
@@ -484,7 +484,7 @@ test(
     let bob = await user(BOB)
     assert.deepEqual(
       [bob.plan, bob.credits.subscription, bob.credits.topup],
-      ["plus", 3090, 400]
+      ["plus", 2780, 400]
     )
     assert.equal(bob.paddleCustomerId, "ctm_bob")
     assert.equal(bob.planRenewsAt.toISOString(), "2027-01-15T00:00:00.000Z")
@@ -496,7 +496,7 @@ test(
     await setUser(BOB, { "credits.subscription": 90 })
     await deliver(signed("transaction.completed", txn("txn_2")))
     bob = await user(BOB)
-    assert.deepEqual([bob.credits.subscription, bob.credits.topup], [3090, 400])
+    assert.deepEqual([bob.credits.subscription, bob.credits.topup], [2780, 400])
     // The same transaction again, as a new event: nothing changes.
     await setUser(BOB, { "credits.subscription": 50 })
     await deliver(signed("transaction.completed", txn("txn_2")))
@@ -505,28 +505,28 @@ test(
     await deliver(
       signed(
         "transaction.completed",
-        txn("txn_3", { price: PRICE.plus_y, total: 28800 })
+        txn("txn_3", { price: PRICE.plus_y, total: 25910 })
       )
     )
-    assert.equal((await user(BOB)).credits.subscription, 3090 * 12)
+    assert.equal((await user(BOB)).credits.subscription, 2780 * 12)
     await deliver(
       signed(
         "transaction.completed",
-        txn("txn_4", { price: PRICE.starter_m, total: 1000 })
+        txn("txn_4", { price: PRICE.starter_m, total: 899 })
       )
     )
     assert.deepEqual(
       [(await user(BOB)).credits.subscription, (await user(BOB)).plan],
-      [1000, "starter"]
+      [900, "starter"]
     )
     const resets = await ledger({ reason: "subscription_reset" })
     assert.deepEqual(
       resets.map((e) => [e.refId, e.delta, e.balanceAfter]),
       [
-        ["txn_1", 3090, 3090],
-        ["txn_2", 3000, 3090],
-        ["txn_3", 37030, 37080],
-        ["txn_4", -36080, 1000],
+        ["txn_1", 2780, 2780],
+        ["txn_2", 2690, 2780],
+        ["txn_3", 33310, 33360],
+        ["txn_4", -32460, 900],
       ]
     )
     // A one-time charge and an unpaid proration change nothing.
@@ -546,7 +546,7 @@ test(
         })
       )
     )
-    assert.equal((await user(BOB)).credits.subscription, 1000)
+    assert.equal((await user(BOB)).credits.subscription, 900)
     // A paid upgrade resets to the new plan at once.
     await deliver(
       signed(
@@ -560,7 +560,7 @@ test(
     )
     assert.deepEqual(
       [(await user(BOB)).credits.subscription, (await user(BOB)).plan],
-      [7950, "ultra"]
+      [7630, "ultra"]
     )
     // Revenue: every paid transaction once (the unpaid proration is not one).
     assert.equal(await h.collections.billingPayments.countDocuments({}), 6)
@@ -605,7 +605,7 @@ test(
     let bob = await user(BOB)
     assert.deepEqual(
       [bob.plan, bob.subscription.cancelAtPeriodEnd, bob.credits.subscription],
-      ["plus", true, 3090],
+      ["plus", true, 2780],
       "credits stay until the period ends"
     )
     // An older event arriving late is ignored.
@@ -634,7 +634,7 @@ test(
     const ended = await ledger({ refType: "paddle_subscription" })
     assert.deepEqual(
       ended.map((e) => [e.reason, e.delta]),
-      [["subscription_reset", -3090]]
+      [["subscription_reset", -2780]]
     )
   }
 )

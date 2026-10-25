@@ -169,7 +169,7 @@ export function verifyPaddleSignature(
 
 // Price ids (PADDLE_PRICE_*) --------------------------------------------------
 
-const PLAN_ENV = {
+export const PLAN_ENV = {
   starter: {
     monthly: "PADDLE_PRICE_STARTER_MONTHLY",
     annual: "PADDLE_PRICE_STARTER_ANNUAL",
@@ -184,7 +184,7 @@ const PLAN_ENV = {
   },
 } as const satisfies Record<PaidPlanId, Record<BillingInterval, string>>
 
-const PACK_ENV = {
+export const PACK_ENV = {
   small: "PADDLE_PRICE_TOPUP_SMALL",
   medium: "PADDLE_PRICE_TOPUP_MEDIUM",
   large: "PADDLE_PRICE_TOPUP_LARGE",

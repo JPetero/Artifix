@@ -494,9 +494,9 @@ const POLICY_RULES = {
 }
 const HF_CREDIT = CONSUMER.referenceCredit.usdPerCredit
 
-test("the floor: the cheapest credit (Ultra annual) less affiliate cuts and card fees, plus the minimum margin", () => {
-  assert.equal(policy.cheapestUsdPerCredit(), 720 / 95400)
-  const worst = (720 / 95400) * 0.9 * (1 - 0.1 - 0.035)
+test("the floor: the cheapest credit (Ultra annual: $691.10 for 91,560 credits) less affiliate cuts and card fees, plus the minimum margin", () => {
+  assert.ok(Math.abs(policy.cheapestUsdPerCredit() - 691.1 / 91560) < 1e-15)
+  const worst = (691.1 / 91560) * 0.9 * (1 - 0.1 - 0.035)
   assert.ok(Math.abs(policy.worstNetUsdPerCredit() - worst) < 1e-12)
   assert.ok(Math.abs(policy.floorCreditsPerUsd() - 1.05 / worst) < 1e-9)
   // Rounded up, never down, when it travels with the rules.

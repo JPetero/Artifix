@@ -42,12 +42,12 @@ export const PRICES = {
   PADDLE_PRICE_TOPUP_LARGE: PRICE.pack_l,
 }
 const AMOUNTS = {
-  [PRICE.starter_m]: [1000, "month"],
-  [PRICE.starter_y]: [9600, "year"],
-  [PRICE.plus_m]: [3000, "month"],
-  [PRICE.plus_y]: [28800, "year"],
-  [PRICE.ultra_m]: [7500, "month"],
-  [PRICE.ultra_y]: [72000, "year"],
+  [PRICE.starter_m]: [899, "month"],
+  [PRICE.starter_y]: [8630, "year"],
+  [PRICE.plus_m]: [2699, "month"],
+  [PRICE.plus_y]: [25910, "year"],
+  [PRICE.ultra_m]: [7199, "month"],
+  [PRICE.ultra_y]: [69110, "year"],
   [PRICE.pack_s]: [1000, null],
   [PRICE.pack_m]: [2500, null],
   [PRICE.pack_l]: [5000, null],
