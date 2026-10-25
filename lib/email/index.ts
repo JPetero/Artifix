@@ -75,7 +75,11 @@ export async function renderMagicLinkEmail(
 
 /** The dev transport's output folder. */
 export function devMailDir(): string {
-  return path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "dev-mail")
+  return path.join(
+    /* turbopackIgnore: true */ process.cwd(),
+    ".data",
+    "dev-mail"
+  )
 }
 
 /** True when this process sends through the dev transport. */

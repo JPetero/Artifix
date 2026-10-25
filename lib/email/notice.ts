@@ -39,7 +39,11 @@ ${BRAND_NAME} · Help: ${supportEmail()}
       throw new ConfigError(
         "Missing AUTH_RESEND_KEY. Set it in the host's environment (see .env.example)."
       )
-    const dir = path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "dev-mail")
+    const dir = path.join(
+      /* turbopackIgnore: true */ process.cwd(),
+      ".data",
+      "dev-mail"
+    )
     await mkdir(dir, { recursive: true })
     const stamp = new Date().toISOString().replace(/[:.]/g, "-")
     const safeTo = message.to.replace(/[^a-zA-Z0-9@._+-]/g, "_").slice(0, 120)
