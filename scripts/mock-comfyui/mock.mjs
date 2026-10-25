@@ -48,7 +48,7 @@ export function mockObjectInfo({ missing = [] } = {}) {
     UpscaleModelLoader: { input: { required: { model_name: COMBO(["RealESRGAN_x4plus.pth"]) } } },
   }
   for (const name of [
-    "EmptyLatentImage", "CLIPTextEncode", "KSampler", "VAEDecodeTiled", "VAEEncodeTiled", "SaveImage", "LoadImage",
+    "EmptyLatentImage", "CLIPTextEncode", "KSampler", "LatentUpscaleBy", "VAEDecodeTiled", "VAEEncodeTiled", "SaveImage", "LoadImage",
     "IPAdapterUnifiedLoaderFaceID", "IPAdapterFaceID", "DualCLIPLoader", "VAELoader", "FluxGuidance", "ConditioningZeroOut",
     "EmptySD3LatentImage", "CLIPLoader", "ModelSamplingSD3", "EmptyHunyuanLatentVideo", "VHS_VideoCombine", "CLIPVisionLoader",
     "CLIPVisionEncode", "WanFunInpaintToVideo", "UltimateSDUpscale",
