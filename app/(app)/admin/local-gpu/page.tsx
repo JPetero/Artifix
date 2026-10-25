@@ -59,8 +59,9 @@ export default async function LocalGpuPage() {
             {ATTESTATION_STATEMENT}&rdquo;
           </li>
           <li>
-            Outputs are labeled AI-generated in their metadata, with a visible
-            corner label unless you turn it off.
+            Outputs are labeled AI-generated in their metadata; a visible corner
+            label is optional. Disclose AI content where the platform you post
+            on asks for it.
           </li>
         </ul>
       </Panel>

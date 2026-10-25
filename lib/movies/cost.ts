@@ -16,8 +16,12 @@ import { totalSeconds, type Scene } from "./plan"
  * charge. Pure.
  */
 
-/** Rough wall-clock minutes per shot (queue + render), for the estimate. */
-export const SHOT_MINUTES = { cloud: 2, local: 4 } as const
+/**
+ * Rough wall-clock minutes per shot (queue + render), for the estimate.
+ * Local figures were measured on an RTX 4060 8 GB (2026-10-26): Wan 2.1
+ * 1.3B ≈ 10 min per 5 s shot; Wan 2.2 5B at 720p is about twice that.
+ */
+export const SHOT_MINUTES = { cloud: 2, local: 10, localHq: 20 } as const
 export const ASSEMBLY_MINUTES_PER_MOVIE_MINUTE = 0.5
 /** ElevenLabs music is capped at 300 s; longer movies loop it. */
 export const MUSIC_MAX_SECONDS = 300
@@ -104,7 +108,11 @@ export function costPreview(input: CostInput): CostPreview {
         input.rules
       )
     )
-  const perShot = input.model.local ? SHOT_MINUTES.local : SHOT_MINUTES.cloud
+  const perShot = !input.model.local
+    ? SHOT_MINUTES.cloud
+    : input.model.id === "local-wan22"
+      ? SHOT_MINUTES.localHq
+      : SHOT_MINUTES.local
   return {
     clips: input.scenes.length,
     seconds,

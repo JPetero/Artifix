@@ -44,7 +44,8 @@ import { WORKING, type Asset, type MovieJob, type MovieStore } from "./jobs"
 import { musicFiles, pickName, speakLocally } from "./local-audio"
 import {
   continuityPlan,
-  LOCAL_WAN_ID,
+  isLocalShotModel,
+  LOCAL_WAN22_ID,
   shotModelInfo,
   shotPlane,
   type ShotInputs,
@@ -325,9 +326,14 @@ export function createMovieWorker(store: MovieStore) {
         const check = checkPromptForMinors(prompt)
         if (!check.ok) throw new Error(check.reason)
       }
-      const params = resolveParams("wan-t2v", {
+      const wan22 = job.input.modelId === LOCAL_WAN22_ID
+      const t2v = wan22 ? "wan22-t2v" : "wan-t2v"
+      const vertical = job.input.aspect === "9:16"
+      const params = resolveParams(t2v, {
         prompt: prompts[0]!,
         seed: randomInt(0, 2 ** 47),
+        // Wan 2.2 renders vertical shots natively (704×1280).
+        ...(wan22 && vertical ? { width: 704, height: 1280 } : {}),
       })
       const plan = planLongForm({
         clips: prompts.length,
@@ -336,18 +342,20 @@ export function createMovieWorker(store: MovieStore) {
         fps: params.fps,
         crossfade: 0,
         startImage: false,
+        family: wan22 ? "wan22" : "wan21",
       })
       const created = await runtime.store.add({
         kind: "longform",
-        workflow: "wan-t2v",
+        workflow: t2v,
         params,
         steps: plan.clips.map((clip) => ({
           index: clip.index,
           workflow: clip.workflow,
           prompt: clip.prompt,
           status: "pending",
-          model:
-            clip.workflow === "wan-t2v"
+          model: wan22
+            ? WORKFLOWS[t2v].defaults.model
+            : clip.workflow === "wan-t2v"
               ? WORKFLOWS["wan-t2v"].defaults.model
               : undefined,
           outputs: [],
@@ -574,7 +582,7 @@ export function createMovieWorker(store: MovieStore) {
     const dir = store.jobDir(id)
     await mkdir(dir, { recursive: true })
     await store.update(id, (j) => void (j.status = "shots"))
-    if (job.input.modelId === LOCAL_WAN_ID) await localShots(id, dir)
+    if (isLocalShotModel(job.input.modelId)) await localShots(id, dir)
     else await cloudShots(id, dir)
     if (
       (job.input.music &&

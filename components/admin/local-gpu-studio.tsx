@@ -11,6 +11,8 @@ import {
   TEXTAREA,
 } from "@/components/admin/admin-ui"
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
+import { ToolGuide } from "./tool-guide"
+import { IMAGE_GUIDE } from "./tool-guides"
 
 /** The /admin/local-gpu client: connection, generator, long-form, queue. */
 
@@ -307,8 +309,10 @@ function LoraAndLabel({
         />
       </Field>
       <label className="col-span-2 flex items-center gap-2 self-end text-sm">
-        <input type="checkbox" name="labelVisible" value="on" defaultChecked />
-        Visible &ldquo;AI-generated&rdquo; corner label
+        {/* Off by default (owner, 2026-10-26); the file metadata still says AI-generated. */}
+        <input type="checkbox" name="labelVisible" value="on" />
+        Visible &ldquo;AI-generated&rdquo; corner label (the file is always
+        tagged as AI-generated inside)
       </label>
       <label className="col-span-2 flex items-center gap-2 text-sm">
         <input
@@ -552,6 +556,7 @@ export function LocalGpuStudio({
 
   return (
     <div className="flex flex-col gap-5">
+      <ToolGuide guide={IMAGE_GUIDE} />
       <Panel
         title="Connection"
         action={

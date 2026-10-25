@@ -8,7 +8,7 @@ import { isModelHidden } from "@/lib/providers/config"
 
 import type { MovieConfig } from "./config"
 import { createMovieStore, type MovieStore } from "./jobs"
-import { LOCAL_WAN, shotModelInfo, type ShotModel } from "./models"
+import { LOCAL_WAN, LOCAL_WAN22, shotModelInfo, type ShotModel } from "./models"
 import {
   heuristicPlan,
   planInput,
@@ -30,13 +30,15 @@ export function availableShotModels(
   rules: PricingRules,
   localOnly = false
 ): ShotModel[] {
-  if (localOnly) return localGpuAvailability().ok ? [LOCAL_WAN] : []
+  // Wan 2.2 (720p) first: the better result; Wan 2.1 stays for speed.
+  const local = localGpuAvailability().ok ? [LOCAL_WAN22, LOCAL_WAN] : []
+  if (localOnly) return local
   const cloud = MODELS.filter(
     (entry) => isModelPriced(entry.id, rules) && !isModelHidden(entry)
   )
     .map(shotModelInfo)
     .filter((m): m is ShotModel => m !== null)
-  return localGpuAvailability().ok ? [...cloud, LOCAL_WAN] : cloud
+  return [...cloud, ...local]
 }
 
 export async function planScenes(

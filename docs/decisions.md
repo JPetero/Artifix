@@ -2592,3 +2592,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - `PRODUCTION_URL` (fallback when `APP_URL` is unset), the sender default `login@artifixstudio.com` and the support default `support@artifixstudio.com` (free forwarding to Gmail with Cloudflare Email Routing once the domain exists).
 - **Support:** `NEXT_PUBLIC_SUPPORT_DISCORD` (a discord.gg invite) shows "our Discord" first, wherever support is offered (`components/support-contact.tsx`), with the email as the fallback Paddle's website review and privacy requests expect. WhatsApp was considered and dropped: the owner's number is also an admin recovery number and stays private.
 - **Status:** Decided and built; the domain and the Discord invite are owner actions.
+
+### 13.47 Quality pass for the local tools: Wan 2.2 720p, RealVisXL, guides, no default watermark
+
+**Date:** 2026-10-26. The owner found the local results weak and watermarked, and the tools hard to use.
+
+- **Video:** Wan 2.2 TI2V 5B (Apache-2.0) as `wan22-t2v` / `wan22-i2v` (1280×704 or 704×1280, 24 fps, 121 frames ≈ 5 s, ComfyUI's built-in `Wan22ImageToVideoLatent`, the Wan 2.2 VAE, the same umt5 encoder). Long-form takes `family: "wan22"`; the movie creator lists "Local GPU (Wan 2.2 5B, 720p, best quality)" first, with 16:9 and 9:16. Estimates: 10 min per Wan 2.1 shot (measured), about 20 for Wan 2.2.
+- **Images:** RealVisXL V5.0 (OpenRAIL++) as a photoreal checkpoint in the Model menu; Real-ESRGAN x4plus (BSD) for upscaling.
+- **Watermark:** the visible corner label is off by default (optional checkbox); every output keeps the AI-generated metadata.
+- **Guides:** a "How to … (start here)" panel on each tool (`components/admin/tool-guide.tsx`, text in `tool-guides.ts`): steps, settings for good results, tips and copyable example prompts.
+- **Limits, stated plainly:** an 8 GB card cannot match cloud models such as Seedance 2.5 (1080p, ~30 s, native sound); the local tools sell as free and unlimited at good quality, the website's cloud models as the top-quality option.
+- **Status:** Decided and built; the Wan 2.2 and RealVisXL runs are verified once their downloads finish.

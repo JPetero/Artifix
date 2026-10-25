@@ -39,6 +39,26 @@ export type ShotModel = {
   startWithReferences: boolean
 }
 
+/** Wan 2.2 5B via Local GPU mode (13.47): 121 frames at 24 fps ≈ 5 s, 720p. */
+export const LOCAL_WAN22_ID = "local-wan22"
+
+export const LOCAL_WAN22: ShotModel = {
+  id: LOCAL_WAN22_ID,
+  label: "Local GPU (Wan 2.2 5B, 720p, best quality)",
+  local: true,
+  range: { min: 5, max: 5, step: 1, fixed: true },
+  resolutions: ["720p"],
+  defaultResolution: "720p",
+  aspects: ["16:9", "9:16"],
+  startFrame: true,
+  references: 0,
+  startWithReferences: false,
+}
+
+/** True for the shot models rendered by Local GPU mode. */
+export const isLocalShotModel = (id: string) =>
+  id === LOCAL_WAN_ID || id === LOCAL_WAN22_ID
+
 /** Wan 2.1 1.3B via Local GPU mode (13.41): 81 frames at 16 fps ≈ 5 s. */
 export const LOCAL_WAN: ShotModel = {
   id: LOCAL_WAN_ID,

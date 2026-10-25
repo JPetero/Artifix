@@ -5,6 +5,8 @@ import sdxlT2i from "./templates/sdxl-t2i.json" with { type: "json" }
 import upscale from "./templates/upscale.json" with { type: "json" }
 import wanI2v from "./templates/wan-i2v.json" with { type: "json" }
 import wanT2v from "./templates/wan-t2v.json" with { type: "json" }
+import wan22I2v from "./templates/wan22-i2v.json" with { type: "json" }
+import wan22T2v from "./templates/wan22-t2v.json" with { type: "json" }
 
 /**
  * Bundled ComfyUI workflows in API format (the JSON "Save (API)" exports),
@@ -26,6 +28,8 @@ export type WorkflowId =
   | "flux-gguf"
   | "wan-t2v"
   | "wan-i2v"
+  | "wan22-t2v"
+  | "wan22-i2v"
   | "upscale"
 
 /** Which object_info list feeds the main model selector. */
@@ -95,6 +99,23 @@ const WAN_DEFAULTS: Partial<WorkflowParams> = {
   cfg: 6,
   sampler: "uni_pc",
   scheduler: "simple",
+}
+
+/**
+ * Wan 2.2 TI2V 5B (Apache-2.0, decision 13.47): 1280×704 at 24 fps, 121
+ * frames (~5 s), the Wan 2.2 VAE and the same umt5 text encoder as 2.1.
+ * Runs on 8 GB through ComfyUI's dynamic VRAM (weights stream from RAM).
+ */
+const WAN22_DEFAULTS: Partial<WorkflowParams> = {
+  width: 1280,
+  height: 704,
+  frames: 121,
+  fps: 24,
+  steps: 30,
+  cfg: 5,
+  sampler: "uni_pc",
+  scheduler: "simple",
+  model: "wan2.2_ti2v_5B_fp16.safetensors",
 }
 
 export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
@@ -184,6 +205,31 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
       ...WAN_DEFAULTS,
       model: "wan2.1_fun_inp_1.3B_bf16.safetensors",
     },
+  },
+  "wan22-t2v": {
+    id: "wan22-t2v",
+    label: "Wan 2.2 5B text to video (720p, ~5 s, best quality)",
+    output: "video",
+    template: wan22T2v as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    faceReference: false,
+    lora: { node: "37", clip: false },
+    faceDetail: false,
+    defaults: WAN22_DEFAULTS,
+  },
+  "wan22-i2v": {
+    id: "wan22-i2v",
+    label: "Wan 2.2 5B image to video (720p, ~5 s, best quality)",
+    output: "video",
+    template: wan22I2v as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    imageKey: "startImage",
+    faceReference: true,
+    lora: { node: "37", clip: false },
+    faceDetail: false,
+    defaults: WAN22_DEFAULTS,
   },
   upscale: {
     id: "upscale",

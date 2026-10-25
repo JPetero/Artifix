@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Badge, FIELD, Panel, PILL, PRIMARY } from "@/components/admin/admin-ui"
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
+import { ToolGuide } from "./tool-guide"
+import { CLIPPER_GUIDE } from "./tool-guides"
 
 /** The /admin/clipper client (decision 13.42): source, setup, jobs, clips. */
 
@@ -163,6 +165,7 @@ export function ClipperStudio({
 
   return (
     <div className="flex flex-col gap-5">
+      <ToolGuide guide={CLIPPER_GUIDE} />
       <Panel title="Setup">
         {setup ? (
           <ul className="space-y-1 text-sm">

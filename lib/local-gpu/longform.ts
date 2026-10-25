@@ -19,12 +19,14 @@ export type LongFormInput = {
   crossfade: number
   /** True when clip 1 starts from an uploaded image (image to video). */
   startImage: boolean
+  /** Wan 2.1 1.3B (480p, default) or Wan 2.2 5B (720p, 13.47). */
+  family?: "wan21" | "wan22"
 }
 
 export type ClipPlan = {
   index: number
   prompt: string
-  workflow: "wan-t2v" | "wan-i2v"
+  workflow: "wan-t2v" | "wan-i2v" | "wan22-t2v" | "wan22-i2v"
   /** Where the start frame comes from. */
   start: "none" | "upload" | "previous-clip"
 }
@@ -51,7 +53,14 @@ export function planLongForm(input: LongFormInput): LongFormPlan {
     return {
       index,
       prompt: prompts[Math.min(index, prompts.length - 1)]!,
-      workflow: start === "none" ? "wan-t2v" : "wan-i2v",
+      workflow:
+        input.family === "wan22"
+          ? start === "none"
+            ? "wan22-t2v"
+            : "wan22-i2v"
+          : start === "none"
+            ? "wan-t2v"
+            : "wan-i2v",
       start,
     }
   })

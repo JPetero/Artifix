@@ -11,6 +11,8 @@ import {
   TEXTAREA,
 } from "@/components/admin/admin-ui"
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
+import { ToolGuide } from "./tool-guide"
+import { MOVIE_GUIDE } from "./tool-guides"
 
 /** The /admin/movies client (decision 13.43): input, plan, preview, jobs. */
 
@@ -198,6 +200,7 @@ export function MovieStudio({ disclaimer }: { disclaimer: string }) {
 
   return (
     <div className="flex flex-col gap-5">
+      <ToolGuide guide={MOVIE_GUIDE} />
       <Panel title="Setup">
         <ul className="flex flex-col gap-1 text-sm">
           {setup?.localOnly ? (
@@ -660,7 +663,7 @@ function MovieCard({
       </ol>
       {p ? (
         <div className="flex flex-col gap-1 rounded-lg bg-white/[0.03] p-2">
-          {job.input.modelId === "local-wan" ? (
+          {job.input.modelId.startsWith("local-") ? (
             <>
               <p>
                 {p.clips} clips · {Math.round(p.seconds)} s · free: renders on
