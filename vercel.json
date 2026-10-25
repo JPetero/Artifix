@@ -5,11 +5,11 @@
   "crons": [
     {
       "path": "/api/cron/reconcile",
-      "schedule": "* * * * *"
+      "schedule": "0 3 * * *"
     },
     {
       "path": "/api/cron/affiliates",
-      "schedule": "*/15 * * * *"
+      "schedule": "30 3 * * *"
     }
   ]
 }
