@@ -4,8 +4,10 @@ import { BRAND_NAME } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 
 /**
- * The placeholder brand mark (decision 13.20): the cerulean tile with the
- * dark "A" from app/icon.svg. Replace with the owner's logo when it arrives.
+ * The Artifix mark: a cerulean-to-violet tile with a bold "A" whose crossbar
+ * is a generation spark, plus a small white spark. Same art as app/icon.svg
+ * and public/brand/artifix-logo.svg (the Discord icon is its 512 px PNG).
+ * Every instance defines the same gradient, so a shared id is harmless.
  */
 export function BrandMark({ className }: { className?: string }) {
   return (
@@ -15,11 +17,28 @@ export function BrandMark({ className }: { className?: string }) {
       className={cn("shrink-0", className)}
       focusable="false"
     >
-      <rect width="64" height="64" rx="14" fill="#1DACD6" />
+      <defs>
+        <linearGradient id="artifix-mark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1DACD6" />
+          <stop offset="1" stopColor="#7B5CF5" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="15" fill="url(#artifix-mark)" />
       <path
-        fill="#131416"
-        fillRule="evenodd"
-        d="M27 13h10l14 38h-9l-3-8H25l-3 8h-9zM28 35h8l-4-11.2z"
+        d="M17 51 32 14 47 51"
+        fill="none"
+        stroke="#0E1014"
+        strokeWidth="8.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        fill="#0E1014"
+        d="M32 29c1 6 2 7.5 9 9-7 1.5-8 3-9 9-1-6-2-7.5-9-9 7-1.5 8-3 9-9z"
+      />
+      <path
+        fill="#fff"
+        d="M50 8c.5 3 1 3.6 4 4-3 .4-3.5 1-4 4-.5-3-1-3.6-4-4 3-.4 3.5-1 4-4z"
       />
     </svg>
   )

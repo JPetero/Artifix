@@ -51,6 +51,8 @@ export type WorkflowParams = {
   loras?: { name: string; strength: number }[]
   /** Impact Pack FaceDetailer pass after sampling (SDXL workflows). */
   faceDetail?: boolean
+  /** Core-node hires pass: latent upscale + low-denoise resample (SDXL). */
+  refine?: boolean
   /** An uploaded ComfyUI input image name (face, start frame or source). */
   image?: string
   denoise: number
@@ -87,7 +89,7 @@ type WorkflowSpec = {
  * steers away from the "obviously AI" look.
  */
 export const REALISM_NEGATIVE =
-  "plastic skin, airbrushed, waxy, smooth skin, doll, cgi, 3d render, illustration, painting, cartoon, anime, oversaturated, overexposed, hdr, beauty filter, lowres, blurry, jpeg artifacts, watermark, text, deformed hands, extra fingers, distorted face"
+  "plastic skin, airbrushed, waxy, smooth skin, doll, cgi, 3d render, illustration, painting, cartoon, anime, oversaturated, overexposed, hdr, beauty filter, lowres, blurry, jpeg artifacts, watermark, text, deformed hands, extra fingers, distorted face, heterochromia, mismatched eyes, different eye colors, asymmetrical eyes, uneven pupils, cross-eyed, lazy eye"
 
 const SDXL_DEFAULTS: Partial<WorkflowParams> = {
   width: 1024,
@@ -353,6 +355,8 @@ export function resolveParams(
       strength: clamp(l.strength, -2, 2, 0.8),
     }))
   params.faceDetail = Boolean(merged.faceDetail && spec.faceDetail)
+  // The hires pass runs on the same SDXL image workflows as FaceDetailer.
+  params.refine = merged.refine !== false && spec.faceDetail
   if (spec.imageKey) {
     if (!merged.image) throw new Error("This workflow needs an image.")
     params.image = fileName(merged.image, "image")
@@ -471,7 +475,59 @@ export function buildWorkflow(
     out = applyLora(out, target, lora, node)
     target = { node, clip: spec.lora.clip }
   }
+  if (params.refine) out = applyRefine(out, params)
   return params.faceDetail ? applyFaceDetail(out, params) : out
+}
+
+/**
+ * A hires pass with core nodes only: the first sample is upscaled in latent
+ * space (up to 1.5x) and resampled at a low denoise. At the base size SDXL
+ * gives eyes too few pixels, which is what leaves mismatched iris colors
+ * and pupil sizes; the second pass redraws them at full detail.
+ */
+export function applyRefine(
+  workflow: ApiWorkflow,
+  params: Pick<
+    WorkflowParams,
+    "seed" | "steps" | "cfg" | "sampler" | "scheduler" | "width" | "height"
+  >
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const save = Object.values(out).find((n) => n.class_type === "SaveImage")
+  const samplerId = Object.keys(out).find(
+    (id) => out[id].class_type === "KSampler"
+  )
+  if (!save || !samplerId) return out
+  const decode = out[(save.inputs.images as [string, number])[0]]
+  if (!decode || decode.inputs.samples === undefined) return out
+  const sampler = out[samplerId]
+  // Keep the long side near 1900 px so an 8 GB card stays out of swap.
+  const scale = Math.min(1.5, 1900 / Math.max(params.width, params.height))
+  out.rf_up = {
+    class_type: "LatentUpscaleBy",
+    inputs: {
+      samples: [samplerId, 0],
+      upscale_method: "bislerp",
+      scale_by: Math.max(1, Math.round(scale * 100) / 100),
+    },
+  }
+  out.rf = {
+    class_type: "KSampler",
+    inputs: {
+      seed: params.seed,
+      steps: Math.min(params.steps, 20),
+      cfg: params.cfg,
+      sampler_name: params.sampler,
+      scheduler: params.scheduler,
+      denoise: 0.38,
+      model: sampler.inputs.model,
+      positive: sampler.inputs.positive,
+      negative: sampler.inputs.negative,
+      latent_image: ["rf_up", 0],
+    },
+  }
+  decode.inputs.samples = ["rf", 0]
+  return out
 }
 
 /** The Impact Pack nodes of the FaceDetailer pass. */
