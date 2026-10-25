@@ -40,9 +40,13 @@ export default async function ExplorePage() {
   ])
   // Direct-provider models without their API key stay out (decision 13.33).
   const models = visibleModels(MODELS)
+  const chips = modelChips(models)
   return (
     <>
-      <ExploreHero modelCount={models.length} />
+      <ExploreHero
+        modelCount={models.length}
+        modelNames={chips.map((chip) => chip.label)}
+      />
       <ExploreStack>
         <FeaturedModels models={featuredModels(undefined, models)} />
         <ToolsRow
@@ -53,7 +57,7 @@ export default async function ExplorePage() {
         <EffectsStrip items={effects} />
         <CommunityTeaser items={community} />
       </ExploreStack>
-      <ModelChips chips={modelChips(models)} />
+      <ModelChips chips={chips} />
     </>
   )
 }

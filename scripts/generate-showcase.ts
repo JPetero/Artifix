@@ -218,6 +218,14 @@ function staticShots(): Shot[] {
     },
     // Explore
     {
+      key: siteMediaKey.hero("backdrop"),
+      models: VIDEO_MODELS,
+      prompt:
+        "A slow, steady drift over a calm mountain lake at night under a sky full of stars, soft blue aurora light glowing on the horizon and reflecting in the water, cinematic, no people, no text",
+      alt: "A mountain lake at night under stars and a blue aurora.",
+      aspect: "16:9",
+    },
+    {
       key: siteMediaKey.hero("left"),
       models: IMAGE_MODELS,
       prompt: CATEGORY_PROMPTS.PORTRAIT!,

@@ -31,6 +31,10 @@ export interface ScreenEmptyStateProps extends ScreenEmptyStateContent {
   className?: string
 }
 
+/** Cerulean and violet light behind the empty state. */
+const GLOW =
+  "radial-gradient(45% 55% at 25% 15%, rgba(29,172,214,0.16) 0%, transparent 70%), radial-gradient(40% 50% at 80% 25%, rgba(139,92,246,0.14) 0%, transparent 70%)"
+
 const DOTS_MASK =
   "radial-gradient(ellipse 70% 65% at 50% 50%, #000 0%, transparent 78%)"
 
@@ -52,6 +56,11 @@ export function ScreenEmptyState({
         className
       )}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: GLOW }}
+      />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"

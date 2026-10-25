@@ -74,9 +74,13 @@ export function ModelArt({
   return (
     <div
       aria-hidden
-      className={cn("absolute inset-0 overflow-hidden", className)}
-      style={{ backgroundImage: modelGradient(entry) }}
+      className={cn("fx-grain absolute inset-0 overflow-hidden", className)}
     >
+      {/* A slow pan keeps the card alive until showcase media replaces it. */}
+      <div
+        className="fx-art-pan absolute inset-0"
+        style={{ backgroundImage: modelGradient(entry) }}
+      />
       <div
         className="absolute inset-0 opacity-60"
         style={{

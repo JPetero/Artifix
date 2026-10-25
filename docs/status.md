@@ -5,6 +5,7 @@ Last updated 2026-10-26. Decisions live in `docs/decisions.md` (§13 wins). This
 ## Done
 - **Phases 0–7.** Research; scaffold; magic-link auth; generation core (webhooks, reconciler, storage); full catalog incl. direct providers (Google Nano Banana, OpenAI GPT Image 2, BytePlus Seedream 5, ElevenLabs speech, sound effects and music); credits/billing (Paddle Billing since 2026-10-26, decision 13.39); admin; affiliates and payouts; studios; mature-content permission; pricing policy (30% under Higgsfield, never at a loss); accessibility at 100.
 - **Git.** Private repo `github.com/JPetero/Artifix`, branch `main`.
+- **Visual pass (2026-10-26).** A full-bleed Explore hero over a drawn night scene: static SVG, with the motion on separate transform/opacity layers (SVG blur filters made scrolling repaint). Also the hero card row, model ticker, hover glow cards, coloured tool cards, the Generate shine and animated stand-in art. The `explore.hero.backdrop` slot (a 16:9 video in `pnpm media:showcase`) replaces the scene once real media exists. Reduced motion stops every loop.
 
 ## In progress
 - **Phase 8:** security audit, Playwright E2E, deploy docs (`docs/deploy.md`, `docs/runbook.md`).

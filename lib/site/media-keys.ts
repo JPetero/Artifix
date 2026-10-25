@@ -19,7 +19,8 @@ export type SiteMediaEntry = {
 /** Slot key → entry. Missing keys fall back to the SVG art. */
 export type SiteMediaMap = Readonly<Record<string, SiteMediaEntry>>
 
-export const HERO_FRAMES = ["left", "centre", "right"] as const
+/** `backdrop`: the full-bleed hero video behind the headline; the rest are its cards. */
+export const HERO_FRAMES = ["backdrop", "left", "centre", "right"] as const
 export type HeroFrame = (typeof HERO_FRAMES)[number]
 
 export const AUTH_SLIDES = ["video", "image", "library"] as const

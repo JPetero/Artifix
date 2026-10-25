@@ -55,7 +55,7 @@ export function PromptCard({
   const id = useId()
   const over = maxLength !== undefined && prompt.length > maxLength
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-white/5 p-3 focus-within:bg-white/[0.07] has-[textarea:focus]:ring-1 has-[textarea:focus]:ring-ring">
+    <div className="flex flex-col gap-2 rounded-xl bg-white/5 p-3 transition-shadow duration-300 focus-within:bg-white/[0.07] has-[textarea:focus]:shadow-[0_0_0_1px_rgba(29,172,214,0.7),0_8px_28px_-10px_rgba(29,172,214,0.6)] motion-reduce:transition-none">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-sm leading-4 font-medium">
           {effect ? "Subject" : "Prompt"}

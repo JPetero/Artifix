@@ -16,6 +16,17 @@ export const HERO_DOTS_MASK =
 const BRAND_CORE =
   "radial-gradient(38% 46% at 50% 0%, rgba(29,172,214,0.16) 0%, rgba(29,172,214,0.05) 50%, transparent 78%)"
 
+/** Drifting cerulean, violet and pink light behind the Explore hero (fx-* in site.css). */
+export function Aurora({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={cn("fx-aurora", className)}>
+      <span className="fx-blob fx-blob-a" />
+      <span className="fx-blob fx-blob-b" />
+      <span className="fx-blob fx-blob-c" />
+    </div>
+  )
+}
+
 export function Atmosphere({
   className,
   tint = true,

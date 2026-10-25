@@ -27,7 +27,11 @@
   display: none;
 }
 .site-nav-scroll[data-fade="end"] {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - 72px),
+    transparent
+  );
   mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent);
 }
 .site-nav-scroll[data-fade="start"] {
@@ -35,8 +39,20 @@
   mask-image: linear-gradient(to right, transparent, #000 48px);
 }
 .site-nav-scroll[data-fade="both"] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 72px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 72px), transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 48px,
+    #000 calc(100% - 72px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 48px,
+    #000 calc(100% - 72px),
+    transparent
+  );
 }
 
 /* Horizontal card rails on Explore. */
@@ -55,5 +71,374 @@
 @media (prefers-reduced-motion: reduce) {
   .site-rail {
     scroll-behavior: auto;
+  }
+}
+
+/* ── Visual pass (2026-10-26): colour, depth and motion before real media ──
+   Only transform/opacity animate; every loop stops under reduced motion. */
+:root {
+  --fx-cerulean: 29 172 214;
+  --fx-violet: 139 92 246;
+  --fx-magenta: 236 72 153;
+  --fx-lime: 163 230 53;
+  --fx-amber: 245 158 11;
+}
+
+/* Hero aurora: soft colour blobs drifting behind the headline. */
+.fx-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.fx-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.fx-blob-a {
+  top: -12%;
+  left: 12%;
+  width: 46%;
+  height: 70%;
+  background: rgb(var(--fx-cerulean) / 0.7);
+  animation: fx-drift-a 18s ease-in-out infinite alternate;
+}
+.fx-blob-b {
+  top: -6%;
+  right: 8%;
+  width: 40%;
+  height: 62%;
+  background: rgb(var(--fx-violet) / 0.65);
+  animation: fx-drift-b 22s ease-in-out infinite alternate;
+}
+.fx-blob-c {
+  top: 26%;
+  left: 38%;
+  width: 30%;
+  height: 46%;
+  background: rgb(var(--fx-magenta) / 0.45);
+  animation: fx-drift-c 26s ease-in-out infinite alternate;
+}
+@keyframes fx-drift-a {
+  to {
+    transform: translate3d(12%, 10%, 0) scale(1.15);
+  }
+}
+@keyframes fx-drift-b {
+  to {
+    transform: translate3d(-14%, 14%, 0) scale(0.9);
+  }
+}
+@keyframes fx-drift-c {
+  to {
+    transform: translate3d(10%, -16%, 0) scale(1.2);
+  }
+}
+
+/* Film grain over drawn art and the hero (a tiny inline SVG noise tile). */
+.fx-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Headline accent: a slow cerulean → violet → pink sweep. */
+.fx-text-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    rgb(var(--fx-cerulean)) 0%,
+    rgb(var(--fx-violet)) 35%,
+    rgb(var(--fx-magenta)) 60%,
+    rgb(var(--fx-cerulean)) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-shimmer 9s linear infinite;
+}
+@keyframes fx-shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+/* Gentle floating for the hero frames (staggered by --fx-delay). */
+.fx-float {
+  animation: fx-float 7s ease-in-out infinite;
+  animation-delay: var(--fx-delay, 0s);
+}
+@keyframes fx-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+/* Live dot in the hero eyebrow. */
+.fx-pulse-dot {
+  position: relative;
+}
+.fx-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: fx-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes fx-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Primary CTA: brand glow plus a light sweep on hover. */
+.fx-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.32),
+    0 10px 30px -6px rgb(var(--fx-cerulean) / 0.55),
+    0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.fx-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.45) 50%,
+    transparent 70%
+  );
+  translate: -120% 0;
+  transition: translate 700ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.fx-cta:hover::before,
+.fx-cta:focus-visible::before {
+  translate: 120% 0;
+}
+
+/* Model names ticker under the hero (decorative; the chip list is the real nav). */
+.fx-marquee {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 10%,
+    #000 90%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 10%,
+    #000 90%,
+    transparent
+  );
+}
+.fx-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: fx-marquee 60s linear infinite;
+}
+@keyframes fx-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Cards: a colour glow (--fx-glow, an "r g b" triple) and a gradient rim on hover. */
+.fx-card {
+  --fx-glow: var(--fx-cerulean);
+  position: relative;
+  transition:
+    transform 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    filter 150ms ease-out;
+}
+.fx-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgb(var(--fx-glow) / 0.9),
+    rgb(255 255 255 / 0.08) 40%,
+    rgb(var(--fx-glow) / 0.5)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+.group:hover .fx-card,
+.group:focus-visible .fx-card {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -12px rgb(var(--fx-glow) / 0.55);
+}
+.group:hover .fx-card::before,
+.group:focus-visible .fx-card::before {
+  opacity: 1;
+}
+
+/* Drawn art comes alive: a slow pan, a breathing light, a running scrubber. */
+.fx-art-pan {
+  animation: fx-pan 16s ease-in-out infinite alternate;
+  transform-origin: 50% 50%;
+}
+@keyframes fx-pan {
+  from {
+    transform: scale(1.04) translate3d(-1.5%, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(1.5%, -1%, 0);
+  }
+}
+.fx-art-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-breathe 5s ease-in-out infinite;
+}
+@keyframes fx-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+.fx-art-scrub {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: fx-scrub 6s linear infinite;
+}
+@keyframes fx-scrub {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-blob,
+  .fx-text-shimmer,
+  .fx-float,
+  .fx-pulse-dot::after,
+  .fx-marquee-track,
+  .fx-art-pan,
+  .fx-art-sun,
+  .fx-art-scrub {
+    animation: none;
+  }
+  .fx-cta::before {
+    transition: none;
+  }
+  .group:hover .fx-card,
+  .group:focus-visible .fx-card {
+    transform: none;
+  }
+}
+
+/* Hero night scene (HeroScene): twinkling stars, swaying aurora, water glints. */
+.fx-twinkle {
+  will-change: opacity;
+  animation: fx-twinkle 4s ease-in-out infinite;
+}
+@keyframes fx-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* Aurora curtains: blurred once (their own layer), then only transformed. */
+.fx-aurora-curtain {
+  position: absolute;
+  border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%;
+  background: linear-gradient(
+    to top,
+    rgb(var(--fx-cerulean) / 0.7),
+    rgb(56 189 248 / 0.3) 45%,
+    rgb(var(--fx-violet) / 0)
+  );
+  filter: blur(28px);
+  transform-origin: 50% 100%;
+  will-change: transform;
+  animation: fx-sway 14s ease-in-out infinite alternate;
+}
+.fx-aurora-curtain-b {
+  opacity: 0.7;
+  animation-duration: 18s;
+  animation-delay: -7s;
+}
+@keyframes fx-sway {
+  from {
+    transform: translateX(-2%) skewX(-4deg) scaleY(0.95);
+  }
+  to {
+    transform: translateX(2%) skewX(4deg) scaleY(1.08);
+  }
+}
+.fx-glint {
+  animation: fx-glint 5s ease-in-out infinite;
+}
+@keyframes fx-glint {
+  0%,
+  100% {
+    opacity: 0.08;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 0.5;
+    transform: translateX(14px);
+  }
+}
+.fx-hero-title {
+  text-shadow: 0 2px 30px rgb(0 0 0 / 0.55);
+}
+.fx-hero-accent {
+  color: rgb(var(--fx-cerulean));
+  text-shadow:
+    0 0 36px rgb(var(--fx-cerulean) / 0.55),
+    0 2px 30px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-twinkle,
+  .fx-aurora-curtain,
+  .fx-glint {
+    animation: none;
   }
 }

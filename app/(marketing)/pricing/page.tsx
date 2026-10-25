@@ -6,7 +6,7 @@ import { PlanComparison } from "@/components/billing/comparison"
 import { PricingFaq, type FaqItem } from "@/components/billing/faq"
 import { PlanCards } from "@/components/billing/plan-cards"
 import { TopupSection } from "@/components/billing/topup-packs"
-import { Atmosphere } from "@/components/site/atmosphere"
+import { Atmosphere, Aurora } from "@/components/site/atmosphere"
 import {
   getBillingAccount,
   getCostExamples,
@@ -146,6 +146,7 @@ export default async function PricingPage() {
         aria-labelledby="pricing-title"
         className="relative overflow-hidden"
       >
+        <Aurora className="h-[520px] opacity-60" />
         <Atmosphere className="h-[420px]" />
         <div className="relative mx-auto flex w-full max-w-[1440px] flex-col items-center gap-4 px-4 pt-12 pb-8 text-center md:pt-16">
           <h1
