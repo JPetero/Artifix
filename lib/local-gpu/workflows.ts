@@ -80,14 +80,24 @@ type WorkflowSpec = {
   defaults: Partial<WorkflowParams>
 }
 
+/**
+ * Photoreal defaults (decision 13.47): RealVisXL V5 (falls back to whatever
+ * checkpoint is picked), the SDE sampler and a low CFG, since CFG above ~6
+ * is what makes SDXL skin waxy and over-sharpened. The negative prompt
+ * steers away from the "obviously AI" look.
+ */
+export const REALISM_NEGATIVE =
+  "plastic skin, airbrushed, waxy, smooth skin, doll, cgi, 3d render, illustration, painting, cartoon, anime, oversaturated, overexposed, hdr, beauty filter, lowres, blurry, jpeg artifacts, watermark, text, deformed hands, extra fingers, distorted face"
+
 const SDXL_DEFAULTS: Partial<WorkflowParams> = {
   width: 1024,
   height: 1024,
-  steps: 28,
-  cfg: 6,
-  sampler: "dpmpp_2m",
+  steps: 32,
+  cfg: 4.5,
+  sampler: "dpmpp_2m_sde",
   scheduler: "karras",
-  model: "sd_xl_base_1.0.safetensors",
+  negative: REALISM_NEGATIVE,
+  model: "RealVisXL_V5.0_fp16.safetensors",
 }
 
 const WAN_DEFAULTS: Partial<WorkflowParams> = {
@@ -115,6 +125,8 @@ const WAN22_DEFAULTS: Partial<WorkflowParams> = {
   cfg: 5,
   sampler: "uni_pc",
   scheduler: "simple",
+  negative:
+    "cartoon, cgi, 3d render, plastic, waxy skin, oversaturated, overexposed, static frame, blurry details, morphing, warping, flicker, subtitles, text, watermark, low quality, jpeg artifacts, deformed hands, extra fingers, distorted face",
   model: "wan2.2_ti2v_5B_fp16.safetensors",
 }
 

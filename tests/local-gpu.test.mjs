@@ -80,7 +80,10 @@ test("workflow injection: typed values, no placeholder left, every template", ()
   assert.equal(built["3"].inputs.steps, 30)
   assert.equal(built["3"].inputs.cfg, 5.5)
   assert.equal(built["6"].inputs.text, "a lighthouse at dusk")
-  assert.equal(built["4"].inputs.ckpt_name, "sd_xl_base_1.0.safetensors")
+  // Photoreal defaults (13.47): RealVisXL, the SDE sampler and the realism negative.
+  assert.equal(built["4"].inputs.ckpt_name, "RealVisXL_V5.0_fp16.safetensors")
+  assert.equal(built["3"].inputs.sampler_name, "dpmpp_2m_sde")
+  assert.match(built["7"].inputs.text, /plastic skin/)
   assert.equal(built["9"].inputs.filename_prefix, "artifix/job-1")
   assert.equal(built["8"].class_type, "VAEDecodeTiled")
   for (const id of wf.WORKFLOW_IDS) {

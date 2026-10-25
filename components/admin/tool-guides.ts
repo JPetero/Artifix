@@ -38,7 +38,10 @@ export const IMAGE_GUIDE: GuideContent = {
     },
   ],
   tips: [
-    "Steps 28–35 and CFG 5–7 look most natural; higher CFG looks plastic.",
+    "Use the RealVisXL model for people: it is trained for real photos. Plain SDXL looks waxy.",
+    "Keep CFG at 4–5 and steps around 30; higher CFG is what makes skin plastic.",
+    'Write it like a real photo, not "beautiful": "RAW photo, natural skin texture with visible pores, film grain, Kodak Portra 400, 50mm, natural window light".',
+    "Imperfect is real: flyaway hairs, slight asymmetry, everyday clothes, a lived-in room.",
     'Name the camera and light: "85mm photo, soft window light, shallow depth of field".',
     "Upscale the keepers with the tiled upscale workflow to 2K or 4K.",
     "Close games and video apps while generating so the graphics card is free.",
@@ -46,11 +49,11 @@ export const IMAGE_GUIDE: GuideContent = {
   examples: [
     {
       label: "Portrait (prompt)",
-      text: "editorial portrait of a fictional young woman with wavy copper hair, cream knit sweater, sitting by a café window, soft morning light, 85mm photograph, shallow depth of field, natural skin texture",
+      text: "RAW photo of a fictional 27-year-old woman with wavy copper hair and freckles, cream knit sweater, sitting by a café window, candid half smile, natural skin texture with visible pores, flyaway hairs, soft morning light, shot on Kodak Portra 400, 50mm, shallow depth of field, film grain",
     },
     {
-      label: "Negative prompt",
-      text: "blurry, low quality, extra fingers, deformed hands, distorted face, watermark, text, oversaturated, plastic skin",
+      label: "Negative prompt (already the default)",
+      text: "plastic skin, airbrushed, waxy, smooth skin, doll, cgi, 3d render, illustration, painting, cartoon, oversaturated, hdr, beauty filter, blurry, watermark, text, deformed hands, extra fingers, distorted face",
     },
     {
       label: "Product shot (prompt)",
@@ -121,6 +124,8 @@ export const MOVIE_GUIDE: GuideContent = {
     },
   ],
   tips: [
+    'Pick "Wan 2.2 5B, 720p, best quality": it is far less "AI-looking" than Wan 2.1.',
+    'Describe it like real footage: "handheld documentary shot, natural light, 35mm film look, subtle camera shake".',
     "Simple camera moves (slow push-in, slow pan) look best; fast action blurs.",
     "Repeat the same description of your character in every scene to reduce drift.",
     "Keep last-frame continuation on: each shot starts where the last one ended.",
