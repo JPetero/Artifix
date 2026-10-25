@@ -27,8 +27,9 @@ export default async function ClipperPage() {
         <h1 className="text-2xl font-semibold">Clipper</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
           One long video into ranked short vertical clips with word-by-word
-          captions. Local and free: faster-whisper and ffmpeg on this machine;
-          only the transcript text goes to OpenAI, when OPENAI_API_KEY is set.
+          captions. Local and free: faster-whisper and ffmpeg on this machine
+          pick and cut the clips. Nothing goes to a paid API unless
+          LOCAL_TOOLS_PAID_APIS=1 (then only the transcript text, to OpenAI).
         </p>
       </div>
       {availability.ok ? (

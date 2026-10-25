@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { detectFfmpeg } from "@/lib/local-gpu/ffmpeg"
+import { detectHardware, recommend } from "@/lib/local-gpu/hardware"
 import { openAiJsonResponse } from "@/lib/providers/openai"
 
 import { buildAss } from "./captions"
@@ -239,6 +240,10 @@ export function createClipperWorker(
     const settings = job.render!
     const ffmpeg = await ffmpegPath()
     const size = outputSize(settings.reframe, job.probe!)
+    const encoder =
+      config.encoder === "auto"
+        ? recommend(await detectHardware()).encoder
+        : config.encoder
     for (const clipId of settings.clipIds) {
       job = await ensureActive(job.id)
       if (job.render!.done.includes(clipId)) continue
@@ -261,18 +266,25 @@ export function createClipperWorker(
           })
         )
       }
-      const args = buildRenderArgs({
-        input: job.input!,
-        output: `${base}.mp4`,
-        start: clip.start,
-        end: clip.end,
-        reframe: settings.reframe,
-        subtitles,
-        fade: settings.fade,
-        hasAudio: job.probe!.hasAudio,
-        encoder: config.encoder,
-      })
-      const out = await run(ffmpeg, args, { cwd: dir, jobId: job.id })
+      const args = (use: "libx264" | "h264_nvenc") =>
+        buildRenderArgs({
+          input: job.input!,
+          output: `${base}.mp4`,
+          start: clip.start,
+          end: clip.end,
+          reframe: settings.reframe,
+          subtitles,
+          fade: settings.fade,
+          hasAudio: job.probe!.hasAudio,
+          encoder: use,
+        })
+      let out = await run(ffmpeg, args(encoder), { cwd: dir, jobId: job.id })
+      // The RTX encoder can be missing or busy (old driver, another app):
+      // the processor encodes instead, same quality settings.
+      if (out.code !== 0 && encoder === "h264_nvenc") {
+        await ensureActive(job.id)
+        out = await run(ffmpeg, args("libx264"), { cwd: dir, jobId: job.id })
+      }
       await ensureActive(job.id)
       if (out.code !== 0)
         throw new Error(

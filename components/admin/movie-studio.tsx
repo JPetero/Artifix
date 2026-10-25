@@ -10,6 +10,7 @@ import {
   PRIMARY,
   TEXTAREA,
 } from "@/components/admin/admin-ui"
+import { HardwareNote, type HardwareInfo } from "./hardware-note"
 
 /** The /admin/movies client (decision 13.43): input, plan, preview, jobs. */
 
@@ -76,6 +77,13 @@ type Setup = {
   planner: "openai" | "heuristic"
   elevenlabs: boolean
   localGpu: boolean
+  /** No paid API (decision 13.44): Local GPU shots, Piper voices, your music. */
+  localOnly: boolean
+  voices: string[]
+  music: string[]
+  voicesDir: string
+  musicDir: string
+  hardware?: HardwareInfo
 }
 
 const WORKING = ["queued", "shots", "audio", "assembling"]
@@ -119,9 +127,10 @@ export function MovieStudio({ disclaimer }: { disclaimer: string }) {
     references: [] as string[],
     lastFrame: true,
     crossfade: 0.5,
-    music: true,
+    music: false,
     narration: false,
     voiceId: "",
+    musicFile: "",
     captions: false,
   })
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -155,14 +164,15 @@ export function MovieStudio({ disclaimer }: { disclaimer: string }) {
     return () => clearInterval(timer)
   }, [active, load])
   useEffect(() => {
-    if (!form.narration || !setup?.elevenlabs || voices.length) return
+    if (!form.narration || setup?.localOnly || !setup?.elevenlabs) return
+    if (voices.length) return
     void fetch("/api/lookups/elevenlabs-voices")
       .then((r) => r.json())
       .then((d: { options?: { value: string; label: string }[] }) =>
         setVoices(d.options ?? [])
       )
       .catch(() => setVoices([]))
-  }, [form.narration, setup?.elevenlabs, voices.length])
+  }, [form.narration, setup?.localOnly, setup?.elevenlabs, voices.length])
 
   const model = models.find((m) => m.id === form.modelId) ?? models[0]
 
@@ -190,20 +200,46 @@ export function MovieStudio({ disclaimer }: { disclaimer: string }) {
     <div className="flex flex-col gap-5">
       <Panel title="Setup">
         <ul className="flex flex-col gap-1 text-sm">
+          {setup?.localOnly ? (
+            <li>
+              Mode: local only. Shots on your GPU, Piper voices and your own
+              music; no credits, tokens or paid APIs.
+            </li>
+          ) : null}
+          <HardwareNote hardware={setup?.hardware} />
           <li>ffmpeg: {setup?.ffmpeg ?? "missing (assembly needs it)"}</li>
           <li>
             Planner:{" "}
-            {setup?.planner === "openai"
-              ? "OpenAI"
-              : "heuristic (no OPENAI_API_KEY)"}
+            {setup?.planner === "openai" ? "OpenAI" : "local heuristic (free)"}
           </li>
+          {setup?.localOnly ? (
+            <>
+              <li>
+                Voices: {setup.voices.length || "none"} installed in{" "}
+                <code className="break-all">{setup.voicesDir}</code>
+              </li>
+              <li>
+                Music: {setup.music.length || "no"} files in{" "}
+                <code className="break-all">{setup.musicDir}</code> (add tracks
+                you have rights to)
+              </li>
+            </>
+          ) : (
+            <li>
+              ElevenLabs:{" "}
+              {setup?.elevenlabs
+                ? "configured"
+                : "not configured (no narration or music)"}
+            </li>
+          )}
           <li>
-            ElevenLabs:{" "}
-            {setup?.elevenlabs
-              ? "configured"
-              : "not configured (no narration or music)"}
+            Local GPU:{" "}
+            {setup?.localGpu
+              ? "LOCAL_GPU_URL set"
+              : setup?.localOnly
+                ? "off: set LOCAL_GPU_URL to shoot (local only)"
+                : "off"}
           </li>
-          <li>Local GPU: {setup?.localGpu ? "LOCAL_GPU_URL set" : "off"}</li>
         </ul>
       </Panel>
 
@@ -366,6 +402,20 @@ export function MovieStudio({ disclaimer }: { disclaimer: string }) {
               />
               Music
             </label>
+            {form.music && setup?.localOnly ? (
+              <select
+                className={FIELD}
+                value={form.musicFile}
+                onChange={(e) => set("musicFile", e.target.value)}
+              >
+                <option value="">Pick a music file</option>
+                {setup.music.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -381,7 +431,10 @@ export function MovieStudio({ disclaimer }: { disclaimer: string }) {
                 onChange={(e) => set("voiceId", e.target.value)}
               >
                 <option value="">Pick a voice</option>
-                {voices.map((v) => (
+                {(setup?.localOnly
+                  ? setup.voices.map((name) => ({ value: name, label: name }))
+                  : voices
+                ).map((v) => (
                   <option key={v.value} value={v.value}>
                     {v.label}
                   </option>
@@ -607,17 +660,33 @@ function MovieCard({
       </ol>
       {p ? (
         <div className="flex flex-col gap-1 rounded-lg bg-white/[0.03] p-2">
-          <p>
-            {p.clips} clips · {Math.round(p.seconds)} s · list cost{" "}
-            {p.credits.toLocaleString()} credits (≈ ${p.usd.toFixed(2)} provider
-            bill)
-            {p.unpriced ? ` · ${p.unpriced} item(s) without a price` : ""} ·
-            about {p.estimatedMinutes} min
-          </p>
-          <p className="text-muted-foreground">
-            Admin runs are waived; the cost is the provider bill estimate.
-            {edited ? " Save the plan to refresh the numbers." : ""}
-          </p>
+          {job.input.modelId === "local-wan" ? (
+            <>
+              <p>
+                {p.clips} clips · {Math.round(p.seconds)} s · free: renders on
+                this PC · about {p.estimatedMinutes} min
+              </p>
+              {edited ? (
+                <p className="text-muted-foreground">
+                  Save the plan to refresh the numbers.
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <p>
+                {p.clips} clips · {Math.round(p.seconds)} s · list cost{" "}
+                {p.credits.toLocaleString()} credits (≈ ${p.usd.toFixed(2)}{" "}
+                provider bill)
+                {p.unpriced ? ` · ${p.unpriced} item(s) without a price` : ""} ·
+                about {p.estimatedMinutes} min
+              </p>
+              <p className="text-muted-foreground">
+                Admin runs are waived; the cost is the provider bill estimate.
+                {edited ? " Save the plan to refresh the numbers." : ""}
+              </p>
+            </>
+          )}
         </div>
       ) : null}
       {draft ? (

@@ -10,6 +10,7 @@ import {
   PRIMARY,
   TEXTAREA,
 } from "@/components/admin/admin-ui"
+import { HardwareNote, type HardwareInfo } from "./hardware-note"
 
 /** The /admin/local-gpu client: connection, generator, long-form, queue. */
 
@@ -40,6 +41,7 @@ type Status = {
   models?: Models
   missing?: Record<string, string | null>
   ffmpeg?: string | null
+  hardware?: HardwareInfo
   faceDetailer?: boolean
   characters?: CharacterSummary[]
 }
@@ -579,6 +581,9 @@ export function LocalGpuStudio({
         ) : (
           <p className="text-sm text-[#ff8a8a]">{connection.error}</p>
         )}
+        <ul className="mt-2 space-y-1 text-sm">
+          <HardwareNote hardware={status.hardware} />
+        </ul>
       </Panel>
 
       {message ? (

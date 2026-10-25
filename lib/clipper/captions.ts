@@ -32,6 +32,18 @@ export const SAFE_ZONES: Record<
 
 export const MAX_LINE_CHARS = 32
 const MAX_LINES = 2
+/**
+ * Average Arial Bold glyph width as a share of the font size, with room for
+ * the active word's 112 % pop. Lines are capped so they fit the caption box
+ * (between the side margins) instead of running off the frame.
+ */
+const GLYPH_WIDTH = 0.62
+
+/** Characters per line that fit `boxWidth` at `fontSize` (8…MAX_LINE_CHARS). */
+export function lineCharsFor(boxWidth: number, fontSize: number): number {
+  const fit = Math.floor(boxWidth / (fontSize * GLYPH_WIDTH))
+  return Math.max(8, Math.min(MAX_LINE_CHARS, fit))
+}
 const CHUNK_GAP = 0.6
 
 type Style = {
@@ -109,8 +121,11 @@ const escapeText = (text: string) =>
 
 type Chunk = { lines: Word[][]; start: number; end: number }
 
-/** Clip-relative words grouped into ≤ 2 lines of ≤ 32 characters. */
-export function chunkWords(words: Word[]): Chunk[] {
+/** Clip-relative words grouped into ≤ 2 lines of ≤ `maxChars` characters. */
+export function chunkWords(
+  words: Word[],
+  maxChars: number = MAX_LINE_CHARS
+): Chunk[] {
   const chunks: Chunk[] = []
   let lines: Word[][] = [[]]
   const lineLength = (line: Word[]) =>
@@ -129,7 +144,7 @@ export function chunkWords(words: Word[]): Chunk[] {
   for (const w of words) {
     if (previous && w.start - previous.end > CHUNK_GAP) flush()
     let line = lines[lines.length - 1]!
-    if (line.length && lineLength(line) + 1 + w.word.length > MAX_LINE_CHARS) {
+    if (line.length && lineLength(line) + 1 + w.word.length > maxChars) {
       if (lines.length >= MAX_LINES) flush()
       else lines.push([])
       line = lines[lines.length - 1]!
@@ -159,6 +174,8 @@ export function buildAss(options: CaptionOptions): string {
   const marginV = Math.round(height * zone.bottom)
   const marginR = Math.round(width * zone.right)
   const marginL = Math.round(width * 0.06)
+  const fontSize = Math.round(style.size * scale)
+  const maxChars = lineCharsFor(width - marginL - marginR, fontSize)
   const duration = options.end - options.start
   const words = options.words
     .filter((w) => w.end > options.start && w.start < options.end)
@@ -170,7 +187,7 @@ export function buildAss(options: CaptionOptions): string {
     .filter((w) => w.word)
 
   const events: string[] = []
-  for (const chunk of chunkWords(words)) {
+  for (const chunk of chunkWords(words, maxChars)) {
     const end = Math.min(chunk.end, duration)
     if (preset === "karaoke") {
       const flat = chunk.lines.flat()
@@ -208,7 +225,6 @@ export function buildAss(options: CaptionOptions): string {
     })
   }
 
-  const fontSize = Math.round(style.size * scale)
   return [
     "[Script Info]",
     "ScriptType: v4.00+",

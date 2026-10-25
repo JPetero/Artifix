@@ -1,4 +1,7 @@
 import assert from "node:assert/strict"
+import fs, { mkdtemp, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { registerHooks } from "node:module"
 import { test } from "node:test"
 
@@ -27,6 +30,7 @@ const cost = await import("../lib/movies/cost.ts")
 const assemble = await import("../lib/movies/assemble.ts")
 const config = await import("../lib/movies/config.ts")
 const access = await import("../lib/movies/access.ts")
+const localAudio = await import("../lib/movies/local-audio.ts")
 const { MODELS, getModel } = await import("../generation/catalog/index.ts")
 const { priceFor } = await import("../lib/billing/price.ts")
 const { resolvePlane } = await import("../generation/to-platform.ts")
@@ -310,7 +314,18 @@ test("refused in production; admin with verified 2FA only", async (t) => {
   const dev = config.movieAvailability({ NODE_ENV: "development", LOCAL_GPU_DATA_DIR: "/tmp/x" })
   assert.equal(dev.ok, true)
   assert.equal(dev.config.openai, undefined)
-  assert.equal(config.movieAvailability({ OPENAI_API_KEY: "sk-test" }).config.openai.model, "gpt-5-mini")
+  // Local-only by default (13.44): no OpenAI plan, Piper voices and own music under the data dir.
+  assert.equal(dev.config.localOnly, true)
+  assert.equal(dev.config.voicesDir, path.join("/tmp/x", "voices"))
+  assert.equal(dev.config.musicDir, path.join("/tmp/x", "music"))
+  assert.equal(config.movieAvailability({ OPENAI_API_KEY: "sk-test" }).config.openai, undefined)
+  const paid = config.movieAvailability({ OPENAI_API_KEY: "sk-test", LOCAL_TOOLS_PAID_APIS: "1" })
+  assert.equal(paid.config.localOnly, false)
+  assert.equal(paid.config.openai.model, "gpt-5-mini")
+  assert.equal(
+    config.movieAvailability({ LOCAL_CLIPPER_PYTHON: "C:/venv/python.exe" }).config.ttsPython,
+    "C:/venv/python.exe"
+  )
   assert.equal(access.decideMovieAccess(null, dev).status, 404)
   assert.equal(access.decideMovieAccess(SUPPORT, dev).status, 404)
   assert.equal(access.decideMovieAccess({ ...ADMIN, role: "user" }, dev).status, 404)
@@ -325,4 +340,25 @@ test("refused in production; admin with verified 2FA only", async (t) => {
   assert.equal((await access.movieAccess()).status, 404)
   globalThis.__movieUser = ADMIN
   assert.equal((await access.movieAccess()).ok, true)
+})
+
+test("local audio (13.44): installed Piper voices and music files by plain name only", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "artifix-movie-audio-"))
+  const voicesDir = path.join(dir, "voices")
+  const musicDir = path.join(dir, "music")
+  await Promise.all([fs.mkdir(voicesDir), fs.mkdir(musicDir)])
+  await writeFile(path.join(voicesDir, "en_US-ryan-high.onnx"), "")
+  await writeFile(path.join(voicesDir, "en_US-ryan-high.onnx.json"), "{}")
+  await writeFile(path.join(voicesDir, "half-installed.onnx"), "")
+  await writeFile(path.join(musicDir, "score.mp3"), "")
+  await writeFile(path.join(musicDir, "notes.txt"), "")
+  const cfg = { voicesDir, musicDir }
+  assert.deepEqual(await localAudio.localVoices(cfg), ["en_US-ryan-high"])
+  assert.deepEqual(await localAudio.musicFiles(cfg), ["score.mp3"])
+  assert.deepEqual(await localAudio.localVoices({ voicesDir: path.join(dir, "missing") }), [])
+  const music = await localAudio.musicFiles(cfg)
+  assert.equal(localAudio.pickName("score.mp3", music), "score.mp3")
+  assert.equal(localAudio.pickName("../score.mp3", music), null)
+  assert.equal(localAudio.pickName("other.mp3", music), null)
+  assert.equal(localAudio.pickName(42, music), null)
 })

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { Badge, FIELD, Panel, PILL, PRIMARY } from "@/components/admin/admin-ui"
+import { HardwareNote, type HardwareInfo } from "./hardware-note"
 
 /** The /admin/clipper client (decision 13.42): source, setup, jobs, clips. */
 
@@ -38,6 +39,7 @@ type Setup = {
     { ok: true; version: string; cuda: boolean } | { ok: false; error: string }
   planner: "openai" | "heuristic"
   model: string
+  hardware?: HardwareInfo
 }
 
 const WORKING = [
@@ -164,6 +166,7 @@ export function ClipperStudio({
       <Panel title="Setup">
         {setup ? (
           <ul className="space-y-1 text-sm">
+            <HardwareNote hardware={setup.hardware} />
             <li>
               ffmpeg:{" "}
               {setup.ffmpeg ? (
@@ -194,7 +197,7 @@ export function ClipperStudio({
               <Badge tone="info">
                 {setup.planner === "openai"
                   ? "OpenAI edit plan (transcript text only)"
-                  : "heuristic (no OPENAI_API_KEY)"}
+                  : "local heuristic (free, runs on this PC)"}
               </Badge>
             </li>
           </ul>

@@ -15,7 +15,32 @@ when CUDA is missing.
 
 import argparse
 import json
+import os
 import sys
+
+
+def add_cuda_dll_dirs() -> None:
+    """pip's nvidia-cublas-cu12 / nvidia-cudnn-cu12 wheels put their DLLs in
+    site-packages/nvidia/<lib>/bin, which Windows does not search. Add those
+    folders for this process, so no PATH change is needed (decision 13.44)."""
+    if os.name != "nt":
+        return
+    import importlib.util
+
+    spec = importlib.util.find_spec("nvidia")
+    for root in (spec.submodule_search_locations or []) if spec else []:
+        for name in os.listdir(root):
+            bin_dir = os.path.join(root, name, "bin")
+            if not os.path.isdir(bin_dir):
+                continue
+            os.environ["PATH"] = bin_dir + os.pathsep + os.environ.get("PATH", "")
+            try:
+                os.add_dll_directory(bin_dir)
+            except OSError:
+                pass
+
+
+add_cuda_dll_dirs()
 
 
 def check() -> int:
@@ -65,22 +90,35 @@ def transcribe(path: str, model_size: str, device: str, language) -> int:
             device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
         except Exception:
             device = "cpu"
-    compute = "int8_float16" if device == "cuda" else "int8"
-    model = WhisperModel(model_size, device=device, compute_type=compute)
     audio = decode_audio(path, sampling_rate=16000)
-    segments, info = model.transcribe(
-        audio,
-        language=language,
-        word_timestamps=True,
-        vad_filter=True,
-        beam_size=5,
-    )
-    words = []
-    for segment in segments:
-        for w in segment.words or []:
-            words.append(
-                {"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip()}
-            )
+
+    def run(on: str):
+        compute = "int8_float16" if on == "cuda" else "int8"
+        model = WhisperModel(model_size, device=on, compute_type=compute)
+        segments, info = model.transcribe(
+            audio,
+            language=language,
+            word_timestamps=True,
+            vad_filter=True,
+            beam_size=5,
+        )
+        found = []
+        for segment in segments:  # decoding happens while iterating
+            for w in segment.words or []:
+                found.append(
+                    {"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip()}
+                )
+        return found, info
+
+    try:
+        words, info = run(device)
+    except RuntimeError as error:
+        # The GPU could not run it (missing CUDA DLLs, out of VRAM while
+        # ComfyUI holds the card): the CPU and system RAM take over.
+        if device != "cuda":
+            raise
+        print(f"cuda failed, using the cpu: {error}", file=sys.stderr)
+        words, info = run("cpu")
     print(
         json.dumps(
             {

@@ -157,8 +157,10 @@ One long video into ranked 15–90 s vertical clips with word-by-word captions, 
 ```powershell
 # Python 3.10–3.12 from python.org (tick "Add python.exe to PATH")
 py -3.12 -m venv C:\clipper-venv
-C:\clipper-venv\Scripts\pip install faster-whisper
-# CUDA 12 on the RTX 4060 (current NVIDIA driver; no CUDA toolkit needed):
+C:\clipper-venv\Scripts\pip install faster-whisper piper-tts
+# faster-whisper 1.2.1 calls PyAV with an option PyAV 15+ removed; keep a prebuilt PyAV 14:
+C:\clipper-venv\Scripts\pip install --only-binary=:all: "av>=11,<15"
+# CUDA 12 on the RTX 4060 (current NVIDIA driver; no CUDA toolkit needed; the helper finds the DLLs itself):
 C:\clipper-venv\Scripts\pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
 C:\clipper-venv\Scripts\python scripts\clipper\transcribe.py --check
 ```
@@ -180,3 +182,31 @@ The model downloads from Hugging Face on the first run. On CUDA the helper uses 
 **4. Render:** pick clips, adjust in/out times, choose captions (Bold, Boxed, Karaoke or none), the safe zone (TikTok, Reels, Shorts), 9:16 center crop or the original aspect, and fades. Each clip is cut and re-encoded with captions burned in from a generated ASS file. Progress shows `rendering k/N`; cancel stops the running ffmpeg; retry resumes with the clips not yet rendered. Download each clip, or `clips.zip` (all clips plus `clips.txt` with titles, reasons and hashtags). Real footage carries no AI label.
 
 **Unverified:** a real faster-whisper run on the RTX 4060, the OpenAI call against the live API, and caption looks on device (font: Arial via libass).
+
+## 11. Local-only mode and RAM assist (decision 13.44)
+
+The AI OFM engine (this page), the clipper and the movie creator run on this PC's GPU, RAM and free downloads only: no Higgsfield, OpenAI or ElevenLabs call, no credits, no tokens. `LOCAL_TOOLS_PAID_APIS=1` in `.env.local` brings back the paid options (the OpenAI clip and scene planners, cloud shots, ElevenLabs narration and music); leave it unset to stay free.
+
+**ComfyUI with RAM assist.** `C:\Users\josia\AI\start-comfyui.bat` starts ComfyUI v0.42 with:
+
+```bat
+python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --listen 127.0.0.1 --port 8188 ^
+  --enable-dynamic-vram --async-offload 2 --cache-ram 3 --reserve-vram 0.6 --disable-partner-nodes
+```
+
+- `--enable-dynamic-vram`: weights that do not fit the 8 GB stay in pinned system RAM and stream to the GPU, so bigger models and resolutions run instead of failing.
+- `--async-offload 2`: overlaps those transfers with compute.
+- `--cache-ram 3`: keeps models cached in RAM between jobs (faster reloads), always leaving 3 GB free for Windows.
+- `--reserve-vram 0.6`: leaves VRAM for the Windows desktop.
+- `--disable-partner-nodes`: no paid cloud nodes.
+- Not `--fast`: ComfyUI marks it as possibly quality-reducing.
+
+The clipper's transcription helper uses the GPU and falls back to the CPU and system RAM when the GPU cannot run it (for example while ComfyUI holds the card). With 16 GB of RAM, close heavy apps during video jobs; 32 GB is better for Wan and Flux.
+
+**Movie narration (Piper).** Voices live in `.data/local-gpu/voices` (`<name>.onnx` + `<name>.onnx.json`) and play offline. Installed: Kristin, John (LibriVox, public domain), Cori (LibriVox, British, public domain) and Joe (CC0), all from huggingface.co/rhasspy/piper-voices. Check a voice's `MODEL_CARD` before adding one: Ryan and HiFi Captain are CC BY-NC-SA (not for commercial use), and Lessac follows the Blizzard research license. The Python is `LOCAL_TTS_PYTHON` (default `LOCAL_CLIPPER_PYTHON`).
+
+**Movie music.** Put MP3, WAV, M4A, AAC, OGG or FLAC tracks you have rights to in `.data/local-gpu/music`; the movie form lists them, and they are mixed under the narration (ducked) with a fade-out.
+
+**Movie shots.** Wan 2.1 1.3B on this GPU (480p, ~5 s per shot, each continuing from the last frame). Needs, in `ComfyUI\models\` (Comfy-Org/Wan_2.1_ComfyUI_repackaged, Apache-2.0): `diffusion_models\wan2.1_t2v_1.3B_fp16.safetensors` (2.8 GB), `diffusion_models\wan2.1_fun_inp_1.3B_bf16.safetensors` (3.1 GB), `text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors` (6.7 GB), `vae\wan_2.1_vae.safetensors` (0.25 GB) and `clip_vision\clip_vision_h.safetensors` (1.3 GB).
+
+**Verified 2026-10-26 on the RTX 4060 (8 GB) with 16 GB RAM:** SDXL base text to image at 1024² in 39.5 s through dynamic VRAM, with the visible AI-generated label; faster-whisper `small` on CUDA (a 2-minute talk in 14 s); Piper narration (Kristin).

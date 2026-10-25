@@ -4,6 +4,8 @@ import { join } from "node:path"
 
 import { NextResponse } from "next/server"
 
+import { hardwareSummary } from "@/lib/local-gpu/hardware"
+
 import { ADMIN_WRITE_LIMIT } from "@/lib/admin/guard"
 import {
   applyCharacter,
@@ -72,6 +74,7 @@ export async function GET(request: Request) {
     jobs,
     characters: await runtime.characters.list(),
     ffmpeg: ffmpeg?.source ?? null,
+    hardware: await hardwareSummary(),
   }
   if (new URL(request.url).searchParams.get("status")) {
     try {

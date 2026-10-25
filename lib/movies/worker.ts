@@ -4,7 +4,7 @@ import { spawn, type ChildProcess } from "node:child_process"
 import { randomInt, randomUUID } from "node:crypto"
 import { createWriteStream } from "node:fs"
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises"
-import { join } from "node:path"
+import { extname, join } from "node:path"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import type { ReadableStream as WebReadableStream } from "node:stream/web"
@@ -38,8 +38,10 @@ import {
   normalizeArgs,
   sceneStarts,
 } from "./assemble"
+import { movieAvailability } from "./config"
 import { MUSIC_MAX_SECONDS } from "./cost"
 import { WORKING, type Asset, type MovieJob, type MovieStore } from "./jobs"
+import { musicFiles, pickName, speakLocally } from "./local-audio"
 import {
   continuityPlan,
   LOCAL_WAN_ID,
@@ -392,9 +394,48 @@ export function createMovieWorker(store: MovieStore) {
       throw new Error(`${missing.id}: the Local GPU clip is missing.`)
   }
 
+  /** Local audio (13.44): Piper narration and the owner's own music file. */
+  async function localAudio(id: string, dir: string) {
+    const available = movieAvailability()
+    if (!available.ok) throw new Error("The movie creator is off here.")
+    const config = available.config
+    let job = await ensureActive(id)
+    const { input } = job
+    if (input.narration && input.voiceId)
+      for (const scene of job.scenes) {
+        const text = scene.narration.trim()
+        if (!text || job.narration[scene.id]?.status === "done") continue
+        job = await ensureActive(id)
+        const file = `narr-${scene.id}.wav`
+        try {
+          await speakLocally(config, input.voiceId, text, join(dir, file))
+        } catch (error) {
+          await ensureActive(id)
+          const message = (error as Error).message.slice(0, 300)
+          await setAsset(id, "narration", scene.id, {
+            status: "failed",
+            error: message,
+          })
+          throw new Error(`${scene.id}: ${message}`)
+        }
+        await setAsset(id, "narration", scene.id, { status: "done", file })
+      }
+    if (input.music && input.musicFile && job.music?.status !== "done") {
+      const source = pickName(input.musicFile, await musicFiles(config))
+      if (!source)
+        throw new Error(
+          `Music: ${input.musicFile} is no longer in the music folder.`
+        )
+      const file = `music${extname(source).toLowerCase()}`
+      await copyFile(join(config.musicDir, source), join(dir, file))
+      await setAsset(id, "music", "music", { status: "done", file })
+    }
+  }
+
   async function audio(id: string, dir: string) {
     let job = await ensureActive(id)
     const { input } = job
+    if (input.audioSource === "local") return localAudio(id, dir)
     if (input.narration && input.voiceId)
       for (const scene of job.scenes) {
         if (!scene.narration.trim()) continue
@@ -535,7 +576,11 @@ export function createMovieWorker(store: MovieStore) {
     await store.update(id, (j) => void (j.status = "shots"))
     if (job.input.modelId === LOCAL_WAN_ID) await localShots(id, dir)
     else await cloudShots(id, dir)
-    if (job.input.music || (job.input.narration && job.input.voiceId)) {
+    if (
+      (job.input.music &&
+        (job.input.audioSource !== "local" || job.input.musicFile)) ||
+      (job.input.narration && job.input.voiceId)
+    ) {
       await store.update(id, (j) => void (j.status = "audio"))
       await audio(id, dir)
     }

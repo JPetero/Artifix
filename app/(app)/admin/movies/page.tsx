@@ -4,6 +4,8 @@ import { Panel } from "@/components/admin/admin-ui"
 import { MovieStudio } from "@/components/admin/movie-studio"
 import { requireAdminPage } from "@/lib/admin/page-guard"
 import {
+  LOCAL_MOVIE_DISCLAIMER,
+  LOCAL_SFW_NOTICE,
   MOVIE_DISCLAIMER,
   MOVIE_PRODUCTION_MESSAGE,
   movieAvailability,
@@ -26,13 +28,19 @@ export default async function MoviesPage() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Movie creator</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          An idea into a planned, shot and assembled movie: a scene plan you can
-          edit, one generation per shot, then narration, music and captions
-          mixed locally with ffmpeg. {SFW_NOTICE}
+          {availability.ok && availability.config.localOnly
+            ? `An idea into a planned, shot and assembled movie, all on this PC: a scene plan you can edit, shots rendered on your GPU, narration from Piper voices and your own music, mixed with ffmpeg. ${LOCAL_SFW_NOTICE}`
+            : `An idea into a planned, shot and assembled movie: a scene plan you can edit, one generation per shot, then narration, music and captions mixed locally with ffmpeg. ${SFW_NOTICE}`}
         </p>
       </div>
       {availability.ok ? (
-        <MovieStudio disclaimer={MOVIE_DISCLAIMER} />
+        <MovieStudio
+          disclaimer={
+            availability.config.localOnly
+              ? LOCAL_MOVIE_DISCLAIMER
+              : MOVIE_DISCLAIMER
+          }
+        />
       ) : (
         <Panel title="Not available">
           <p className="text-sm">{MOVIE_PRODUCTION_MESSAGE}</p>

@@ -22,8 +22,15 @@ import { createMovieWorker, type MovieWorker } from "./worker"
 
 export { decideMovieAccess, movieAccess, type MovieAccess } from "./access"
 
-/** Enabled, priced, visible cloud video models, plus Local GPU when set. */
-export function availableShotModels(rules: PricingRules): ShotModel[] {
+/**
+ * Enabled, priced, visible cloud video models, plus Local GPU when set.
+ * Local-only (13.44): Local GPU alone, so no shot can reach a paid API.
+ */
+export function availableShotModels(
+  rules: PricingRules,
+  localOnly = false
+): ShotModel[] {
+  if (localOnly) return localGpuAvailability().ok ? [LOCAL_WAN] : []
   const cloud = MODELS.filter(
     (entry) => isModelPriced(entry.id, rules) && !isModelHidden(entry)
   )

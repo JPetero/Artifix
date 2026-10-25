@@ -38,7 +38,12 @@ export type MovieInput = {
   crossfade: number
   music: boolean
   narration: boolean
+  /** ElevenLabs voice id, or the Piper voice name for local audio. */
   voiceId: string
+  /** Local audio (13.44): Piper narration and `musicFile`; absent = ElevenLabs. */
+  audioSource?: "local" | "elevenlabs"
+  /** Local music: a file name in the music folder. */
+  musicFile?: string
   captions: boolean
 }
 

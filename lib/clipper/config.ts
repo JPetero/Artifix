@@ -1,5 +1,7 @@
 import { join } from "node:path"
 
+import { paidApisAllowed } from "@/lib/local-tools"
+
 /**
  * The admin-local AI clipper (decision 13.42, docs/specs/ai-clipper.md path
  * A). Dev only, like Local GPU mode (13.41), but it needs no ComfyUI: only
@@ -18,9 +20,15 @@ export type ClipperConfig = {
   whisperModel: string
   /** cuda | cpu | auto. */
   whisperDevice: string
-  /** libx264 by default; h264_nvenc uses the RTX encoder. */
-  encoder: "libx264" | "h264_nvenc"
-  /** Set when OPENAI_API_KEY is: the LLM edit plan, else the heuristic. */
+  /**
+   * `auto` (default, 13.45): the RTX encoder (h264_nvenc) when an NVIDIA GPU
+   * is found, else libx264 on the processor.
+   */
+  encoder: "libx264" | "h264_nvenc" | "auto"
+  /**
+   * Set only with LOCAL_TOOLS_PAID_APIS=1 and OPENAI_API_KEY (decision
+   * 13.44): the LLM edit plan. Otherwise the free local heuristic.
+   */
   openai?: { apiKey: string; baseUrl: string; model: string }
 }
 
@@ -34,7 +42,9 @@ export function clipperAvailability(
 ): ClipperAvailability {
   if (source.NODE_ENV === "production")
     return { ok: false, reason: "production" }
-  const apiKey = source.OPENAI_API_KEY?.trim()
+  const apiKey = paidApisAllowed(source)
+    ? source.OPENAI_API_KEY?.trim()
+    : undefined
   return {
     ok: true,
     config: {
@@ -47,7 +57,9 @@ export function clipperAvailability(
       encoder:
         source.LOCAL_CLIPPER_ENCODER?.trim() === "h264_nvenc"
           ? "h264_nvenc"
-          : "libx264",
+          : source.LOCAL_CLIPPER_ENCODER?.trim() === "libx264"
+            ? "libx264"
+            : "auto",
       ...(apiKey
         ? {
             openai: {

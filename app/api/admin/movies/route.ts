@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 
+import { hardwareSummary } from "@/lib/local-gpu/hardware"
+
 import { getModel } from "@/generation/catalog"
 import { ADMIN_WRITE_LIMIT } from "@/lib/admin/guard"
 import type { PricingRules } from "@/lib/billing/price"
@@ -8,7 +10,11 @@ import { getCollections } from "@/lib/db/collections"
 import { detectFfmpeg } from "@/lib/local-gpu/ffmpeg"
 import { localGpuAvailability } from "@/lib/local-gpu/config"
 import { localGpuRuntime } from "@/lib/local-gpu/server"
-import { MOVIE_DISCLAIMER } from "@/lib/movies/config"
+import {
+  LOCAL_MOVIE_DISCLAIMER,
+  MOVIE_DISCLAIMER,
+  type MovieConfig,
+} from "@/lib/movies/config"
 import { costPreview } from "@/lib/movies/cost"
 import {
   MOVIE_JOB_ID,
@@ -22,6 +28,7 @@ import {
   MAX_REFERENCES,
   type ShotModel,
 } from "@/lib/movies/models"
+import { localVoices, musicFiles, pickName } from "@/lib/movies/local-audio"
 import { parseEditedScenes } from "@/lib/movies/plan"
 import {
   availableShotModels,
@@ -103,12 +110,15 @@ export async function GET() {
   if (!access.ok) return fail(access.status, access.message)
   const runtime = movieRuntime(access.config)
   const rules = await getPricingTable()
-  const models = availableShotModels(rules)
+  const models = availableShotModels(rules, access.config.localOnly)
   const jobs = await runtime.store.list()
   if (jobs.some((j) => WORKING.includes(j.status))) void runtime.worker.kick()
-  const [ffmpeg, images] = await Promise.all([
+  const [ffmpeg, images, voices, music, hardware] = await Promise.all([
     detectFfmpeg(),
     libraryImages(access.admin.id).catch(() => []),
+    localVoices(access.config),
+    musicFiles(access.config),
+    hardwareSummary(),
   ])
   return NextResponse.json(
     {
@@ -118,8 +128,15 @@ export async function GET() {
       setup: {
         ffmpeg: ffmpeg?.source ?? null,
         planner: access.config.openai ? "openai" : "heuristic",
-        elevenlabs: isProviderConfigured("elevenlabs"),
+        elevenlabs:
+          !access.config.localOnly && isProviderConfigured("elevenlabs"),
         localGpu: localGpuAvailability().ok,
+        localOnly: access.config.localOnly,
+        voices,
+        music,
+        voicesDir: access.config.voicesDir,
+        musicDir: access.config.musicDir,
+        hardware,
       },
     },
     { headers: { "Cache-Control": "no-store" } }
@@ -131,7 +148,8 @@ type Body = Record<string, unknown>
 async function parseInput(
   body: Body,
   adminId: string,
-  models: ShotModel[]
+  models: ShotModel[],
+  config: MovieConfig
 ): Promise<MovieInput | string> {
   const idea = String(body.idea ?? "").trim()
   if (!idea || idea.length > 2000)
@@ -163,6 +181,18 @@ async function parseInput(
     .trim()
     .slice(0, 100)
   if (narration && !voiceId) return "Pick a narration voice."
+  // Local-only (13.44): a Piper voice and your own music file, never ElevenLabs.
+  let musicFile: string | undefined
+  if (config.localOnly) {
+    if (narration && !pickName(voiceId, await localVoices(config)))
+      return "Pick an installed local voice."
+    if (body.music === true) {
+      const picked = pickName(body.musicFile, await musicFiles(config))
+      if (!picked)
+        return "Pick a music file from the music folder, or turn music off."
+      musicFile = picked
+    }
+  }
   const crossfade = Math.max(0, Math.min(1, Number(body.crossfade) || 0))
   return {
     idea,
@@ -178,6 +208,7 @@ async function parseInput(
     narration,
     voiceId,
     captions: body.captions === true,
+    ...(config.localOnly ? { audioSource: "local" as const, musicFile } : {}),
   }
 }
 
@@ -197,10 +228,13 @@ export async function POST(request: Request) {
     return fail(400, "Send JSON.")
   }
   const rules = await getPricingTable()
-  const models = availableShotModels(rules)
+  const models = availableShotModels(rules, access.config.localOnly)
+  const disclaimer = access.config.localOnly
+    ? LOCAL_MOVIE_DISCLAIMER
+    : MOVIE_DISCLAIMER
 
   if (body.action === "plan") {
-    const input = await parseInput(body, access.admin.id, models)
+    const input = await parseInput(body, access.admin.id, models, access.config)
     if (typeof input === "string") return fail(400, input)
     const model = models.find((m) => m.id === input.modelId)!
     const planned = await planScenes(access.config, {
@@ -237,8 +271,7 @@ export async function POST(request: Request) {
     if (!scenes)
       return fail(400, "Every scene needs a prompt (and a duration).")
     if (body.action === "render") {
-      if (body.disclaimer !== true)
-        return fail(400, `Confirm: ${MOVIE_DISCLAIMER}`)
+      if (body.disclaimer !== true) return fail(400, `Confirm: ${disclaimer}`)
       if (!(await detectFfmpeg()))
         return fail(
           400,
@@ -252,7 +285,7 @@ export async function POST(request: Request) {
       j.scenes = scenes
       if (body.action === "render") {
         j.disclaimer = {
-          statement: MOVIE_DISCLAIMER,
+          statement: disclaimer,
           acceptedAt: new Date().toISOString(),
           adminId: access.admin.id,
         }

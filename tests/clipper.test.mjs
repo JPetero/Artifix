@@ -181,15 +181,15 @@ test("ASS captions: timings, highlight tags, safe-zone margins", () => {
   // MarginL 65, MarginR 151 (14% UI column), MarginV 461 (bottom 24%).
   assert.match(bold, /Style: Caption,Arial,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,0,2,65,151,461,1/)
   const events = bold.split("\n").filter((l) => l.startsWith("Dialogue:"))
-  // A pause over 0.6 s splits the chunks; one event per word.
+  // A pause over 0.6 s splits the chunks; one event per word; lines wrap at the box width (16 chars here).
   assert.equal(events.length, 6)
   assert.equal(
     events[0],
-    "Dialogue: 0,0:00:00.00,0:00:00.45,Caption,,0,0,0,,{\\c&H4DE1FF&\\fscx112\\fscy112}Here's{\\r} the secret nobody"
+    "Dialogue: 0,0:00:00.00,0:00:00.45,Caption,,0,0,0,,{\\c&H4DE1FF&\\fscx112\\fscy112}Here's{\\r} the\\Nsecret nobody"
   )
   assert.equal(
     events[3],
-    "Dialogue: 0,0:00:01.25,0:00:01.90,Caption,,0,0,0,,Here's the secret {\\c&H4DE1FF&\\fscx112\\fscy112}nobody{\\r}"
+    "Dialogue: 0,0:00:01.25,0:00:01.90,Caption,,0,0,0,,Here's the\\Nsecret {\\c&H4DE1FF&\\fscx112\\fscy112}nobody{\\r}"
   )
   assert.equal(
     events[5],
@@ -198,7 +198,7 @@ test("ASS captions: timings, highlight tags, safe-zone margins", () => {
   const karaoke = captions.buildAss({ words: WORDS, start: 10, end: 20, preset: "karaoke", platform: "shorts", width: 1080, height: 1920 })
   const k = karaoke.split("\n").filter((l) => l.startsWith("Dialogue:"))
   assert.deepEqual(k, [
-    "Dialogue: 0,0:00:00.00,0:00:01.90,Caption,,0,0,0,,{\\kf45}Here's {\\kf30}the {\\kf50}secret {\\kf35}nobody",
+    "Dialogue: 0,0:00:00.00,0:00:01.90,Caption,,0,0,0,,{\\kf45}Here's {\\kf30}the {\\kf50}secret\\N{\\kf35}nobody",
     "Dialogue: 0,0:00:03.00,0:00:04.30,Caption,,0,0,0,,{\\kf55}Automate {\\kf45}it.",
   ])
   assert.match(karaoke, /,2,65,108,384,1$/m)
@@ -217,6 +217,20 @@ test("ASS captions: at most 2 lines of 32 characters", () => {
       assert.ok(line.map((w) => w.word).join(" ").length <= captions.MAX_LINE_CHARS)
   }
   for (let i = 1; i < chunks.length; i++) assert.ok(chunks[i].start >= chunks[i - 1].end)
+})
+
+test("caption lines fit the caption box: 1080-wide TikTok clips get short lines", () => {
+  // 1080 wide, 6 % left and 14 % right margins, Bold at 84 px: about 16 characters.
+  assert.equal(captions.lineCharsFor(1080 - 65 - 151, 84), 16)
+  assert.equal(captions.lineCharsFor(1920 - 115 - 230, 47), captions.MAX_LINE_CHARS)
+  assert.equal(captions.lineCharsFor(100, 84), 8)
+  const words = "Here is the secret nobody tells you about starting a side business."
+    .split(" ")
+    .map((word, i) => ({ start: 10 + i * 0.3, end: 10 + i * 0.3 + 0.25, word }))
+  const ass = captions.buildAss({ words, start: 10, end: 20, preset: "bold", platform: "tiktok", width: 1080, height: 1920 })
+  for (const line of ass.split("\n").filter((l) => l.startsWith("Dialogue:")))
+    for (const row of line.split(",,").pop().replace(/\{[^}]*\}/g, "").split("\\N"))
+      assert.ok(row.length <= 16, `"${row}" is wider than the box`)
 })
 
 test("ffmpeg render arguments (snapshot)", () => {
@@ -274,8 +288,10 @@ test("refused in production; admin with verified 2FA only", async (t) => {
   const dev = config.clipperAvailability({ NODE_ENV: "development", LOCAL_GPU_DATA_DIR: "/tmp/x" })
   assert.equal(dev.ok, true)
   assert.equal(dev.config.openai, undefined)
+  // Local-only by default (13.44): a key alone never reaches OpenAI.
+  assert.equal(config.clipperAvailability({ OPENAI_API_KEY: "sk-test" }).config.openai, undefined)
   assert.equal(
-    config.clipperAvailability({ OPENAI_API_KEY: "sk-test" }).config.openai.baseUrl,
+    config.clipperAvailability({ OPENAI_API_KEY: "sk-test", LOCAL_TOOLS_PAID_APIS: "1" }).config.openai.baseUrl,
     "https://api.openai.com/v1"
   )
   assert.equal(server.decideClipperAccess(null, dev).status, 404)

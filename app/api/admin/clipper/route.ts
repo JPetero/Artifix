@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 
+import { hardwareSummary } from "@/lib/local-gpu/hardware"
+
 import { ADMIN_WRITE_LIMIT } from "@/lib/admin/guard"
 import {
   CAPTION_PRESETS,
@@ -51,9 +53,10 @@ export async function GET() {
   const runtime = clipperRuntime(access.config)
   const jobs = await runtime.store.list()
   if (jobs.some((j) => WORKING.includes(j.status))) void runtime.worker.kick()
-  const [ffmpeg, whisper] = await Promise.all([
+  const [ffmpeg, whisper, hardware] = await Promise.all([
     detectFfmpeg(),
     runtime.worker.checkWhisper(),
+    hardwareSummary(),
   ])
   return NextResponse.json(
     {
@@ -63,6 +66,7 @@ export async function GET() {
         whisper,
         planner: access.config.openai ? "openai" : "heuristic",
         model: access.config.whisperModel,
+        hardware,
       },
     },
     { headers: { "Cache-Control": "no-store" } }
