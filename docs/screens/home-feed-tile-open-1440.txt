@@ -1,0 +1,159 @@
+Explore
+Image
+Video
+Audio
+MCP
+API
+Genjutsu
+New
+Content Factory
+New
+AI Influencer
+Academy
+New
+Katana
+ChatGPT Plugin
+Ads Studio
+Effects
+Cinema Studio
+Contests
+Contests
+Marketing Studio
+Supercomputer
+Edit
+Community
+Plugins
+Canvas
+Originals
+Pricing
+30% OFF
+Enterprise
+Login
+Sign up
+yernaz
+
+Author
+
+PROMPT
+
+Copy
+
+SCENE CONTEXT
+
+A surreal scale-play performance film: on a miniature racing arena floating in an infinite field of soft MAGENTA-PINK light, a tiny race car drifts screaming circles around a giant performer who stands RIGHT OVER the camera — the lens creeping slowly closer as he sinks into a deep slow-motion squat, his face descending huge toward the camera — then time snaps back, he starts rapping, the camera dives after the drifting car, and as it slides to a stop the camera sweeps into an FPV orbit around it while the SAME performer, now miniature, drapes half-lying out of the side window and vibes to the beat, his giant self rapping colossal in the wheeling background. One continuous take, premium music-video energy.
+
+
+
+
+ACTIVE REFERENCES
+
+@Image 1: the performer — the sole identity source, appearing TWICE at two scales: the giant and the tiny driver are the same person, with identical face, hair and full outfit from the reference in every frame, at both scales. 100% matches the reference. No other people exist in the film.
+
+The car: a toy-scale, high-detail low racing coupe with a sleek glossy body in a BLACK-and-CHROME livery with mirror-silver accents and an open side window — the body panels COMPLETELY CLEAN: no decals, no sponsor stickers, no flame graphics, no numbers, no lettering of any kind anywhere on the car.
+
+
+
+
+LOCATION MAP
+
+THE BACKGROUND IS MADE OF COLORED LIGHT: behind and around the arena the entire space is a soft, saturated MAGENTA-PINK luminous atmosphere — a soft gradient field of glowing colored haze, brightest in a wide soft pool directly behind the giant and deepening gradually toward the frame edges — reading like an infinite fog of pink light with NO black emptiness, NO spotlight cone, NO walls, NO corners, NO ceiling and NO horizon line anywhere. The color exists as pure glowing atmosphere. At the center of this glow: a miniature circular racing arena — dark asphalt scarred with tire-mark donuts, ringed by a white-and-black striped racing kerb, and NOTHING ELSE on or around it: no LED strips, no neon tubes, no light fixtures, no lamps, no equipment. The giant performer stands at the arena's center, directly over the camera position; the tiny car drifts around him on the asphalt, trailing tire smoke glowing pink in the atmosphere, its arc passing between his feet and the lens. No readable text, no logos, no branding anywhere in the film.
+
+
+
+
+FIRST FRAME AND SPATIAL BLOCKING
+
+The first visible frame is an extreme low ultra-wide hero view: the camera sits at asphalt level roughly half a meter from the giant's feet — his boots plant huge in the lower frame at x 40% and x 62%, his body towering upward with strong ultra-wide perspective stretch against the glowing pink field, face angled down toward the lens. The tiny car is already mid-drift, carving its smoking arc through the gap between his feet and the camera. Both scales present from frame one, and the zoom-in is already breathing forward.
+
+
+
+
+FORMAT MODE
+
+Single continuous take, 8 seconds, no cuts. Speed ramp: real time from 0.0s to 0.6s, slow motion at roughly 40% speed from 0.6s to 2.8s across the squat, then a smooth snap back to real time from 2.8s to the end.
+
+
+
+
+OPTICS
+
+Ultra-wide rectilinear character, roughly 107-degree class, camera starting half a meter from the foreground subject — the immediate foreground looms large, the giant's body stretches dramatically from huge boots to distant head; straight lines stay rectilinear, no fisheye curve, subtle stretch at the extreme corners only. In the orbit the same ultra-wide reads as macro FPV intimacy — the car's glossy body sweeping close past the lens, the rapping giant huge and soft beyond it.
+
+
+
+
+CAMERA
+
+One continuous journey. 0.0s to 2.8s: from the extreme-low hold, a SLOW SMOOTH ZOOM-IN begins on the very first frame — a floating creep forward and slightly up, closing on the giant's descending face through the whole slow-motion squat. 2.8s to 4.5s: on the time snap the camera breaks away and dives low after the drifting car, chasing beside it as it carves its final arc and slides to a smoking stop. 4.5s to 8.0s: THE FPV ORBIT — the camera sweeps into a continuous counterclockwise orbit around the stopped car at toy scale, tight radius, gliding just above the asphalt with a live drone-like breathing mount, never rail-smooth; it circles roughly 270 degrees around the car, rising slightly over the tail and dipping past the windows, keeping the draped-out mini performer the anchor of the frame. The car never rotates and never moves — the orbit is entirely the camera's motion. No cuts, no whips.
+
+
+
+
+ACTION TIMING
+
+0.0s to 0.6s: THE SETUP. The giant towers directly over the lens, nodding once to the beat as the zoom-in starts its creep; the tiny car is already drifting, screaming through the gap between his boots and the camera with a ribbon of pink-glowing tire smoke.
+
+0.6s to 2.8s: THE SQUAT, slow motion. He sinks into a deep squat facing the camera dead-on — knees spreading past the frame edges, elbows landing on them, hands loose — his face descending to loom large in the tightening frame, eyes locked into the lens with calm swagger; the car howls past in the slowed foreground, smoke unfurling in slow ribbons through the luminous pink atmosphere.
+
+2.8s to 4.5s: THE SNAP AND THE VERSE. Time snaps to full speed and the giant STARTS RAPPING — lips locked to a tight, confident rap flow, head punching the beat, one hand slicing accents — as the camera drops from his gaze and swoops after the drifting car, tracking beside it while it carves one last arc around him and slides sideways to a smoking stop, and the mini performer is already pushing himself out of the side window.
+
+4.5s to 8.0s: THE ORBIT AND THE VIBE. As the FPV orbit sweeps around the stopped car, the miniature performer — the same man from @Image 1 — hangs half-lying out of the side window: torso draped back along the door, shoulder against the window frame, one arm hanging loose over the sill and throwing lazy accents on the beat, head bobbing, mouth closed in an easy grin — no lip movement. The orbit carries him from profile to front to the far side while the colossal squatting giant wheels past in the glowing background bokeh, still rapping in sync with the track. The orbit eases as the mini throws one slow confident gesture at the passing lens. The film ends mid-glide on this frame.
+
+
+
+
+PHYSICS
+
+Scale stays absolute and constant: the giant never shrinks, the car and its driver never grow. The drift is honest at toy scale: rear tires break traction and scream, the body rolls on its suspension, smoke pours and drifts, rubber lines are laid; the slide-stop carries real momentum and a suspension settle. In slow motion all physics stay true. The zoom-in is a smooth continuous optical creep. In the orbit the parallax is honest: the car's body sweeps close and fast past the lens while the giant drifts slowly across the glowing background; the mini's draped body rocks the car subtly on its springs, his hanging arm swinging with real pendulum looseness.
+
+
+
+
+LIGHTING & COLOR GRADE
+
+The world is lit BY its own colored atmosphere: the soft MAGENTA-PINK luminous field wraps both performers and the arena in a broad soft glow — a clean soft white key from high above adds shape to the giant's face and the car's curves, and the chrome panels of the car throw candy-pink reflections as the orbit sweeps — but the dominant light and color of every frame is the pink atmosphere itself, glowing through the haze, the smoke and the reflections. NOTHING that makes light is ever visible: no LED strips, no neon tubes, no lamps, no softboxes, no stands, no cables, no fixtures on the track or in the void — and no black emptiness either: the frame's background is always the luminous pink gradient, never a dark hole. Grade: creamy magenta-pink field over deep clean blacks in the subjects, natural honest skin held true inside the candy world, filmic grain. Exposure constant through ramp, dive and orbit, no flicker.
+
+
+
+
+AUDIO
+
+A punchy hip-hop instrumental pulses under the whole film. Through the slow-motion window the drift screams stretch deep and slow; at 2.8s time snaps and the giant's rap vocal enters — rhythmic, confident flow with no intelligible words needed, locked to his lips — riding the beat to the end; the orbit adds a soft moving-air whoosh, the car creaks gently under the mini's draped bounce, the slide-stop lands with a skid and settle. No spoken dialogue, no readable lyrics, no captions.
+
+See all
+
+DETAILS
+
+Model
+
+Seedance 2.5
+
+Quality
+
+1080p
+
+Bitrate
+
+High
+
+Size
+
+1080x1920
+
+Created
+
+August 28, 2026 at 9:36 PM
+
+Recreate
+Upscale
+Download
+
+© 2026 Higgsfield, Inc. All rights reserved.
+
+English
+Help center
+Cookie Notice
+Cookie Settings
+Terms
+Privacy
+Report a vulnerability

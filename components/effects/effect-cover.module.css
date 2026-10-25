@@ -1,0 +1,52 @@
+/*
+ * Motion for the placeholder effect covers (lib/presets/types.ts
+ * PLACEHOLDER_COVER_PREFIX): a slow drift of the art and a soft light sweep,
+ * so the gallery reads as "looping" until Phase 7 brings real videos.
+ * Reduced motion keeps the still art.
+ */
+.art {
+  transform-origin: 50% 45%;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+.sheen {
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.14) 48%,
+    transparent 66%
+  );
+  background-size: 260% 100%;
+  animation: sweep 7s ease-in-out infinite;
+}
+
+.still .art,
+.still .sheen {
+  animation: none;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.04) translate3d(-1.5%, 1%, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(1.5%, -1.5%, 0);
+  }
+}
+
+@keyframes sweep {
+  0% {
+    background-position: 130% 0;
+  }
+  60%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .sheen {
+    animation: none;
+  }
+}

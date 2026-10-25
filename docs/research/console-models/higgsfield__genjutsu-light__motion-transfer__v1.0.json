@@ -1,0 +1,951 @@
+{
+  "id": "06a65dce-8b36-41f2-a830-f898b57e96ae",
+  "slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+  "title": "Genjutsu Light",
+  "og_description": "Turn one video into endless new versions.",
+  "variant_title": "Motion Transfer",
+  "meta_title": null,
+  "meta_description": "",
+  "meta_keywords": "",
+  "banner_image": null,
+  "banner_video": {
+    "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/984880ff0ad55eee11cb883bf20f0d5b9906dc05866186994310913644dc3d15-thumbnail.webp",
+    "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/d6cddc21661c925a31169692d8c12e3d97241c8a9c7acca7c87dd057b990b13b-video.mp4"
+  },
+  "banner_media": {
+    "type": "video",
+    "url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/d6cddc21661c925a31169692d8c12e3d97241c8a9c7acca7c87dd057b990b13b-video.mp4",
+    "poster": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/984880ff0ad55eee11cb883bf20f0d5b9906dc05866186994310913644dc3d15-thumbnail.webp"
+  },
+  "preview_image": null,
+  "preview_video": {
+    "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/b45d8eab4977465dbdec65d0df6ce0996d656d303da0147e369b54b10e287903-thumbnail.webp",
+    "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/413e2fe3e34610d5f950e9f081896991d1891cf16836f7dd91b72cc421d8f5d0-video.mp4"
+  },
+  "preview_image_animated": null,
+  "enable_cut": false,
+  "description": "Transfer motion to reference characters and scenes. Uses the first 15 seconds of the source video and preserves source audio.",
+  "output_type": "video",
+  "input_schema": {
+    "type": "object",
+    "title": "MotionTransferParams",
+    "required": [
+      "video_url",
+      "image_urls"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "default": "",
+        "maxLength": 10000
+      },
+      "video_url": {
+        "type": "string",
+        "title": "Video Url",
+        "format": "uri",
+        "maxLength": 2083,
+        "minLength": 1
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1
+        },
+        "title": "Image Urls",
+        "maxItems": 8,
+        "minItems": 1
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "480p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "720p"
+      }
+    },
+    "additionalProperties": false
+  },
+  "ui_schema": {
+    "prompt": {
+      "ui:title": "Prompt",
+      "ui:widget": "textarea",
+      "ui:options": {
+        "collapsible": true,
+        "defaultCollapsed": true
+      },
+      "ui:placeholder": "Describe your new scene"
+    },
+    "duration": {
+      "ui:widget": "hidden"
+    },
+    "ui:order": [
+      "video_url",
+      "image_urls",
+      "prompt",
+      "resolution"
+    ],
+    "video_url": {
+      "ui:title": "Reference video",
+      "ui:widget": "videoUrlString",
+      "ui:options": {
+        "label": "Add a reference video to extract motion",
+        "presentation": "separate-upload"
+      }
+    },
+    "image_urls": {
+      "ui:title": "Reference images",
+      "ui:options": {
+        "label": "Add your characters, products, or clothes",
+        "presentation": "separate-upload"
+      }
+    },
+    "resolution": {
+      "ui:title": "Quality",
+      "ui:widget": "select"
+    }
+  },
+  "system_name": null,
+  "operation_type": [
+    "video2video"
+  ],
+  "operation_type_readble": "Video to Video",
+  "visible_tabs": [
+    "requests",
+    "analytics"
+  ],
+  "markdown_docs": "",
+  "pricing_description": "Priced per total second by resolution: 480p $0.05, 720p $0.10, or 1080p $0.20. Rates shown are before any applicable customer discount. Billable seconds = output duration + the sum of input reference video durations. Input video durations are measured during preprocessing; without video references, only output duration is billed. Genjutsu Light trims the source to 15 seconds; output duration is rounded up to whole seconds before billing.",
+  "openapi_enabled": false,
+  "docs_enabled": false,
+  "job_set_type": "generic_video",
+  "tags": [
+    "new",
+    "banner",
+    "featured",
+    "trending"
+  ],
+  "availability_state": "available",
+  "family": {
+    "id": "79112cd4-187d-4de9-b0d4-09dc7a871dee",
+    "slug": "genjutsu-light",
+    "title": "Genjutsu Light",
+    "description": "Turn one video into endless new versions.",
+    "models": [
+      {
+        "slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+        "title": "Genjutsu Light",
+        "og_description": "Turn one video into endless new versions.",
+        "variant_title": "Motion Transfer",
+        "operation_type": [
+          "video2video"
+        ],
+        "operation_type_readable": "Video to Video",
+        "output_type": "video",
+        "preview_image": null,
+        "preview_video": {
+          "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/b45d8eab4977465dbdec65d0df6ce0996d656d303da0147e369b54b10e287903-thumbnail.webp",
+          "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/413e2fe3e34610d5f950e9f081896991d1891cf16836f7dd91b72cc421d8f5d0-video.mp4"
+        },
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": false,
+        "is_current": true
+      },
+      {
+        "slug": "higgsfield/genjutsu-light/object-swap/v1.0",
+        "title": "Genjutsu Light",
+        "og_description": "Turn one video into endless new versions",
+        "variant_title": "Object Swap",
+        "operation_type": [
+          "video2video"
+        ],
+        "operation_type_readable": "Video to Video",
+        "output_type": "video",
+        "preview_image": null,
+        "preview_video": {
+          "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/b45d8eab4977465dbdec65d0df6ce0996d656d303da0147e369b54b10e287903-thumbnail.webp",
+          "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/413e2fe3e34610d5f950e9f081896991d1891cf16836f7dd91b72cc421d8f5d0-video.mp4"
+        },
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": false,
+        "is_current": false
+      }
+    ]
+  },
+  "first_example": null,
+  "playground": {
+    "initial_values": {}
+  },
+  "company": {
+    "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+    "slug": "higgsfield",
+    "name": "Higgsfield",
+    "icon": "IconModelsHiggsfield"
+  },
+  "overview": {
+    "input_types": [
+      "text",
+      "image",
+      "video"
+    ],
+    "price": null,
+    "released_on": "2026-10-20",
+    "about": null
+  },
+  "related_models": [
+    {
+      "id": "06a65dce-8b36-41f2-a830-f898b57e96ae",
+      "slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions.",
+      "variant_title": "Motion Transfer",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.025",
+        "max_amount": "0.1",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 4,
+        "options_seconds": [
+          4
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        4
+      ],
+      "released_at": "2026-10-20",
+      "minimum_price": {
+        "amount_usd": 0.025,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "4a75328b-a57d-47c7-be5f-fdd93521e6c8",
+      "slug": "higgsfield/genjutsu-light/object-swap/v1.0",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions",
+      "variant_title": "Object Swap",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.025",
+        "max_amount": "0.1",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 4,
+        "options_seconds": [
+          4
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        4
+      ],
+      "released_at": "2026-10-20",
+      "minimum_price": {
+        "amount_usd": 0.025,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "c5d53cda-acac-4c2d-a6c7-e23426301c2f",
+      "slug": "higgsfield/ads-studio/v1.0",
+      "title": "Ads Studio",
+      "og_description": "Turn product ideas into polished ad concepts and images.",
+      "variant_title": "Ads Studio",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.084",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "2k",
+        "max": "2k",
+        "options": [
+          "2k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "2k",
+      "duration_options_seconds": [],
+      "released_at": "2026-10-07",
+      "minimum_price": {
+        "amount_usd": 0.084,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "12ffcffd-235e-46ad-8824-c31b003fe95a",
+      "slug": "higgsfield/ai-influencer",
+      "title": "AI Influencer",
+      "og_description": "Create one AI influencer character sheet",
+      "variant_title": "AI Influencer",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.05",
+        "max_amount": "0.05",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": null,
+      "duration_range": null,
+      "maximum_resolution": null,
+      "duration_options_seconds": [],
+      "released_at": "2026-10-05",
+      "minimum_price": {
+        "amount_usd": 0.05,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "722a3d76-a86b-4d3c-9528-030e8b8d5eca",
+      "slug": "higgsfield/cinema-studio/4.0",
+      "title": "Cinema Studio 4.0",
+      "og_description": "Create videos with camera, lens, lighting, and movement controls.",
+      "variant_title": "Cinema Studio 4.0",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.2057",
+        "max_amount": "0.4623",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "720p",
+        "options": [
+          "480p",
+          "720p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 30,
+        "options_seconds": [
+          4,
+          30
+        ]
+      },
+      "maximum_resolution": "720p",
+      "duration_options_seconds": [
+        4,
+        30
+      ],
+      "released_at": "2026-09-18",
+      "minimum_price": {
+        "amount_usd": 0.2057,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "d41d4525-43d0-4dde-859c-c6acf41a2e27",
+      "slug": "higgsfield/genjutsu/motion-transfer/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions.",
+      "variant_title": "Motion Transfer",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.159",
+        "max_amount": "0.816",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 30,
+        "options_seconds": [
+          1,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        1,
+        30
+      ],
+      "released_at": "2026-09-17",
+      "minimum_price": {
+        "amount_usd": 0.159,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "89ca1afc-237e-4a0a-80b8-860655a2cf19",
+      "slug": "higgsfield/genjutsu/object-swap/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions",
+      "variant_title": "Object Swap",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.159",
+        "max_amount": "0.816",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 30,
+        "options_seconds": [
+          1,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        1,
+        30
+      ],
+      "released_at": "2026-09-17",
+      "minimum_price": {
+        "amount_usd": 0.159,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "8cbc1968-eb75-4905-bb33-244a37a25338",
+      "slug": "higgsfield/genjutsu/restyle/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Restyle videos while preserving motion and source audio.",
+      "variant_title": "Restyle",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": null,
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": null,
+      "minimum_price": null
+    },
+    {
+      "id": "d5a6d1cd-b763-499e-937e-d900a420e23a",
+      "slug": "marketing-studio/image",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.0 Alpha",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0138",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0138,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "3befc4c7-9bac-4201-a32a-012b48ca1aae",
+      "slug": "marketing-studio/image/flare",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.5 Flare",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0107",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0107,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "11ab4a22-d2c2-4c93-969d-b48607ca58cf",
+      "slug": "marketing-studio/image/sunburst",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.5 Sunburst",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0107",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0107,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "a3825fdb-91e3-44c4-a09a-4989884bf9bc",
+      "slug": "higgsfield-ai/soul/v2/image-to-image",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "variant_title": "Image to Image",
+      "operation_types": [
+        "image_edit"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0032",
+        "max_amount": "0.0057",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.0032,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "5ee68890-04de-4e4f-9db0-ffd83d3d63c3",
+      "slug": "higgsfield-ai/soul/v2/standard",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "variant_title": "Text to Image",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0032",
+        "max_amount": "0.0057",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.0032,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "36e97a35-829d-47a3-93cc-dcac69ee6a50",
+      "slug": "higgsfield-ai/soul/standard",
+      "title": "Soul Standard",
+      "og_description": "Generate images from written prompts.",
+      "variant_title": "Soul Standard",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0938",
+        "max_amount": "0.1875",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2025-06-01",
+      "minimum_price": {
+        "amount_usd": 0.0938,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "778835cf-9321-40d2-b9fb-b20a2a2439f3",
+      "slug": "soul-id",
+      "title": "Soul ID",
+      "og_description": "Create a reusable character identity from reference photos.",
+      "variant_title": "Soul ID",
+      "operation_types": [
+        "character"
+      ],
+      "input_types": [],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": null,
+      "resolution_range": null,
+      "duration_range": null,
+      "maximum_resolution": null,
+      "duration_options_seconds": [],
+      "released_at": null,
+      "minimum_price": {
+        "amount_usd": 2.5,
+        "unit": "request",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    }
+  ],
+  "related_models_description": null,
+  "code_preview": {
+    "default_language": "javascript",
+    "variants": [
+      {
+        "language": "javascript",
+        "label": "TypeScript",
+        "code": "import { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield/genjutsu-light/motion-transfer/v1.0\",\n  {\n    input: {\n      \"prompt\": \"\",\n      \"video_url\": \"https://example.com/input.mp4\",\n      \"image_urls\": [\n        \"https://example.com/input.jpg\"\n      ],\n      \"resolution\": \"720p\"\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);"
+      },
+      {
+        "language": "python",
+        "label": "Python",
+        "code": "import higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield/genjutsu-light/motion-transfer/v1.0',\n    arguments={'prompt': '',\n         'video_url': 'https://example.com/input.mp4',\n         'image_urls': ['https://example.com/input.jpg'],\n         'resolution': '720p'},\n)\n\nprint(result)"
+      },
+      {
+        "language": "curl",
+        "label": "cURL",
+        "code": "curl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield/genjutsu-light/motion-transfer/v1.0' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"prompt\": \"\",\n  \"video_url\": \"https://example.com/input.mp4\",\n  \"image_urls\": [\n    \"https://example.com/input.jpg\"\n  ],\n  \"resolution\": \"720p\"\n}\nJSON"
+      }
+    ]
+  },
+  "agent_install": {
+    "targets": [
+      {
+        "id": "claude-code",
+        "label": "Claude Code",
+        "action": {
+          "type": "open_url",
+          "url": "https://claude.ai/code?prompt=Help+me+integrate+the+Higgsfield+model+higgsfield%2Fgenjutsu-light%2Fmotion-transfer%2Fv1.0+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield%2Fgenjutsu-light%2Fmotion-transfer%2Fv1.0%2Fllms.txt."
+        }
+      },
+      {
+        "id": "cursor",
+        "label": "Cursor",
+        "action": {
+          "type": "open_url",
+          "url": "https://cursor.com/link/prompt?text=Help+me+integrate+the+Higgsfield+model+higgsfield%2Fgenjutsu-light%2Fmotion-transfer%2Fv1.0+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield%2Fgenjutsu-light%2Fmotion-transfer%2Fv1.0%2Fllms.txt."
+        }
+      },
+      {
+        "id": "chatgpt-codex",
+        "label": "Codex",
+        "action": {
+          "type": "open_url",
+          "url": "https://chatgpt.com/codex?prompt=Help+me+integrate+the+Higgsfield+model+higgsfield%2Fgenjutsu-light%2Fmotion-transfer%2Fv1.0+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield%2Fgenjutsu-light%2Fmotion-transfer%2Fv1.0%2Fllms.txt."
+        }
+      },
+      {
+        "id": "copy-content",
+        "label": "Copy prompt",
+        "action": {
+          "type": "copy_text",
+          "text": "# Genjutsu Light\n\n> Transfer motion to reference characters and scenes. Uses the first 15 seconds of the source video and preserves source audio.\n\n## Overview\n\n- **Endpoint**: `https://api.higgsfield.ai/higgsfield/genjutsu-light/motion-transfer/v1.0`\n- **Model ID**: `higgsfield/genjutsu-light/motion-transfer/v1.0`\n- **Category**: video2video\n- **Kind**: inference\n- **Tags**: new, banner, featured, trending\n\n## Pricing\n\nPriced per total second by resolution: 480p $0.05, 720p $0.10, or 1080p $0.20. Rates shown are before any applicable customer discount. Billable seconds = output duration + the sum of input reference video durations. Input video durations are measured during preprocessing; without video references, only output duration is billed. Genjutsu Light trims the source to 15 seconds; output duration is rounded up to whole seconds before billing.\n\n## Authentication\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\nThe official SDKs configure the authorization header. Keep credentials server-side; the TypeScript SDK blocks browser use.\n\n## API Information\n\nUse `subscribe` to submit the model request and wait for a terminal result. TypeScript performs automatic polling with `withPolling: true`; Python's synchronous `subscribe` call also waits.\n\n### Input Parameters\n\n- **`prompt`** (`string`, _optional_):\n  - Default: `\"\"`\n\n- **`video_url`** (`string`, _required_):\n\n- **`image_urls`** (`list<string>`, _required_):\n\n- **`resolution`** (`string`, _optional_):\n  - Default: `\"720p\"`\n  - Options: `720p`, `480p`, `1080p`\n\n### Input JSON Schema\n\n```json\n{\n  \"type\": \"object\",\n  \"title\": \"MotionTransferParams\",\n  \"required\": [\n    \"video_url\",\n    \"image_urls\"\n  ],\n  \"properties\": {\n    \"prompt\": {\n      \"type\": \"string\",\n      \"title\": \"Prompt\",\n      \"default\": \"\",\n      \"maxLength\": 10000\n    },\n    \"video_url\": {\n      \"type\": \"string\",\n      \"title\": \"Video Url\",\n      \"format\": \"uri\",\n      \"maxLength\": 2083,\n      \"minLength\": 1\n    },\n    \"image_urls\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"uri\",\n        \"maxLength\": 2083,\n        \"minLength\": 1\n      },\n      \"title\": \"Image Urls\",\n      \"maxItems\": 8,\n      \"minItems\": 1\n    },\n    \"resolution\": {\n      \"enum\": [\n        \"720p\",\n        \"480p\",\n        \"1080p\"\n      ],\n      \"type\": \"string\",\n      \"title\": \"Resolution\",\n      \"default\": \"720p\"\n    }\n  },\n  \"additionalProperties\": false\n}\n```\n\n### Required Parameters Example\n\n```json\n{\n  \"prompt\": \"\",\n  \"video_url\": \"https://example.com/input.mp4\",\n  \"image_urls\": [\n    \"https://example.com/input.jpg\"\n  ],\n  \"resolution\": \"720p\"\n}\n```\n\n### Output Schema\n\nThe shared polling endpoint returns one of the following status shapes:\n\n```json\n{\n  \"title\": \"RequestStatus\",\n  \"oneOf\": [\n    {\n      \"title\": \"PendingRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"queued\",\n            \"in_progress\",\n            \"nsfw\",\n            \"canceled\"\n          ]\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\"\n      ]\n    },\n    {\n      \"title\": \"FailedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"failed\"\n        },\n        \"error\": {\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"error\"\n      ]\n    },\n    {\n      \"title\": \"CompletedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"completed\"\n        },\n        \"video\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"zip\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"mov\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"jsx\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"fbx\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"ply\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"video\"\n      ]\n    }\n  ]\n}\n```\n\n## SDK Installation\n\nInstall one of the official server-side SDKs:\n\n```bash\nnpm install @higgsfield/client\n# or\npip install higgsfield-client\n```\n\n## Usage Examples\n\n### TypeScript\n\n```typescript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield/genjutsu-light/motion-transfer/v1.0\",\n  {\n    input: {\n      \"prompt\": \"\",\n      \"video_url\": \"https://example.com/input.mp4\",\n      \"image_urls\": [\n        \"https://example.com/input.jpg\"\n      ],\n      \"resolution\": \"720p\"\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n### Python\n\n```python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield/genjutsu-light/motion-transfer/v1.0',\n    arguments={'prompt': '',\n         'video_url': 'https://example.com/input.mp4',\n         'image_urls': ['https://example.com/input.jpg'],\n         'resolution': '720p'},\n)\n\nprint(result)\n```\n\n### cURL\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield/genjutsu-light/motion-transfer/v1.0' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"prompt\": \"\",\n  \"video_url\": \"https://example.com/input.mp4\",\n  \"image_urls\": [\n    \"https://example.com/input.jpg\"\n  ],\n  \"resolution\": \"720p\"\n}\nJSON\n```\n\n## Additional Resources\n\n- [Model page](https://console.higgsfield.ai/models/higgsfield/genjutsu-light/motion-transfer/v1.0)\n- [This LLM-readable document](https://dash.higgsfield.ai/models/higgsfield/genjutsu-light/motion-transfer/v1.0/llms.txt)\n\n## Documentation Index\n\n- [Complete Higgsfield documentation](https://docs.higgsfield.ai/docs/llms.txt)\n"
+        }
+      }
+    ]
+  },
+  "catalog_type": "model",
+  "route_slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+  "workflow": null
+}

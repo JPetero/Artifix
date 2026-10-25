@@ -1,0 +1,420 @@
+{
+ "log": [
+  "status 200 https://higgsfield.ai/audio",
+  "cookie: clicked /reject( all)?/i",
+  "step ok {\"click\":\"button:has-text(\\\"CREATE AUDIO\\\")\"}",
+  "step ok {\"wait\":1500}"
+ ],
+ "outline": {
+  "title": "Higgsfield",
+  "url": "https://higgsfield.ai/mobile/audio",
+  "body": {
+   "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+   "transform": "none",
+   "letter": "normal",
+   "color": "rgb(247, 247, 248)",
+   "bg": "rgb(15, 17, 19)",
+   "radius": "0px"
+  },
+  "htmlBg": "rgb(15, 17, 19)",
+  "cssVars": [
+   ":root { --toastify-color-light: #fff; --toastify-color-dark: #121212; --toastify-color-info: #3498db; --toastify-color-success: #07bc0c; --toastify-color-warning: #f1c40f; --toastify-color-error: hsl(6, 78%, 57%); --toastify-color-transparent: rgba(255, 255, 255, .7); --toastify-icon-color-info: var(--toastify-color-info); --toastify-icon-color-success: var(--toastify-color-success); --toastify-icon-color-warning: var(--toastify-color-warning); --toastify-icon-color-error: var(--toastify-color-error); --toastify-container-width: fit-content; --toastify-toast-width: 320px; --toastify-toast-offset: 16px; --toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top)); --toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right)); --toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left)); --toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom)); --toastify-toast-background: #fff; --toastify-toast-padding: 14px; --toastify-toast-min-height: 64px; --toastify-toast-max-height: 800px; --toastify-toast-bd-radius: 6px; --toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1); --toastify-font-family: sans-serif; --toastify-z-index: 9999; --toastify-text-color-light: #757575; --toastify-text-color-dark: #fff; --toastify-text-color-info: #fff; --toastify-text-color-success: #fff; --toastify-text-color-warning: #fff; --toastify-text-color-error: #fff; --toastify-spinner-color: #616161; --toastify-spinner-color-empty-area: #e0e0e0; --toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55); --toastify-color-progress-dark: #bb86fc; --toastify-color-progress-info: var(--toastify-color-info); --toastify-color-progress-success: var(--toastify-color-success); --toastify-color-progress-warning: var(--toastify-color-warning); --toastify-color-progress-error: var(--toastify-color-error); --toastify-color-progress-bgo: .2; }"
+  ],
+  "header": {
+   "box": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "style": {
+    "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "transform": "none",
+    "letter": "normal",
+    "color": "rgb(247, 247, 248)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px"
+   },
+   "html": "<header id=\"header-promotion\" data-expanded=\"false\" class=\"relative text-caption-l area-[header-promotion] z-3 grid grid-rows-[0fr] sticky top-0 z-60 md:relative md:top-auto\" data-aria-hidden=\"true\" aria-hidden=\"true\"><div class=\"min-h-0 overflow-hidden\"></div></header>"
+  },
+  "navLinks": [],
+  "headings": [],
+  "buttons": [
+   {
+    "text": "CREATE AUDIO",
+    "box": [
+     12,
+     12,
+     158,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "Close Create Audio",
+    "box": [
+     346,
+     8,
+     32,
+     32
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Text to Speech",
+    "box": [
+     16,
+     48,
+     114,
+     38
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Voice Change",
+    "box": [
+     138,
+     48,
+     114,
+     38
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Translate",
+    "box": [
+     260,
+     48,
+     114,
+     38
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Upload media Up to 3 Voices/Audios or Image",
+    "box": [
+     16,
+     98,
+     358,
+     160
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(255, 255, 255, 0.05)",
+     "radius": "16px"
+    }
+   },
+   {
+    "text": "Model Seed Audio 1.0",
+    "box": [
+     16,
+     482,
+     358,
+     58
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.05)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Advanced settings",
+    "box": [
+     16,
+     686,
+     358,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Decrease batch size",
+    "box": [
+     24,
+     750,
+     32,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "Increase batch size",
+    "box": [
+     76,
+     750,
+     32,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "Generate",
+    "box": [
+     124,
+     738,
+     250,
+     56
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Speak",
+    "box": [
+     17,
+     841,
+     230,
+     32
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "Effects",
+    "box": [
+     17,
+     931,
+     230,
+     32
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "Photodump",
+    "box": [
+     17,
+     1156,
+     230,
+     32
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "Fashion Factory",
+    "box": [
+     17,
+     1246,
+     230,
+     32
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "6px"
+    }
+   },
+   {
+    "text": "",
+    "box": [
+     96,
+     512,
+     72,
+     48
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   }
+  ],
+  "inputs": [
+   {
+    "tag": "DIV",
+    "box": [
+     33,
+     287,
+     324,
+     166
+    ],
+    "style": {
+     "font": "600 18px/28px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "TEXTAREA",
+    "type": "textarea",
+    "placeholder": "e.g. Young female voice with british accent, soft and loud. Excited, giggling",
+    "box": [
+     29,
+     589,
+     340,
+     52
+    ],
+    "style": {
+     "font": "400 12px/18px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "media": [],
+  "dialogs": [
+   {
+    "text": "FEATURED Supercomputer Image Audio Video MCP & plugin Upscale Inpaint Effects ALL Supercomputer Image Audio Video Effect",
+    "box": [
+     12,
+     44,
+     240,
+     516
+    ],
+    "html": "<div data-side=\"bottom\" data-align=\"start\" data-state=\"open\" role=\"dialog\" id=\"radix-_r_18_\" class=\"pointer-events-auto z-1100 flex flex-col items-center gap-4 outline-none menu-animation\" tabindex=\"-1\" style=\"--radix-popover-content-transform-origin: var(--radix-popper-transform-origin); --radix-popover-content-available-width: var(--radix-popper-available-width); --radix-popover-content-available-height: var(--radix-popper-available-height); --radix-popover-trigger-width: var(--radix-popper-anchor-width); --radix-popover-trigger-height: var(--radix-popper-anchor-height); pointer-events: auto;\"><div class=\"w-60 max-h-113 touch-pan-y overflow-y-auto overscroll-contain rounded-[20px] pt-1 pb-1 bg-surface-primary border border-separator-card shadow-xl shadow-separator-button\"><div><div class=\"px-3 py-2 text-xs font-medium text-font-secondary\">FEATURED</div><div class=\"py-1.5 px-1 border-b border-b-white/2 last:border-b-0\"><a href=\"/supercomputer\" class=\"flex items-center gap-1.5 p-1.5 rounded-md w-full text-sm font-medium [&amp;_svg]:size-5 [&amp;_svg]:text-icon-secondary\"><span class=\"padding-[2.5px]\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"currentColor\" d=\"m20.35 11.844-.016-.173c-.15-1.654-1.238-4.766-4.252-4.766-2.238 0-3.927 2.187-5.419 4.116-1.19 1.544-2.221 2.868-3.356 2.868-.301-.03-.69-.18-.928-.517-.214-.306-.27-.698-.159-1.168.175-.745 1.175-1.434 2.23-2.171.579-.392 1.174-.808 1.586-1.208 1.19-1.136 1.793-1.96 1.793-3.284 0-1.325-.737-1.984-1.356-2.266-1.238-.564-3.054-.235-4.213.753-.174.157-.349.306-.508.447C4.586 5.502 3.801 6.2 2 5.666v2.148c2.388 1.043 4.395-.948 5.157-1.866.587-.603 1.206-.956 1.666-.956h.024c.206.008.38.086.508.227q.307.355.245.816c-.087.643-.761 1.395-1.999 2.218-1.452.965-3.88 2.58-4.07 4.61-.143 1.458.619 2.916 1.81 3.48 2.776 1.302 4.466-.94 6.258-3.308 1.373-1.826 2.674-3.559 4.483-3.559 1.626 0 2.229 1.333 2.229 2.172v.164l-.159.032c-3.943.69-6.093 4.343-6.093 6.028 0 1.686 1.444 3.128 3.221 3.128 2.079 0 4.65-1.756 5.062-6.695l.016-.18H22v-2.281zm-2.15 2.532c-.317 2.955-1.849 4.335-2.777 4.335-.42 0-1.007-.345-1.007-.988 0-.721 1.087-2.908 3.53-3.559l.286-.07z\"></path></svg></span>Supercomputer</a></div><div class=\"py-1.5 px-1 border-b border-b-white/2 last:border-b-0\"><a href=\"/start/agent?model=soul-v2\" class=\"flex items-center gap-1.5 p-1.5 rounded-md w-full text-sm font-medium [&amp;_svg]:size-5 [&amp;_svg]:text-icon-secondary\"><span class=\"padding-[2.5px]\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M16.2396 1.75268L16.4645 2.48383C16.7531 3.42168 17.4873 4.15583 18.4251 4.4444L19.1563 4.66937C19.2615 4.70175 19.3333 4.79895 19.3333 4.90902C19.3333 5.01909 19.2615 5.11629 19.1563 5.14866L18.4251 5.37363C17.4873 5.6622 16.7531 6.39636 16.4645 7.3342L16.2396 8.06535C16.2072 8.17056 16.11 8.24235 15.9999 8.24235C15.8898 8.24235 15.7926 8.17056 15.7603 8.06535L15.5353 7.3342C15.2467 6.39636 14.5126 5.6622 13.5747 5.37363L12.8436 5.14866C12.7384 5.11629 12.6666 5.01909 12.6666 4.90902C12.6666 4.79895 12.7384 4.70175 12.8436 4.66937L13.5747 4.4444C14.5126 4.15583 15.2467 3.42168 15.5353 2.48383L15.7603 1.75268C15.7926 1.64747 15.8898 1.57568 15.9999 1.57568C16.11 1.57568 16.2072 1.64747 16.2396 1.75268ZM11.8336 2.07568C12.2478 2.07568 12.5836 2.41147 12.5836 2.82568C12.5836 3.2399 12.2478 3.57568 11.8336 3.57568H5.58358C4.15684 3.57568 3.00025 4.73228 3.00025 6.15902L3.00025 15.3257C3.00025 16.653 4.00123 17.7465 5.28948 17.8925L11.2022 11.9798C12.4714 10.7106 14.5291 10.7106 15.7983 11.9798L17.3336 13.515L17.3336 9.07568C17.3336 8.66147 17.6694 8.32568 18.0836 8.32568C18.4978 8.32568 18.8336 8.66147 18.8336 9.07568L18.8336 15.3257C18.8336 17.5808 17.0054 19.409 14.7502 19.409H5.58358C3.32842 19.409 1.50025 17.5808 1.50025 15.3257L1.50024 6.15902C1.50024 3.90385 3.32842 2.07568 5.58358 2.07568H11.8336ZM12.2628 13.0404L7.39424 17.909H14.7502C16.0775 17.909 17.171 16.908 17.317 15.6198L14.7377 13.0404C14.0543 12.357 12.9462 12.357 12.2628 13.0404ZM9.00025 8.65902C9.00025 8.15276 8.58984 7.74235 8.08358 7.74235C7.57732 7.74235 7.16691 8.15276 7.16691 8.65902C7.16691 9.16528 7.57732 9.57568 8.08358 9.57568C8.58984 9.57568 9.00025 9.16528 9.00025 8.65902ZM8.08358 6.24235C9.41827 6.24235 10.5002 7.32433 10.5002 8.65902C10.5002 9.99371 9.41827 11.0757 8.08358 11.0757C6.74889 11.0757 5.66691 9.99371 5.66691 8.65902C5.66691 7.32433 6.74889 6.24235 8.08358 6.24235Z\" fill=\"currentColor\"></path></svg></span>Image</a></div><div class=\"p-1.5 bg-surface-secondary\"><a class=\"flex items-center gap-1.5 p-1.5 rounded-md w-full text-sm font-medium [&amp;_svg]:size-5 [&amp;_svg]:text-icon-secondary active\" href=\"/mobile/audio\" data-status=\"active\" aria-current=\"page\"><span class=\"padding-[2.5px]\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path d=\"M6.45833 3.125V16.875M3.125 8.125V11.875M10 6.45833V13.5417M13.5417 4.79167V15.2083M16.875 8.125V11.875\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\"></path></svg></span>Audio</a></div><div class=\"py-1.5 px-1 border-b border-b-white/2 last:border-b-0\"><a href=\"/start/agent?mode=video\" class=\"flex items-center gap-1.5 p-1.5 rounded-md w-full text-sm font-medium [&amp;_svg]:size-5 [&amp;_svg]:text-icon-secondary\"><span class=\"padding-[2.5px]\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1.16675 4.99935C1.16675 4.26297 1.7637 3.66602 2.50008 3.66602H12.0834C12.8198 3.66602 13.4167 4.26297 13.4167 4.99935V7.16602L17.7244 5.37114C17.8788 5.30685 18.055 5.32392 18.1941 5.41666C18.3332 5.50939 18.4167 5.66551 18.4167 5.83268V14.166C18.4167 14.3332 18.3332 14.4893 18.1941 14.582C18.055 14.6748 17.8788 14.6919 17.7244 14.6276L13.4167 12.8327V14.9993C13.4167 15.7357 12.8198 16.3327 12.0834 16.3327H2.50008C1.7637 16.3327 1.16675 15.7357 1.16675 14.9993V4.99935ZM13.4167 11.7493L17.4167 13.416V6.58268L13.4167 8.24935V11.7493ZM2.50008 4.66602C2.31599 4.66602 2.16675 4.81525 2.16675 4.99935V14.9993C2.16675 15.1834 2.31599 15.3327 2.50008 15.3327H12.0834C12.2675 15.3327 12.4167 15.1834 12.4167 14.9993V12.0827V7.91602V4.99935C12.4167 4.81525 12.2675 4.66602 12.0834 4.66602H2.50008Z\" fill=\"currentColor\"></path></svg></span>Video</a></div><div class=\"py-1.5 px-1 border-b border-b-white/2 last:border-b-0\"><a href=\"/mcp\" class=\"flex items-center gap-1.5 p-1.5 rounded-md w-full text-sm font-medium [&amp;_svg]:size-5 [&amp;_svg]:text-icon-secondary\"><span class=\"padding-[2.5px]\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"currentColor\" d=\"m20.35 11.844-.016-.173c-.15-1.654-1.238-4.766-4.252-4.766-2.238 0-3.927 2.187-5.419 4.116-1.19 1.544-2.221 2.868-3.356 2.868-.301-.03-.69-.18-.928-.517-.214-.306-.27-.698-.159-1.168.175-.745 1.175-1.434 2.23-2.171.579-.392 1.174-.808 1.586-1.208 1.19-1.136 1.793-1.96 1.793-3.284 0-1.325-.737-1.984-1.356-2.266-1.238-.564-3.054-.235-4.213.753-.174.157-.349.306-.508.447C4.586 5.502 3.801 6.2 2 5.666v2.148c2.388 1.043 4.395-.948 5.157-1.866.587-.603 1.206-.956 1.666-.956h.024c.206.008.38.086.508.227q.307.355.245.816c-.087.643-.761 1.395-1.999 2.218-1.452.965-3.88 2.58-4.07 4.61-.143 1.458.619 2.916 1.81 3.48 2.776 1.302 4.466-.94 6.258-3.308 1.373-1.826 2.674-3.559 4.483-3.559 1.626 0 2.229 1.333 2.229 2.172v.164l-.159.032c-3.943.69-6.093 4.343-6.093 6.028 0 1.686 1.444 3.128 3.221 3.128 2.079 0 4.65-1.756 5.062-6.695l.016-.18H22v-2.281zm-2.15 2.532c-.317 2.955-1.849 4.335-2.777 4.335-.42 0-1.007-.345-1.007-.988 0-.721 1.087-2.908 3.53-3.559l.286-.07z\"></path></svg></span>MCP &amp; plugin</a></div><div class=\"py-1.5 px-1 border-b border-b-white/2 last:border-b-0\"><a href=\"/upscale/mobile\" class=\"flex items-center gap-1.5 p-1.5 rounded-md w-full text-sm font-medium [&amp;_svg]:size-5 [&amp;_svg]:text-icon-secondary\"><span class=\"padding-[2.5px]\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\"><path d=\"M9.16602 1"
+   }
+  ],
+  "allLinks": [
+   "https://higgsfield.ai/cookie-notice",
+   "/",
+   "/ai/image?model=gpt_image_2",
+   "/ai/video",
+   "/audio",
+   "/mcp",
+   "https://console.higgsfield.ai",
+   "/ai/video?model=genjutsu",
+   "/content-factory",
+   "/ai-influencer-studio",
+   "/academy",
+   "/katana",
+   "/mcp?tab=chatgpt",
+   "/ads-studio",
+   "/effects/use",
+   "/generate",
+   "/contests",
+   "/marketing-studio",
+   "/supercomputer",
+   "/layers",
+   "/community",
+   "/plugins/after-effects",
+   "/canvas",
+   "/original-series",
+   "https://www.instagram.com/higgsfield.ai",
+   "/pricing",
+   "https://higgsfield.ai/enterprise",
+   "/creator-hub/help-center",
+   "/cookie-notice",
+   "/terms-of-use-agreement",
+   "/privacy-policy",
+   "https://bugcrowd.com/engagements/higgsfield-ai-vdp-pro",
+   "/gallery/all",
+   "/profile",
+   "/start/agent?model=soul-v2",
+   "/mobile/audio",
+   "/start/agent?mode=video",
+   "/upscale/mobile",
+   "/edit?model=nano_banana_pro_inpaint",
+   "/start/agent?model=seedance_2_5_edit&mode=video",
+   "/explainer",
+   "/mobile/video/reframe",
+   "/popcorn",
+   "/character",
+   "/moodboard",
+   "/flow/draw?generationType=image",
+   "/flow/draw?generationType=video",
+   "/instadump"
+  ],
+  "scrollHeight": 844,
+  "overflowX": false
+ }
+}

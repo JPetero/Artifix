@@ -1,0 +1,1484 @@
+{
+ "log": [
+  "status 200 https://higgsfield.ai/community",
+  "cookie: clicked /reject( all)?/i"
+ ],
+ "outline": {
+  "title": "Explore AI Videos and Images | Higgsfield Community",
+  "url": "https://higgsfield.ai/community",
+  "body": {
+   "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+   "transform": "none",
+   "letter": "normal",
+   "color": "rgb(247, 247, 248)",
+   "bg": "rgb(19, 20, 22)",
+   "radius": "0px"
+  },
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "cssVars": [
+   ":root { --toastify-color-light: #fff; --toastify-color-dark: #121212; --toastify-color-info: #3498db; --toastify-color-success: #07bc0c; --toastify-color-warning: #f1c40f; --toastify-color-error: hsl(6, 78%, 57%); --toastify-color-transparent: rgba(255, 255, 255, .7); --toastify-icon-color-info: var(--toastify-color-info); --toastify-icon-color-success: var(--toastify-color-success); --toastify-icon-color-warning: var(--toastify-color-warning); --toastify-icon-color-error: var(--toastify-color-error); --toastify-container-width: fit-content; --toastify-toast-width: 320px; --toastify-toast-offset: 16px; --toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top)); --toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right)); --toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left)); --toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom)); --toastify-toast-background: #fff; --toastify-toast-padding: 14px; --toastify-toast-min-height: 64px; --toastify-toast-max-height: 800px; --toastify-toast-bd-radius: 6px; --toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1); --toastify-font-family: sans-serif; --toastify-z-index: 9999; --toastify-text-color-light: #757575; --toastify-text-color-dark: #fff; --toastify-text-color-info: #fff; --toastify-text-color-success: #fff; --toastify-text-color-warning: #fff; --toastify-text-color-error: #fff; --toastify-spinner-color: #616161; --toastify-spinner-color-empty-area: #e0e0e0; --toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55); --toastify-color-progress-dark: #bb86fc; --toastify-color-progress-info: var(--toastify-color-info); --toastify-color-progress-success: var(--toastify-color-success); --toastify-color-progress-warning: var(--toastify-color-warning); --toastify-color-progress-error: var(--toastify-color-error); --toastify-color-progress-bgo: .2; }"
+  ],
+  "header": {
+   "box": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "style": {
+    "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "transform": "none",
+    "letter": "normal",
+    "color": "rgb(247, 247, 248)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px"
+   },
+   "html": "<header id=\"header-promotion\" data-expanded=\"false\" class=\"relative text-caption-l area-[header-promotion] z-3 grid grid-rows-[0fr] sticky top-0 z-60 md:relative md:top-auto\"><div class=\"min-h-0 overflow-hidden\"></div></header>"
+  },
+  "navLinks": [
+   {
+    "text": "Discovery",
+    "href": "/community",
+    "box": [
+     16,
+     0,
+     68,
+     44
+    ]
+   },
+   {
+    "text": "Projects",
+    "href": "/community/projects",
+    "box": [
+     104,
+     0,
+     55,
+     44
+    ]
+   },
+   {
+    "text": "Shots",
+    "href": "/community/generations",
+    "box": [
+     179,
+     0,
+     39,
+     44
+    ]
+   },
+   {
+    "text": "Creators",
+    "href": "/community/creators",
+    "box": [
+     238,
+     0,
+     59,
+     44
+    ]
+   },
+   {
+    "text": "Contests",
+    "href": "/community/contests",
+    "box": [
+     317,
+     0,
+     61,
+     44
+    ]
+   },
+   {
+    "text": "Blogs",
+    "href": "/community/blogs",
+    "box": [
+     397,
+     0,
+     38,
+     44
+    ]
+   },
+   {
+    "text": "Originals",
+    "href": "/community/originals",
+    "box": [
+     455,
+     0,
+     60,
+     44
+    ]
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "KAI CENAT \"SU2\" VFX",
+    "box": [
+     -389,
+     375,
+     356,
+     28
+    ],
+    "style": {
+     "font": "600 24px/28px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H1",
+    "text": "MADSEASON",
+    "box": [
+     17,
+     375,
+     356,
+     28
+    ],
+    "style": {
+     "font": "600 24px/28px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H1",
+    "text": "CTRL – HOLD MV",
+    "box": [
+     423,
+     375,
+     356,
+     28
+    ],
+    "style": {
+     "font": "600 24px/28px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "FEATURED CREATORS",
+    "box": [
+     74,
+     682,
+     242,
+     24
+    ],
+    "style": {
+     "font": "500 24px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "0.24px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "Higgsfield Grants",
+    "box": [
+     195,
+     1865,
+     1,
+     1
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "CONTESTS",
+    "box": [
+     135,
+     2130,
+     119,
+     24
+    ],
+    "style": {
+     "font": "500 24px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "0.24px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "The Adathon",
+    "box": [
+     48,
+     3058,
+     294,
+     28
+    ],
+    "style": {
+     "font": "600 24px/28px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "OPEN PROJECTS",
+    "box": [
+     102,
+     3426,
+     186,
+     24
+    ],
+    "style": {
+     "font": "500 24px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "0.24px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "SHOTS BY CREATORS",
+    "box": [
+     76,
+     4186,
+     237,
+     24
+    ],
+    "style": {
+     "font": "500 24px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "0.24px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "HIGGSFIELD AI CREATOR PARTNERSHIP PROGRAM",
+    "box": [
+     40,
+     5818,
+     310,
+     56
+    ],
+    "style": {
+     "font": "700 24px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "-0.96px",
+     "color": "rgba(0, 0, 0, 0)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "CREATOR HUB",
+    "box": [
+     40,
+     6297,
+     310,
+     28
+    ],
+    "style": {
+     "font": "700 24px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "-0.96px",
+     "color": "rgba(0, 0, 0, 0)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "DISCORD COMMUNITY",
+    "box": [
+     40,
+     6865,
+     310,
+     28
+    ],
+    "style": {
+     "font": "700 24px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "-0.96px",
+     "color": "rgba(0, 0, 0, 0)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "text": "Watch",
+    "box": [
+     -265,
+     455,
+     107,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Watch",
+    "box": [
+     141,
+     455,
+     107,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Watch",
+    "box": [
+     547,
+     455,
+     107,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "KAI CENAT \"SU2\" VFX",
+    "box": [
+     167,
+     535,
+     6,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "9999px"
+    }
+   },
+   {
+    "text": "MADSEASON",
+    "box": [
+     179,
+     535,
+     32,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "9999px"
+    }
+   },
+   {
+    "text": "CTRL – HOLD MV",
+    "box": [
+     217,
+     535,
+     6,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "9999px"
+    }
+   },
+   {
+    "text": "Learn more",
+    "box": [
+     129,
+     1942,
+     133,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Previous contest",
+    "box": [
+     32,
+     3002,
+     32,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Next contest",
+    "box": [
+     326,
+     3002,
+     32,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Popular",
+    "box": [
+     16,
+     3474,
+     95,
+     36
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Global Film Festival",
+    "box": [
+     123,
+     3474,
+     173,
+     36
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(130, 130, 130)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Higgsfield Originals",
+    "box": [
+     309,
+     3474,
+     175,
+     36
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(130, 130, 130)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Explore all projects",
+    "box": [
+     101,
+     3998,
+     188,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.1)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Explore all shots",
+    "box": [
+     110,
+     5594,
+     171,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.1)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Learn more",
+    "box": [
+     129,
+     6002,
+     133,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Explore",
+    "box": [
+     142,
+     6429,
+     107,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Join Discord",
+    "box": [
+     125,
+     6997,
+     141,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "10px"
+    }
+   }
+  ],
+  "inputs": [],
+  "media": [
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=640,quality=85/https://cdn.higgsfield.ai/hls/video_input/ae3e4266-4ec6-42a",
+    "box": [
+     -405,
+     57,
+     388,
+     470
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vXWHqHVtNVlKTey8FQHzStgrcP%2F80b54daf-ce4e-4d7a-8551-7b00",
+    "box": [
+     -245,
+     346,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/hero-frame-phone.svg",
+    "box": [
+     -406,
+     56,
+     390,
+     472
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/hero-frame-phone-mark.svg",
+    "box": [
+     -265,
+     65,
+     106,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3Bu2Zd3o4DWuHjUQTIXXRHEhewS%2Fc42a94fe-6ccd-4010-8527-1152",
+    "box": [
+     1,
+     57,
+     388,
+     470
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://cdn.higgsfield.ai/card_preview/video_input/dd78bc4f-c07c-4365-aeee-05a89abb8e51/compressed.mp4",
+    "box": [
+     1,
+     57,
+     388,
+     470
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3Bu2Zd3o4DWuHjUQTIXXRHEhewS%2F51f0526e-d0e0-40ea-8dd9-54d4",
+    "box": [
+     144,
+     346,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/hero-frame-phone.svg",
+    "box": [
+     0,
+     56,
+     390,
+     472
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/hero-frame-phone-mark.svg",
+    "box": [
+     141,
+     65,
+     106,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=640,quality=85/https://cdn.higgsfield.ai/hls/video_input/2dce0389-0111-42b",
+    "box": [
+     407,
+     57,
+     388,
+     470
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_331f3fS1QFk3dF3AmXGIp1vAryH%2Fe6abc6c4-56f3-4694-974a-ccd9",
+    "box": [
+     542,
+     346,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/hero-frame-phone.svg",
+    "box": [
+     406,
+     56,
+     390,
+     472
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/hero-frame-phone-mark.svg",
+    "box": [
+     547,
+     65,
+     106,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/section-icon-creators.webp",
+    "box": [
+     169,
+     614,
+     52,
+     52
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_331f3fS1QFk3dF3AmXGIp1vAryH%2Fe6abc6c4-56f3-4694-974a-ccd9",
+    "box": [
+     48,
+     734,
+     112,
+     112
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/creator-chrome-frame-1.webp",
+    "box": [
+     6,
+     693,
+     193,
+     193
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2xdiw8IW37OCm6TuCa6cAwS8416%2Fe14e66d0-9d75-4d1a-919b-4f54",
+    "box": [
+     231,
+     734,
+     112,
+     112
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/creator-chrome-frame-2.webp",
+    "box": [
+     209,
+     716,
+     149,
+     149
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d2ol7oe51mr4n9.cloudfront.net/content_user_id/729b114d-1c55-48f4-9b21-c6c003582c39.png",
+    "box": [
+     312,
+     834,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_36NPmTyNOoerEFm7CSZwcs4DNVG%2Fa7301ebf-0f80-4ea8-b380-0562",
+    "box": [
+     48,
+     948,
+     112,
+     112
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/creator-chrome-frame-3.webp",
+    "box": [
+     27,
+     930,
+     153,
+     148
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d2ol7oe51mr4n9.cloudfront.net/content_user_id/729b114d-1c55-48f4-9b21-c6c003582c39.png",
+    "box": [
+     124,
+     1048,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_34KvMZI3G7kpzhNv6HzkuBhaPbm%2Fc5dd8ee5-afcd-4e1d-bae7-038b",
+    "box": [
+     231,
+     948,
+     112,
+     112
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/creator-chrome-frame-4.webp",
+    "box": [
+     221,
+     935,
+     142,
+     142
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d2ol7oe51mr4n9.cloudfront.net/content_user_id/729b114d-1c55-48f4-9b21-c6c003582c39.png",
+    "box": [
+     307,
+     1048,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3Edk0mxJq2J3zR4XKzI6BH2HXpv%2F4e11862e-ec08-43c8-83e7-de64",
+    "box": [
+     48,
+     1162,
+     112,
+     112
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/creator-chrome-frame-5.webp",
+    "box": [
+     34,
+     1147,
+     140,
+     140
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d2ol7oe51mr4n9.cloudfront.net/content_user_id/729b114d-1c55-48f4-9b21-c6c003582c39.png",
+    "box": [
+     124,
+     1262,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/creator-chrome-frame-1.webp",
+    "box": [
+     190,
+     1122,
+     190,
+     190
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://static.higgsfield.ai/grants/grants-hero.mp4",
+    "box": [
+     22,
+     1484,
+     346,
+     260
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261010/higgsfield-logo-grants.svg",
+    "box": [
+     145,
+     1748,
+     101,
+     20
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/svg/grants-wordmark.svg",
+    "box": [
+     70,
+     1780,
+     251,
+     40
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/grants-credits-icon.svg",
+    "box": [
+     72,
+     1571,
+     55,
+     55
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/section-contests.webp",
+    "box": [
+     169,
+     2070,
+     52,
+     44
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/contest/festival-hero/hero-film-20260803-v2.webp",
+    "box": [
+     16,
+     2178,
+     358,
+     548
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://assets.higgsfield.ai/tanstack/assets/5e9c0119-oCSd9ySZVrwe4vNI.svg",
+    "box": [
+     137,
+     2410,
+     113,
+     23
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20overflow='visible'%20width='30.0201'%20height='50.3331'%20viewBox='0%200%2030.0201%2050.3331'%2",
+    "box": [
+     86,
+     2444,
+     23,
+     39
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20overflow='visible'%20width='30.0201'%20height='50.3331'%20viewBox='0%200%2030.0201%2050.3331'%2",
+    "box": [
+     281,
+     2444,
+     23,
+     39
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/contest-laurel-gold.svg",
+    "box": [
+     79,
+     2522,
+     26,
+     52
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/contest-laurel-gold.svg",
+    "box": [
+     285,
+     2522,
+     26,
+     52
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/contests/landing/hero-thumbnail.webp",
+    "box": [
+     -78,
+     2742,
+     546,
+     308
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/contest-laurel-lime.svg",
+    "box": [
+     117,
+     2999,
+     16,
+     32
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/contest-laurel-lime.svg",
+    "box": [
+     257,
+     2999,
+     16,
+     32
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/section-icon-projects.webp",
+    "box": [
+     169,
+     3358,
+     52,
+     52
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/festival-icon.webp",
+    "box": [
+     131,
+     3484,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/originals-prefix.svg",
+    "box": [
+     317,
+     3484,
+     16,
+     16
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_39G3sUbqDcvB0bWIZBlAINCTumj%2Fb96300bb-60e2-4038-ac32-ce4a",
+    "box": [
+     16,
+     3534,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_38rgif9ewE97i3w3hFeMSvnL7RG%2Fbc77d0c1-6277-44f1-81b5-de69",
+    "box": [
+     199,
+     3534,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3GoejwdgDZl4UKnAA9L7312X4MI%2Fef0c8f8e-07de-4e45-9a42-dccf",
+    "box": [
+     16,
+     3641,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_39SSZtpd76sl4jdsjrRZaNAYWHy%2Fhf_20260909_203751_e54d505c-e",
+    "box": [
+     199,
+     3641,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vazcpIaHtTR6Zky17mP5qaAvdj%2F0ac256c9-f4da-4932-a6cb-4d87",
+    "box": [
+     16,
+     3748,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_37ZTN7CzWJpsQXgBb20ZC5wizDo%2F3cec7531-ac4f-455a-b4dc-244b",
+    "box": [
+     199,
+     3748,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3EugSQ3VZX24bAVRklLPXGmHpQM%2F3a3d9efd-b0b8-4f39-b325-775d",
+    "box": [
+     16,
+     3855,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3Gc48eyOfQHhyG7xlMARIbwQ8wm%2Fhf_20260831_222940_fb6c364f-e",
+    "box": [
+     199,
+     3855,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3GSjQ8fCQLnyLJWJuyvOmV6Z4tY%2F3a2dbde4-b05d-413c-9178-589a",
+    "box": [
+     16,
+     3963,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3BJS1I4NBcMrJCQ85pGl7IK3vWK%2Fhf_20260828_175909_330764cc-e",
+    "box": [
+     199,
+     3963,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/section-footer-mobile.webp",
+    "box": [
+     0,
+     3878,
+     390,
+     200
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/section-icon-shots.webp",
+    "box": [
+     169,
+     4118,
+     52,
+     52
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/section-footer-mobile.webp",
+    "box": [
+     0,
+     5474,
+     390,
+     200
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261010/cpp-worm.webp",
+    "box": [
+     -218,
+     5315,
+     728,
+     717
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-6.webp",
+    "box": [
+     -110,
+     6088,
+     69,
+     93
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-4.webp",
+    "box": [
+     -25,
+     6075,
+     75,
+     101
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-5.webp",
+    "box": [
+     68,
+     6078,
+     74,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-7.webp",
+    "box": [
+     157,
+     6072,
+     77,
+     103
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-1.webp",
+    "box": [
+     251,
+     6071,
+     76,
+     102
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-2.webp",
+    "box": [
+     340,
+     6074,
+     76,
+     102
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261016/cpp-person-3.webp",
+    "box": [
+     432,
+     6086,
+     69,
+     93
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261010/cpp-badge-bg.svg",
+    "box": [
+     173,
+     5754,
+     44,
+     44
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261010/cpp-badge-overlay.webp",
+    "box": [
+     173,
+     5754,
+     44,
+     44
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261010/cpp-badge-check.svg",
+    "box": [
+     183,
+     5767,
+     26,
+     20
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/link-card-lines.svg",
+    "box": [
+     -44,
+     5922,
+     1168,
+     1095
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/link-card/hub-glyph.svg",
+    "box": [
+     180,
+     6240,
+     31,
+     27
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/link-card/disc-glow.svg",
+    "box": [
+     131,
+     6182,
+     129,
+     102
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/link-card/disc-shade.svg",
+    "box": [
+     171,
+     6254,
+     48,
+     23
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/community-v4/link-card/disc-sheen.svg",
+    "box": [
+     171,
+     6229,
+     48,
+     35
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261017/hub-card-audio.webp",
+    "box": [
+     33,
+     6546,
+     151,
+     145
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261017/hub-card-supercomputer-bg.webp",
+    "box": [
+     136,
+     6556,
+     131,
+     124
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261017/hub-card-supercomputer.webp",
+    "box": [
+     104,
+     6554,
+     149,
+     199
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/community/discovery-20261017/hub-card-cinema.webp",
+    "box": [
+     211,
+     6564,
+     151,
+     145
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/community-v4/link-card-lines.svg",
+    "box": [
+     -44,
+     6449,
+     1168,
+     1095
+    ]
+   }
+  ],
+  "dialogs": [],
+  "allLinks": [
+   "https://higgsfield.ai/cookie-notice",
+   "/",
+   "/ai/image?model=gpt_image_2",
+   "/ai/video",
+   "/audio",
+   "/mcp",
+   "https://console.higgsfield.ai",
+   "/ai/video?model=genjutsu",
+   "/content-factory",
+   "/ai-influencer-studio",
+   "/academy",
+   "/katana",
+   "/mcp?tab=chatgpt",
+   "/ads-studio",
+   "/effects/use",
+   "/generate",
+   "/contests",
+   "/marketing-studio",
+   "/supercomputer",
+   "/layers",
+   "/community",
+   "/plugins/after-effects",
+   "/canvas",
+   "/original-series",
+   "https://www.instagram.com/higgsfield.ai",
+   "/pricing",
+   "https://higgsfield.ai/enterprise",
+   "/community/projects",
+   "/community/generations",
+   "/community/creators",
+   "/community/contests",
+   "/community/blogs",
+   "/community/originals",
+   "/@buralqy/projects/kai-streamer-university-trailer-vfx?from=%2Fcommunity",
+   "/@buralqy",
+   "/@dinitrobenzoll/projects/madseason?from=%2Fcommunity",
+   "/@dinitrobenzoll",
+   "/@joeysnoisygroup/projects/ctrl-hold-mv?from=%2Fcommunity",
+   "/@joeysnoisygroup",
+   "/@tambv",
+   "/@avaren",
+   "/@kirillbrsnkv",
+   "/@cozyworld",
+   "/grants",
+   "/contests/higgsfield-global-film-festival?tab=submissions",
+   "/contests/adathon",
+   "/creator-partnership-program",
+   "/creator-hub",
+   "https://discord.gg/higgsfield",
+   "/creator-hub/help-center",
+   "/cookie-notice",
+   "/terms-of-use-agreement",
+   "/privacy-policy",
+   "https://bugcrowd.com/engagements/higgsfield-ai-vdp-pro",
+   "/gallery/all",
+   "/profile"
+  ],
+  "scrollHeight": 844,
+  "overflowX": false
+ }
+}

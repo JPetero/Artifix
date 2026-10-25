@@ -1,0 +1,1050 @@
+{
+  "id": "a3825fdb-91e3-44c4-a09a-4989884bf9bc",
+  "slug": "higgsfield-ai/soul/v2/image-to-image",
+  "title": "Soul 2",
+  "og_description": "Generate portraits and scenes from written prompts.",
+  "variant_title": "Image to Image",
+  "meta_title": null,
+  "meta_description": "",
+  "meta_keywords": "",
+  "banner_image": null,
+  "banner_video": null,
+  "banner_media": null,
+  "preview_image": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/f90c3780fc3f4dead3be1e07c3419d6977c82472f601b0d7b0adf5db3d5932bd-image.webp",
+  "preview_video": null,
+  "preview_image_animated": null,
+  "enable_cut": true,
+  "description": "Generate images from a reference image with Soul 2.",
+  "output_type": "image",
+  "input_schema": {
+    "type": "object",
+    "title": "Soul V2 Image to Image",
+    "required": [
+      "prompt",
+      "image_url"
+    ],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "default": null,
+        "maximum": 1000000,
+        "minimum": 1
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Write your prompt here"
+      },
+      "style_id": {
+        "type": "string",
+        "title": "Soul Style",
+        "format": "uuid"
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Reference image",
+        "format": "uri",
+        "minLength": 1
+      },
+      "batch_size": {
+        "enum": [
+          1,
+          4
+        ],
+        "type": "integer",
+        "title": "Result images",
+        "default": 1
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "720p"
+      },
+      "aspect_ratio": {
+        "enum": [
+          "9:16",
+          "16:9",
+          "4:3",
+          "3:4",
+          "1:1",
+          "2:3",
+          "3:2"
+        ],
+        "type": "string",
+        "title": "Aspect Ratio",
+        "default": "4:3"
+      },
+      "enhance_prompt": {
+        "type": "boolean",
+        "title": "Enhance Prompt",
+        "default": true
+      },
+      "custom_reference_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "title": "Soul ID",
+        "format": "uuid",
+        "default": null,
+        "description": "ID of a completed Soul ID trained with model_version v2 in your API account. Create one using POST /v1/custom-references."
+      },
+      "custom_reference_strength": {
+        "type": "number",
+        "title": "Soul ID strength",
+        "default": 1,
+        "maximum": 1,
+        "minimum": 0,
+        "description": "Strength of the custom reference, from 0 to 1. Used when custom_reference_id is provided."
+      }
+    }
+  },
+  "ui_schema": {
+    "seed": {
+      "ui:widget": "range",
+      "ui:options": {
+        "advanced": true
+      }
+    },
+    "prompt": {
+      "ui:options": {
+        "advanced": false
+      }
+    },
+    "style_id": {
+      "ui:field": "SoulStyleFieldV2",
+      "ui:options": {
+        "advanced": true
+      }
+    },
+    "ui:order": [
+      "image_url",
+      "prompt",
+      "aspect_ratio",
+      "resolution",
+      "custom_reference_id",
+      "custom_reference_strength",
+      "style_id",
+      "batch_size",
+      "enhance_prompt",
+      "seed",
+      "*"
+    ],
+    "image_url": {
+      "ui:widget": "imageUrlString",
+      "ui:options": {
+        "advanced": false
+      }
+    },
+    "batch_size": {
+      "ui:widget": "radioCard",
+      "ui:options": {
+        "advanced": true
+      }
+    },
+    "resolution": {
+      "ui:options": {
+        "advanced": false
+      }
+    },
+    "aspect_ratio": {
+      "ui:options": {
+        "advanced": false
+      }
+    },
+    "enhance_prompt": {
+      "ui:widget": "hidden"
+    },
+    "style_strength": {
+      "ui:widget": "range"
+    },
+    "custom_reference_id": {
+      "ui:help": "Paste the ID of a completed Soul ID trained for Soul 2.",
+      "ui:widget": "text",
+      "ui:options": {
+        "advanced": false
+      }
+    },
+    "custom_reference_strength": {
+      "ui:widget": "range",
+      "ui:options": {
+        "advanced": true
+      }
+    }
+  },
+  "system_name": "text2image_soul",
+  "operation_type": [
+    "image_edit"
+  ],
+  "operation_type_readble": "Image to Image",
+  "visible_tabs": [
+    "requests",
+    "analytics"
+  ],
+  "markdown_docs": "# About\n\n**Soul 2 Image to Image** uses the model ID `higgsfield-ai/soul/v2/image-to-image`. Generate images using a reference image with optional Soul ID character conditioning, style, resolution, aspect ratio, and batch size. Supply `image_url` and a prompt; reference-image prompt processing is always enabled.\n\n## 1. Calling the API\n\nSend requests to `https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image` with a JSON body matching the parameters below.\n\n### Install\n\nInstall an official server-side SDK. cURL needs no package.\n\n```bash control=package group=install-typescript variant=npm label=npm when=javascript\nnpm install @higgsfield/client\n```\n\n```bash control=package group=install-python variant=pip label=pip when=python\npip install higgsfield-client\n```\n\n### Setup\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\n### Request parameters\n\n| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `seed` | `integer` | No | `null` | Seed. Minimum: 1. Maximum: 1000000. |\n| `image_url` | `string` (URL) | Yes | `—` | Publicly accessible reference image URL. Required even when using a Soul ID. |\n| `prompt` | `string` | Yes | `—` | Prompt. |\n| `style_id` | `string` | No | `—` | Soul Style. |\n| `custom_reference_id` | `string` (UUID) or `null` | No | `null` | Completed Soul ID trained for Soul 2 in the same API account. See Custom references below. |\n| `custom_reference_strength` | `number` | No | `1.0` | Soul ID strength, from 0 to 1. Used with `custom_reference_id`. |\n| `batch_size` | `integer` | No | `1` | Result images. Options: 1, 4. |\n| `resolution` | `string` | No | `\"720p\"` | Resolution. Options: 720p, 1080p. |\n| `aspect_ratio` | `string` | No | `\"4:3\"` | Aspect Ratio. Options: 9:16, 16:9, 4:3, 3:4, 1:1, 2:3, 3:2. |\n| `enhance_prompt` | `boolean` | No | `true` | Reference-image prompt processing is always enabled for this model. |\n\n## 2. Authentication\n\nThe official SDKs read credentials from the server environment and send the required `Authorization: Key KEY_ID:KEY_SECRET` header.\n\n### API Key\n\nNever expose the secret in browser-side code or commit it to source control. The TypeScript SDK is server-side only. For direct HTTP calls, use:\n\n```http\nAuthorization: Key $HF_KEY\n```\n\n## 3. Queue\n\n`subscribe` submits the asynchronous request and waits for a terminal result. The TypeScript SDK polls automatically when `withPolling: true`; the Python SDK's synchronous `subscribe` call also waits. A completed request returns generated files in the `images` array.\n\n### Submit and wait\n\n```ts control=language group=submit variant=javascript label=TypeScript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield-ai/soul/v2/image-to-image\",\n  {\n    input: {\n      \"image_url\": \"https://example.com/reference.jpg\",\n      \"prompt\": \"A cinematic scene at sunset\",\n      \"batch_size\": 1,\n      \"resolution\": \"720p\",\n      \"aspect_ratio\": \"4:3\",\n      \"enhance_prompt\": true\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n```python control=language group=submit variant=python label=Python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield-ai/soul/v2/image-to-image',\n    arguments={'image_url': 'https://example.com/reference.jpg',\n         'prompt': 'A cinematic scene at sunset',\n         'batch_size': 1,\n         'resolution': '720p',\n         'aspect_ratio': '4:3',\n         'enhance_prompt': True},\n)\n\nprint(result)\n```\n\n```bash control=language group=submit variant=curl label=cURL\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"image_url\": \"https://example.com/reference.jpg\",\n  \"prompt\": \"A cinematic scene at sunset\",\n  \"batch_size\": 1,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"4:3\",\n  \"enhance_prompt\": true\n}\nJSON\n```\n\n### Explicit lifecycle control\n\nUse the Python SDK when a worker needs explicit status, result, or cancellation control for an existing request. The TypeScript v2 client currently exposes automatic polling through `subscribe`.\n\n```python\nimport higgsfield_client\n\nrequest_id = \"{request_id}\"\nstatus = higgsfield_client.status(request_id=request_id)\nresult = higgsfield_client.result(request_id=request_id)\nhiggsfield_client.cancel(request_id=request_id)\n```\n\n## 4. Custom references (Soul ID)\n\nA [Soul ID](https://open.higgsfield.ai/models/soul-id/playground) is a trained custom reference that lets you reuse a person's identity in Soul 2 generations. Create it once, wait for training to finish, and pass its ID as `custom_reference_id`.\n\n### Create a Soul ID for Soul 2\n\nSend `POST /v1/custom-references` with a name, 1–100 input images, and **`model_version: \"v2\"`**. The default model version is `v1`, so explicitly select `v2` for Soul 2. Replace the example URLs with accessible images of the person you want to use.\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/v1/custom-references' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"name\": \"My Soul 2 character\",\n  \"model_version\": \"v2\",\n  \"input_images\": [\n    {\"type\": \"image_url\", \"image_url\": \"https://example.com/portrait-1.jpg\"},\n    {\"type\": \"image_url\", \"image_url\": \"https://example.com/portrait-2.jpg\"}\n  ]\n}\nJSON\n```\n\nSave the response's `id`. This is the Soul ID to use as `custom_reference_id`; it is not a generation `request_id`.\n\n### Wait until the reference is ready\n\n```bash\nREFERENCE_ID=\"YOUR_SOUL_ID\"\ncurl --request GET \\\n  --url \"https://api.higgsfield.ai/v1/custom-references/${REFERENCE_ID}\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nRepeat the GET request at intervals until `status` is `completed`. If it is `failed`, training did not produce a usable reference. You can find existing Soul IDs with `GET /v1/custom-references/list?page=1&page_size=20`.\n\nUse credentials belonging to the same API account for creation and generation. References belonging to another account, missing references, and references whose status is not `completed` cannot be used.\n\n### Generate with your Soul ID\n\nReplace `YOUR_COMPLETED_SOUL_ID` with the UUID returned when creating the reference. `custom_reference_strength` is optional, defaults to `1.0`, and accepts values from `0` to `1`.\n\nFor image-to-image, also provide `image_url`: it supplies the scene reference, while `custom_reference_id` supplies the trained character identity. Reference-image prompt processing remains enabled.\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"image_url\": \"https://example.com/reference.jpg\",\n  \"prompt\": \"A natural portrait of this person in soft window light\",\n  \"custom_reference_id\": \"YOUR_COMPLETED_SOUL_ID\",\n  \"custom_reference_strength\": 1.0,\n  \"enhance_prompt\": true,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"1:1\",\n  \"batch_size\": 1\n}\nJSON\n```\n\nThe generation response contains `request_id` and `status_url`. Poll `status_url` until completion and read the generated image URLs from `images`.\n",
+  "pricing_description": "",
+  "openapi_enabled": false,
+  "docs_enabled": true,
+  "job_set_type": "soul_v2",
+  "tags": [
+    "featured",
+    "trending",
+    "inference",
+    "partners",
+    "commercial_use"
+  ],
+  "availability_state": "available",
+  "family": {
+    "id": "f44437e6-13ca-4e9c-a673-5286b9e93af1",
+    "slug": "soul-2",
+    "title": "Soul 2",
+    "description": "",
+    "models": [
+      {
+        "slug": "higgsfield-ai/soul/v2/standard",
+        "title": "Soul 2",
+        "og_description": "Generate portraits and scenes from written prompts.",
+        "variant_title": "Text to Image",
+        "operation_type": [
+          "text2image"
+        ],
+        "operation_type_readable": "Text to Image",
+        "output_type": "image",
+        "preview_image": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/52a6ceab9e44aa8dea42343c337a6b236690253920b4a2181b6c45cbb023ce49-image.webp",
+        "preview_video": null,
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": true,
+        "is_current": false
+      },
+      {
+        "slug": "higgsfield-ai/soul/v2/image-to-image",
+        "title": "Soul 2",
+        "og_description": "Generate portraits and scenes from written prompts.",
+        "variant_title": "Image to Image",
+        "operation_type": [
+          "image_edit"
+        ],
+        "operation_type_readable": "Image to Image",
+        "output_type": "image",
+        "preview_image": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/f90c3780fc3f4dead3be1e07c3419d6977c82472f601b0d7b0adf5db3d5932bd-image.webp",
+        "preview_video": null,
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": true,
+        "is_current": true
+      }
+    ]
+  },
+  "first_example": null,
+  "playground": {
+    "initial_values": {
+      "prompt": "A woman with long black hair cups her face in her hands, holding a pale blue rose beside her cheek. She wears a fluffy white top and looks up at the camera. The background is bright turquoise."
+    }
+  },
+  "company": {
+    "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+    "slug": "higgsfield",
+    "name": "Higgsfield",
+    "icon": "IconModelsHiggsfield"
+  },
+  "overview": {
+    "input_types": [
+      "text",
+      "image"
+    ],
+    "price": {
+      "amount": "0.0032",
+      "currency": "USD",
+      "unit": "image",
+      "discount_expires_at": null,
+      "discount_after_expiry_percentage": null,
+      "discount_after_expiry_expires_at": null
+    },
+    "released_on": "2026-02-01",
+    "about": {
+      "media": [],
+      "guidance": {
+        "best_for": [
+          {
+            "title": "Prompt-led image generation",
+            "description": "Turning written briefs into polished still images"
+          },
+          {
+            "title": "Marketing and editorial imagery",
+            "description": "Create original campaign, social, presentation, or article visuals from a prompt"
+          },
+          {
+            "title": "Rapid style exploration",
+            "description": "Compare compositions, moods, and art directions without preparing source images"
+          }
+        ],
+        "consider_alternatives_when": [
+          {
+            "title": "Source image editing",
+            "description": "Choose an image-to-image mode when an existing image must be preserved or changed"
+          },
+          {
+            "title": "Motion output",
+            "description": "Choose a video model when the final deliverable needs movement, timing, or sound"
+          }
+        ]
+      },
+      "conclusion": "Soul 2 is best suited to prompt-led image generation.",
+      "description": "Soul V2 Standard generates images from text prompts with customizable style, resolution, aspect ratio, and batch size. Users can enhance prompts and set a seed for reproducibility, making it suitable for varied creative visual outputs."
+    }
+  },
+  "related_models": [
+    {
+      "id": "06a65dce-8b36-41f2-a830-f898b57e96ae",
+      "slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions.",
+      "variant_title": "Motion Transfer",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.025",
+        "max_amount": "0.1",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 4,
+        "options_seconds": [
+          4
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        4
+      ],
+      "released_at": "2026-10-20",
+      "minimum_price": {
+        "amount_usd": 0.025,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "4a75328b-a57d-47c7-be5f-fdd93521e6c8",
+      "slug": "higgsfield/genjutsu-light/object-swap/v1.0",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions",
+      "variant_title": "Object Swap",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.025",
+        "max_amount": "0.1",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 4,
+        "options_seconds": [
+          4
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        4
+      ],
+      "released_at": "2026-10-20",
+      "minimum_price": {
+        "amount_usd": 0.025,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "c5d53cda-acac-4c2d-a6c7-e23426301c2f",
+      "slug": "higgsfield/ads-studio/v1.0",
+      "title": "Ads Studio",
+      "og_description": "Turn product ideas into polished ad concepts and images.",
+      "variant_title": "Ads Studio",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.084",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "2k",
+        "max": "2k",
+        "options": [
+          "2k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "2k",
+      "duration_options_seconds": [],
+      "released_at": "2026-10-07",
+      "minimum_price": {
+        "amount_usd": 0.084,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "12ffcffd-235e-46ad-8824-c31b003fe95a",
+      "slug": "higgsfield/ai-influencer",
+      "title": "AI Influencer",
+      "og_description": "Create one AI influencer character sheet",
+      "variant_title": "AI Influencer",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.05",
+        "max_amount": "0.05",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": null,
+      "duration_range": null,
+      "maximum_resolution": null,
+      "duration_options_seconds": [],
+      "released_at": "2026-10-05",
+      "minimum_price": {
+        "amount_usd": 0.05,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "722a3d76-a86b-4d3c-9528-030e8b8d5eca",
+      "slug": "higgsfield/cinema-studio/4.0",
+      "title": "Cinema Studio 4.0",
+      "og_description": "Create videos with camera, lens, lighting, and movement controls.",
+      "variant_title": "Cinema Studio 4.0",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.2057",
+        "max_amount": "0.4623",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "720p",
+        "options": [
+          "480p",
+          "720p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 30,
+        "options_seconds": [
+          4,
+          30
+        ]
+      },
+      "maximum_resolution": "720p",
+      "duration_options_seconds": [
+        4,
+        30
+      ],
+      "released_at": "2026-09-18",
+      "minimum_price": {
+        "amount_usd": 0.2057,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "d41d4525-43d0-4dde-859c-c6acf41a2e27",
+      "slug": "higgsfield/genjutsu/motion-transfer/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions.",
+      "variant_title": "Motion Transfer",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.159",
+        "max_amount": "0.816",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 30,
+        "options_seconds": [
+          1,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        1,
+        30
+      ],
+      "released_at": "2026-09-17",
+      "minimum_price": {
+        "amount_usd": 0.159,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "89ca1afc-237e-4a0a-80b8-860655a2cf19",
+      "slug": "higgsfield/genjutsu/object-swap/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions",
+      "variant_title": "Object Swap",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.159",
+        "max_amount": "0.816",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 30,
+        "options_seconds": [
+          1,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        1,
+        30
+      ],
+      "released_at": "2026-09-17",
+      "minimum_price": {
+        "amount_usd": 0.159,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "8cbc1968-eb75-4905-bb33-244a37a25338",
+      "slug": "higgsfield/genjutsu/restyle/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Restyle videos while preserving motion and source audio.",
+      "variant_title": "Restyle",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": null,
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": null,
+      "minimum_price": null
+    },
+    {
+      "id": "d5a6d1cd-b763-499e-937e-d900a420e23a",
+      "slug": "marketing-studio/image",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.0 Alpha",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0138",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0138,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "3befc4c7-9bac-4201-a32a-012b48ca1aae",
+      "slug": "marketing-studio/image/flare",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.5 Flare",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0107",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0107,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "11ab4a22-d2c2-4c93-969d-b48607ca58cf",
+      "slug": "marketing-studio/image/sunburst",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.5 Sunburst",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0107",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0107,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "a3825fdb-91e3-44c4-a09a-4989884bf9bc",
+      "slug": "higgsfield-ai/soul/v2/image-to-image",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "variant_title": "Image to Image",
+      "operation_types": [
+        "image_edit"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0032",
+        "max_amount": "0.0057",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.0032,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "5ee68890-04de-4e4f-9db0-ffd83d3d63c3",
+      "slug": "higgsfield-ai/soul/v2/standard",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "variant_title": "Text to Image",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0032",
+        "max_amount": "0.0057",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.0032,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "36e97a35-829d-47a3-93cc-dcac69ee6a50",
+      "slug": "higgsfield-ai/soul/standard",
+      "title": "Soul Standard",
+      "og_description": "Generate images from written prompts.",
+      "variant_title": "Soul Standard",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0938",
+        "max_amount": "0.1875",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2025-06-01",
+      "minimum_price": {
+        "amount_usd": 0.0938,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "778835cf-9321-40d2-b9fb-b20a2a2439f3",
+      "slug": "soul-id",
+      "title": "Soul ID",
+      "og_description": "Create a reusable character identity from reference photos.",
+      "variant_title": "Soul ID",
+      "operation_types": [
+        "character"
+      ],
+      "input_types": [],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": null,
+      "resolution_range": null,
+      "duration_range": null,
+      "maximum_resolution": null,
+      "duration_options_seconds": [],
+      "released_at": null,
+      "minimum_price": {
+        "amount_usd": 2.5,
+        "unit": "request",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    }
+  ],
+  "related_models_description": "Images cost $0.0032 each at 720p and $0.0057 each at 1080p.",
+  "code_preview": {
+    "default_language": "javascript",
+    "variants": [
+      {
+        "language": "javascript",
+        "label": "TypeScript",
+        "code": "import { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield-ai/soul/v2/image-to-image\",\n  {\n    input: {\n      \"seed\": null,\n      \"prompt\": \"A cinematic scene at sunset\",\n      \"image_url\": \"https://example.com/input.jpg\",\n      \"batch_size\": 1,\n      \"resolution\": \"720p\",\n      \"aspect_ratio\": \"4:3\",\n      \"enhance_prompt\": true,\n      \"custom_reference_id\": null,\n      \"custom_reference_strength\": 1.0\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);"
+      },
+      {
+        "language": "python",
+        "label": "Python",
+        "code": "import higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield-ai/soul/v2/image-to-image',\n    arguments={'seed': None,\n         'prompt': 'A cinematic scene at sunset',\n         'image_url': 'https://example.com/input.jpg',\n         'batch_size': 1,\n         'resolution': '720p',\n         'aspect_ratio': '4:3',\n         'enhance_prompt': True,\n         'custom_reference_id': None,\n         'custom_reference_strength': 1.0},\n)\n\nprint(result)"
+      },
+      {
+        "language": "curl",
+        "label": "cURL",
+        "code": "curl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"seed\": null,\n  \"prompt\": \"A cinematic scene at sunset\",\n  \"image_url\": \"https://example.com/input.jpg\",\n  \"batch_size\": 1,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"4:3\",\n  \"enhance_prompt\": true,\n  \"custom_reference_id\": null,\n  \"custom_reference_strength\": 1.0\n}\nJSON"
+      }
+    ]
+  },
+  "agent_install": {
+    "targets": [
+      {
+        "id": "claude-code",
+        "label": "Claude Code",
+        "action": {
+          "type": "open_url",
+          "url": "https://claude.ai/code?prompt=Help+me+integrate+the+Higgsfield+model+higgsfield-ai%2Fsoul%2Fv2%2Fimage-to-image+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield-ai%2Fsoul%2Fv2%2Fimage-to-image%2Fllms.txt."
+        }
+      },
+      {
+        "id": "cursor",
+        "label": "Cursor",
+        "action": {
+          "type": "open_url",
+          "url": "https://cursor.com/link/prompt?text=Help+me+integrate+the+Higgsfield+model+higgsfield-ai%2Fsoul%2Fv2%2Fimage-to-image+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield-ai%2Fsoul%2Fv2%2Fimage-to-image%2Fllms.txt."
+        }
+      },
+      {
+        "id": "chatgpt-codex",
+        "label": "Codex",
+        "action": {
+          "type": "open_url",
+          "url": "https://chatgpt.com/codex?prompt=Help+me+integrate+the+Higgsfield+model+higgsfield-ai%2Fsoul%2Fv2%2Fimage-to-image+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield-ai%2Fsoul%2Fv2%2Fimage-to-image%2Fllms.txt."
+        }
+      },
+      {
+        "id": "copy-content",
+        "label": "Copy prompt",
+        "action": {
+          "type": "copy_text",
+          "text": "# Soul 2\n\n> Generate images from a reference image with Soul 2.\n\n## Overview\n\n- **Endpoint**: `https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image`\n- **Model ID**: `higgsfield-ai/soul/v2/image-to-image`\n- **Category**: image_edit\n- **Kind**: inference\n- **Tags**: featured, trending, inference, partners, commercial_use\n\n## Pricing\n\nPublic pricing information is not available for this model.\n\n## Authentication\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\nThe official SDKs configure the authorization header. Keep credentials server-side; the TypeScript SDK blocks browser use.\n\n## API Information\n\nUse `subscribe` to submit the model request and wait for a terminal result. TypeScript performs automatic polling with `withPolling: true`; Python's synchronous `subscribe` call also waits.\n\n### Input Parameters\n\n- **`seed`** (`integer`, _optional_):\n  - Default: `null`\n\n- **`prompt`** (`string`, _required_):\n  Write your prompt here\n\n- **`style_id`** (`string`, _optional_):\n\n- **`image_url`** (`string`, _required_):\n\n- **`batch_size`** (`integer`, _optional_):\n  - Default: `1`\n  - Options: `1`, `4`\n\n- **`resolution`** (`string`, _optional_):\n  - Default: `\"720p\"`\n  - Options: `720p`, `1080p`\n\n- **`aspect_ratio`** (`string`, _optional_):\n  - Default: `\"4:3\"`\n  - Options: `9:16`, `16:9`, `4:3`, `3:4`, `1:1`, `2:3`, `3:2`\n\n- **`enhance_prompt`** (`boolean`, _optional_):\n  - Default: `true`\n\n- **`custom_reference_id`** (`['string', 'null']`, _optional_):\n  ID of a completed Soul ID trained with model_version v2 in your API account. Create one using POST /v1/custom-references.\n  - Default: `null`\n\n- **`custom_reference_strength`** (`number`, _optional_):\n  Strength of the custom reference, from 0 to 1. Used when custom_reference_id is provided.\n  - Default: `1.0`\n\n### Input JSON Schema\n\n```json\n{\n  \"type\": \"object\",\n  \"title\": \"Soul V2 Image to Image\",\n  \"required\": [\n    \"prompt\",\n    \"image_url\"\n  ],\n  \"properties\": {\n    \"seed\": {\n      \"type\": \"integer\",\n      \"title\": \"Seed\",\n      \"default\": null,\n      \"maximum\": 1000000,\n      \"minimum\": 1\n    },\n    \"prompt\": {\n      \"type\": \"string\",\n      \"title\": \"Prompt\",\n      \"description\": \"Write your prompt here\"\n    },\n    \"style_id\": {\n      \"type\": \"string\",\n      \"title\": \"Soul Style\",\n      \"format\": \"uuid\"\n    },\n    \"image_url\": {\n      \"type\": \"string\",\n      \"title\": \"Reference image\",\n      \"format\": \"uri\",\n      \"minLength\": 1\n    },\n    \"batch_size\": {\n      \"enum\": [\n        1,\n        4\n      ],\n      \"type\": \"integer\",\n      \"title\": \"Result images\",\n      \"default\": 1\n    },\n    \"resolution\": {\n      \"enum\": [\n        \"720p\",\n        \"1080p\"\n      ],\n      \"type\": \"string\",\n      \"title\": \"Resolution\",\n      \"default\": \"720p\"\n    },\n    \"aspect_ratio\": {\n      \"enum\": [\n        \"9:16\",\n        \"16:9\",\n        \"4:3\",\n        \"3:4\",\n        \"1:1\",\n        \"2:3\",\n        \"3:2\"\n      ],\n      \"type\": \"string\",\n      \"title\": \"Aspect Ratio\",\n      \"default\": \"4:3\"\n    },\n    \"enhance_prompt\": {\n      \"type\": \"boolean\",\n      \"title\": \"Enhance Prompt\",\n      \"default\": true\n    },\n    \"custom_reference_id\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"title\": \"Soul ID\",\n      \"format\": \"uuid\",\n      \"default\": null,\n      \"description\": \"ID of a completed Soul ID trained with model_version v2 in your API account. Create one using POST /v1/custom-references.\"\n    },\n    \"custom_reference_strength\": {\n      \"type\": \"number\",\n      \"title\": \"Soul ID strength\",\n      \"default\": 1.0,\n      \"maximum\": 1,\n      \"minimum\": 0,\n      \"description\": \"Strength of the custom reference, from 0 to 1. Used when custom_reference_id is provided.\"\n    }\n  }\n}\n```\n\n### Required Parameters Example\n\n```json\n{\n  \"seed\": null,\n  \"prompt\": \"A cinematic scene at sunset\",\n  \"image_url\": \"https://example.com/input.jpg\",\n  \"batch_size\": 1,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"4:3\",\n  \"enhance_prompt\": true,\n  \"custom_reference_id\": null,\n  \"custom_reference_strength\": 1.0\n}\n```\n\n### Output Schema\n\nThe shared polling endpoint returns one of the following status shapes:\n\n```json\n{\n  \"title\": \"RequestStatus\",\n  \"oneOf\": [\n    {\n      \"title\": \"PendingRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"queued\",\n            \"in_progress\",\n            \"nsfw\",\n            \"canceled\"\n          ]\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\"\n      ]\n    },\n    {\n      \"title\": \"FailedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"failed\"\n        },\n        \"error\": {\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"error\"\n      ]\n    },\n    {\n      \"title\": \"CompletedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"completed\"\n        },\n        \"images\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"url\": {\n                \"type\": \"string\",\n                \"format\": \"uri\"\n              }\n            },\n            \"required\": [\n              \"url\"\n            ]\n          }\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"images\"\n      ]\n    }\n  ]\n}\n```\n\n## SDK Installation\n\nInstall one of the official server-side SDKs:\n\n```bash\nnpm install @higgsfield/client\n# or\npip install higgsfield-client\n```\n\n## Usage Examples\n\n### TypeScript\n\n```typescript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield-ai/soul/v2/image-to-image\",\n  {\n    input: {\n      \"seed\": null,\n      \"prompt\": \"A cinematic scene at sunset\",\n      \"image_url\": \"https://example.com/input.jpg\",\n      \"batch_size\": 1,\n      \"resolution\": \"720p\",\n      \"aspect_ratio\": \"4:3\",\n      \"enhance_prompt\": true,\n      \"custom_reference_id\": null,\n      \"custom_reference_strength\": 1.0\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n### Python\n\n```python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield-ai/soul/v2/image-to-image',\n    arguments={'seed': None,\n         'prompt': 'A cinematic scene at sunset',\n         'image_url': 'https://example.com/input.jpg',\n         'batch_size': 1,\n         'resolution': '720p',\n         'aspect_ratio': '4:3',\n         'enhance_prompt': True,\n         'custom_reference_id': None,\n         'custom_reference_strength': 1.0},\n)\n\nprint(result)\n```\n\n### cURL\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"seed\": null,\n  \"prompt\": \"A cinematic scene at sunset\",\n  \"image_url\": \"https://example.com/input.jpg\",\n  \"batch_size\": 1,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"4:3\",\n  \"enhance_prompt\": true,\n  \"custom_reference_id\": null,\n  \"custom_reference_strength\": 1.0\n}\nJSON\n```\n\n## Additional Documentation\n\n# About\n\n**Soul 2 Image to Image** uses the model ID `higgsfield-ai/soul/v2/image-to-image`. Generate images using a reference image with optional Soul ID character conditioning, style, resolution, aspect ratio, and batch size. Supply `image_url` and a prompt; reference-image prompt processing is always enabled.\n\n## 1. Calling the API\n\nSend requests to `https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image` with a JSON body matching the parameters below.\n\n### Install\n\nInstall an official server-side SDK. cURL needs no package.\n\n```bash control=package group=install-typescript variant=npm label=npm when=javascript\nnpm install @higgsfield/client\n```\n\n```bash control=package group=install-python variant=pip label=pip when=python\npip install higgsfield-client\n```\n\n### Setup\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\n### Request parameters\n\n| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `seed` | `integer` | No | `null` | Seed. Minimum: 1. Maximum: 1000000. |\n| `image_url` | `string` (URL) | Yes | `—` | Publicly accessible reference image URL. Required even when using a Soul ID. |\n| `prompt` | `string` | Yes | `—` | Prompt. |\n| `style_id` | `string` | No | `—` | Soul Style. |\n| `custom_reference_id` | `string` (UUID) or `null` | No | `null` | Completed Soul ID trained for Soul 2 in the same API account. See Custom references below. |\n| `custom_reference_strength` | `number` | No | `1.0` | Soul ID strength, from 0 to 1. Used with `custom_reference_id`. |\n| `batch_size` | `integer` | No | `1` | Result images. Options: 1, 4. |\n| `resolution` | `string` | No | `\"720p\"` | Resolution. Options: 720p, 1080p. |\n| `aspect_ratio` | `string` | No | `\"4:3\"` | Aspect Ratio. Options: 9:16, 16:9, 4:3, 3:4, 1:1, 2:3, 3:2. |\n| `enhance_prompt` | `boolean` | No | `true` | Reference-image prompt processing is always enabled for this model. |\n\n## 2. Authentication\n\nThe official SDKs read credentials from the server environment and send the required `Authorization: Key KEY_ID:KEY_SECRET` header.\n\n### API Key\n\nNever expose the secret in browser-side code or commit it to source control. The TypeScript SDK is server-side only. For direct HTTP calls, use:\n\n```http\nAuthorization: Key $HF_KEY\n```\n\n## 3. Queue\n\n`subscribe` submits the asynchronous request and waits for a terminal result. The TypeScript SDK polls automatically when `withPolling: true`; the Python SDK's synchronous `subscribe` call also waits. A completed request returns generated files in the `images` array.\n\n### Submit and wait\n\n```ts control=language group=submit variant=javascript label=TypeScript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield-ai/soul/v2/image-to-image\",\n  {\n    input: {\n      \"image_url\": \"https://example.com/reference.jpg\",\n      \"prompt\": \"A cinematic scene at sunset\",\n      \"batch_size\": 1,\n      \"resolution\": \"720p\",\n      \"aspect_ratio\": \"4:3\",\n      \"enhance_prompt\": true\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n```python control=language group=submit variant=python label=Python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield-ai/soul/v2/image-to-image',\n    arguments={'image_url': 'https://example.com/reference.jpg',\n         'prompt': 'A cinematic scene at sunset',\n         'batch_size': 1,\n         'resolution': '720p',\n         'aspect_ratio': '4:3',\n         'enhance_prompt': True},\n)\n\nprint(result)\n```\n\n```bash control=language group=submit variant=curl label=cURL\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"image_url\": \"https://example.com/reference.jpg\",\n  \"prompt\": \"A cinematic scene at sunset\",\n  \"batch_size\": 1,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"4:3\",\n  \"enhance_prompt\": true\n}\nJSON\n```\n\n### Explicit lifecycle control\n\nUse the Python SDK when a worker needs explicit status, result, or cancellation control for an existing request. The TypeScript v2 client currently exposes automatic polling through `subscribe`.\n\n```python\nimport higgsfield_client\n\nrequest_id = \"{request_id}\"\nstatus = higgsfield_client.status(request_id=request_id)\nresult = higgsfield_client.result(request_id=request_id)\nhiggsfield_client.cancel(request_id=request_id)\n```\n\n## 4. Custom references (Soul ID)\n\nA [Soul ID](https://open.higgsfield.ai/models/soul-id/playground) is a trained custom reference that lets you reuse a person's identity in Soul 2 generations. Create it once, wait for training to finish, and pass its ID as `custom_reference_id`.\n\n### Create a Soul ID for Soul 2\n\nSend `POST /v1/custom-references` with a name, 1–100 input images, and **`model_version: \"v2\"`**. The default model version is `v1`, so explicitly select `v2` for Soul 2. Replace the example URLs with accessible images of the person you want to use.\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/v1/custom-references' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"name\": \"My Soul 2 character\",\n  \"model_version\": \"v2\",\n  \"input_images\": [\n    {\"type\": \"image_url\", \"image_url\": \"https://example.com/portrait-1.jpg\"},\n    {\"type\": \"image_url\", \"image_url\": \"https://example.com/portrait-2.jpg\"}\n  ]\n}\nJSON\n```\n\nSave the response's `id`. This is the Soul ID to use as `custom_reference_id`; it is not a generation `request_id`.\n\n### Wait until the reference is ready\n\n```bash\nREFERENCE_ID=\"YOUR_SOUL_ID\"\ncurl --request GET \\\n  --url \"https://api.higgsfield.ai/v1/custom-references/${REFERENCE_ID}\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nRepeat the GET request at intervals until `status` is `completed`. If it is `failed`, training did not produce a usable reference. You can find existing Soul IDs with `GET /v1/custom-references/list?page=1&page_size=20`.\n\nUse credentials belonging to the same API account for creation and generation. References belonging to another account, missing references, and references whose status is not `completed` cannot be used.\n\n### Generate with your Soul ID\n\nReplace `YOUR_COMPLETED_SOUL_ID` with the UUID returned when creating the reference. `custom_reference_strength` is optional, defaults to `1.0`, and accepts values from `0` to `1`.\n\nFor image-to-image, also provide `image_url`: it supplies the scene reference, while `custom_reference_id` supplies the trained character identity. Reference-image prompt processing remains enabled.\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"image_url\": \"https://example.com/reference.jpg\",\n  \"prompt\": \"A natural portrait of this person in soft window light\",\n  \"custom_reference_id\": \"YOUR_COMPLETED_SOUL_ID\",\n  \"custom_reference_strength\": 1.0,\n  \"enhance_prompt\": true,\n  \"resolution\": \"720p\",\n  \"aspect_ratio\": \"1:1\",\n  \"batch_size\": 1\n}\nJSON\n```\n\nThe generation response contains `request_id` and `status_url`. Poll `status_url` until completion and read the generated image URLs from `images`.\n\n## Additional Resources\n\n- [Model page](https://console.higgsfield.ai/models/higgsfield-ai/soul/v2/image-to-image)\n- [This LLM-readable document](https://dash.higgsfield.ai/models/higgsfield-ai/soul/v2/image-to-image/llms.txt)\n\n## Documentation Index\n\n- [Complete Higgsfield documentation](https://docs.higgsfield.ai/docs/llms.txt)\n"
+        }
+      }
+    ]
+  },
+  "catalog_type": "model",
+  "route_slug": "higgsfield-ai/soul/v2/image-to-image",
+  "workflow": null
+}

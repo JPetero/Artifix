@@ -1,0 +1,605 @@
+{
+ "log": [
+  "status 200 https://higgsfield.ai/effects/examples/eyes-in/3729a0cc-1592-4351-b0ef-34711c1ec363",
+  "cookie: clicked /reject( all)?/i",
+  "step ok {\"wait\":3000}",
+  "evalFile \"hidden\"",
+  "step ok {\"evalFile\":\"C:/Users/josia/AppData/Local/Temp/claude/C--Users-josia-AppData-Local-Claude-Data-claude-pzs8sxrjxfjjc-scratch-workspaces-f71726e0-c9db-4f27-8cea-92694ae91844-cb2007c3-8fc4-415e-ad70-39f25bd923a6-scratch-2026-10-24-7468cf/3dcb0628-ea0c-48d1-91a7-f1d78a01891c/scratchpad/hidecc.js\"}"
+ ],
+ "outline": {
+  "title": "Eyes in — AI Visual Effect Example | Higgsfield",
+  "url": "https://higgsfield.ai/effects/examples/eyes-in/3729a0cc-1592-4351-b0ef-34711c1ec363",
+  "body": {
+   "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+   "transform": "none",
+   "letter": "normal",
+   "color": "rgb(247, 247, 248)",
+   "bg": "rgb(19, 20, 22)",
+   "radius": "0px"
+  },
+  "htmlBg": "rgb(19, 20, 22)",
+  "cssVars": [
+   ":root { --toastify-color-light: #fff; --toastify-color-dark: #121212; --toastify-color-info: #3498db; --toastify-color-success: #07bc0c; --toastify-color-warning: #f1c40f; --toastify-color-error: hsl(6, 78%, 57%); --toastify-color-transparent: rgba(255, 255, 255, .7); --toastify-icon-color-info: var(--toastify-color-info); --toastify-icon-color-success: var(--toastify-color-success); --toastify-icon-color-warning: var(--toastify-color-warning); --toastify-icon-color-error: var(--toastify-color-error); --toastify-container-width: fit-content; --toastify-toast-width: 320px; --toastify-toast-offset: 16px; --toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top)); --toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right)); --toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left)); --toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom)); --toastify-toast-background: #fff; --toastify-toast-padding: 14px; --toastify-toast-min-height: 64px; --toastify-toast-max-height: 800px; --toastify-toast-bd-radius: 6px; --toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1); --toastify-font-family: sans-serif; --toastify-z-index: 9999; --toastify-text-color-light: #757575; --toastify-text-color-dark: #fff; --toastify-text-color-info: #fff; --toastify-text-color-success: #fff; --toastify-text-color-warning: #fff; --toastify-text-color-error: #fff; --toastify-spinner-color: #616161; --toastify-spinner-color-empty-area: #e0e0e0; --toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55); --toastify-color-progress-dark: #bb86fc; --toastify-color-progress-info: var(--toastify-color-info); --toastify-color-progress-success: var(--toastify-color-success); --toastify-color-progress-warning: var(--toastify-color-warning); --toastify-color-progress-error: var(--toastify-color-error); --toastify-color-progress-bgo: .2; }"
+  ],
+  "header": {
+   "box": [
+    0,
+    0,
+    390,
+    0
+   ],
+   "style": {
+    "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "transform": "none",
+    "letter": "normal",
+    "color": "rgb(247, 247, 248)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px"
+   },
+   "html": "<header id=\"header-promotion\" data-expanded=\"false\" class=\"relative text-caption-l area-[header-promotion] z-3 grid grid-rows-[0fr] sticky top-0 z-60 md:relative md:top-auto\"><div class=\"min-h-0 overflow-hidden\"></div></header>"
+  },
+  "navLinks": [
+   {
+    "text": "Higgsfield",
+    "href": "/",
+    "box": [
+     16,
+     10,
+     128,
+     32
+    ]
+   },
+   {
+    "text": "Higgsfield on Instagram",
+    "href": "https://www.instagram.com/higgsfield.ai",
+    "box": [
+     156,
+     8,
+     36,
+     36
+    ]
+   },
+   {
+    "text": "Pricing 21% OFF",
+    "href": "/pricing",
+    "box": [
+     196,
+     8,
+     95,
+     36
+    ]
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "EYES IN",
+    "box": [
+     16,
+     124,
+     76,
+     28
+    ],
+    "style": {
+     "font": "700 24px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "-1.2px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "ModalV2",
+    "box": [
+     -1,
+     422,
+     1,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H1",
+    "text": "Eyes In",
+    "box": [
+     9,
+     28,
+     1,
+     1
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "text": "Sign up",
+    "box": [
+     300,
+     8,
+     74,
+     36
+    ],
+    "style": {
+     "font": "500 14px/18px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Back",
+    "box": [
+     16,
+     68,
+     73,
+     32
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.05)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Try for free",
+    "box": [
+     16,
+     176,
+     134,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Try in ChatGPT",
+    "box": [
+     160,
+     176,
+     160,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.05)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Back",
+    "box": [
+     10,
+     10,
+     36,
+     36
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Unmute video",
+    "box": [
+     298,
+     10,
+     36,
+     36
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "More options",
+    "box": [
+     344,
+     10,
+     36,
+     36
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Eyes In 4",
+    "box": [
+     168,
+     606,
+     11,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Eyes In 5",
+    "box": [
+     179,
+     606,
+     11,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Eyes In 6",
+    "box": [
+     190,
+     606,
+     11,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Eyes In 7",
+    "box": [
+     201,
+     606,
+     11,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Eyes In 8",
+    "box": [
+     212,
+     606,
+     11,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Show input media 1",
+    "box": [
+     167,
+     696,
+     56,
+     56
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Recreate",
+    "box": [
+     16,
+     792,
+     151,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "In ChatGPT",
+    "box": [
+     175,
+     792,
+     151,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Share",
+    "box": [
+     334,
+     792,
+     40,
+     40
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Generate",
+    "box": [
+     162,
+     795,
+     66,
+     44
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "12px"
+    }
+   }
+  ],
+  "inputs": [],
+  "media": [
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3DgH8zZ7H7xieJnKMyo5N4NA9ge/",
+    "box": [
+     16,
+     240,
+     173,
+     308
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3DgH8zZ7H7xieJnKMyo5N4NA9ge/",
+    "box": [
+     16,
+     560,
+     173,
+     308
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3DgH8zZ7H7xieJnKMyo5N4NA9ge/",
+    "box": [
+     16,
+     879,
+     173,
+     97
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3BtsEcww7blE0e9EKFuXmUaobas/",
+    "box": [
+     16,
+     988,
+     173,
+     130
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3DgH8zZ7H7xieJnKMyo5N4NA9ge/",
+    "box": [
+     201,
+     240,
+     173,
+     97
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3BtsEcww7blE0e9EKFuXmUaobas/",
+    "box": [
+     201,
+     349,
+     173,
+     130
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3BtsEcww7blE0e9EKFuXmUaobas/",
+    "box": [
+     201,
+     491,
+     173,
+     173
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3BtsEcww7blE0e9EKFuXmUaobas/",
+    "box": [
+     201,
+     676,
+     173,
+     308
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3DgH8zZ7H7xieJnKMyo5N4NA9ge/",
+    "box": [
+     201,
+     996,
+     173,
+     97
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://cdn.higgsfield.ai/user_3BtsEcww7blE0e9EKFuXmUaobas/",
+    "box": [
+     201,
+     1105,
+     173,
+     97
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://d8j0ntlcm91z4.cloudfront.net/user_3BtsEcww7blE0e9EKFuXmUaobas/hf_20260829_181104_6c6a4754-f243-4594-8ad8-ba9ce017c73f.mp4",
+    "box": [
+     0,
+     72,
+     390,
+     556
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b",
+    "box": [
+     167,
+     696,
+     56,
+     56
+    ]
+   }
+  ],
+  "dialogs": [
+   {
+    "text": "ModalV2 Eyes In Input Media Recreate In ChatGPT",
+    "box": [
+     0,
+     0,
+     390,
+     844
+    ],
+    "html": "<div role=\"dialog\" id=\"radix-_r_3_\" aria-describedby=\"radix-_r_5_\" aria-labelledby=\"radix-_r_4_\" data-state=\"open\" data-ignore-marquee=\"true\" class=\"fixed z-1000 bottom-0 md:bottom-auto md:top-1/2 md:left-1/2 flex md:items-center-safe justify-center-safe md:-translate-1/2 w-full h-[calc(var(--vvh,1dvh)*100)] max-h-[calc(var(--vvh,1dvh)*100)] min-h-[calc(var(--vvh,1dvh)*100)] border border-separator-card overflow-hidden data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out will-change-[opacity] flex flex-col border-0! motion-reduce:animate-none\" tabindex=\"-1\" style=\"pointer-events: auto;\"><span style=\"position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; overflow-wrap: normal;\"><h2 id=\"radix-_r_4_\">ModalV2</h2></span><main class=\"flex h-full min-h-0 w-full flex-col overflow-hidden text-q-text-primary _surface_61imo_1\" data-mobile-showcase=\"true\"><div class=\"flex min-h-0 flex-1 flex-col gap-4 pt-[env(safe-area-inset-top,0px)]\"><header class=\"flex h-14 shrink-0 items-center justify-between px-2.5\"><button type=\"button\" class=\"q-button q-button-tertiary q-button-xs q-button-icon-only size-9! rounded-full!\" aria-label=\"Back\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" class=\"size-5! text-q-icon-secondary\"><path stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M14.5 18.25 8.25 12l6.25-6.25\"></path></svg></button><h1 class=\"sr-only\">Eyes In</h1><div class=\"flex items-center gap-2.5\"><button type=\"button\" class=\"q-button q-button-tertiary q-button-xs q-button-icon-only size-9! rounded-full!\" aria-label=\"Unmute video\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" class=\"size-5! text-q-icon-secondary\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M17 5.94V3.75a.75.75 0 0 0-1.154-.632L9.842 6.961A.25.25 0 0 1 9.707 7H6.75A1.75 1.75 0 0 0 5 8.75v6.5c0 .727.443 1.35 1.074 1.615L3.22 19.72a.75.75 0 1 0 1.06 1.06l16.5-16.5a.75.75 0 0 0-1.06-1.06zM7.44 15.5h-.69a.25.25 0 0 1-.25-.25v-6.5a.25.25 0 0 1 .25-.25h2.957c.335 0 .662-.096.944-.276L15.5 5.12v2.32z\" clip-rule=\"evenodd\"></path><path fill=\"currentColor\" d=\"m15.5 18.88-4.39-2.81-1.086 1.086 5.822 3.726A.75.75 0 0 0 17 20.25V10.18l-1.5 1.5z\"></path></svg></button><button type=\"button\" class=\"q-button q-button-tertiary q-button-xs q-button-icon-only size-9! rounded-full! q-dropdown-trigger\" tabindex=\"0\" aria-haspopup=\"menu\" id=\"base-ui-_r_9_\" aria-label=\"More options\" aria-expanded=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" class=\"size-5! text-q-icon-secondary\"><path fill=\"currentColor\" d=\"M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2M20.25 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2M3.75 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2\"></path><path stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\" d=\"M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM20.25 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3.75 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z\"></path><path stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\" d=\"M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM20.25 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3.75 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z\"></path></svg></button><span hidden=\"\"></span></div></header><section data-mobile-showcase-preview=\"true\" class=\"relative isolate min-h-0 w-full flex-1 touch-pan-y overscroll-x-none\"><div class=\"absolute inset-0 overflow-hidden\"><video loop=\"\" playsinline=\"\" disablepictureinpicture=\"\" preload=\"metadata\" poster=\"https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fcdn.higgsfield.ai%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fhf_20260829_181104_6c6a4754-f243-4594-8ad8-ba9ce017c73f_thumbnail.webp&amp;w=384&amp;q=85\" src=\"https://d8j0ntlcm91z4.cloudfront.net/user_3BtsEcww7blE0e9EKFuXmUaobas/hf_20260829_181104_6c6a4754-f243-4594-8ad8-ba9ce017c73f.mp4\" class=\"object-contain size-full size-full\" autoplay=\"\" aria-hidden=\"false\" webkit-playsinline=\"\">Your browser does not support the video.</video></div><div class=\"pointer-events-none absolute inset-x-0 z-1 flex items-end justify-center _previewFade_61imo_6 bg-none! pb-1!\"><nav aria-label=\"Eyes In\" class=\"pointer-events-auto flex h-1.5 items-center\" data-mobile-showcase-pagination=\"true\"><button type=\"button\" aria-label=\"Eyes In 4\" class=\"flex h-8 items-center px-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-q-border-focus\"><span class=\"rounded-full size-[0.3125rem] bg-q-transparent-light-20\"></span></button><button type=\"button\" aria-label=\"Eyes In 5\" class=\"flex h-8 items-center px-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-q-border-focus\"><span class=\"rounded-full size-[0.3125rem] bg-q-transparent-light-20\"></span></button><button type=\"button\" aria-label=\"Eyes In 6\" aria-current=\"true\" class=\"flex h-8 items-center px-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-q-border-focus\"><span class=\"rounded-full size-[0.3125rem] bg-q-text-primary\"></span></button><button type=\"button\" aria-label=\"Eyes In 7\" class=\"flex h-8 items-center px-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-q-border-focus\"><span class=\"rounded-full size-[0.3125rem] bg-q-transparent-light-20\"></span></button><button type=\"button\" aria-label=\"Eyes In 8\" class=\"flex h-8 items-center px-[0.1875rem] outline-none focus-visible:ring-2 focus-visible:ring-q-border-focus\"><span class=\"rounded-full size-[0.3125rem] bg-q-transparent-light-20\"></span></button></nav></div></section></div><footer class=\"mx-auto flex w-full max-w-[25.125rem] shrink-0 flex-col pt-10 pb-[env(safe-area-inset-bottom,0px)]\"><section data-viral-hub-mobile-input-image=\"true\" class=\"flex min-w-0 shrink-0 flex-col gap-3 pb-7\"><p class=\"text-center text-q-label-xs-medium text-q-text-primary\">Input Media</p><div class=\"min-w-0 px-4\"><div class=\"hide-scrollbar overflow-x-auto overflow-y-hidden overscroll-x-none w-full\"><div class=\"flex w-max min-w-full items-center justify-center gap-2\"><button type=\"button\" aria-label=\"Show input media 1\" data-showcase-attachment-frame=\"true\" class=\"relative shrink-0 overflow-hidden rounded-[0.625rem] shadow-lg cursor-zoom-in transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:outline-q-border-focus motion-reduce:transition-none size-14 hover:scale-100 focus-visible:-outline-offset-2 _sampleAttachment_1na66_1\"><img sizes=\"56px\" alt=\"\" loading=\"lazy\" decoding=\"async\" class=\"object-cover size-full object-cover\" srcset=\"https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b823c4383.png&amp;w=384&amp;q=85 384w, https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b823c4383.png&amp;w=640&amp;q=85 640w, https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b823c4383.png&amp;w=1280&amp;q=85 1280w, https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b823c4383.png&amp;w=1920&amp;q=85 1920w\" src=\"https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b823c4383.png&amp;w=1920&amp;q=85\" style=\"position: absolute; inset: 0px; width: 100%; height: 100%;\" data-loaded-src=\"https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3BtsEcww7blE0e9EKFuXmUaobas%2Fa1e120f7-506a-4267-beb6-5a9b823c4383.png&amp;w=1920&amp;q=85\"><div aria-hidden=\"true\" class=\"pointer-events-none abso"
+   }
+  ],
+  "allLinks": [
+   "https://higgsfield.ai/cookie-notice",
+   "/",
+   "/ai/image?model=gpt_image_2",
+   "/ai/video",
+   "/audio",
+   "/mcp",
+   "https://console.higgsfield.ai",
+   "/ai/video?model=genjutsu",
+   "/content-factory",
+   "/ai-influencer-studio",
+   "/academy",
+   "/katana",
+   "/mcp?tab=chatgpt",
+   "/ads-studio",
+   "/effects/use",
+   "/generate",
+   "/contests",
+   "/marketing-studio",
+   "/supercomputer",
+   "/layers",
+   "/community",
+   "/plugins/after-effects",
+   "/canvas",
+   "/original-series",
+   "https://www.instagram.com/higgsfield.ai",
+   "/pricing",
+   "https://higgsfield.ai/enterprise",
+   "/effects/use/eyes-in",
+   "/effects/examples/eyes-in/f3e46058-cd81-4419-acc8-5d5f4c3a5214",
+   "/effects/examples/eyes-in/8aeab058-3531-48fa-b3c0-a83cb7c6f2b5",
+   "/effects/examples/eyes-in/fc4faf59-30ba-4f63-8a73-bd872e7ffa2d",
+   "/effects/examples/eyes-in/c63bdf96-3cda-40cb-ad33-b8d028c5f6da",
+   "/effects/examples/eyes-in/e3031d29-e060-4bd7-88b4-9f8c2ea56c3a",
+   "/effects/examples/eyes-in/0833cf93-e752-4d99-ac4a-36488aa957cd",
+   "/effects/examples/eyes-in/a78fa5a9-15fb-4733-8346-a7ce8bee4f5a",
+   "/effects/examples/eyes-in/3729a0cc-1592-4351-b0ef-34711c1ec363",
+   "/effects/examples/eyes-in/6419e580-54fb-4b14-ad31-8ce610dfbd60",
+   "/effects/examples/eyes-in/11f4cb48-a8dc-4ea5-b35c-a7069a069c22",
+   "/creator-hub/help-center",
+   "/cookie-notice",
+   "/terms-of-use-agreement",
+   "/privacy-policy",
+   "https://bugcrowd.com/engagements/higgsfield-ai-vdp-pro",
+   "/gallery/all",
+   "/profile"
+  ],
+  "scrollHeight": 1347,
+  "overflowX": false
+ }
+}

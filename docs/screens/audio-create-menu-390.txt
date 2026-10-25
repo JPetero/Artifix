@@ -1,0 +1,48 @@
+CREATE AUDIO
+Text to Speech
+Voice Change
+Translate
+Upload media
+Up to 3 Voices/Audios or Image
+Optional
+Write exactly what the voice will read out loud.
+Type @ to reference attachments
+Model
+Seed Audio 1.0
+Optional
+Voice details
+0/500
+Advanced settings
+1
+Generate
+FEATURED
+Supercomputer
+Image
+Audio
+Video
+MCP & plugin
+Upscale
+Inpaint
+Effects
+ALL
+Supercomputer
+Image
+Audio
+Video
+Effects
+Video Edit
+Explainer
+Reframe
+Speak
+Popcorn
+Effects
+Character
+Moodboard
+Draw To Edit
+Draw To Video
+Photodump
+Instadump
+Fashion Factory
+Upscale
+Inpaint
+MCP & plugin

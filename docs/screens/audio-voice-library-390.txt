@@ -1,0 +1,90 @@
+CREATE AUDIO
+Text to Speech
+Voice Change
+Translate
+Upload media
+Up to 3 Voices/Audios or Image
+Optional
+Write exactly what the voice will read out loud.
+Type @ to reference attachments
+Model
+Seed Audio 1.0
+Optional
+Voice details
+0/500
+Advanced settings
+1
+Generate
+Select or add a voice
+SELECT OR ADD A VOICE
+
+Select from presets, record your own, or upload an audio.
+
+Filter
+Grady
+Male
+Ainsley
+Female
+Brielle
+Female
+Holden
+Male
+Arthur
+Male
+Faye
+Female
+Archie
+Male
+Fraser
+Male
+Benji
+Male
+Delia
+Female
+Celine
+Female
+Elodie
+Female
+Ginger
+Female
+Cillian
+Male
+Giselle
+Female
+Helena
+Female
+Dylan
+Male
+Isla
+Female
+Juno
+Female
+Maeve
+Female
+Nadine
+Female
+Reid
+Male
+Opal
+Female
+Petra
+Female
+Raina
+Female
+Romy
+Female
+Soraya
+Female
+Talia
+Female
+Emmett
+Male
+Livia
+Female
+Daisy
+Female
+Una
+Female
+Evie
+Female
+Add your voice

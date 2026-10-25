@@ -1,0 +1,82 @@
+Explore
+Image
+Video
+Audio
+MCP
+API
+Genjutsu
+New
+Content Factory
+New
+AI Influencer
+Academy
+New
+Katana
+ChatGPT Plugin
+Ads Studio
+Effects
+Cinema Studio
+Contests
+Contests
+Marketing Studio
+Supercomputer
+Edit
+Community
+Plugins
+Canvas
+Originals
+Pricing
+30% OFF
+Enterprise
+Login
+Sign up
+Text to Speech
+Voice Change
+Translate
+Upload media
+Up to 3 Voices/Audios or Image
+Optional
+Script
+Write exactly what the voice will read out loud.
+Type @ to reference attachments
+Model
+Seed Audio 1.0
+Batch size
+1/4
+Optional
+Voice details
+0/500
+Advanced settings
+Generate
+History
+How it works
+Filters
+TURN TEXT INTO SPEECH
+
+Lifelike speech from any script — ready for your projects
+
+Pick or clone a voice
+
+Choose a preset, clone your own, or pick a model
+
+Write, describe and generate
+
+Type your script, describe how it sounds, and create
+
+Featured models
+Seed Audio 1.0
+Multi-speaker scenes with speech and ambience
+ElevenLabs v4
+NEW
+Expressive narration with stability and similarity controls
+ElevenLabs v4 Turbo
+NEW
+Fast expressive speech with stability and similarity controls
+ElevenLabs v3
+Emotion and delivery control via inline tags
+Qwen Audio 3.0 TTS
+Natural speech with voice, style, and emotion control
+MiniMax Speech 2.8 HD
+High-fidelity single-voice narration
+Seed Speech
+Multilingual speech across 30+ languages

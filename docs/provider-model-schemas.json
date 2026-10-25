@@ -1,0 +1,1399 @@
+{
+  "title": "Direct provider model schemas (decision 13.33)",
+  "retrievedAt": "2026-10-25",
+  "howToRead": [
+    "One record per catalog workflow path (`endpointId`). `schema` is the JSON request the catalog builds and the adapter sends, transcribed from the provider's official API reference: only the fields we use or that the reference lists for the endpoint, with the documented enums and ranges.",
+    "Properties marked `x-in: path` or `x-in: query` are sent in the URL, not the JSON body (ElevenLabs `voice_id`, `output_format`). The adapter (lib/providers/*) moves them.",
+    "Media inputs: the catalog writes our own storage URL into the documented URL field (Gemini `input[].uri`, OpenAI `images[].image_url`); the adapter replaces it with the documented inline form (Gemini `data` + `mime_type`, OpenAI base64 data URL) before sending, so a provider never fetches our storage. Both forms validate against the schema.",
+    "`pricing` is the provider's own list price for the configurations we sell, from its pricing page on the retrieval date. `allowance` is our assumption for usage the page bills by token but does not tie to one request (prompt, reference and thinking tokens); verify it against the usage a real key reports.",
+    "`status` is the provider's own wording. None of these pages labels a model GA or preview unless noted."
+  ],
+  "sources": {
+    "google": {
+      "imageGuide": "https://ai.google.dev/gemini-api/docs/image-generation",
+      "interactionsReference": "https://ai.google.dev/api/interactions-api",
+      "interactionsOpenApi": "https://ai.google.dev/static/api/interactions.openapi.json",
+      "safety": "https://ai.google.dev/gemini-api/docs/safety-settings",
+      "pricing": "https://ai.google.dev/gemini-api/docs/pricing",
+      "video": "https://ai.google.dev/gemini-api/docs/video",
+      "omni": "https://ai.google.dev/gemini-api/docs/omni",
+      "veoEnterprise": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate"
+    },
+    "openai": {
+      "generate": "https://developers.openai.com/api/reference/resources/images/methods/generate",
+      "edit": "https://developers.openai.com/api/reference/resources/images/methods/edit",
+      "guide": "https://developers.openai.com/api/docs/guides/image-generation",
+      "pricing": "https://developers.openai.com/api/docs/pricing"
+    },
+    "elevenlabs": {
+      "openApi": "https://api.elevenlabs.io/openapi.json",
+      "models": "https://elevenlabs.io/docs/overview/models",
+      "errors": "https://elevenlabs.io/docs/eleven-api/resources/errors",
+      "musicQuickstart": "https://elevenlabs.io/docs/eleven-api/guides/cookbooks/music",
+      "pricing": "https://elevenlabs.io/pricing/api"
+    },
+    "byteplus": {
+      "imageGenerationApi": "https://docs.byteplus.com/en/docs/ModelArk/1541523",
+      "modelList": "https://docs.byteplus.com/en/docs/modelark/model-list",
+      "errorCodes": "https://docs.byteplus.com/en/docs/modelark/error-codes",
+      "pricing": "https://docs.byteplus.com/en/docs/modelark/model-pricing"
+    }
+  },
+  "notShipped": [
+    {
+      "provider": "google",
+      "models": [
+        "veo-3.1-generate-preview",
+        "veo-3.1-fast-generate-preview",
+        "veo-3.1-lite-generate-preview"
+      ],
+      "reason": "The Gemini API video page says the Veo 3.1 Preview models were shut down on October 22, 2026. The GA Veo models (veo-3.1-generate-001, veo-3.1-fast-generate-001; Lite is Preview) live on the Gemini Enterprise Agent Platform, which needs a Google Cloud project, region (us-central1) and Cloud credentials, not a Gemini API key; its express-mode API key reference lists only generateContent methods.",
+      "source": "https://ai.google.dev/gemini-api/docs/video"
+    },
+    {
+      "provider": "google",
+      "models": [
+        "gemini-omni-1.1-flash"
+      ],
+      "reason": "The Gemini API's recommended video model. Its page documents no duration control or maximum clip length and prices only 720p (5,792 output tokens per second at $17.50 per 1M, about $0.10/s), so a run cannot be priced before it starts. The OpenAPI lists `response_format.duration` without allowed values.",
+      "source": "https://ai.google.dev/gemini-api/docs/omni"
+    },
+    {
+      "provider": "byteplus",
+      "models": [
+        "seedream-5-0-260128 (also seedream-5-0-lite-260128)",
+        "seedream-4-5-251128",
+        "seedream-4-0-250828"
+      ],
+      "reason": "Older or lighter Seedream models with other size rules (lite and 4.5: 2K-4K); 5.0 pro and flash cover quality and speed. The model list names the lite id seedream-5-0-260128 and the pricing page seedream-5-0-lite-260128.",
+      "source": "https://docs.byteplus.com/en/docs/modelark/model-list"
+    }
+  ],
+  "records": [
+    {
+      "endpointId": "google/gemini-nano-banana-2.1/interactions",
+      "provider": "google",
+      "model": "gemini-nano-banana-2.1",
+      "title": "Nano Banana 2.1 (Gemini Interactions API)",
+      "status": "listed as the primary Nano Banana model; no preview suffix",
+      "docsUrl": "https://ai.google.dev/gemini-api/docs/image-generation",
+      "referenceUrl": "https://ai.google.dev/api/interactions-api",
+      "method": "POST",
+      "endpointUrl": "https://generativelanguage.googleapis.com/v1beta/interactions",
+      "auth": "x-goog-api-key header",
+      "synchronous": true,
+      "limits": {
+        "referenceImages": "up to 10 object images and 5 character images (14 total)",
+        "imageSize": "1K, 2K, 4K (no 512px)"
+      },
+      "response": "Interaction { id, status: in_progress | requires_action | completed | failed | cancelled | incomplete, steps[] }; images in steps[type=model_output].content[type=image] { data (base64), mime_type }.",
+      "refusal": "HTTP 400 { error: { code, message } } with code safety, jailbreak, prohibited_content or blocklist (safety-settings page); a background interaction reports status failed with the same codes in errors[].",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "input"
+        ],
+        "properties": {
+          "model": {
+            "const": "gemini-nano-banana-2.1"
+          },
+          "input": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 11,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "image"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "uri": {
+                      "type": "string"
+                    },
+                    "mime_type": {
+                      "enum": [
+                        "image/png",
+                        "image/jpeg",
+                        "image/webp",
+                        "image/heic",
+                        "image/heif",
+                        "image/gif",
+                        "image/bmp",
+                        "image/tiff"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "response_format": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "image"
+              },
+              "mime_type": {
+                "enum": [
+                  "image/jpeg"
+                ]
+              },
+              "delivery": {
+                "enum": [
+                  "inline",
+                  "uri"
+                ]
+              },
+              "aspect_ratio": {
+                "enum": [
+                  "1:1",
+                  "2:3",
+                  "3:2",
+                  "3:4",
+                  "4:3",
+                  "4:5",
+                  "5:4",
+                  "9:16",
+                  "16:9",
+                  "21:9",
+                  "1:8",
+                  "8:1",
+                  "1:4",
+                  "4:1"
+                ]
+              },
+              "image_size": {
+                "enum": [
+                  "1K",
+                  "2K",
+                  "4K"
+                ]
+              }
+            }
+          },
+          "store": {
+            "type": "boolean"
+          },
+          "background": {
+            "type": "boolean"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://ai.google.dev/gemini-api/docs/pricing",
+        "unit": "per output image (standard tier)",
+        "rates": {
+          "1K": 0.0336,
+          "2K": 0.0504,
+          "4K": 0.113
+        },
+        "tokens": "input $1.50 / 1M (text, image); output $7.50 / 1M (text and thinking), $30.00 / 1M (images)",
+        "allowance": {
+          "usd": 0.02,
+          "covers": "prompt (our 4,000-character cap), up to 10 reference images and thinking tokens, which the page bills by token"
+        }
+      }
+    },
+    {
+      "endpointId": "google/gemini-3-pro-image/interactions",
+      "provider": "google",
+      "model": "gemini-3-pro-image",
+      "title": "Nano Banana Pro (Gemini Interactions API)",
+      "status": "listed as the premium Nano Banana model; no preview suffix",
+      "docsUrl": "https://ai.google.dev/gemini-api/docs/image-generation",
+      "referenceUrl": "https://ai.google.dev/api/interactions-api",
+      "method": "POST",
+      "endpointUrl": "https://generativelanguage.googleapis.com/v1beta/interactions",
+      "auth": "x-goog-api-key header",
+      "synchronous": true,
+      "limits": {
+        "referenceImages": "up to 6 object images and 3 style reference images",
+        "imageSize": "1K, 2K, 4K"
+      },
+      "response": "As gemini-nano-banana-2.1.",
+      "refusal": "As gemini-nano-banana-2.1.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "input"
+        ],
+        "properties": {
+          "model": {
+            "const": "gemini-3-pro-image"
+          },
+          "input": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "text"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "image"
+                    },
+                    "data": {
+                      "type": "string"
+                    },
+                    "uri": {
+                      "type": "string"
+                    },
+                    "mime_type": {
+                      "enum": [
+                        "image/png",
+                        "image/jpeg",
+                        "image/webp",
+                        "image/heic",
+                        "image/heif",
+                        "image/gif",
+                        "image/bmp",
+                        "image/tiff"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "response_format": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "image"
+              },
+              "mime_type": {
+                "enum": [
+                  "image/jpeg"
+                ]
+              },
+              "delivery": {
+                "enum": [
+                  "inline",
+                  "uri"
+                ]
+              },
+              "aspect_ratio": {
+                "enum": [
+                  "1:1",
+                  "2:3",
+                  "3:2",
+                  "3:4",
+                  "4:3",
+                  "4:5",
+                  "5:4",
+                  "9:16",
+                  "16:9",
+                  "21:9",
+                  "1:8",
+                  "8:1",
+                  "1:4",
+                  "4:1"
+                ]
+              },
+              "image_size": {
+                "enum": [
+                  "1K",
+                  "2K",
+                  "4K"
+                ]
+              }
+            }
+          },
+          "store": {
+            "type": "boolean"
+          },
+          "background": {
+            "type": "boolean"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://ai.google.dev/gemini-api/docs/pricing",
+        "unit": "per output image (standard tier)",
+        "rates": {
+          "1K": 0.134,
+          "2K": 0.134,
+          "4K": 0.24
+        },
+        "tokens": "input $2.00 / 1M (about $0.0011 per input image, 560 tokens); output $12.00 / 1M (text and thinking), $120.00 / 1M (images)",
+        "allowance": {
+          "usd": 0.04,
+          "covers": "prompt (our 4,000-character cap), up to 6 reference images and thinking tokens, which the page bills by token"
+        }
+      }
+    },
+    {
+      "endpointId": "openai/gpt-image-2/images/generations",
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "title": "GPT Image 2: Create image",
+      "status": "listed; gpt-image-1 was shut down on October 23, 2026",
+      "docsUrl": "https://developers.openai.com/api/reference/resources/images/methods/generate",
+      "method": "POST",
+      "endpointUrl": "https://api.openai.com/v1/images/generations",
+      "auth": "Authorization: Bearer",
+      "synchronous": true,
+      "response": "ImagesResponse { created, data[] { b64_json }, output_format, quality, size, background, usage }",
+      "refusal": "error.code moderation_blocked, error.type image_generation_user_error (image generation guide); moderation_details may name the stage and categories.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "properties": {
+          "model": {
+            "const": "gpt-image-2"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32000
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "size": {
+            "type": "string",
+            "description": "gpt-image-2 accepts WIDTHxHEIGHT strings within its limits; we send only the three standard sizes, the ones the per-image price table covers.",
+            "pattern": "^(auto|[0-9]{3,4}x[0-9]{3,4})$"
+          },
+          "quality": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto"
+            ]
+          },
+          "background": {
+            "enum": [
+              "transparent",
+              "opaque",
+              "auto"
+            ]
+          },
+          "output_format": {
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ]
+          },
+          "output_compression": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "moderation": {
+            "enum": [
+              "low",
+              "auto"
+            ]
+          },
+          "safety_identifier": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "boolean"
+          },
+          "partial_images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://developers.openai.com/api/docs/guides/image-generation",
+        "unit": "per output image",
+        "rates": {
+          "low": {
+            "1024x1024": 0.006,
+            "1024x1536": 0.005,
+            "1536x1024": 0.005
+          },
+          "medium": {
+            "1024x1024": 0.053,
+            "1024x1536": 0.041,
+            "1536x1024": 0.041
+          },
+          "high": {
+            "1024x1024": 0.211,
+            "1024x1536": 0.165,
+            "1536x1024": 0.165
+          }
+        },
+        "tokens": "text input $5.00 / 1M; image input $8.00 / 1M; image output $30.00 / 1M (pricing page)",
+        "allowance": {
+          "usd": 0.02,
+          "covers": "prompt text input: our 4,000-character cap at no more than one token per character"
+        }
+      }
+    },
+    {
+      "endpointId": "openai/gpt-image-2/images/edits",
+      "provider": "openai",
+      "model": "gpt-image-2",
+      "title": "GPT Image 2: Create image edit",
+      "status": "listed",
+      "docsUrl": "https://developers.openai.com/api/reference/resources/images/methods/edit",
+      "method": "POST",
+      "endpointUrl": "https://api.openai.com/v1/images/edits",
+      "auth": "Authorization: Bearer",
+      "synchronous": true,
+      "limits": {
+        "images": "up to 16 input images for GPT image models"
+      },
+      "response": "As images/generations.",
+      "refusal": "As images/generations.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "images",
+          "prompt"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "image_url": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "const": "gpt-image-2"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^(auto|[0-9]{3,4}x[0-9]{3,4})$"
+          },
+          "quality": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto"
+            ]
+          },
+          "background": {
+            "enum": [
+              "transparent",
+              "opaque",
+              "auto"
+            ]
+          },
+          "output_format": {
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ]
+          },
+          "output_compression": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "moderation": {
+            "enum": [
+              "low",
+              "auto"
+            ]
+          },
+          "mask": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "image_url": {
+                "type": "string"
+              },
+              "file_id": {
+                "type": "string"
+              }
+            }
+          },
+          "safety_identifier": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "boolean"
+          },
+          "partial_images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://developers.openai.com/api/docs/guides/image-generation",
+        "unit": "per output image",
+        "rates": "as images/generations",
+        "allowance": {
+          "usd": 0.06,
+          "covers": "prompt text input ($0.02, as generations) plus up to 4 input images at $8.00 / 1M image input tokens; the docs give no token count per input image, so $0.01 each is our assumption"
+        }
+      }
+    },
+    {
+      "endpointId": "openai/gpt-image-2.5/images/generations",
+      "provider": "openai",
+      "model": "gpt-image-2.5-flare | gpt-image-2.5-sunburst",
+      "title": "GPT Image 2.5: Create image",
+      "status": "listed (default snapshots 2026-09-08)",
+      "docsUrl": "https://developers.openai.com/api/docs/guides/image-generation",
+      "method": "POST",
+      "endpointUrl": "https://api.openai.com/v1/images/generations",
+      "auth": "Authorization: Bearer",
+      "synchronous": true,
+      "response": "ImagesResponse { created, data[] { b64_json }, output_format, quality, size, background, usage }",
+      "refusal": "error.code moderation_blocked, error.type image_generation_user_error (image generation guide); moderation_details may name the stage and categories.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "gpt-image-2.5-flare",
+              "gpt-image-2.5-sunburst",
+              "gpt-image-2.5-flare-2026-09-08",
+              "gpt-image-2.5-sunburst-2026-09-08"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32000
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "size": {
+            "type": "string",
+            "description": "WIDTHxHEIGHT, both multiples of 16, aspect ratio between 1:3 and 3:1, at most 3840 px per edge and 655,360-8,294,400 pixels; above 2560x1440 is experimental. We send the three recommended sizes.",
+            "pattern": "^(auto|[0-9]{3,4}x[0-9]{3,4})$"
+          },
+          "quality": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              "auto"
+            ],
+            "description": "xhigh and max: GPT Image 2.5 only (SDK doc comment)."
+          },
+          "background": {
+            "enum": [
+              "transparent",
+              "opaque",
+              "auto"
+            ]
+          },
+          "output_format": {
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ]
+          },
+          "output_compression": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "moderation": {
+            "enum": [
+              "low",
+              "auto"
+            ]
+          },
+          "safety_identifier": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "boolean"
+          },
+          "partial_images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+        "unit": "per token (token reserve, decision 13.36)",
+        "tokens": "text input $5.00 / 1M; cached text input $1.25 / 1M; image input $8.00 / 1M; cached image input $2.00 / 1M; image output $30.00 / 1M (model pages gpt-image-2.5-flare and gpt-image-2.5-sunburst; the guide: both models share the rates). Cached rates apply only to the Responses API image tool, never to direct Images API calls.",
+        "outputTokens": {
+          "source": "https://developers.openai.com/api/docs/guides/image-generation (the 'GPT Image 2.5 and GPT Image 2 output tokens' calculator, GptImageTokenCalculator component, read 2026-10-25)",
+          "patches": {
+            "gpt-image-2.5": {
+              "low": 16,
+              "medium": 24,
+              "high": 48,
+              "xhigh": 64,
+              "max": 96
+            },
+            "gpt-image-2": {
+              "low": 16,
+              "medium": 48,
+              "high": 96
+            }
+          },
+          "formula": "long=max(w,h), short=min(w,h), p=patches[quality]; s=p/(long/short); q = s-floor(s)==0.5 ? floor(s)+floor(s)%2 : round(s); grid=(w>=h ? p*q : q*p); tokens=ceil(grid*(2e6+w*h)/4e6)",
+          "examples": {
+            "1024x1024": {
+              "low": 196,
+              "medium": 439,
+              "high": 1756,
+              "xhigh": 3122,
+              "max": 7024
+            }
+          },
+          "partialImages": "each streamed partial image adds 100 image output tokens (we never stream)"
+        },
+        "usage": "ImagesResponse.usage { input_tokens, input_tokens_details { image_tokens, text_tokens }, output_tokens, output_tokens_details? { image_tokens, text_tokens }, total_tokens } (openai-node src/resources/images.ts)",
+        "undocumented": "input image tokens per reference for GPT Image 2 / 2.5 (the vision guide's cost section covers only GPT Image 1); the rate of output text tokens. Our reserve bounds them: 8,000 tokens per reference image, 128 text output tokens per image at the image output rate."
+      },
+      "sources": [
+        "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+        "https://developers.openai.com/api/docs/guides/image-generation",
+        "https://raw.githubusercontent.com/openai/openai-node/master/src/resources/images.ts"
+      ],
+      "sdkReference": "https://raw.githubusercontent.com/openai/openai-node/master/src/resources/images.ts (ImageGenerateParams, ImagesResponse.Usage)"
+    },
+    {
+      "endpointId": "openai/gpt-image-2.5/images/edits",
+      "provider": "openai",
+      "model": "gpt-image-2.5-flare | gpt-image-2.5-sunburst",
+      "title": "GPT Image 2.5: Create image edit",
+      "status": "listed (default snapshots 2026-09-08)",
+      "docsUrl": "https://developers.openai.com/api/docs/guides/image-generation",
+      "method": "POST",
+      "endpointUrl": "https://api.openai.com/v1/images/edits",
+      "auth": "Authorization: Bearer",
+      "synchronous": true,
+      "limits": {
+        "images": "up to 16 input images for GPT image models"
+      },
+      "response": "As images/generations.",
+      "refusal": "As images/generations.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "images",
+          "prompt"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "image_url": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "enum": [
+              "gpt-image-2.5-flare",
+              "gpt-image-2.5-sunburst",
+              "gpt-image-2.5-flare-2026-09-08",
+              "gpt-image-2.5-sunburst-2026-09-08"
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "string",
+            "description": "WIDTHxHEIGHT, both multiples of 16, aspect ratio between 1:3 and 3:1, at most 3840 px per edge and 655,360-8,294,400 pixels; above 2560x1440 is experimental. We send the three recommended sizes.",
+            "pattern": "^(auto|[0-9]{3,4}x[0-9]{3,4})$"
+          },
+          "quality": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              "auto"
+            ],
+            "description": "xhigh and max: GPT Image 2.5 only (SDK doc comment)."
+          },
+          "background": {
+            "enum": [
+              "transparent",
+              "opaque",
+              "auto"
+            ]
+          },
+          "output_format": {
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ]
+          },
+          "output_compression": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "moderation": {
+            "enum": [
+              "low",
+              "auto"
+            ]
+          },
+          "mask": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "image_url": {
+                "type": "string"
+              },
+              "file_id": {
+                "type": "string"
+              }
+            }
+          },
+          "safety_identifier": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "boolean"
+          },
+          "partial_images": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "user": {
+            "type": "string"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+        "unit": "per token (token reserve, decision 13.36)",
+        "tokens": "text input $5.00 / 1M; cached text input $1.25 / 1M; image input $8.00 / 1M; cached image input $2.00 / 1M; image output $30.00 / 1M (model pages gpt-image-2.5-flare and gpt-image-2.5-sunburst; the guide: both models share the rates). Cached rates apply only to the Responses API image tool, never to direct Images API calls.",
+        "outputTokens": {
+          "source": "https://developers.openai.com/api/docs/guides/image-generation (the 'GPT Image 2.5 and GPT Image 2 output tokens' calculator, GptImageTokenCalculator component, read 2026-10-25)",
+          "patches": {
+            "gpt-image-2.5": {
+              "low": 16,
+              "medium": 24,
+              "high": 48,
+              "xhigh": 64,
+              "max": 96
+            },
+            "gpt-image-2": {
+              "low": 16,
+              "medium": 48,
+              "high": 96
+            }
+          },
+          "formula": "long=max(w,h), short=min(w,h), p=patches[quality]; s=p/(long/short); q = s-floor(s)==0.5 ? floor(s)+floor(s)%2 : round(s); grid=(w>=h ? p*q : q*p); tokens=ceil(grid*(2e6+w*h)/4e6)",
+          "examples": {
+            "1024x1024": {
+              "low": 196,
+              "medium": 439,
+              "high": 1756,
+              "xhigh": 3122,
+              "max": 7024
+            }
+          },
+          "partialImages": "each streamed partial image adds 100 image output tokens (we never stream)"
+        },
+        "usage": "ImagesResponse.usage { input_tokens, input_tokens_details { image_tokens, text_tokens }, output_tokens, output_tokens_details? { image_tokens, text_tokens }, total_tokens } (openai-node src/resources/images.ts)",
+        "undocumented": "input image tokens per reference for GPT Image 2 / 2.5 (the vision guide's cost section covers only GPT Image 1); the rate of output text tokens. Our reserve bounds them: 8,000 tokens per reference image, 128 text output tokens per image at the image output rate."
+      },
+      "sources": [
+        "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+        "https://developers.openai.com/api/docs/guides/image-generation",
+        "https://raw.githubusercontent.com/openai/openai-node/master/src/resources/images.ts"
+      ],
+      "sdkReference": "https://raw.githubusercontent.com/openai/openai-node/master/src/resources/images.ts (ImageEditParams, ImagesResponse.Usage)"
+    },
+    {
+      "endpointId": "elevenlabs/text-to-speech",
+      "provider": "elevenlabs",
+      "title": "ElevenLabs Text to Speech (POST /v1/text-to-speech/{voice_id})",
+      "status": "eleven_v4 and eleven_v4_turbo: current flagship; eleven_multilingual_v2: previous generation (still recommended for quality); eleven_flash_v2_5: current",
+      "docsUrl": "https://api.elevenlabs.io/openapi.json",
+      "modelsUrl": "https://elevenlabs.io/docs/overview/models",
+      "method": "POST",
+      "endpointUrl": "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
+      "auth": "xi-api-key header",
+      "synchronous": true,
+      "limits": {
+        "characters": "eleven_v4 10,000; eleven_multilingual_v2 10,000; eleven_flash_v2_5 40,000 per request (eleven_v4_turbo not listed; our cap is 5,000 for every model)"
+      },
+      "voices": "GET /v2/voices?page_size=1..100 → { voices[] { voice_id, name, category, labels, description, preview_url }, has_more, total_count, next_page_token }",
+      "response": "200 audio/mpeg (output_format default mp3_44100_128)",
+      "refusal": "No content-moderation error code is documented (errors page); refusals arrive as documented 4xx errors { detail: { type, code, message, status, request_id, param } }.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "voice_id",
+          "text"
+        ],
+        "properties": {
+          "voice_id": {
+            "x-in": "path",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,64}$"
+          },
+          "output_format": {
+            "x-in": "query",
+            "enum": [
+              "mp3_22050_32",
+              "mp3_24000_48",
+              "mp3_44100_32",
+              "mp3_44100_64",
+              "mp3_44100_96",
+              "mp3_44100_128",
+              "mp3_44100_192"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_id": {
+            "type": "string",
+            "enum": [
+              "eleven_v4",
+              "eleven_v4_turbo",
+              "eleven_multilingual_v2",
+              "eleven_flash_v2_5"
+            ]
+          },
+          "language_code": {
+            "type": "string"
+          },
+          "voice_settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "stability": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "similarity_boost": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "style": {
+                "type": "number"
+              },
+              "use_speaker_boost": {
+                "type": "boolean"
+              },
+              "speed": {
+                "type": "number"
+              }
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "previous_text": {
+            "type": "string"
+          },
+          "next_text": {
+            "type": "string"
+          },
+          "apply_text_normalization": {
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ]
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://elevenlabs.io/pricing/api",
+        "unit": "per 1,000 characters (pay-as-you-go; the paid tiers list the same rates)",
+        "rates": {
+          "eleven_v4": 0.08,
+          "eleven_v4_turbo": 0.04,
+          "eleven_multilingual_v2": 0.08,
+          "eleven_flash_v2_5": 0.04
+        }
+      }
+    },
+    {
+      "endpointId": "elevenlabs/sound-generation",
+      "provider": "elevenlabs",
+      "title": "ElevenLabs Sound Effects (POST /v1/sound-generation)",
+      "status": "eleven_text_to_sound_v2 listed on the models page (the API also accepts eleven_text_to_sound_v3, which the models page does not list)",
+      "docsUrl": "https://api.elevenlabs.io/openapi.json",
+      "method": "POST",
+      "endpointUrl": "https://api.elevenlabs.io/v1/sound-generation",
+      "auth": "xi-api-key header",
+      "synchronous": true,
+      "response": "200 audio/mpeg",
+      "refusal": "No content-moderation error code is documented.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "output_format": {
+            "x-in": "query",
+            "enum": [
+              "mp3_22050_32",
+              "mp3_24000_48",
+              "mp3_44100_32",
+              "mp3_44100_64",
+              "mp3_44100_96",
+              "mp3_44100_128",
+              "mp3_44100_192"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 30
+          },
+          "prompt_influence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "model_id": {
+            "enum": [
+              "eleven_text_to_sound_v2",
+              "eleven_text_to_sound_v3"
+            ]
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://elevenlabs.io/pricing/api",
+        "unit": "per minute of audio ($0.12 / min); the page's FAQ also says sound effects are billed per generation",
+        "rates": {
+          "perSecond": 0.002
+        }
+      }
+    },
+    {
+      "endpointId": "elevenlabs/music",
+      "provider": "elevenlabs",
+      "title": "ElevenLabs Music (POST /v1/music)",
+      "status": "music_v2_5: current, most advanced (recommended); music_v1 deprecated",
+      "docsUrl": "https://api.elevenlabs.io/openapi.json",
+      "guideUrl": "https://elevenlabs.io/docs/eleven-api/guides/cookbooks/music",
+      "method": "POST",
+      "endpointUrl": "https://api.elevenlabs.io/v1/music",
+      "auth": "xi-api-key header",
+      "synchronous": true,
+      "response": "200 audio/* in output_format",
+      "refusal": "Copyrighted material (a band or musician named, copyrighted lyrics) returns a bad_prompt error (detail.status) with detail.data.prompt_suggestion (music quickstart); composition plans return bad_composition_plan.",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "output_format": {
+            "x-in": "query",
+            "enum": [
+              "mp3_22050_32",
+              "mp3_24000_48",
+              "mp3_44100_32",
+              "mp3_44100_64",
+              "mp3_44100_96",
+              "mp3_44100_128",
+              "mp3_44100_192"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4100
+          },
+          "music_length_ms": {
+            "type": "integer",
+            "minimum": 3000,
+            "maximum": 600000
+          },
+          "model_id": {
+            "enum": [
+              "music_v1",
+              "music_v2",
+              "music_v2_5"
+            ]
+          },
+          "force_instrumental": {
+            "type": "boolean"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://elevenlabs.io/pricing/api",
+        "unit": "per minute of audio ($0.15 / min, no per-model breakdown); the page's FAQ also says music is billed per generation",
+        "rates": {
+          "perSecond": 0.0025
+        }
+      }
+    },
+    {
+      "endpointId": "byteplus/dola-seedream-5-0-pro-260628/images/generations",
+      "model": "dola-seedream-5-0-pro-260628",
+      "title": "Seedream 5.0 pro (BytePlus ModelArk)",
+      "status": "listed in the model list (marked new); no preview label",
+      "provider": "byteplus",
+      "docsUrl": "https://docs.byteplus.com/en/docs/ModelArk/1541523",
+      "modelListUrl": "https://docs.byteplus.com/en/docs/modelark/model-list",
+      "method": "POST",
+      "endpointUrl": "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
+      "auth": "Authorization: Bearer (API key only)",
+      "synchronous": true,
+      "limits": {
+        "referenceImages": "up to 10 (Seedream 5.0 pro and flash); formats jpeg, png, webp, bmp, tiff, gif, heic, heif; up to 30 MB; aspect [1/16, 16]",
+        "size": "1K, 1.5K, 2K (default 2K), or WIDTHxHEIGHT within [1280x720, 2048x2048x1.1025] total pixels",
+        "notSupported": "sequential_image_generation, stream and web search (5.0 pro and flash)"
+      },
+      "response": "{ model, created, data[] { url | b64_json, size, output_format }, usage { generated_images, input_images, output_tokens, total_tokens }, error? { code, message } }",
+      "refusal": "HTTP 400 { error: { code, message } } with InputTextSensitiveContentDetected, InputImageSensitiveContentDetected, OutputImageSensitiveContentDetected (and .PolicyViolation / .PrivacyInformation / .DeepFake variants) or SensitiveContentDetected (error codes page). Moderated images are not billed (pricing page).",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "properties": {
+          "model": {
+            "const": "dola-seedream-5-0-pro-260628"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
+          },
+          "size": {
+            "type": "string",
+            "description": "Method 1: 1K, 1.5K or 2K (default 2K). Method 2: WIDTHxHEIGHT with total pixels in [921600, 4624220] and aspect ratio in [1/16, 16]; we send method 1 only.",
+            "pattern": "^(1K|1\\.5K|2K|[0-9]{3,4}x[0-9]{3,4})$"
+          },
+          "optimize_prompt_options": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "enum": [
+                  "standard",
+                  "fast"
+                ]
+              }
+            }
+          },
+          "output_format": {
+            "enum": [
+              "png",
+              "jpeg"
+            ]
+          },
+          "background": {
+            "enum": [
+              "transparent",
+              "opaque"
+            ]
+          },
+          "layer_decomposition": {
+            "type": "boolean"
+          },
+          "response_format": {
+            "enum": [
+              "url",
+              "b64_json"
+            ]
+          },
+          "watermark": {
+            "type": "boolean"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://docs.byteplus.com/en/docs/modelark/model-pricing",
+        "unit": "per output image; input images: the first is free, each further one $0.003",
+        "rates": {
+          "1K": 0.045,
+          "1.5K": 0.045,
+          "2K": 0.09
+        },
+        "tiers": "up to 2.61 million pixels (1.5K or lower) $0.045; more than 2.61 million pixels (higher than 1.5K) $0.09",
+        "allowance": {
+          "usd": 0.027,
+          "covers": "edit only: up to 9 billable references beyond the free first one at $0.003"
+        }
+      }
+    },
+    {
+      "endpointId": "byteplus/dola-seedream-5-0-flash-260915/images/generations",
+      "model": "dola-seedream-5-0-flash-260915",
+      "title": "Seedream 5.0 flash (BytePlus ModelArk)",
+      "status": "listed in the model list (marked new); no preview label",
+      "provider": "byteplus",
+      "docsUrl": "https://docs.byteplus.com/en/docs/ModelArk/1541523",
+      "modelListUrl": "https://docs.byteplus.com/en/docs/modelark/model-list",
+      "method": "POST",
+      "endpointUrl": "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
+      "auth": "Authorization: Bearer (API key only)",
+      "synchronous": true,
+      "limits": {
+        "referenceImages": "up to 10 (Seedream 5.0 pro and flash); formats jpeg, png, webp, bmp, tiff, gif, heic, heif; up to 30 MB; aspect [1/16, 16]",
+        "size": "1K, 1.5K, 2K (default 2K), or WIDTHxHEIGHT within [1280x720, 2048x2048x1.1025] total pixels",
+        "notSupported": "sequential_image_generation, stream and web search (5.0 pro and flash)"
+      },
+      "response": "{ model, created, data[] { url | b64_json, size, output_format }, usage { generated_images, input_images, output_tokens, total_tokens }, error? { code, message } }",
+      "refusal": "HTTP 400 { error: { code, message } } with InputTextSensitiveContentDetected, InputImageSensitiveContentDetected, OutputImageSensitiveContentDetected (and .PolicyViolation / .PrivacyInformation / .DeepFake variants) or SensitiveContentDetected (error codes page). Moderated images are not billed (pricing page).",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "properties": {
+          "model": {
+            "const": "dola-seedream-5-0-flash-260915"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
+          },
+          "size": {
+            "type": "string",
+            "description": "Method 1: 1K, 1.5K or 2K (default 2K). Method 2: WIDTHxHEIGHT with total pixels in [921600, 4624220] and aspect ratio in [1/16, 16]; we send method 1 only.",
+            "pattern": "^(1K|1\\.5K|2K|[0-9]{3,4}x[0-9]{3,4})$"
+          },
+          "optimize_prompt_options": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "enum": [
+                  "standard",
+                  "fast"
+                ]
+              }
+            }
+          },
+          "output_format": {
+            "enum": [
+              "png",
+              "jpeg"
+            ]
+          },
+          "background": {
+            "enum": [
+              "transparent",
+              "opaque"
+            ]
+          },
+          "layer_decomposition": {
+            "type": "boolean"
+          },
+          "response_format": {
+            "enum": [
+              "url",
+              "b64_json"
+            ]
+          },
+          "watermark": {
+            "type": "boolean"
+          }
+        }
+      },
+      "pricing": {
+        "url": "https://docs.byteplus.com/en/docs/modelark/model-pricing",
+        "unit": "per output image; input images free",
+        "rates": {
+          "1K": 0.018,
+          "1.5K": 0.018,
+          "2K": 0.018
+        }
+      }
+    }
+  ]
+}

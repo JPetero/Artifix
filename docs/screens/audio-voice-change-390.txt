@@ -1,0 +1,11 @@
+CREATE AUDIO
+Text to Speech
+Voice Change
+Translate
+Add your clip
+Upload the video to change its voice
+Required
+Pick a voice
+Choose a preset or an uploaded voice
+Required
+Generate

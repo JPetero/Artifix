@@ -1,0 +1,3027 @@
+{
+ "log": [
+  "status 200 https://higgsfield.ai/",
+  "networkidle timeout",
+  "cookie: clicked /reject( all)?/i",
+  "step ok {\"click\":\"button:has-text(\\\"Sign up\\\")\"}",
+  "step ok {\"wait\":3000}"
+ ],
+ "outline": {
+  "title": "Higgsfield AI — AI-native creative suite",
+  "url": "https://higgsfield.ai/",
+  "body": {
+   "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+   "transform": "none",
+   "letter": "normal",
+   "color": "rgb(247, 247, 248)",
+   "bg": "rgb(19, 21, 23)",
+   "radius": "0px"
+  },
+  "htmlBg": "rgb(19, 21, 23)",
+  "cssVars": [
+   ":root { --toastify-color-light: #fff; --toastify-color-dark: #121212; --toastify-color-info: #3498db; --toastify-color-success: #07bc0c; --toastify-color-warning: #f1c40f; --toastify-color-error: hsl(6, 78%, 57%); --toastify-color-transparent: rgba(255, 255, 255, .7); --toastify-icon-color-info: var(--toastify-color-info); --toastify-icon-color-success: var(--toastify-color-success); --toastify-icon-color-warning: var(--toastify-color-warning); --toastify-icon-color-error: var(--toastify-color-error); --toastify-container-width: fit-content; --toastify-toast-width: 320px; --toastify-toast-offset: 16px; --toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top)); --toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right)); --toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left)); --toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom)); --toastify-toast-background: #fff; --toastify-toast-padding: 14px; --toastify-toast-min-height: 64px; --toastify-toast-max-height: 800px; --toastify-toast-bd-radius: 6px; --toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1); --toastify-font-family: sans-serif; --toastify-z-index: 9999; --toastify-text-color-light: #757575; --toastify-text-color-dark: #fff; --toastify-text-color-info: #fff; --toastify-text-color-success: #fff; --toastify-text-color-warning: #fff; --toastify-text-color-error: #fff; --toastify-spinner-color: #616161; --toastify-spinner-color-empty-area: #e0e0e0; --toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55); --toastify-color-progress-dark: #bb86fc; --toastify-color-progress-info: var(--toastify-color-info); --toastify-color-progress-success: var(--toastify-color-success); --toastify-color-progress-warning: var(--toastify-color-warning); --toastify-color-progress-error: var(--toastify-color-error); --toastify-color-progress-bgo: .2; }"
+  ],
+  "header": {
+   "box": [
+    0,
+    0,
+    390,
+    0
+   ],
+   "style": {
+    "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "transform": "none",
+    "letter": "normal",
+    "color": "rgb(247, 247, 248)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px"
+   },
+   "html": "<header id=\"header-promotion\" data-expanded=\"false\" class=\"relative text-caption-l area-[header-promotion] z-3 grid grid-rows-[0fr] sticky top-0 z-60 md:relative md:top-auto\" data-aria-hidden=\"true\" aria-hidden=\"true\"><div class=\"min-h-0 overflow-hidden\"></div></header>"
+  },
+  "navLinks": [
+   {
+    "text": "Higgsfield",
+    "href": "/",
+    "box": [
+     16,
+     10,
+     128,
+     32
+    ]
+   },
+   {
+    "text": "Higgsfield on Instagram",
+    "href": "https://www.instagram.com/higgsfield.ai",
+    "box": [
+     156,
+     8,
+     36,
+     36
+    ]
+   },
+   {
+    "text": "Pricing 21% OFF",
+    "href": "/pricing",
+    "box": [
+     196,
+     8,
+     95,
+     36
+    ]
+   },
+   {
+    "text": "SEEDANCE 2.5",
+    "href": "/seedance-2-5-community",
+    "box": [
+     16,
+     3345,
+     358,
+     24
+    ]
+   },
+   {
+    "text": "GPT IMAGE 2",
+    "href": "/gpt-image-2-community",
+    "box": [
+     16,
+     4730,
+     358,
+     24
+    ]
+   },
+   {
+    "text": "MARKETING STUDIO",
+    "href": "/marketing-studio-community",
+    "box": [
+     16,
+     5730,
+     358,
+     24
+    ]
+   },
+   {
+    "text": "SEEDANCE 2.0",
+    "href": "/seedance-2-community",
+    "box": [
+     16,
+     6750,
+     358,
+     24
+    ]
+   },
+   {
+    "text": "HIGGSFIELD SOUL CINEMA",
+    "href": "/soul-cinema-community",
+    "box": [
+     16,
+     8174,
+     358,
+     24
+    ]
+   },
+   {
+    "text": "HIGGSFIELD SOUL 2.0",
+    "href": "/soul-community",
+    "box": [
+     16,
+     9194,
+     358,
+     24
+    ]
+   },
+   {
+    "text": "Help center",
+    "href": "/creator-hub/help-center",
+    "box": [
+     155,
+     13020,
+     78,
+     20
+    ]
+   },
+   {
+    "text": "Cookie Notice",
+    "href": "/cookie-notice",
+    "box": [
+     257,
+     13020,
+     94,
+     20
+    ]
+   },
+   {
+    "text": "Terms",
+    "href": "/terms-of-use-agreement",
+    "box": [
+     202,
+     13064,
+     42,
+     20
+    ]
+   },
+   {
+    "text": "Privacy",
+    "href": "/privacy-policy",
+    "box": [
+     268,
+     13064,
+     50,
+     20
+    ]
+   },
+   {
+    "text": "Report a vulnerability",
+    "href": "https://bugcrowd.com/engagements/higgsfield-ai-vdp-pro",
+    "box": [
+     124,
+     13108,
+     142,
+     20
+    ]
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H3",
+    "text": "CONTENT FACTORY",
+    "box": [
+     16,
+     248,
+     312,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-4%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "KLING 4.0",
+    "box": [
+     348,
+     248,
+     312,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-4%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "HIGGSFIELD GENJUTSU LITE",
+    "box": [
+     680,
+     248,
+     312,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-4%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "HIGGSFIELD ACADEMY",
+    "box": [
+     1012,
+     248,
+     312,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-4%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "HIGGSFIELD GENJUTSU",
+    "box": [
+     1344,
+     248,
+     312,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-4%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "",
+    "box": [
+     1676,
+     248,
+     208,
+     48
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(35, 38, 42)",
+     "radius": "6px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "",
+    "box": [
+     2008,
+     248,
+     208,
+     48
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(35, 38, 42)",
+     "radius": "6px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "",
+    "box": [
+     2340,
+     248,
+     208,
+     48
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(35, 38, 42)",
+     "radius": "6px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "",
+    "box": [
+     2672,
+     248,
+     208,
+     48
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(35, 38, 42)",
+     "radius": "6px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "",
+    "box": [
+     3004,
+     248,
+     208,
+     48
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(35, 38, 42)",
+     "radius": "6px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "SIGN UP AND GET YOUR EXTRA DISCOUNT",
+    "box": [
+     28,
+     332,
+     200,
+     54
+    ],
+    "style": {
+     "font": "700 20px/27px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-0.8px",
+     "color": "rgba(0, 0, 0, 0)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "LITE",
+    "box": [
+     74,
+     916,
+     242,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "HIGGSFIELD GENJUTSU BY COMMUNITY",
+    "box": [
+     16,
+     1276,
+     358,
+     56
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "EXPLORE THE INSIDE OF EVERY PROJECT",
+    "box": [
+     16,
+     2562,
+     358,
+     56
+    ],
+    "style": {
+     "font": "700 24px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "-1.2px",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "SUPERCOMPUTER",
+    "box": [
+     53,
+     4480,
+     284,
+     40
+    ],
+    "style": {
+     "font": "700 36px/40px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1.2px",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "DIFFERENT SCENES SAME STAR",
+    "box": [
+     32,
+     7970,
+     326,
+     56
+    ],
+    "style": {
+     "font": "700 28px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-4%",
+     "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "EXPLORE MORE AI FEATURES",
+    "box": [
+     16,
+     10254,
+     358,
+     72
+    ],
+    "style": {
+     "font": "700 28px/36px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-2%",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H2",
+    "text": "AI-NATIVE CREATIVE SUITE",
+    "box": [
+     16,
+     11086,
+     333,
+     30
+    ],
+    "style": {
+     "font": "500 24px/30px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(19, 21, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Create",
+    "box": [
+     16,
+     11148,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Video Models",
+    "box": [
+     206,
+     11148,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Image Models",
+    "box": [
+     16,
+     11576,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Studios",
+    "box": [
+     206,
+     11576,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Soul",
+    "box": [
+     16,
+     11896,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Platform",
+    "box": [
+     206,
+     11896,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Resources",
+    "box": [
+     16,
+     12216,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Company",
+    "box": [
+     206,
+     12216,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H3",
+    "text": "Community",
+    "box": [
+     16,
+     12572,
+     142,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.296181 -0.00160389 -0.00987956 / 0.48)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "tag": "H1",
+    "text": "Welcome to Higgsfield",
+    "box": [
+     16,
+     134,
+     358,
+     36
+    ],
+    "style": {
+     "font": "600 28px/36px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-0.56px",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "text": "Sign up",
+    "box": [
+     300,
+     8,
+     74,
+     36
+    ],
+    "style": {
+     "font": "500 14px/18px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "SIGN UP AND GET YOUR EXTRA DISCOUNT Get unlimited Nano Banana Pro Unlock your extra discount Get your discount",
+    "box": [
+     16,
+     320,
+     358,
+     201
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Recreate for Free",
+    "box": [
+     121,
+     1139,
+     147,
+     40
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "HIGGSFIELD GENJUTSU BY COMMUNITY",
+    "box": [
+     16,
+     1274,
+     267,
+     59
+    ],
+    "style": {
+     "font": "700 24px/28px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "uppercase",
+     "letter": "-1.2px",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Start generating",
+    "box": [
+     16,
+     1406,
+     151,
+     48
+    ],
+    "style": {
+     "font": "600 16px/20px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Learn more",
+    "box": [
+     175,
+     1406,
+     116,
+     48
+    ],
+    "style": {
+     "font": "600 16px/20px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(255, 255, 255)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Open preset",
+    "box": [
+     16,
+     1474,
+     358,
+     636
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Open preset",
+    "box": [
+     16,
+     2119,
+     358,
+     636
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Open preset",
+    "box": [
+     16,
+     2763,
+     358,
+     636
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all presets",
+    "box": [
+     107,
+     2434,
+     176,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Higgsfield Picks",
+    "box": [
+     159,
+     2678,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "953",
+    "box": [
+     116,
+     2741,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     342,
+     2678,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "1.2K",
+    "box": [
+     295,
+     2741,
+     71,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Higgsfield Picks",
+    "box": [
+     159,
+     2785,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "415",
+    "box": [
+     116,
+     2849,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Higgsfield Selected",
+    "box": [
+     342,
+     2785,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "237",
+    "box": [
+     299,
+     2849,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     159,
+     2893,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "1.2K",
+    "box": [
+     112,
+     2956,
+     71,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     342,
+     2893,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "746",
+    "box": [
+     299,
+     2956,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     159,
+     3000,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "630",
+    "box": [
+     116,
+     3063,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     342,
+     3000,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "586",
+    "box": [
+     299,
+     3063,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     159,
+     3107,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "344",
+    "box": [
+     116,
+     3170,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Higgsfield Selected",
+    "box": [
+     342,
+     3107,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "111",
+    "box": [
+     299,
+     3170,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Higgsfield Picks",
+    "box": [
+     159,
+     3214,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "271",
+    "box": [
+     116,
+     3277,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Create in Public Shortlist",
+    "box": [
+     342,
+     3214,
+     20,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "4px"
+    }
+   },
+   {
+    "text": "500",
+    "box": [
+     299,
+     3277,
+     67,
+     28
+    ],
+    "style": {
+     "font": "500 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "oklab(0 0 0 / 0.3)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Explore community",
+    "box": [
+     93,
+     3249,
+     204,
+     48
+    ],
+    "style": {
+     "font": "600 16px/20px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "-0.4px",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.1)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "SEEDANCE 2.5",
+    "box": [
+     16,
+     3345,
+     358,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all of Seedance 2.5",
+    "box": [
+     74,
+     4241,
+     242,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "GPT IMAGE 2",
+    "box": [
+     16,
+     4730,
+     358,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all of GPT Image 2",
+    "box": [
+     78,
+     5626,
+     235,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "MARKETING STUDIO",
+    "box": [
+     16,
+     5730,
+     358,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all of Marketing Studio",
+    "box": [
+     61,
+     6646,
+     268,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "SEEDANCE 2.0",
+    "box": [
+     16,
+     6750,
+     358,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all of Seedance 2.0",
+    "box": [
+     74,
+     7666,
+     243,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "HIGGSFIELD SOUL CINEMA",
+    "box": [
+     16,
+     8174,
+     358,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all of Higgsfield Soul Cinema",
+    "box": [
+     38,
+     9090,
+     315,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "HIGGSFIELD SOUL 2.0",
+    "box": [
+     16,
+     9194,
+     358,
+     24
+    ],
+    "style": {
+     "font": "700 16px/24px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "View all of Higgsfield Soul 2.0",
+    "box": [
+     54,
+     10110,
+     282,
+     48
+    ],
+    "style": {
+     "font": "600 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "-1%",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.24)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Cinema Studio",
+    "box": [
+     59,
+     10358,
+     135,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Visual Effects",
+    "box": [
+     203,
+     10358,
+     128,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Higgsfield Soul",
+    "box": [
+     45,
+     10398,
+     140,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Camera Controls",
+    "box": [
+     193,
+     10398,
+     153,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Viral",
+    "box": [
+     17,
+     10438,
+     59,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Action movements",
+    "box": [
+     83,
+     10438,
+     167,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Commercial",
+    "box": [
+     258,
+     10438,
+     115,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "MiniMax Hailuo 02",
+    "box": [
+     43,
+     10478,
+     166,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Seedance Pro",
+    "box": [
+     217,
+     10478,
+     130,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Community",
+    "box": [
+     66,
+     10518,
+     112,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Wan 2.2 Image",
+    "box": [
+     186,
+     10518,
+     138,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Seedream 4.0",
+    "box": [
+     63,
+     10558,
+     131,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Nano Banana",
+    "box": [
+     201,
+     10558,
+     126,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Flux Kontext",
+    "box": [
+     38,
+     10598,
+     119,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "GPT Image",
+    "box": [
+     165,
+     10598,
+     108,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Topaz",
+    "box": [
+     281,
+     10598,
+     71,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Google Veo 3.1",
+    "box": [
+     53,
+     10638,
+     136,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Kling 2.5 Turbo",
+    "box": [
+     197,
+     10638,
+     140,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Kling Avatars 2.0",
+    "box": [
+     55,
+     10678,
+     154,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Claude MCP",
+    "box": [
+     216,
+     10678,
+     119,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Wan 2.5",
+    "box": [
+     40,
+     10718,
+     86,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Sora 2",
+    "box": [
+     134,
+     10718,
+     73,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Sora 2 Presets",
+    "box": [
+     215,
+     10718,
+     135,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Banana Placement",
+    "box": [
+     56,
+     10758,
+     166,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Edit Image",
+    "box": [
+     230,
+     10758,
+     104,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Multi Reference",
+    "box": [
+     26,
+     10798,
+     144,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Upscale",
+    "box": [
+     179,
+     10798,
+     86,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "YouTube",
+    "box": [
+     273,
+     10798,
+     90,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "TikTok",
+    "box": [
+     81,
+     10838,
+     74,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Instagram Reels",
+    "box": [
+     163,
+     10838,
+     146,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "YouTube Shorts",
+    "box": [
+     41,
+     10878,
+     145,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Nano Banana Pro",
+    "box": [
+     193,
+     10878,
+     156,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Kling o1",
+    "box": [
+     43,
+     10918,
+     83,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Mixed Media Community",
+    "box": [
+     133,
+     10918,
+     214,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Soul Presets",
+    "box": [
+     27,
+     10958,
+     119,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "Visual Effects Collection",
+    "box": [
+     154,
+     10958,
+     209,
+     32
+    ],
+    "style": {
+     "font": "500 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(28, 30, 32)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "English",
+    "box": [
+     39,
+     13020,
+     92,
+     20
+    ],
+    "style": {
+     "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Cookie Settings",
+    "box": [
+     72,
+     13064,
+     105,
+     20
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Generate",
+    "box": [
+     162,
+     795,
+     66,
+     44
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Close",
+    "box": [
+     350,
+     12,
+     28,
+     28
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.05)",
+     "radius": "16px"
+    }
+   },
+   {
+    "text": "Continue with Google",
+    "box": [
+     16,
+     272,
+     358,
+     48
+    ],
+    "style": {
+     "font": "600 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Continue with Apple",
+    "box": [
+     16,
+     332,
+     358,
+     48
+    ],
+    "style": {
+     "font": "600 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Continue with Microsoft",
+    "box": [
+     16,
+     392,
+     358,
+     48
+    ],
+    "style": {
+     "font": "600 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Continue",
+    "box": [
+     16,
+     572,
+     358,
+     40
+    ],
+    "style": {
+     "font": "500 14px/16px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Scale and Enterprise",
+    "box": [
+     169,
+     738,
+     117,
+     16
+    ],
+    "style": {
+     "font": "400 12px/16px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.3)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "inputs": [
+   {
+    "tag": "INPUT",
+    "type": "email",
+    "placeholder": "name@company.com",
+    "box": [
+     16,
+     508,
+     358,
+     52
+    ],
+    "style": {
+     "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "tag": "INPUT",
+    "type": "checkbox",
+    "placeholder": "",
+    "box": [
+     28,
+     653,
+     1,
+     1
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "media": [
+   {
+    "tag": "VIDEO",
+    "src": "https://static-public-media.higgsfield.ai/cards/8dddb16b-6fe1-4cac-a11a-a650691a292d.mp4",
+    "box": [
+     16,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://static-public-media.higgsfield.ai/cards/e688b853-2a",
+    "box": [
+     348,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://static-public-media.higgsfield.ai/cards/4c2bb5a7-ba39-464d-be1d-01de1c52dcaf.mp4",
+    "box": [
+     348,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://static-public-media.higgsfield.ai/cards/8dd79ebd-d1",
+    "box": [
+     680,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://static-public-media.higgsfield.ai/cards/0019ff9b-e94d-4eec-893c-7ae8c953dc74.mp4",
+    "box": [
+     680,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://static-public-media.higgsfield.ai/cards/b6ebdfcb-bb",
+    "box": [
+     1012,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://static-public-media.higgsfield.ai/cards/d6b970cb-8a24-41e6-8c83-023fd2ab585b.mp4",
+    "box": [
+     1012,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1920,quality=85/https://cdn.higgsfield.ai/card/9c6affe8-03a8-4434-97ef-2fc",
+    "box": [
+     1344,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://cdn.higgsfield.ai/card/16eebc9a-8310-4f68-8a02-1e2e6f109169.mp4",
+    "box": [
+     1344,
+     60,
+     312,
+     176
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/promotions/seedance-2-5-sale-hero-poster.jpg",
+    "box": [
+     16,
+     320,
+     358,
+     201
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://static.higgsfield.ai/promotions/seedance_2_5_explore_image.mp4",
+    "box": [
+     16,
+     320,
+     358,
+     201
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/explore/image-generate-block/seedance-logo.png",
+    "box": [
+     216,
+     549,
+     20,
+     20
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/explore/image-generate-block/supercomputer-card-icon.svg",
+    "box": [
+     33,
+     691,
+     20,
+     20
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/video-v2-1080p/L1-poster.webp?v=2",
+    "box": [
+     1,
+     1296,
+     288,
+     610
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/video-v2-1080p/L2-poster.webp?v=2",
+    "box": [
+     77,
+     1296,
+     288,
+     610
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/video-v2-1080p/L3-poster.webp?v=2",
+    "box": [
+     109,
+     1296,
+     288,
+     610
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/video-v2-1080p/R1-poster.webp?v=2",
+    "box": [
+     100,
+     1296,
+     288,
+     610
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/video-v2-1080p/R2-poster.webp?v=2",
+    "box": [
+     24,
+     1296,
+     288,
+     610
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/video-v2-1080p/R3-poster.webp?v=2",
+    "box": [
+     -8,
+     1296,
+     288,
+     610
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/v1/explore-hero/vector-07.svg",
+    "box": [
+     138,
+     873,
+     114,
+     23
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/v1/explore-hero/vector-10.svg",
+    "box": [
+     74,
+     919,
+     160,
+     18
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/campaigns/genjutsu-lite/2026-10-22/v1/explore-hero/vector-08.svg",
+    "box": [
+     100,
+     971,
+     40,
+     40
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d8j0ntlcm91z4.cloudfront.net/community-presets/edd55d63-18b6-42a4-873f-de4c16df9dfc/generation.webp",
+    "box": [
+     16,
+     1474,
+     358,
+     636
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d8j0ntlcm91z4.cloudfront.net/community-presets/f3beb095-cf1e-4e49-995a-ba28b6032d63/generation.webp",
+    "box": [
+     16,
+     2119,
+     358,
+     636
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://d8j0ntlcm91z4.cloudfront.net/community-presets/ae8ce598-1c16-4577-a16b-1d51668e442b/generation.webp",
+    "box": [
+     16,
+     2763,
+     358,
+     636
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_331f3fS1QFk3dF3AmXGIp1vAryH%2Fed03fb11-3e35-4abb-96b7-14f3",
+    "box": [
+     16,
+     2678,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_331f3fS1QFk3dF3AmXGIp1vAryH%2Fe6abc6c4-56f3-4694-974a-ccd9",
+    "box": [
+     26,
+     2743,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_391c1veqSIPf2fiveRaYaLV2GxI%2Fhf_20260822_173418_19f73675-b",
+    "box": [
+     199,
+     2678,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_391c1veqSIPf2fiveRaYaLV2GxI%2Faa20ff89-757e-4e1e-bc34-3b9e",
+    "box": [
+     209,
+     2743,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_39tDAPbknLeiOHGT4b1AsPWiZ3z%2Fd54e034b-40b5-48be-bd07-e344",
+    "box": [
+     16,
+     2785,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_39tDAPbknLeiOHGT4b1AsPWiZ3z%2Fd9c116af-d282-4ea4-abe7-681c",
+    "box": [
+     26,
+     2851,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vXWHqHVtNVlKTey8FQHzStgrcP%2F3315c3e4-8f51-4409-87ff-9d5d",
+    "box": [
+     199,
+     2785,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vXWHqHVtNVlKTey8FQHzStgrcP%2F80b54daf-ce4e-4d7a-8551-7b00",
+    "box": [
+     209,
+     2851,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vOlZqHm9l70zjwiloUuTFoQts9%2F3a83321e-bfcf-46bd-8519-7c9e",
+    "box": [
+     16,
+     2893,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vOlZqHm9l70zjwiloUuTFoQts9%2F48175b82-f5e6-423a-b38e-1578",
+    "box": [
+     26,
+     2958,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vi8lJJuCtaqBPiyWMQuTmMCqcv%2F7d5a53be-5b3d-4676-ac51-5312",
+    "box": [
+     199,
+     2893,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vi8lJJuCtaqBPiyWMQuTmMCqcv%2Fcb199d03-4de0-4888-9766-0cfa",
+    "box": [
+     209,
+     2958,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_32KhQdtLdeVmwm7igkUuGWxEdNQ%2F4600b66d-e108-4017-8b66-965a",
+    "box": [
+     16,
+     3000,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd1xarpci4ikg0w.cloudfront.net%2Fprofile-avatars%2Fv1%2F65c0db334c34e7975969f83b8f28f9b0.webp&w=",
+    "box": [
+     26,
+     3065,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vazcpIaHtTR6Zky17mP5qaAvdj%2F0ac256c9-f4da-4932-a6cb-4d87",
+    "box": [
+     199,
+     3000,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vazcpIaHtTR6Zky17mP5qaAvdj%2F98ec87d0-7a26-4cae-9f2c-50d6",
+    "box": [
+     209,
+     3065,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3HFCN1HOOV1tiKETTroDQAB9r0A%2Ff661637f-b32c-46af-8965-fb01",
+    "box": [
+     16,
+     3107,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3HFCN1HOOV1tiKETTroDQAB9r0A%2F8d3bc927-2f58-4e28-b995-756a",
+    "box": [
+     26,
+     3172,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_331f3fS1QFk3dF3AmXGIp1vAryH%2F44432e16-cd91-4897-8396-b131",
+    "box": [
+     199,
+     3107,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_331f3fS1QFk3dF3AmXGIp1vAryH%2Fe6abc6c4-56f3-4694-974a-ccd9",
+    "box": [
+     209,
+     3172,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vHMzS1qO3b9GKZBpOuyCjtUPgO%2F11afe005-bb38-4c5d-9787-0770",
+    "box": [
+     16,
+     3214,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_2vHMzS1qO3b9GKZBpOuyCjtUPgO%2Fb75b784e-038f-45ee-b15e-0d3d",
+    "box": [
+     26,
+     3279,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_3HX1LQs6hZHF6munwI7va1V6vOt%2Fhf_20260825_142559_99051765-9",
+    "box": [
+     199,
+     3214,
+     175,
+     99
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_3HX1LQs6hZHF6munwI7va1V6vOt%2Fc5e31bc4-48b5-450a-935f-3713",
+    "box": [
+     209,
+     3279,
+     24,
+     24
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=4224,quality=85/https://static.higgsfield.ai/spc-banner/bg-spc-banner.png",
+    "box": [
+     -509,
+     4329,
+     1408,
+     377
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1583,quality=85/https://static.higgsfield.ai/spc-banner/spc-banner-logo.pn",
+    "box": [
+     56,
+     4415,
+     279,
+     57
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=722,quality=85/https://static.higgsfield.ai/public/photodump/cta-mobile.pn",
+    "box": [
+     16,
+     7770,
+     358,
+     245
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/country-flags/English.png",
+    "box": [
+     39,
+     13020,
+     20,
+     20
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/mobile-auth/brand.svg",
+    "box": [
+     179,
+     90,
+     32,
+     32
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/mobile-auth/google.svg",
+    "box": [
+     108,
+     284,
+     20,
+     21
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/mobile-auth/apple.svg",
+    "box": [
+     112,
+     346,
+     20,
+     20
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://higgsfield.ai/mobile-auth/microsoft.svg",
+    "box": [
+     103,
+     409,
+     14,
+     14
+    ]
+   }
+  ],
+  "dialogs": [
+   {
+    "text": "Welcome to Higgsfield Sign up and generate for free Sign up with work email & Get 50 credits Continue with Google Contin",
+    "box": [
+     0,
+     0,
+     390,
+     844
+    ],
+    "html": "<div class=\"fixed z-3002 inset-0 m-auto w-full h-dvh md:w-140 md:max-w-[calc(100vw-3rem)] md:h-175 md:max-h-[calc(100dvh-3rem)] xl:w-280 xl:max-w-[calc(100vw-4rem)] xl:h-[min(48.5rem,calc(100dvh-4rem))] bg-[color-mix(in_srgb,var(--color-page-primary)_40%,var(--color-neutral-primary))] md:bg-page-primary md:rounded-3xl md:border md:border-separator-card md:shadow-[inset_0_0_2rem_0_rgba(0,0,0,0.2)] flex overflow-hidden outline-none\" role=\"dialog\" id=\"radix-_r_t_\" aria-describedby=\"radix-_r_v_\" aria-labelledby=\"radix-_r_u_\" data-state=\"open\" tabindex=\"-1\" style=\"opacity: 1; transform: none; pointer-events: auto;\"><button type=\"button\" aria-label=\"Close\" class=\"absolute top-3 right-3 z-10 md:top-5 md:right-5 md:size-8 size-7 rounded-2xl bg-white/5 border border-white/4 flex items-center justify-center cursor-pointer transition-colors hover:bg-white/10\"><svg class=\"size-4 text-white\" aria-hidden=\"true\" width=\"24px\" height=\"24px\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M7.11612 7.11612C7.60427 6.62796 8.39573 6.62796 8.88388 7.11612L12 10.2322L15.1161 7.11612C15.6043 6.62796 16.3957 6.62796 16.8839 7.11612C17.372 7.60427 17.372 8.39573 16.8839 8.88388L13.7678 12L16.8839 15.1161C17.372 15.6043 17.372 16.3957 16.8839 16.8839C16.3957 17.372 15.6043 17.372 15.1161 16.8839L12 13.7678L8.88388 16.8839C8.39573 17.372 7.60427 17.372 7.11612 16.8839C6.62796 16.3957 6.62796 15.6043 7.11612 15.1161L10.2322 12L7.11612 8.88388C6.62796 8.39573 6.62796 7.60427 7.11612 7.11612Z\" fill=\"currentColor\"></path></svg></button><div class=\"hidden xl:block w-1/2 min-h-0 p-3\"><div class=\"h-full rounded-xl overflow-hidden\"><div class=\"relative h-full w-full bg-black rounded-xl overflow-hidden flex flex-col\"><div class=\"flex-1 overflow-hidden\"><div class=\"flex h-full\" style=\"transform: translate3d(0px, 0px, 0px);\"><div class=\"flex-[0_0_100%] min-w-0 relative h-full\"><div class=\"absolute inset-0\"><div class=\"pointer-events-none transition duration-300 bg-surface-primary z-10 absolute inset-0\" style=\"opacity: 1;\"></div><video loop=\"\" playsinline=\"\" disablepictureinpicture=\"\" preload=\"none\" src=\"https://static.higgsfield.ai/auth/seedance.mp4\" class=\"object-cover size-full w-full h-full object-cover\" autoplay=\"\" aria-label=\"SEEDANCE 4K\" webkit-playsinline=\"\">Your browser does not support the video.</video><div class=\"absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black/80\"></div></div></div><div class=\"flex-[0_0_100%] min-w-0 relative h-full\"><div class=\"absolute inset-0\"><div class=\"pointer-events-none transition duration-300 bg-surface-primary z-10 absolute inset-0\" style=\"opacity: 1;\"></div><img sizes=\"(max-width: 768px) 384px, (max-width: 1200px) 33vw, 15vw\" alt=\"NANO BANANA PRO 4K\" loading=\"lazy\" decoding=\"async\" class=\"object-cover w-full h-full object-cover\" autoplay=\"\" loop=\"\" srcset=\"https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://static.higgsfield.ai/quiz-v2/auth-1.webp 384w, https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=640,quality=85/https://static.higgsfield.ai/quiz-v2/auth-1.webp 640w, https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1280,quality=85/https://static.higgsfield.ai/quiz-v2/auth-1.webp 1280w, https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1920,quality=85/https://static.higgsfield.ai/quiz-v2/auth-1.webp 1920w\" src=\"https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1920,quality=85/https://static.higgsfield.ai/quiz-v2/auth-1.webp\" style=\"position: absolute; inset: 0px; width: 100%; height: 100%;\"><div class=\"absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black/80\"></div></div></div><div class=\"flex-[0_0_100%] min-w-0 relative h-full\"><div class=\"absolute inset-0\"><div class=\"pointer-events-none transition duration-300 bg-surface-primary z-10 absolute inset-0\" style=\"opacity: 1;\"></div><img sizes=\"(max-width: 768px) 384px, (max-width: 1200px) 33vw, 15vw\" alt=\"HIGGSFIELD SOUL\" loading=\"lazy\" decoding=\"async\" class=\"object-cover w-full h-full object-cover\" autoplay=\"\" loop=\"\" srcset=\"https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=384,quality=85/https://static.higgsfield.ai/quiz-v2/auth-3.png 384w, https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=640,quality=85/https://static.higgsfield.ai/quiz-v2/auth-3.png 640w, https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1280,quality=85/https://static.higgsfield.ai/quiz-v2/auth-3.png 1280w, https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1920,quality=85/https://static.higgsfield.ai/quiz-v2/auth-3.png 1920w\" src=\"https://higgsfield.ai/cdn-cgi/image/fit=scale-down,format=webp,onerror=redirect,width=1920,quality=85/https://static.higgsfield.ai/quiz-v2/auth-3.png\" style=\"position: absolute; inset: 0px; width: 100%; height: 100%;\"><div class=\"absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black/80\"></div></div></div><div class=\"flex-[0_0_100%] min-w-0 relative h-full\"><div class=\"absolute inset-0\"><div class=\"pointer-events-none transition duration-300 bg-surface-primary z-10 absolute inset-0\" style=\"opacity: 1;\"></div><video loop=\"\" playsinline=\"\" disablepictureinpicture=\"\" preload=\"none\" src=\"https://static.higgsfield.ai/quiz-v2/auth-5-mini.mp4\" class=\"object-cover size-full w-full h-full object-cover\" autoplay=\"\" aria-label=\"CINEMA STUDIO\" webkit-playsinline=\"\">Your browser does not support the video.</video><div class=\"absolute inset-0 bg-gradient-to-b from-transparent via-black/20 to-black/80\"></div></div></div></div></div><div class=\"absolute bottom-0 left-0 right-0 p-5 flex flex-col gap-8\"><div class=\"flex flex-col gap-3\"><div class=\"flex gap-1\"><span class=\"inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold leading-3.5 bg-white/10 text-white backdrop-blur-lg\"><svg class=\"w-4 h-4\" aria-hidden=\"true\" width=\"24px\" height=\"24px\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.5 7.75L6.25 10L8.5 12.25M12.7071 20.0429L22.049 10.701C22.4371 10.3129 22.4398 9.68443 22.0551 9.29295L16.901 4.04903C16.713 3.85774 16.4561 3.75 16.1879 3.75H7.81214C7.54393 3.75 7.28696 3.85774 7.09895 4.04903L1.94493 9.29295C1.56016 9.68443 1.56288 10.3129 1.95102 10.701L11.2929 20.0429C11.6834 20.4334 12.3166 20.4334 12.7071 20.0429Z\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>4K Resolution</span></div><div class=\"flex flex-col gap-1.5\"><h2 class=\"font-grotesk text-[40px] leading-12 font-bold text-white tracking-[-0.8px] uppercase\">SEEDANCE 4K</h2><p class=\"text-sm leading-5 text-white/50\">The world’s most capable video model at full 4K</p></div></div><div class=\"flex flex-col gap-2\"><div class=\"flex gap-1\"><button type=\"button\" class=\"flex-1 min-w-0 h-1 rounded-full bg-white/20 overflow-hidden\"><div class=\"h-full bg-white rounded-full\" style=\"width: 74.502%;\"></div></button><button type=\"button\" class=\"flex-1 min-w-0 h-1 rounded-full bg-white/20 overflow-hidden\"><div class=\"h-full bg-white rounded-full\" style=\"width: 0%;\"></div></button><button type=\"button\" class=\"flex-1 min-w-0 h-1 rounded-full bg-white/20 overflow-hidden\"><div class=\"h-full bg-white rounded-full\" style=\"width: 0%;\"></div></button><button type=\"button\" class=\"flex-1 min-w-0 h-1 rounded-full bg-white/20 overflow-hidden\"><div class=\"h-full bg-white rounded-full\" style=\"width: 0%;\"></div></button></div><div class=\"flex gap-1\"><button type=\"button\" class=\"flex-1 min-w-0 text-left text-xs leading-4.5 truncate transition-colors font-medium text-white\">Seedance 4K</button><button type=\"button\" class=\"flex-1 min-w-0 text-left text-xs leading-4.5 truncate transition-colors font-normal te"
+   }
+  ],
+  "allLinks": [
+   "https://higgsfield.ai/cookie-notice",
+   "/",
+   "/ai/image?model=gpt_image_2",
+   "/ai/video",
+   "/audio",
+   "/mcp",
+   "https://console.higgsfield.ai",
+   "/ai/video?model=genjutsu",
+   "/content-factory",
+   "/ai-influencer-studio",
+   "/academy",
+   "/katana",
+   "/mcp?tab=chatgpt",
+   "/ads-studio",
+   "/effects/use",
+   "/generate",
+   "/contests",
+   "/marketing-studio",
+   "/supercomputer",
+   "/layers",
+   "/community",
+   "/plugins/after-effects",
+   "/canvas",
+   "/original-series",
+   "https://www.instagram.com/higgsfield.ai",
+   "/pricing",
+   "https://higgsfield.ai/enterprise",
+   "https://higgsfield.ai/content-factory",
+   "https://higgsfield.ai/ai/video?model=kling4_0",
+   "https://higgsfield.ai/start/agent?model=kling4_0&mode=video",
+   "https://higgsfield.ai/ai/video?model=genjutsu-lite",
+   "https://higgsfield.ai/start/genjutsu?feed-type=video&col-size=2",
+   "https://higgsfield.ai/academy",
+   "https://higgsfield.ai/ai/video?model=genjutsu",
+   "/ai/video?model=seedance_2_5&resolution=1080p",
+   "/supercomputer?model=openai/gpt-6-astra",
+   "/ai/video?model=kling4_0",
+   "/mcp?tab=claude",
+   "/start/genjutsu?model=genjutsu-lite&flowId=flow-1792853908907",
+   "/higgsfield-genjutsu-presets",
+   "/genjutsu",
+   "/@joeysnoisygroup/projects/don-t-poison-ivy",
+   "/@seifhussam/projects/the-kiss",
+   "/@pandaproduction/projects/thread",
+   "/@buralqy/projects/kai-streamer-university-trailer-vfx",
+   "/@aist/projects/detour",
+   "/@benhamin/projects/the-tortoise-and-the-hare",
+   "/@pietromalegori/projects/control",
+   "/@seeyousoonx/projects/azul-cobalto",
+   "/@man-aye/projects/voices-in-the-void",
+   "/@joeysnoisygroup/projects/ctrl-hold-mv",
+   "/@gabrielbosisio/projects/charlie-boy",
+   "/@allan_ripley/projects/the-prompter",
+   "/seedance-2-5-community",
+   "/gpt-image-2-community",
+   "/canvas-intro",
+   "/marketing-studio-community",
+   "/seedance-2-community",
+   "/photodump/mobile?skip-preview=true",
+   "/ai/image?model=soul-v2&modal-photo-dump=true&skip-preview=true",
+   "/soul-cinema-community",
+   "/soul-community",
+   "/cinematic-video-generator",
+   "/ai/image?model=soul",
+   "/ai/video?model=minimax",
+   "/ai/video?model=seedance_pro",
+   "/ai/image?model=wan2-2",
+   "/ai/image?model=seedream",
+   "/ai/image?model=nano_banana",
+   "/ai/image?model=kontext",
+   "/ai/image?model=gpt",
+   "/upscale",
+   "/ai/video?model=veo-3-1-preview",
+   "/ai/video?model=kling-v2-5-turbo",
+   "/lipsync-studio",
+   "/claude-ai-video-generator",
+   "/wan-ai-video",
+   "/sora-2",
+   "/sora-2-ai-video-presets",
+   "/edit?model=nano_banana_pro_inpaint",
+   "/character",
+   "/sora-2-youtube",
+   "/sora-2-tiktok",
+   "/sora-2-reels",
+   "/sora-2-shorts",
+   "/ai/image?model=nano-banana-pro",
+   "/kling-3.0",
+   "/mixed-media-community",
+   "/soul",
+   "/collection/effects",
+   "/ai-video",
+   "/ai-image",
+   "/image-editing",
+   "/sora-2-upscale",
+   "/mixed-media-intro",
+   "/apps/face-swap",
+   "/ai-influencer",
+   "/apps",
+   "/seedance/2.5",
+   "/seedance/2.0",
+   "/veo3.1",
+   "/wan-2.6",
+   "/grok-imagine-1.5",
+   "/gemini-omni-flash",
+   "/nano-banana-intro",
+   "/flux-2-intro",
+   "/seedream-5.0",
+   "/gpt-2",
+   "/ideogram-4-5-intro",
+   "/marketing-studio-intro",
+   "/photodump-studio",
+   "/fashion-factory",
+   "/storyboard-generator",
+   "/soul-intro",
+   "/soul-cinema",
+   "/supercomputer-intro",
+   "/ai-motion-designer",
+   "https://higgsfield.ai/higgsfield-api",
+   "/chat-intro",
+   "/games-intro",
+   "https://chromewebstore.google.com/detail/higgsfield-reference/oohmjaflbknghbidmaoonmchcodhmkgj",
+   "/blog",
+   "/creator-hub",
+   "/creator-hub/help-center",
+   "/nano-banana-pro-prompt-guide",
+   "/about",
+   "/trust",
+   "https://bugcrowd.com/engagements/higgsfield-ai-vdp-pro",
+   "/enterprise",
+   "/team-plan",
+   "https://jobs.ashbyhq.com/higgsfieldai",
+   "/contact",
+   "https://higgsfield.ai/creator-partnership-program",
+   "https://x.com/higgsfield",
+   "https://www.youtube.com/@HiggsfieldAI",
+   "https://www.linkedin.com/company/higgsfield",
+   "https://www.tiktok.com/@higgsfield.ai90",
+   "https://discord.com/invite/higgsfield",
+   "/cookie-notice",
+   "/terms-of-use-agreement",
+   "/privacy-policy",
+   "/gallery/all",
+   "/profile"
+  ],
+  "scrollHeight": 13249,
+  "overflowX": false
+ }
+}

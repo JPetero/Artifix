@@ -1,0 +1,775 @@
+{
+ "generatedFrom": "https://dash.higgsfield.ai/api/v2/app-models/<id>/ (public, signed out; rendered at open.higgsfield.ai/models/<id>/playground)",
+ "fetchedAt": "2026-10-25T04:04:52.105Z",
+ "count": 6,
+ "problems": [],
+ "unavailable": [
+  {
+   "endpointId": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+   "reason": "docs_enabled is not true"
+  },
+  {
+   "endpointId": "higgsfield/genjutsu-light/object-swap/v1.0",
+   "reason": "docs_enabled is not true"
+  }
+ ],
+ "records": [
+  {
+   "file": "research/console-models/kling-video__v4.0__text-to-video.json",
+   "family": "kling4",
+   "title": "Kling 4.0 — Text to Video",
+   "docsUrl": "https://open.higgsfield.ai/models/kling-video/v4.0/text-to-video/playground",
+   "method": "POST",
+   "endpointUrl": "https://api.higgsfield.ai/kling-video/v4.0/text-to-video",
+   "endpointId": "kling-video/v4.0/text-to-video",
+   "required": [
+    "prompt"
+   ],
+   "properties": [
+    "prompt",
+    "duration",
+    "resolution",
+    "aspect_ratio"
+   ],
+   "schema": {
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "minLength": 1
+     },
+     "duration": {
+      "type": "integer",
+      "default": 10,
+      "maximum": 30,
+      "minimum": 3
+     },
+     "resolution": {
+      "enum": [
+       "720p",
+       "1080p"
+      ],
+      "type": "string",
+      "default": "1080p"
+     },
+     "aspect_ratio": {
+      "enum": [
+       "21:9",
+       "16:9",
+       "9:16",
+       "1:1"
+      ],
+      "type": "string",
+      "default": "16:9"
+     }
+    },
+    "additionalProperties": true
+   },
+   "usageNotes": "## 3. Using this model\n\nSupply a non-empty `prompt`. Use concrete motion and camera instructions, for example a tracking shot, a slow pan, or a stationary camera. Select the output framing with `aspect_ratio`.\n\nTo animate existing images, use `kling-video/v4.0/image-to-video`. To guide a new video with image or video references, use `kling-video/v4.0/reference-to-video`.\n\n\n## 6. Validation notes\n\nUse the exact field names and values listed above. `duration` must be an integer from 3 to 30, and `resolution` must be `720p` or `1080p`. Omit unused media fields instead of sending empty strings or nulls.\n\nThe schema permits additional properties, but undocumented keys do not create new model controls. Use only the parameters documented for this endpoint.\n\nA non-empty prompt is required. Use one of the four listed aspect ratios; `adaptive` is not allowed for Text to Video.",
+   "parameters": "| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `prompt` | `string` | Yes | — | A non-empty description of the video to generate. |\n| `duration` | `integer` | No | 10 | Output duration in seconds. Integer from 3 to 30. |\n| `resolution` | `string` | No | 1080p | Output resolution: `720p` or `1080p`. |\n| `aspect_ratio` | `string` | No | 16:9 | Output aspect ratio: `21:9`, `16:9`, `9:16`, or `1:1`. `adaptive` is not supported by this endpoint. |\n\nDefaults apply when a field is omitted. Send media as non-empty URLs accessible to the service, not local file paths. Replace the `example.com` URLs in the examples with your own reachable media URLs.",
+   "response": "Generation is asynchronous. A direct HTTP submission returns `request_id`, `status`, `status_url`, and `cancel_url`. Submission is not the finished video.\n\nThe SDK examples above use automatic polling. For direct HTTP integration, send authenticated GET requests to the returned `status_url`. Continue while `status` is `queued` or `in_progress`; stop on `completed`, `failed`, `nsfw`, or `canceled`. A `completed` video result exposes the generated URL as `video.url`. If generation fails, inspect the returned `error` before retrying.\n\n```bash\ncurl --request GET \\\n  --url \"$STATUS_URL\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nSet `STATUS_URL` to the URL returned by submission. Keep the same API credentials for subsequent requests.",
+   "outputType": "video",
+   "availability": "available"
+  },
+  {
+   "file": "research/console-models/kling-video__v4.0__image-to-video.json",
+   "family": "kling4",
+   "title": "Kling 4.0 — Image to Video",
+   "docsUrl": "https://open.higgsfield.ai/models/kling-video/v4.0/image-to-video/playground",
+   "method": "POST",
+   "endpointUrl": "https://api.higgsfield.ai/kling-video/v4.0/image-to-video",
+   "endpointId": "kling-video/v4.0/image-to-video",
+   "required": [
+    "image_url"
+   ],
+   "properties": [
+    "prompt",
+    "duration",
+    "image_url",
+    "image_urls",
+    "resolution",
+    "end_image_url"
+   ],
+   "schema": {
+    "type": "object",
+    "required": [
+     "image_url"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string"
+     },
+     "duration": {
+      "type": "integer",
+      "default": 10,
+      "maximum": 30,
+      "minimum": 3
+     },
+     "image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     },
+     "image_urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "minLength": 1
+      },
+      "title": "Middle frames",
+      "maxItems": 8,
+      "description": "Intermediate frames between the first and end frames. Up to 8 images."
+     },
+     "resolution": {
+      "enum": [
+       "720p",
+       "1080p"
+      ],
+      "type": "string",
+      "default": "1080p"
+     },
+     "end_image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": true
+   },
+   "usageNotes": "## 3. Using this model\n\n### Frame order\n\nFrames are sent in this order: `image_url` → each entry in `image_urls` → `end_image_url`, if supplied. Put middle frames in the order you want them used. The schema allows at most 8 middle frames, leaving room for one first frame and one end frame: up to 10 images in total.\n\nOnly `image_url` is required. An end frame or middle frames alone cannot start a valid request. Omit unused optional frame fields rather than sending empty URL strings.\n\n### Output framing\n\nThis endpoint does not expose an `aspect_ratio` parameter. Prepare your input frames with the desired composition; use `resolution` to select 720p or 1080p output.\n\n\n## 6. Validation notes\n\nUse the exact field names and values listed above. `duration` must be an integer from 3 to 30, and `resolution` must be `720p` or `1080p`. Omit unused media fields instead of sending empty strings or nulls.\n\nThe schema permits additional properties, but undocumented keys do not create new model controls. Use only the parameters documented for this endpoint.\n\nThe first frame is required even when middle or end frames are supplied. Nine or more middle frames are rejected. `aspect_ratio` is not a documented control for this mode.",
+   "parameters": "| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `image_url` | `string` | Yes | — | First frame. A non-empty image URL is always required. |\n| `prompt` | `string` | No | — | Describe the desired action, transitions, and camera movement. May be omitted. |\n| `image_urls` | `string[]` | No | — | Middle frames, in sequence order. Maximum 8 images, even when the end frame is omitted. These are intermediate keyframes, not general reference images. |\n| `end_image_url` | `string` | No | — | Optional end frame. Does not replace the required first frame. |\n| `duration` | `integer` | No | 10 | Output duration in seconds. Integer from 3 to 30. |\n| `resolution` | `string` | No | 1080p | Output resolution: `720p` or `1080p`. |\n\nDefaults apply when a field is omitted. Send media as non-empty URLs accessible to the service, not local file paths. Replace the `example.com` URLs in the examples with your own reachable media URLs.",
+   "response": "Generation is asynchronous. A direct HTTP submission returns `request_id`, `status`, `status_url`, and `cancel_url`. Submission is not the finished video.\n\nThe SDK examples above use automatic polling. For direct HTTP integration, send authenticated GET requests to the returned `status_url`. Continue while `status` is `queued` or `in_progress`; stop on `completed`, `failed`, `nsfw`, or `canceled`. A `completed` video result exposes the generated URL as `video.url`. If generation fails, inspect the returned `error` before retrying.\n\n```bash\ncurl --request GET \\\n  --url \"$STATUS_URL\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nSet `STATUS_URL` to the URL returned by submission. Keep the same API credentials for subsequent requests.",
+   "outputType": "video",
+   "availability": "available"
+  },
+  {
+   "file": "research/console-models/kling-video__v4.0__reference-to-video.json",
+   "family": "kling4",
+   "title": "Kling 4.0 — Reference to Video",
+   "docsUrl": "https://open.higgsfield.ai/models/kling-video/v4.0/reference-to-video/playground",
+   "method": "POST",
+   "endpointUrl": "https://api.higgsfield.ai/kling-video/v4.0/reference-to-video",
+   "endpointId": "kling-video/v4.0/reference-to-video",
+   "required": [
+    "prompt"
+   ],
+   "properties": [
+    "prompt",
+    "duration",
+    "elements",
+    "image_url",
+    "image_urls",
+    "resolution",
+    "video_urls",
+    "aspect_ratio",
+    "end_image_url"
+   ],
+   "schema": {
+    "if": {
+     "required": [
+      "image_url"
+     ]
+    },
+    "else": {
+     "if": {
+      "required": [
+       "image_urls"
+      ],
+      "properties": {
+       "image_urls": {
+        "minItems": 1
+       }
+      }
+     },
+     "else": {
+      "if": {
+       "required": [
+        "end_image_url"
+       ]
+      },
+      "else": {
+       "if": {
+        "required": [
+         "video_urls"
+        ],
+        "properties": {
+         "video_urls": {
+          "minItems": 1
+         }
+        }
+       },
+       "else": {
+        "required": [
+         "elements"
+        ],
+        "properties": {
+         "elements": {
+          "minItems": 1
+         }
+        }
+       }
+      }
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "minLength": 1
+     },
+     "duration": {
+      "type": "integer",
+      "default": 10,
+      "maximum": 30,
+      "minimum": 3
+     },
+     "elements": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maxItems": 7
+     },
+     "image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     },
+     "image_urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "minLength": 1
+      },
+      "maxItems": 10
+     },
+     "resolution": {
+      "enum": [
+       "720p",
+       "1080p"
+      ],
+      "type": "string",
+      "default": "1080p"
+     },
+     "video_urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "minLength": 1
+      },
+      "maxItems": 5
+     },
+     "aspect_ratio": {
+      "enum": [
+       "21:9",
+       "16:9",
+       "9:16",
+       "1:1",
+       "adaptive"
+      ],
+      "type": "string",
+      "default": "adaptive"
+     },
+     "end_image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": true
+   },
+   "usageNotes": "## 3. Using this model\n\n### Required references\n\nA prompt alone is insufficient. Supply at least one non-empty `image_urls` or `video_urls` list. Empty lists do not satisfy the reference requirement.\n\n### Reference IDs in prompts\n\nImages are addressed as `@image_1`, `@image_2`, and so on, and videos as `@video_1`, `@video_2`, and so on, following array order.\n\nThis mode creates a new video from references. To edit an existing source video, use `kling-video/v4.0/video-edit` and its required `video_url`.\n\n### Input video processing\n\nEach supplied video URL is subject to a 2 GiB download limit. Input videos longer than 30 seconds are trimmed to their first 30 seconds before generation. This does not change the requested output `duration`, which remains an integer from 3 to 30 seconds.\n\n\n## 6. Validation notes\n\nUse the exact field names and values listed above. `duration` must be an integer from 3 to 30, and `resolution` must be `720p` or `1080p`. Omit unused media fields instead of sending empty strings or nulls.\n\nThe schema permits additional properties, but undocumented keys do not create new model controls. Use only the parameters documented for this endpoint.\n\nA prompt with no usable reference is invalid. An empty reference array does not satisfy the source requirement.",
+   "parameters": "| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `prompt` | `string` | Yes | — | A non-empty prompt describing the video and the role of each reference. |\n| `image_urls` | `string[]` | Conditional | — | Reference image URLs, up to 10 images. These guide the generated content; they are not middle frames in this mode. |\n| `video_urls` | `string[]` | Conditional | — | Reference video URLs, up to 5 videos. These are motion/content references, not the source video to edit. |\n| `duration` | `integer` | No | 10 | Output duration in seconds. Integer from 3 to 30. |\n| `resolution` | `string` | No | 1080p | Output resolution: `720p` or `1080p`. |\n| `aspect_ratio` | `string` | No | adaptive | Output aspect ratio: `21:9`, `16:9`, `9:16`, `1:1`, or `adaptive`. |\n\nDefaults apply when a field is omitted. Send media as non-empty URLs accessible to the service, not local file paths. Replace the `example.com` URLs in the examples with your own reachable media URLs.",
+   "response": "Generation is asynchronous. A direct HTTP submission returns `request_id`, `status`, `status_url`, and `cancel_url`. Submission is not the finished video.\n\nThe SDK examples above use automatic polling. For direct HTTP integration, send authenticated GET requests to the returned `status_url`. Continue while `status` is `queued` or `in_progress`; stop on `completed`, `failed`, `nsfw`, or `canceled`. A `completed` video result exposes the generated URL as `video.url`. If generation fails, inspect the returned `error` before retrying.\n\n```bash\ncurl --request GET \\\n  --url \"$STATUS_URL\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nSet `STATUS_URL` to the URL returned by submission. Keep the same API credentials for subsequent requests.",
+   "outputType": "video",
+   "availability": "available"
+  },
+  {
+   "file": "research/console-models/kling-video__v4.0__video-edit.json",
+   "family": "kling4",
+   "title": "Kling 4.0 — Video Edit",
+   "docsUrl": "https://open.higgsfield.ai/models/kling-video/v4.0/video-edit/playground",
+   "method": "POST",
+   "endpointUrl": "https://api.higgsfield.ai/kling-video/v4.0/video-edit",
+   "endpointId": "kling-video/v4.0/video-edit",
+   "required": [
+    "prompt",
+    "video_url"
+   ],
+   "properties": [
+    "prompt",
+    "duration",
+    "elements",
+    "image_url",
+    "video_url",
+    "image_urls",
+    "resolution",
+    "video_urls",
+    "aspect_ratio",
+    "end_image_url"
+   ],
+   "schema": {
+    "type": "object",
+    "required": [
+     "prompt",
+     "video_url"
+    ],
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "minLength": 1
+     },
+     "duration": {
+      "type": "integer",
+      "default": 10,
+      "maximum": 30,
+      "minimum": 3
+     },
+     "elements": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maxItems": 7
+     },
+     "image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     },
+     "video_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     },
+     "image_urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "minLength": 1
+      },
+      "maxItems": 10
+     },
+     "resolution": {
+      "enum": [
+       "720p",
+       "1080p"
+      ],
+      "type": "string",
+      "default": "1080p"
+     },
+     "video_urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "minLength": 1
+      },
+      "maxItems": 5
+     },
+     "aspect_ratio": {
+      "enum": [
+       "21:9",
+       "16:9",
+       "9:16",
+       "1:1",
+       "adaptive"
+      ],
+      "type": "string",
+      "default": "adaptive"
+     },
+     "end_image_url": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1
+     }
+    },
+    "additionalProperties": true
+   },
+   "usageNotes": "## 3. Using this model\n\n### Source video versus references\n\n`video_url` is the required source video to edit. `video_urls` contains optional reference videos; it does not replace the source. `image_urls` contains optional reference images. A source video plus a prompt is sufficient; references are not required.\n\nIn Playground, upload the source into **Video to edit**. Upload optional images and videos into the separate references block.\n\n### Reference IDs in edit prompts\n\nThe source is `@video_1`. Reference videos from `video_urls` start at `@video_2`, in array order. Reference images start at `@image_1`, in array order.\n\n`duration` controls the requested output duration; it is not automatically copied from the source video's length.\n\n### Input video processing\n\nEach supplied video URL is subject to a 2 GiB download limit. Input videos longer than 30 seconds are trimmed to their first 30 seconds before generation. This does not change the requested output `duration`, which remains an integer from 3 to 30 seconds.\n\n\n## 6. Validation notes\n\nUse the exact field names and values listed above. `duration` must be an integer from 3 to 30, and `resolution` must be `720p` or `1080p`. Omit unused media fields instead of sending empty strings or nulls.\n\nThe schema permits additional properties, but undocumented keys do not create new model controls. Use only the parameters documented for this endpoint.\n\nA reference video in `video_urls` does not satisfy the required `video_url`. Keep the source and reference roles separate.",
+   "parameters": "| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `prompt` | `string` | Yes | — | A non-empty instruction describing the edit to the source video. |\n| `video_url` | `string` | Yes | — | The single source video to edit. Displayed separately as Video to edit in Playground. |\n| `image_urls` | `string[]` | No | — | Reference image URLs, up to 10 images. These guide the generated content; they are not middle frames in this mode. |\n| `video_urls` | `string[]` | No | — | Reference video URLs, up to 5 videos. These are motion/content references, not the source video to edit. |\n| `duration` | `integer` | No | 10 | Output duration in seconds. Integer from 3 to 30. |\n| `resolution` | `string` | No | 1080p | Output resolution: `720p` or `1080p`. |\n| `aspect_ratio` | `string` | No | adaptive | Output aspect ratio: `21:9`, `16:9`, `9:16`, `1:1`, or `adaptive`. |\n\nDefaults apply when a field is omitted. Send media as non-empty URLs accessible to the service, not local file paths. Replace the `example.com` URLs in the examples with your own reachable media URLs.",
+   "response": "Generation is asynchronous. A direct HTTP submission returns `request_id`, `status`, `status_url`, and `cancel_url`. Submission is not the finished video.\n\nThe SDK examples above use automatic polling. For direct HTTP integration, send authenticated GET requests to the returned `status_url`. Continue while `status` is `queued` or `in_progress`; stop on `completed`, `failed`, `nsfw`, or `canceled`. A `completed` video result exposes the generated URL as `video.url`. If generation fails, inspect the returned `error` before retrying.\n\n```bash\ncurl --request GET \\\n  --url \"$STATUS_URL\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nSet `STATUS_URL` to the URL returned by submission. Keep the same API credentials for subsequent requests.",
+   "outputType": "video",
+   "availability": "available"
+  },
+  {
+   "file": "research/console-models/higgsfield__ai-influencer.json",
+   "family": null,
+   "title": "AI Influencer — AI Influencer",
+   "docsUrl": "https://open.higgsfield.ai/models/higgsfield/ai-influencer/playground",
+   "method": "POST",
+   "endpointUrl": "https://api.higgsfield.ai/higgsfield/ai-influencer",
+   "endpointId": "higgsfield/ai-influencer",
+   "required": [],
+   "properties": [
+    "seed",
+    "tier",
+    "brief",
+    "image_url",
+    "selection",
+    "body_color",
+    "pinned_species",
+    "trait_variants",
+    "item_image_urls",
+    "variation_index"
+   ],
+   "schema": {
+    "type": "object",
+    "$defs": {
+     "TraitVariants": {
+      "type": "object",
+      "title": "TraitVariants",
+      "required": [
+       "version",
+       "choices"
+      ],
+      "properties": {
+       "choices": {
+        "type": "object",
+        "title": "Choices",
+        "properties": {
+         "pr_centaur": {
+          "enum": [
+           "v1",
+           "v2",
+           "v3",
+           "v4",
+           "v5",
+           "v6",
+           "v7",
+           "v8",
+           "v9",
+           "v10"
+          ]
+         }
+        },
+        "maxProperties": 512,
+        "additionalProperties": {
+         "enum": [
+          "original",
+          "v1",
+          "v2",
+          "v3",
+          "v4",
+          "v5"
+         ],
+         "type": "string"
+        }
+       },
+       "version": {
+        "type": "string",
+        "const": "appearance-v2",
+        "title": "Version"
+       },
+       "animal_choices": {
+        "anyOf": [
+         {
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {
+           "type": "integer",
+           "maximum": 4,
+           "minimum": 0
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Animal Choices",
+        "default": null
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "tier": {
+         "enum": [
+          "normal",
+          "freak",
+          "total"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "body_color": {
+         "type": "null"
+        },
+        "pinned_species": {
+         "type": "null"
+        },
+        "trait_variants": {
+         "properties": {
+          "animal_choices": {
+           "type": "null"
+          }
+         }
+        },
+        "variation_index": {
+         "const": 0
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "tier": {
+         "not": {
+          "const": "insects"
+         }
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "pinned_species": {
+         "type": "null"
+        }
+       }
+      }
+     }
+    ],
+    "title": "AI Influencer input",
+    "properties": {
+     "seed": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "default": null,
+      "maximum": 1000000,
+      "minimum": 1
+     },
+     "tier": {
+      "enum": [
+       "normal",
+       "freak",
+       "total",
+       "insects",
+       "frogs",
+       "cats",
+       "dogs",
+       "capybaras",
+       "birds"
+      ],
+      "type": "string",
+      "default": "normal"
+     },
+     "brief": {
+      "type": "string",
+      "title": "",
+      "default": "",
+      "maxLength": 4000
+     },
+     "image_url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uri",
+      "default": null,
+      "maxLength": 2083,
+      "minLength": 1
+     },
+     "selection": {
+      "type": "object",
+      "default": {},
+      "maxProperties": 18,
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "body_color": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^#[0-9a-fA-F]{6}$"
+     },
+     "pinned_species": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "maxLength": 64,
+      "minLength": 1
+     },
+     "trait_variants": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/TraitVariants"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "item_image_urls": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "maxLength": 2083,
+       "minLength": 1
+      },
+      "default": [],
+      "maxItems": 3
+     },
+     "variation_index": {
+      "type": "integer",
+      "default": 0,
+      "maximum": 2147483647,
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   },
+   "usageNotes": "## Quick start\n\nSend a JSON request to `POST https://api.higgsfield.ai/higgsfield/ai-influencer` with your API key:\n\n\n\nSet `HF_API_KEY` to your `key-id:secret`. All input fields are optional; the default character type is `normal`.\n\nGeneration is asynchronous. The response includes `request_id`, `status`, `status_url` and `cancel_url`. Poll the returned `status_url` with the same authorization header. When `status` is `completed`, the generated sheet is available at `images[0].url`.\n\n\n## Character types\n\n| `tier` | Playground label | Character |\n| --- | --- | --- |\n| `normal` | Average | Human with natural appearance; default |\n| `freak` | Bold | Human with more unusual appearance traits |\n| `total` | Extreme | Human with stronger appearance transformations |\n| `insects` | Insect | Insect character |\n| `frogs` | Frog | Frog character |\n| `cats` | Cat | Cat character |\n| `dogs` | Dog | Dog character |\n| `capybaras` | Rodent | Capybara character |\n| `birds` | Bird | Bird character |\n\nUse the API values in the first column, not the display labels.\n\n\n## Inputs\n\n| Parameter | Type / default | Usage |\n| --- | --- | --- |\n| `tier` | string, `\"normal\"` | One of the nine character types above. |\n| `selection` | object, `{}` | Category keys mapped to arrays of option keys. Up to 18 categories; each category has its own selection limit. Discover current keys through the options endpoint below. |\n| `image_url` | URL or null, `null` | One identity reference photo. This is separate from item references. |\n| `item_image_urls` | URL array, `[]` | Up to three clothing, footwear or item references, in order. |\n| `brief` | string, `\"\"` | Optional character direction, up to 4,000 characters. Supported by the API even though hidden in the playground form. |\n| `seed` | integer or null, `null` | Character-selection seed from 1 to 1,000,000. Omit it for an automatically generated seed. |\n| `variation_index` | integer, `0` | Animal sequence position from 0 to 2,147,483,647. Human types require `0`. |\n| `body_color` | string or null | Optional animal body color as `#RRGGBB`. Human types require omission or null. |\n| `pinned_species` | string or null | Optional valid insect species ID, 1–64 characters, to keep the species fixed while varying its look. Only supported with `tier=\"insects\"`. Unknown IDs are rejected. |\n| `trait_variants` | object or null, `null` | Advanced overrides for selected appearance traits; normally omit this field. See below. |\n\nImage URLs must be reachable by the API and point to non-animated JPEG, PNG or WebP files. The download limit is 64 MiB per image; images must also pass decoding and image validation. Upload local files first and pass their URLs, rather than file objects or base64 data.\n\n### Identity photo and item references\n\n`image_url` is the **Upload your photo** field. `item_image_urls` is **Add elements or references**. The identity photo does not count toward the three-item limit.\n\n\n\nReplace these example URLs with your uploaded images. The identity reference guides the character's likeness; item references guide clothing or other items.\n\n\n## Appearance options\n\nFetch `GET https://api.higgsfield.ai/models/higgsfield/ai-influencer/options` to discover the current catalog. This endpoint does not require authentication when the model is visible and publicly available; it returns `404` while the model is hidden or unavailable in the public catalog. Generation always requires authentication and model access.\n\nThe response contains `config_revision` and `categories`. Each category provides `key`, `label`, `tiers`, `max` and `options`. Each option provides `key`, `label`, nullable `img`, nullable `color`, nullable `tiers`, nullable `slot` and `exclusive`.\n\nTo build a selection:\n\n1. Keep categories whose `tiers` include the selected character type. Human and animal categories can share a key; choose the matching tier's category.\n2. If an option has a non-null `tiers` list, show it only for those types.\n3. Send category and option **keys** in `selection`, with at most `max` options per category. Select at most one option for each non-null facial `slot`. An `exclusive` option must be selected alone in its category.\n4. Use `img` for previews, `color` for color swatches, and labels when no visual is provided. A null preview does not mean the option is invalid. Preserve catalog order and refresh cached choices when `config_revision` changes.\n\nFor example:\n\n\n\nThe catalog includes human settings such as gender, ethnicity, age, skin tone, height, body type, proportions, eyes, hair, distinctive features, style and accessories. Available options depend on the character type. Rebuild or filter selections when switching between human and animal types; stale or incompatible keys are rejected.\n\n\n## Animal variations\n\nKeep `seed` and `tier` fixed and increment `variation_index` for successive animal selections:\n\n\n\nUse index `1` for the next request, then `2`, and so on. Species cycle through the available set without repeats within a cycle, while appearance components vary independently. Explicit selections and trait overrides can constrain the variation; pinning an insect species keeps that species fixed.\n\nThe seed controls character selection, not exact output pixels. Repeating a seed and index does not guarantee an identical rendered image, and catalog changes can affect future selections. An automatically generated seed is not returned as additional response metadata; supply and store your own seed when you need a sequence. Use the standard `Idempotency-Key` header to deduplicate retries, with a new key for each new variation.\n\n\n## Advanced trait overrides\n\nWhen supplying `trait_variants`, include `\"version\": \"appearance-v2\"` and a `choices` object mapping eligible selected trait keys to their supported variant IDs. General variants are `original` and `v1`–`v5`; the current schema additionally permits `v1`–`v10` for `pr_centaur`. Variants must be supported by the current trait catalog.\n\nFor animals, optional `animal_choices` maps eligible selected animal option keys to integer indices `0`–`4`. This field must be omitted or null for human types. Unspecified eligible traits use their original/default variant when an override object is supplied. The public options endpoint does not expose the internal trait-variant or insect-species catalogs; omit these advanced overrides unless you already have valid identifiers.",
+   "parameters": null,
+   "response": null,
+   "outputType": "image",
+   "availability": "available"
+  },
+  {
+   "file": "research/console-models/higgsfield-ai__soul__v2__image-to-image.json",
+   "family": "soul-2",
+   "title": "Soul 2 — Image to Image",
+   "docsUrl": "https://open.higgsfield.ai/models/higgsfield-ai/soul/v2/image-to-image/playground",
+   "method": "POST",
+   "endpointUrl": "https://api.higgsfield.ai/higgsfield-ai/soul/v2/image-to-image",
+   "endpointId": "higgsfield-ai/soul/v2/image-to-image",
+   "required": [
+    "prompt",
+    "image_url"
+   ],
+   "properties": [
+    "seed",
+    "prompt",
+    "style_id",
+    "image_url",
+    "batch_size",
+    "resolution",
+    "aspect_ratio",
+    "enhance_prompt",
+    "custom_reference_id",
+    "custom_reference_strength"
+   ],
+   "schema": {
+    "type": "object",
+    "title": "Soul V2 Image to Image",
+    "required": [
+     "prompt",
+     "image_url"
+    ],
+    "properties": {
+     "seed": {
+      "type": "integer",
+      "title": "Seed",
+      "default": null,
+      "maximum": 1000000,
+      "minimum": 1
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt",
+      "description": "Write your prompt here"
+     },
+     "style_id": {
+      "type": "string",
+      "title": "Soul Style",
+      "format": "uuid"
+     },
+     "image_url": {
+      "type": "string",
+      "title": "Reference image",
+      "format": "uri",
+      "minLength": 1
+     },
+     "batch_size": {
+      "enum": [
+       1,
+       4
+      ],
+      "type": "integer",
+      "title": "Result images",
+      "default": 1
+     },
+     "resolution": {
+      "enum": [
+       "720p",
+       "1080p"
+      ],
+      "type": "string",
+      "title": "Resolution",
+      "default": "720p"
+     },
+     "aspect_ratio": {
+      "enum": [
+       "9:16",
+       "16:9",
+       "4:3",
+       "3:4",
+       "1:1",
+       "2:3",
+       "3:2"
+      ],
+      "type": "string",
+      "title": "Aspect Ratio",
+      "default": "4:3"
+     },
+     "enhance_prompt": {
+      "type": "boolean",
+      "title": "Enhance Prompt",
+      "default": true
+     },
+     "custom_reference_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "title": "Soul ID",
+      "format": "uuid",
+      "default": null,
+      "description": "ID of a completed Soul ID trained with model_version v2 in your API account. Create one using POST /v1/custom-references."
+     },
+     "custom_reference_strength": {
+      "type": "number",
+      "title": "Soul ID strength",
+      "default": 1,
+      "maximum": 1,
+      "minimum": 0,
+      "description": "Strength of the custom reference, from 0 to 1. Used when custom_reference_id is provided."
+     }
+    }
+   },
+   "usageNotes": "## 4. Custom references (Soul ID)\n\nA [Soul ID](https://open.higgsfield.ai/models/soul-id/playground) is a trained custom reference that lets you reuse a person's identity in Soul 2 generations. Create it once, wait for training to finish, and pass its ID as `custom_reference_id`.\n\n### Create a Soul ID for Soul 2\n\nSend `POST /v1/custom-references` with a name, 1–100 input images, and **`model_version: \"v2\"`**. The default model version is `v1`, so explicitly select `v2` for Soul 2. Replace the example URLs with accessible images of the person you want to use.\n\n\n\nSave the response's `id`. This is the Soul ID to use as `custom_reference_id`; it is not a generation `request_id`.\n\n### Wait until the reference is ready\n\n\n\nRepeat the GET request at intervals until `status` is `completed`. If it is `failed`, training did not produce a usable reference. You can find existing Soul IDs with `GET /v1/custom-references/list?page=1&page_size=20`.\n\nUse credentials belonging to the same API account for creation and generation. References belonging to another account, missing references, and references whose status is not `completed` cannot be used.\n\n### Generate with your Soul ID\n\nReplace `YOUR_COMPLETED_SOUL_ID` with the UUID returned when creating the reference. `custom_reference_strength` is optional, defaults to `1.0`, and accepts values from `0` to `1`.\n\nFor image-to-image, also provide `image_url`: it supplies the scene reference, while `custom_reference_id` supplies the trained character identity. Reference-image prompt processing remains enabled.\n\n\n\nThe generation response contains `request_id` and `status_url`. Poll `status_url` until completion and read the generated image URLs from `images`.",
+   "parameters": "| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `seed` | `integer` | No | `null` | Seed. Minimum: 1. Maximum: 1000000. |\n| `image_url` | `string` (URL) | Yes | `—` | Publicly accessible reference image URL. Required even when using a Soul ID. |\n| `prompt` | `string` | Yes | `—` | Prompt. |\n| `style_id` | `string` | No | `—` | Soul Style. |\n| `custom_reference_id` | `string` (UUID) or `null` | No | `null` | Completed Soul ID trained for Soul 2 in the same API account. See Custom references below. |\n| `custom_reference_strength` | `number` | No | `1.0` | Soul ID strength, from 0 to 1. Used with `custom_reference_id`. |\n| `batch_size` | `integer` | No | `1` | Result images. Options: 1, 4. |\n| `resolution` | `string` | No | `\"720p\"` | Resolution. Options: 720p, 1080p. |\n| `aspect_ratio` | `string` | No | `\"4:3\"` | Aspect Ratio. Options: 9:16, 16:9, 4:3, 3:4, 1:1, 2:3, 3:2. |\n| `enhance_prompt` | `boolean` | No | `true` | Reference-image prompt processing is always enabled for this model. |",
+   "response": null,
+   "outputType": "image",
+   "availability": "available"
+  }
+ ]
+}

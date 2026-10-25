@@ -1,0 +1,739 @@
+{
+  "title": "Higgsfield consumer prices (higgsfield.ai), the base of our 30%-under target",
+  "decision": "docs/decisions.md 13.31",
+  "capturedAt": "2026-10-24 / 2026-10-25",
+  "howToRead": [
+    "Each referenced model lists points: a configuration of our catalog entry (`when`, catalog setting keys and values; `workflows` limits a point to some catalog workflow ids) and Higgsfield's consumer price for it in Higgsfield credits per `seconds` of output (or of source video for per-source-second models), or per image.",
+    "`pnpm db:seed:pricing` converts each point to USD per unit (credits × referenceCredit.usdPerCredit ÷ seconds) and stores it as `model_pricing.reference`; lib/billing/price.ts prices the target as ceil(0.7 × that USD × the request's units / CREDIT_USD_VALUE), with the no-loss floor (lib/billing/pricing-policy.ts).",
+    "A configuration no point matches has no reference: it is priced at CREDIT_MARKUP and the floor, whichever is higher (in practice the floor).",
+    "Where the site shows `~N credits`, N is taken as the price. Where two captures disagree, the lower one is used, so the target never sits above 70% of what Higgsfield charges."
+  ],
+  "referenceCredit": {
+    "plan": "Pro",
+    "interval": "monthly",
+    "usd": 29,
+    "credits": 600,
+    "usdPerCredit": 0.0483333,
+    "why": "The mid tier of the three individual plans (Basic, Pro, Max), billed monthly, at its default 600-credit size. Annual billing and the larger tiers are cheaper per credit; Basic is dearer.",
+    "source": "plans"
+  },
+  "plans": [
+    {
+      "plan": "Basic",
+      "monthlyUsd": 9,
+      "annualUsdPerMonth": 9,
+      "credits": 120,
+      "usdPerCredit": 0.075
+    },
+    {
+      "plan": "Pro",
+      "monthlyUsd": 29,
+      "annualUsdPerMonth": 23,
+      "credits": 600,
+      "usdPerCredit": 0.0483333,
+      "note": "A 900-credit size is $43 monthly / $34 annual (plan finder)."
+    },
+    {
+      "plan": "Max",
+      "monthlyUsd": 79,
+      "annualUsdPerMonth": 59,
+      "credits": 1800,
+      "usdPerCredit": 0.0438889,
+      "note": "Larger sizes (3,600 and 5,400 credits) exist; their prices were not captured."
+    }
+  ],
+  "sources": {
+    "plans": "higgsfield.ai/pricing, signed out: docs/screens/pricing-1440.txt (annual), pricing-monthly-cards-1440.txt (monthly), pricing-plan-finder-1440.txt (900-credit Pro). '= 300 Nano Banana Pro Generations' at 2 credits each is the 600-credit Pro; '= 900' the 1,800-credit Max.",
+    "table": "higgsfield.ai/pricing → Compare Features, the per-model credit table: docs/screens/pricing-compare-expanded-1440.txt (2026-10-24) and docs/screens/pricing-viewmore-1440.txt (2026-10-25, both View More lists expanded; read-only capture, cookies declined).",
+    "generate": "The Generate button's cost on higgsfield.ai/ai/video, signed out: docs/screens/video-1440.json (Seedance 2.5, 5 s, 1080p, high bitrate: 80), video-480p-high-cost-1440.json and video-480p-standard-cost-1440.json (480p: 15), video-bitrate-popover-1440.json (720p: 35), video-duration-10s-cost-1440.json (10 s 1080p: 160), video-duration-30s-cost-1440.json (30 s 1080p: 480), video-kling3-1440.json (Kling 3.0 4K 5 s: 30), video-tab-motion-1440.json (Kling 3.0 Motion Control 720p: 7)."
+  },
+  "models": {
+    "soul-2": {
+      "status": "reference",
+      "higgsfield": "Higgsfield Soul 2.0",
+      "points": [
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 0.12,
+          "per": "image",
+          "label": "Higgsfield Soul 2.0 0.12 credits/image",
+          "source": "table",
+          "note": "The table names no resolution; applied to our default (720p) only."
+        }
+      ]
+    },
+    "soul-cinema": {
+      "status": "no reference",
+      "note": "Not sold: no API price (hidden)."
+    },
+    "soul-standard": {
+      "status": "reference",
+      "higgsfield": "Higgsfield Soul",
+      "points": [
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 0.25,
+          "per": "image",
+          "label": "Higgsfield Soul 0.25 credits/image",
+          "source": "table",
+          "note": "The table names no resolution; applied to our default (720p) only."
+        }
+      ]
+    },
+    "soul-2-image-to-image": {
+      "status": "no reference",
+      "note": "No image-to-image Soul 2.0 price on the site (Soul Inpaint is a different tool)."
+    },
+    "ai-influencer": {
+      "status": "no reference",
+      "note": "The plans list free AI Influencer generations only; no credit price."
+    },
+    "marketing-studio-image": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "ads-studio": {
+      "status": "no reference",
+      "note": "The plans list free Ads Studio generations only; no credit price."
+    },
+    "grok-imagine-2": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "ideogram-4": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "qwen-image-3": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "recraft-4.1": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "recraft-4.1-utility": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "z-image-turbo": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "seedance-2.5": {
+      "status": "reference",
+      "higgsfield": "Seedance 2.5",
+      "points": [
+        {
+          "workflows": [
+            "text-to-video",
+            "image-to-video"
+          ],
+          "when": {
+            "resolution": "480p"
+          },
+          "credits": 15,
+          "seconds": 5,
+          "label": "Seedance 2.5 480p 5 s: Generate 15",
+          "source": "generate",
+          "note": "Standard and high bitrate both read 15. Pro's '~40 Seedance 2.5 videos' for 600 credits agrees."
+        },
+        {
+          "workflows": [
+            "text-to-video",
+            "image-to-video"
+          ],
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 35,
+          "seconds": 5,
+          "label": "Seedance 2.5 720p 5 s: Generate 35",
+          "source": "generate"
+        },
+        {
+          "workflows": [
+            "text-to-video",
+            "image-to-video"
+          ],
+          "when": {
+            "resolution": "1080p"
+          },
+          "credits": 80,
+          "seconds": 5,
+          "label": "Seedance 2.5 1080p 5 s: Generate 80",
+          "source": "generate",
+          "note": "10 s reads 160 and 30 s 480: linear in seconds."
+        }
+      ],
+      "note": "Reference-to-video and extend bill input video too; no consumer price for them."
+    },
+    "seedance-2.5-edit": {
+      "status": "no reference",
+      "note": "No edit price on the site."
+    },
+    "kling-o3-edit": {
+      "status": "no reference",
+      "note": "No Kling Omni 3 edit price on the site."
+    },
+    "kling-omni-edit": {
+      "status": "no reference",
+      "note": "No Kling Omni edit price on the site."
+    },
+    "seedance-2": {
+      "status": "reference",
+      "higgsfield": "Seedance 2.0",
+      "points": [
+        {
+          "workflows": [
+            "text-to-video",
+            "image-to-video"
+          ],
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 22,
+          "seconds": 5,
+          "label": "Seedance 2.0 720p ~22 credits/5s",
+          "source": "table"
+        },
+        {
+          "workflows": [
+            "text-to-video",
+            "image-to-video"
+          ],
+          "when": {
+            "resolution": "1080p"
+          },
+          "credits": 60,
+          "seconds": 5,
+          "label": "Seedance 2.0 1080p ~60 credits/5s",
+          "source": "table"
+        },
+        {
+          "workflows": [
+            "text-to-video",
+            "image-to-video"
+          ],
+          "when": {
+            "resolution": "4k"
+          },
+          "credits": 110,
+          "seconds": 5,
+          "label": "Seedance 2.0 4K ~110 credits/5s",
+          "source": "table"
+        }
+      ],
+      "note": "No 480p price (Seedance 2.0 Fast is a different model)."
+    },
+    "kling-4": {
+      "status": "no reference",
+      "note": "Kling 4.0 is in the site's picker but not on the price table."
+    },
+    "kling-3": {
+      "status": "reference",
+      "higgsfield": "Kling 3.0",
+      "points": [
+        {
+          "when": {
+            "tier": "std"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Kling 3.0 720p ~7 credits/5s",
+          "source": "table",
+          "note": "Standard ≈ 720p and Pro ≈ 1080p (implied, docs/model-catalog.md §4). The plan finder says ≈ 14 credits per 8 s 720p; the table's lower figure is used."
+        },
+        {
+          "when": {
+            "tier": "pro"
+          },
+          "credits": 8,
+          "seconds": 5,
+          "label": "Kling 3.0 1080p ~8 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "tier": "4k"
+          },
+          "credits": 30,
+          "seconds": 5,
+          "label": "Kling 3.0 4K ~30 credits/5s (Generate 30)",
+          "source": "table"
+        }
+      ]
+    },
+    "kling-3-turbo": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "kling-2.6": {
+      "status": "reference",
+      "higgsfield": "Kling 2.6",
+      "points": [
+        {
+          "when": {
+            "sound": true
+          },
+          "credits": 10,
+          "seconds": 5,
+          "label": "Kling 2.6 with sound ~10 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "sound": false
+          },
+          "credits": 5,
+          "seconds": 5,
+          "label": "Kling 2.6 without sound ~5 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "kling-2.5": {
+      "status": "reference",
+      "higgsfield": "Kling 2.5 Turbo",
+      "points": [
+        {
+          "when": {
+            "tier": "standard"
+          },
+          "credits": 4,
+          "seconds": 5,
+          "label": "Kling 2.5 Turbo 720p ~4 credits/5s",
+          "source": "table",
+          "note": "Standard ≈ 720p, Pro ≈ 1080p (implied)."
+        },
+        {
+          "when": {
+            "tier": "pro"
+          },
+          "credits": 6,
+          "seconds": 5,
+          "label": "Kling 2.5 Turbo 1080p ~6 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "kling-3-motion-control": {
+      "status": "reference",
+      "higgsfield": "Kling 3.0 Motion Control",
+      "points": [
+        {
+          "when": {
+            "tier": "std"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Kling 3.0 Motion Control 720p ~7 credits/5s (Generate 7)",
+          "source": "table",
+          "note": "Per 5 s of the motion clip (our rule bills source seconds)."
+        },
+        {
+          "when": {
+            "tier": "pro"
+          },
+          "credits": 12,
+          "seconds": 5,
+          "label": "Kling 3.0 Motion Control 1080p ~12 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "kling-2.6-motion-control": {
+      "status": "reference",
+      "higgsfield": "Kling 2.6 Motion Control",
+      "points": [
+        {
+          "when": {
+            "tier": "std"
+          },
+          "credits": 5,
+          "seconds": 5,
+          "label": "Kling 2.6 Motion Control 720p ~5 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "tier": "pro"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Kling 2.6 Motion Control 1080p ~7 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "kling-o3": {
+      "status": "reference",
+      "higgsfield": "Kling Omni 3",
+      "points": [
+        {
+          "workflows": [
+            "image-reference",
+            "prompt-only"
+          ],
+          "when": {
+            "quality": "std"
+          },
+          "credits": 5,
+          "seconds": 5,
+          "label": "Kling Omni 3 Image Reference 720p ~5 credits/5s",
+          "source": "table",
+          "note": "Our Kling O3 is the site's Kling Omni 3; std ≈ 720p, pro ≈ 1080p."
+        },
+        {
+          "workflows": [
+            "image-reference",
+            "prompt-only"
+          ],
+          "when": {
+            "quality": "pro"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Kling Omni 3 Image Reference 1080p ~7 credits/5s",
+          "source": "table"
+        },
+        {
+          "workflows": [
+            "first-last-frame"
+          ],
+          "when": {
+            "quality": "std"
+          },
+          "credits": 5,
+          "seconds": 5,
+          "label": "Kling Omni 3 FLF 720p ~5 credits/5s",
+          "source": "table"
+        },
+        {
+          "workflows": [
+            "first-last-frame"
+          ],
+          "when": {
+            "quality": "pro"
+          },
+          "credits": 6,
+          "seconds": 5,
+          "label": "Kling Omni 3 FLF 1080p ~6 credits/5s",
+          "source": "table"
+        }
+      ],
+      "note": "No 4K and no video-reference price."
+    },
+    "kling-omni": {
+      "status": "reference",
+      "higgsfield": "Kling Omni 1",
+      "points": [
+        {
+          "workflows": [
+            "first-last-frame",
+            "image-reference",
+            "prompt-only"
+          ],
+          "when": {
+            "quality": "std"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Kling Omni 1 720p ~7 credits/5s",
+          "source": "table",
+          "note": "Our Kling Omni is the site's Kling Omni 1 (assumed from the generation; the site names no workflow)."
+        },
+        {
+          "workflows": [
+            "first-last-frame",
+            "image-reference",
+            "prompt-only"
+          ],
+          "when": {
+            "quality": "pro"
+          },
+          "credits": 10,
+          "seconds": 5,
+          "label": "Kling Omni 1 1080p ~10 credits/5s",
+          "source": "table"
+        }
+      ],
+      "note": "No video-reference price."
+    },
+    "wan-3": {
+      "status": "reference",
+      "higgsfield": "Wan 3.0",
+      "points": [
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "credits": 5,
+          "seconds": 5,
+          "label": "Wan 3.0 480p 5 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 8.75,
+          "seconds": 5,
+          "label": "Wan 3.0 720p 8.75 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "credits": 17.5,
+          "seconds": 5,
+          "label": "Wan 3.0 1080p 17.5 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "wan-3-prime": {
+      "status": "reference",
+      "higgsfield": "Wan 3.0 Prime",
+      "points": [
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "credits": 7.5,
+          "seconds": 5,
+          "label": "Wan 3.0 Prime 480p 7.5 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 15,
+          "seconds": 5,
+          "label": "Wan 3.0 Prime 720p 15 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "credits": 30,
+          "seconds": 5,
+          "label": "Wan 3.0 Prime 1080p 30 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "wan-2.7": {
+      "status": "no reference",
+      "note": "Not on the price table (Wan 2.6 and 2.5 are)."
+    },
+    "wan-2.6": {
+      "status": "reference",
+      "higgsfield": "Wan 2.6",
+      "points": [
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "credits": 5,
+          "seconds": 5,
+          "label": "Wan 2.6 480p ~5 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Wan 2.6 720p ~7 credits/5s",
+          "source": "table"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "credits": 10,
+          "seconds": 5,
+          "label": "Wan 2.6 1080p ~10 credits/5s",
+          "source": "table"
+        }
+      ]
+    },
+    "happy-horse-1.1": {
+      "status": "no reference",
+      "note": "In the site's picker, not on the price table."
+    },
+    "happy-horse-1": {
+      "status": "no reference",
+      "note": "In the site's picker, not on the price table."
+    },
+    "cinema-studio-4": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "grok-imagine-video-1.5": {
+      "status": "reference",
+      "higgsfield": "Grok Video",
+      "points": [
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "credits": 7,
+          "seconds": 5,
+          "label": "Grok Video ~7 credits/5s",
+          "source": "table",
+          "note": "The table names neither version nor resolution; applied to our default (480p) only."
+        }
+      ]
+    },
+    "minimax-h3": {
+      "status": "no reference",
+      "note": "In the site's picker, not on the price table."
+    },
+    "minimax-hailuo-2.3": {
+      "status": "reference",
+      "higgsfield": "Minimax Hailuo 2.3",
+      "points": [
+        {
+          "when": {},
+          "credits": 6,
+          "seconds": 6,
+          "label": "Minimax Hailuo 2.3 768p ~6 credits/6s",
+          "source": "table",
+          "note": "Our Hailuo 2.3 Standard is fixed at 768p."
+        }
+      ]
+    },
+    "ltx-2.5-fast": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "ltx-2.5-pro": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "pixverse-6": {
+      "status": "no reference",
+      "note": "Not on the price table."
+    },
+    "genjutsu": {
+      "status": "no reference",
+      "note": "The plans list free Genjutsu generations only; no credit price."
+    },
+    "nano-banana-pro": {
+      "status": "reference",
+      "higgsfield": "Nano Banana Pro",
+      "points": [
+        {
+          "when": {
+            "imageSize": "1K"
+          },
+          "credits": 2,
+          "per": "image",
+          "label": "Nano Banana Pro 2 credits/image",
+          "source": "table",
+          "note": "Direct provider (Google, decision 13.33). The table's non-4K price, applied to 1K and 2K."
+        },
+        {
+          "when": {
+            "imageSize": "2K"
+          },
+          "credits": 2,
+          "per": "image",
+          "label": "Nano Banana Pro 2 credits/image",
+          "source": "table"
+        },
+        {
+          "when": {
+            "imageSize": "4K"
+          },
+          "credits": 4,
+          "per": "image",
+          "label": "Nano Banana Pro 4K 4 credits/image",
+          "source": "table"
+        }
+      ]
+    },
+    "nano-banana-2.1": {
+      "status": "no reference",
+      "note": "Direct provider (Google). The table lists Nano Banana 2 (gemini-3.1-flash-image) and Nano Banana, not 2.1."
+    },
+    "gpt-image-2": {
+      "status": "reference",
+      "higgsfield": "GPT Image",
+      "points": [
+        {
+          "when": {},
+          "credits": 1,
+          "per": "image",
+          "label": "GPT Image 1 credit/image",
+          "source": "table",
+          "note": "Direct provider (OpenAI, decision 13.33). The table names no GPT Image version, quality or size; applied to every configuration."
+        }
+      ]
+    },
+    "gpt-image-2.5": {
+      "status": "reference",
+      "higgsfield": "GPT Image",
+      "points": [
+        {
+          "when": {},
+          "credits": 1,
+          "per": "image",
+          "label": "GPT Image 1 credit/image",
+          "source": "table",
+          "note": "Direct provider (OpenAI, decision 13.36), as gpt-image-2: the table names no GPT Image version, quality or size. The live picker's GPT Image 2.5 Flare / Sunburst have no row of their own. The floor (decision 13.31) prices every configuration above low."
+        }
+      ]
+    },
+    "elevenlabs-tts": {
+      "status": "no reference",
+      "note": "Direct provider (ElevenLabs). The price table has no audio rows."
+    },
+    "elevenlabs-sound-effects": {
+      "status": "no reference",
+      "note": "Direct provider (ElevenLabs). The price table has no audio rows."
+    },
+    "elevenlabs-music": {
+      "status": "no reference",
+      "note": "Direct provider (ElevenLabs). The price table has no audio rows."
+    },
+    "seedream-5-pro": {
+      "status": "reference",
+      "higgsfield": "Seedream",
+      "points": [
+        {
+          "when": {},
+          "credits": 1,
+          "per": "image",
+          "label": "Seedream 1 credit/image",
+          "source": "table",
+          "note": "Direct provider (BytePlus ModelArk, decision 13.33). The table names no Seedream version or size; applied to every configuration."
+        }
+      ]
+    },
+    "seedream-5-flash": {
+      "status": "reference",
+      "higgsfield": "Seedream",
+      "points": [
+        {
+          "when": {},
+          "credits": 1,
+          "per": "image",
+          "label": "Seedream 1 credit/image",
+          "source": "table",
+          "note": "Direct provider (BytePlus ModelArk, decision 13.33). The table names no Seedream version or size; applied to every configuration."
+        }
+      ]
+    }
+  }
+}

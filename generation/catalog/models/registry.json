@@ -1,0 +1,1188 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "items": [
+    {
+      "name": "models",
+      "type": "registry:item",
+      "title": "All models",
+      "description": "Every model in the Higgsfield catalog. Install alongside a template item.",
+      "categories": [
+        "model"
+      ],
+      "files": [
+        {
+          "path": "ads-studio.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ads-studio.ts"
+        },
+        {
+          "path": "ai-influencer.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ai-influencer.ts"
+        },
+        {
+          "path": "cinema-studio-4.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/cinema-studio-4.ts"
+        },
+        {
+          "path": "dop.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/dop.ts"
+        },
+        {
+          "path": "elevenlabs-music.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/elevenlabs-music.ts"
+        },
+        {
+          "path": "elevenlabs-sound-effects.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/elevenlabs-sound-effects.ts"
+        },
+        {
+          "path": "elevenlabs-tts.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/elevenlabs-tts.ts"
+        },
+        {
+          "path": "flux-2.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/flux-2.ts"
+        },
+        {
+          "path": "flux-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/flux-3.ts"
+        },
+        {
+          "path": "genjutsu.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/genjutsu.ts"
+        },
+        {
+          "path": "gpt-image.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/gpt-image.ts"
+        },
+        {
+          "path": "grok-imagine-2.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/grok-imagine-2.ts"
+        },
+        {
+          "path": "grok-imagine-video-1.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/grok-imagine-video-1.5.ts"
+        },
+        {
+          "path": "happy-horse-1.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/happy-horse-1.ts"
+        },
+        {
+          "path": "happy-horse-1.1.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/happy-horse-1.1.ts"
+        },
+        {
+          "path": "ideogram-4.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ideogram-4.ts"
+        },
+        {
+          "path": "kling-2.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-2.5.ts"
+        },
+        {
+          "path": "kling-2.6.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-2.6.ts"
+        },
+        {
+          "path": "kling-2.6-motion-control.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-2.6-motion-control.ts"
+        },
+        {
+          "path": "kling-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-3.ts"
+        },
+        {
+          "path": "kling-3-motion-control.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-3-motion-control.ts"
+        },
+        {
+          "path": "kling-4.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-4.ts"
+        },
+        {
+          "path": "kling-o3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-o3.ts"
+        },
+        {
+          "path": "kling-omni.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-omni.ts"
+        },
+        {
+          "path": "ltx-2.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ltx-2.5.ts"
+        },
+        {
+          "path": "marketing-studio-image.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/marketing-studio-image.ts"
+        },
+        {
+          "path": "minimax-h3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/minimax-h3.ts"
+        },
+        {
+          "path": "minimax-hailuo-2.3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/minimax-hailuo-2.3.ts"
+        },
+        {
+          "path": "nano-banana.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/nano-banana.ts"
+        },
+        {
+          "path": "pixverse-6.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/pixverse-6.ts"
+        },
+        {
+          "path": "qwen-image-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/qwen-image-3.ts"
+        },
+        {
+          "path": "recraft-4.1.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/recraft-4.1.ts"
+        },
+        {
+          "path": "seedance-2.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/seedance-2.ts"
+        },
+        {
+          "path": "seedance-2.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/seedance-2.5.ts"
+        },
+        {
+          "path": "seedream.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/seedream.ts"
+        },
+        {
+          "path": "soul.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/soul.ts"
+        },
+        {
+          "path": "wan-2.6.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-2.6.ts"
+        },
+        {
+          "path": "wan-2.7.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-2.7.ts"
+        },
+        {
+          "path": "wan-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-3.ts"
+        },
+        {
+          "path": "wan-3-prime.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-3-prime.ts"
+        },
+        {
+          "path": "z-image-turbo.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/z-image-turbo.ts"
+        }
+      ]
+    },
+    {
+      "name": "ads-studio",
+      "type": "registry:item",
+      "title": "Ads Studio",
+      "description": "Ads Studio image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "ads-studio"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "ads-studio.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ads-studio.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-influencer",
+      "type": "registry:item",
+      "title": "AI Influencer",
+      "description": "AI Influencer image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "ai-influencer"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "ai-influencer.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ai-influencer.ts"
+        }
+      ]
+    },
+    {
+      "name": "cinema-studio-4",
+      "type": "registry:item",
+      "title": "Text to video",
+      "description": "Text to video, Reference to video, Cinema Studio 4.0 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "text-to-video",
+          "reference-to-video",
+          "cinema-studio-4"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "cinema-studio-4.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/cinema-studio-4.ts"
+        }
+      ]
+    },
+    {
+      "name": "dop",
+      "type": "registry:item",
+      "title": "DoP",
+      "description": "DoP video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "dop"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "dop.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/dop.ts"
+        }
+      ]
+    },
+    {
+      "name": "elevenlabs-music",
+      "type": "registry:item",
+      "title": "ElevenLabs Music",
+      "description": "ElevenLabs Music video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "elevenlabs-music"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "elevenlabs-music.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/elevenlabs-music.ts"
+        }
+      ]
+    },
+    {
+      "name": "elevenlabs-sound-effects",
+      "type": "registry:item",
+      "title": "ElevenLabs Sound Effects",
+      "description": "ElevenLabs Sound Effects video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "elevenlabs-sound-effects"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "elevenlabs-sound-effects.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/elevenlabs-sound-effects.ts"
+        }
+      ]
+    },
+    {
+      "name": "elevenlabs-tts",
+      "type": "registry:item",
+      "title": "ElevenLabs Speech",
+      "description": "ElevenLabs Speech video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "elevenlabs-tts"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "elevenlabs-tts.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/elevenlabs-tts.ts"
+        }
+      ]
+    },
+    {
+      "name": "flux-2",
+      "type": "registry:item",
+      "title": "Flux 2",
+      "description": "Flux 2 image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "flux-2"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "flux-2.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/flux-2.ts"
+        }
+      ]
+    },
+    {
+      "name": "flux-3",
+      "type": "registry:item",
+      "title": "Flux 3",
+      "description": "Flux 3 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "flux-3"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "flux-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/flux-3.ts"
+        }
+      ]
+    },
+    {
+      "name": "genjutsu",
+      "type": "registry:item",
+      "title": "Motion transfer",
+      "description": "Motion transfer, Object swap, Restyle, Motion transfer, Object swap, Genjutsu video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "motion-transfer",
+          "object-swap",
+          "restyle",
+          "motion-transfer",
+          "object-swap",
+          "genjutsu"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "genjutsu.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/genjutsu.ts"
+        }
+      ]
+    },
+    {
+      "name": "gpt-image",
+      "type": "registry:item",
+      "title": "GPT Image 2",
+      "description": "GPT Image 2, GPT Image 2.5 image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "gpt-image-2",
+          "gpt-image-2.5"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "gpt-image.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/gpt-image.ts"
+        }
+      ]
+    },
+    {
+      "name": "grok-imagine-2",
+      "type": "registry:item",
+      "title": "Grok Image 2.0",
+      "description": "Grok Image 2.0 image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "grok-imagine-2"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "grok-imagine-2.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/grok-imagine-2.ts"
+        }
+      ]
+    },
+    {
+      "name": "grok-imagine-video-1.5",
+      "type": "registry:item",
+      "title": "First frame",
+      "description": "First frame, Text to video, Reference to video, Grok Imagine Video 1.5 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "image-to-video",
+          "text-to-video",
+          "reference-to-video",
+          "grok-imagine-video-1.5"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "grok-imagine-video-1.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/grok-imagine-video-1.5.ts"
+        }
+      ]
+    },
+    {
+      "name": "happy-horse-1",
+      "type": "registry:item",
+      "title": "Happy Horse 1.0",
+      "description": "Happy Horse 1.0 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "happy-horse-1"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "happy-horse-1.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/happy-horse-1.ts"
+        }
+      ]
+    },
+    {
+      "name": "happy-horse-1.1",
+      "type": "registry:item",
+      "title": "HappyHorse 1.1",
+      "description": "HappyHorse 1.1 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "happy-horse-1.1"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "happy-horse-1.1.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/happy-horse-1.1.ts"
+        }
+      ]
+    },
+    {
+      "name": "ideogram-4",
+      "type": "registry:item",
+      "title": "Ideogram 4.0",
+      "description": "Ideogram 4.0 image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "ideogram-4"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "ideogram-4.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ideogram-4.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-2.5",
+      "type": "registry:item",
+      "title": "Kling 2.5 Turbo",
+      "description": "Kling 2.5 Turbo video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-2.5"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-2.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-2.5.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-2.6",
+      "type": "registry:item",
+      "title": "Kling 2.6",
+      "description": "Kling 2.6 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-2.6"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-2.6.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-2.6.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-2.6-motion-control",
+      "type": "registry:item",
+      "title": "Kling 2.6 Motion Control",
+      "description": "Kling 2.6 Motion Control video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-2.6-motion-control"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-2.6-motion-control.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-2.6-motion-control.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-3",
+      "type": "registry:item",
+      "title": "Kling 3.0",
+      "description": "Kling 3.0, Kling 3.0 Turbo video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-3",
+          "kling-3-turbo"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-3.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-3-motion-control",
+      "type": "registry:item",
+      "title": "Kling 3.0 Motion Control",
+      "description": "Kling 3.0 Motion Control video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-3-motion-control"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-3-motion-control.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-3-motion-control.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-4",
+      "type": "registry:item",
+      "title": "Kling 4.0",
+      "description": "Kling 4.0 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-4"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-4.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-4.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-o3",
+      "type": "registry:item",
+      "title": "Kling O3",
+      "description": "Kling O3, Kling O3 Edit video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-o3",
+          "kling-o3-edit"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-o3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-o3.ts"
+        }
+      ]
+    },
+    {
+      "name": "kling-omni",
+      "type": "registry:item",
+      "title": "Kling Omni",
+      "description": "Kling Omni, Kling Omni Edit video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "kling-omni",
+          "kling-omni-edit"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "kling-omni.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/kling-omni.ts"
+        }
+      ]
+    },
+    {
+      "name": "ltx-2.5",
+      "type": "registry:item",
+      "title": "LTX-2.5 Fast",
+      "description": "LTX-2.5 Fast, LTX-2.5 Pro video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "ltx-2.5-fast",
+          "ltx-2.5-pro"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "ltx-2.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/ltx-2.5.ts"
+        }
+      ]
+    },
+    {
+      "name": "marketing-studio-image",
+      "type": "registry:item",
+      "title": "Marketing Studio Image",
+      "description": "Marketing Studio Image image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "marketing-studio-image"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "marketing-studio-image.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/marketing-studio-image.ts"
+        }
+      ]
+    },
+    {
+      "name": "minimax-h3",
+      "type": "registry:item",
+      "title": "MiniMax H3",
+      "description": "MiniMax H3 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "minimax-h3"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "minimax-h3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/minimax-h3.ts"
+        }
+      ]
+    },
+    {
+      "name": "minimax-hailuo-2.3",
+      "type": "registry:item",
+      "title": "Hailuo 2.3",
+      "description": "Hailuo 2.3 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "minimax-hailuo-2.3"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "minimax-hailuo-2.3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/minimax-hailuo-2.3.ts"
+        }
+      ]
+    },
+    {
+      "name": "nano-banana",
+      "type": "registry:item",
+      "title": "Nano Banana 2.1",
+      "description": "Nano Banana 2.1, Nano Banana Pro image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "nano-banana-2.1",
+          "nano-banana-pro"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "nano-banana.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/nano-banana.ts"
+        }
+      ]
+    },
+    {
+      "name": "pixverse-6",
+      "type": "registry:item",
+      "title": "PixVerse V6",
+      "description": "PixVerse V6 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "pixverse-6"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "pixverse-6.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/pixverse-6.ts"
+        }
+      ]
+    },
+    {
+      "name": "qwen-image-3",
+      "type": "registry:item",
+      "title": "Qwen Image 3",
+      "description": "Qwen Image 3 image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "qwen-image-3"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "qwen-image-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/qwen-image-3.ts"
+        }
+      ]
+    },
+    {
+      "name": "recraft-4.1",
+      "type": "registry:item",
+      "title": "Recraft V4.1",
+      "description": "Recraft V4.1, Recraft V4.1 Utility image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "recraft-4.1",
+          "recraft-4.1-utility"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "recraft-4.1.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/recraft-4.1.ts"
+        }
+      ]
+    },
+    {
+      "name": "seedance-2",
+      "type": "registry:item",
+      "title": "Seedance 2.0",
+      "description": "Seedance 2.0, Seedance 2.0 Fast, Seedance 2.0 Mini video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "seedance-2",
+          "seedance-2-fast",
+          "seedance-2-mini"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "seedance-2.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/seedance-2.ts"
+        }
+      ]
+    },
+    {
+      "name": "seedance-2.5",
+      "type": "registry:item",
+      "title": "Seedance 2.5",
+      "description": "Seedance 2.5, Seedance 2.5 Edit video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "seedance-2.5",
+          "seedance-2.5-edit"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "seedance-2.5.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/seedance-2.5.ts"
+        }
+      ]
+    },
+    {
+      "name": "seedream",
+      "type": "registry:item",
+      "title": "Seedream 5.0 Pro",
+      "description": "Seedream 5.0 Pro, Seedream 5.0 Flash image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "seedream-5-pro",
+          "seedream-5-flash"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "seedream.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/seedream.ts"
+        }
+      ]
+    },
+    {
+      "name": "soul",
+      "type": "registry:item",
+      "title": "Soul 2.0",
+      "description": "Soul 2.0, Soul Cinema, Soul Standard, Soul 2.0 Image to Image image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "soul-2",
+          "soul-cinema",
+          "soul-standard",
+          "soul-2-image-to-image"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "soul.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/soul.ts"
+        }
+      ]
+    },
+    {
+      "name": "wan-2.6",
+      "type": "registry:item",
+      "title": "Wan 2.6",
+      "description": "Wan 2.6 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "wan-2.6"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "wan-2.6.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-2.6.ts"
+        }
+      ]
+    },
+    {
+      "name": "wan-2.7",
+      "type": "registry:item",
+      "title": "Wan 2.7",
+      "description": "Wan 2.7 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "wan-2.7"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "wan-2.7.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-2.7.ts"
+        }
+      ]
+    },
+    {
+      "name": "wan-3",
+      "type": "registry:item",
+      "title": "Wan 3.0",
+      "description": "Wan 3.0 video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "wan-3"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "wan-3.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-3.ts"
+        }
+      ]
+    },
+    {
+      "name": "wan-3-prime",
+      "type": "registry:item",
+      "title": "Wan 3.0 Prime",
+      "description": "Wan 3.0 Prime video model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "video"
+      ],
+      "meta": {
+        "ids": [
+          "wan-3-prime"
+        ],
+        "surface": "video"
+      },
+      "files": [
+        {
+          "path": "wan-3-prime.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/wan-3-prime.ts"
+        }
+      ]
+    },
+    {
+      "name": "z-image-turbo",
+      "type": "registry:item",
+      "title": "Z-Image Turbo",
+      "description": "Z-Image Turbo image model for Higgsfield app templates. Requires a template item (studio).",
+      "categories": [
+        "model",
+        "image"
+      ],
+      "meta": {
+        "ids": [
+          "z-image-turbo"
+        ],
+        "surface": "image"
+      },
+      "files": [
+        {
+          "path": "z-image-turbo.ts",
+          "type": "registry:file",
+          "target": "~/generation/catalog/models/z-image-turbo.ts"
+        }
+      ]
+    }
+  ]
+}

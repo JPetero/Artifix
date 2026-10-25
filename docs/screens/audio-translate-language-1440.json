@@ -1,0 +1,1204 @@
+{
+ "log": [
+  "status 200 https://higgsfield.ai/audio",
+  "step ok {\"click\":\"button:has-text(\\\"Translate\\\")\"}",
+  "step ok {\"wait\":1500}",
+  "step ok {\"click\":\"button:has-text(\\\"Language\\\")\"}",
+  "step ok {\"wait\":1500}"
+ ],
+ "outline": {
+  "title": "Higgsfield Audio - AI Voice Over & Voice Translation Tool",
+  "url": "https://higgsfield.ai/audio",
+  "body": {
+   "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+   "transform": "none",
+   "letter": "normal",
+   "color": "rgb(247, 247, 248)",
+   "bg": "rgb(15, 17, 19)",
+   "radius": "0px"
+  },
+  "htmlBg": "rgb(15, 17, 19)",
+  "cssVars": [
+   ":root { --toastify-color-light: #fff; --toastify-color-dark: #121212; --toastify-color-info: #3498db; --toastify-color-success: #07bc0c; --toastify-color-warning: #f1c40f; --toastify-color-error: hsl(6, 78%, 57%); --toastify-color-transparent: rgba(255, 255, 255, .7); --toastify-icon-color-info: var(--toastify-color-info); --toastify-icon-color-success: var(--toastify-color-success); --toastify-icon-color-warning: var(--toastify-color-warning); --toastify-icon-color-error: var(--toastify-color-error); --toastify-container-width: fit-content; --toastify-toast-width: 320px; --toastify-toast-offset: 16px; --toastify-toast-top: max(var(--toastify-toast-offset), env(safe-area-inset-top)); --toastify-toast-right: max(var(--toastify-toast-offset), env(safe-area-inset-right)); --toastify-toast-left: max(var(--toastify-toast-offset), env(safe-area-inset-left)); --toastify-toast-bottom: max(var(--toastify-toast-offset), env(safe-area-inset-bottom)); --toastify-toast-background: #fff; --toastify-toast-padding: 14px; --toastify-toast-min-height: 64px; --toastify-toast-max-height: 800px; --toastify-toast-bd-radius: 6px; --toastify-toast-shadow: 0px 4px 12px rgba(0, 0, 0, .1); --toastify-font-family: sans-serif; --toastify-z-index: 9999; --toastify-text-color-light: #757575; --toastify-text-color-dark: #fff; --toastify-text-color-info: #fff; --toastify-text-color-success: #fff; --toastify-text-color-warning: #fff; --toastify-text-color-error: #fff; --toastify-spinner-color: #616161; --toastify-spinner-color-empty-area: #e0e0e0; --toastify-color-progress-light: linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55); --toastify-color-progress-dark: #bb86fc; --toastify-color-progress-info: var(--toastify-color-info); --toastify-color-progress-success: var(--toastify-color-success); --toastify-color-progress-warning: var(--toastify-color-warning); --toastify-color-progress-error: var(--toastify-color-error); --toastify-color-progress-bgo: .2; }"
+  ],
+  "header": {
+   "box": [
+    0,
+    0,
+    1425,
+    0
+   ],
+   "style": {
+    "font": "400 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+    "transform": "none",
+    "letter": "normal",
+    "color": "rgb(247, 247, 248)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "radius": "0px"
+   },
+   "html": "<header id=\"header-promotion\" data-expanded=\"false\" class=\"relative text-caption-l area-[header-promotion] z-3 grid grid-rows-[0fr]\" data-aria-hidden=\"true\" aria-hidden=\"true\"><div class=\"min-h-0 overflow-hidden\"></div></header>"
+  },
+  "navLinks": [
+   {
+    "text": "",
+    "href": "/",
+    "box": [
+     16,
+     8,
+     20,
+     20
+    ]
+   },
+   {
+    "text": "Explore",
+    "href": "/",
+    "box": [
+     48,
+     4,
+     67,
+     28
+    ]
+   },
+   {
+    "text": "Image",
+    "href": "/ai/image?model=gpt_image_2",
+    "box": [
+     115,
+     4,
+     58,
+     28
+    ]
+   },
+   {
+    "text": "Video",
+    "href": "/ai/video",
+    "box": [
+     173,
+     4,
+     55,
+     28
+    ]
+   },
+   {
+    "text": "Audio",
+    "href": "/audio",
+    "box": [
+     228,
+     4,
+     56,
+     28
+    ]
+   },
+   {
+    "text": "MCP",
+    "href": "/mcp",
+    "box": [
+     283,
+     4,
+     48,
+     28
+    ]
+   },
+   {
+    "text": "API",
+    "href": "https://console.higgsfield.ai",
+    "box": [
+     332,
+     4,
+     39,
+     28
+    ]
+   },
+   {
+    "text": "Genjutsu New",
+    "href": "/ai/video?model=genjutsu",
+    "box": [
+     380,
+     4,
+     114,
+     28
+    ]
+   },
+   {
+    "text": "Content Factory New",
+    "href": "/content-factory",
+    "box": [
+     494,
+     4,
+     163,
+     28
+    ]
+   },
+   {
+    "text": "AI Influencer",
+    "href": "/ai-influencer-studio",
+    "box": [
+     657,
+     4,
+     103,
+     28
+    ]
+   },
+   {
+    "text": "Academy New",
+    "href": "/academy",
+    "box": [
+     760,
+     4,
+     118,
+     28
+    ]
+   },
+   {
+    "text": "Katana",
+    "href": "/katana",
+    "box": [
+     877,
+     4,
+     63,
+     28
+    ]
+   },
+   {
+    "text": "ChatGPT Plugin",
+    "href": "/mcp?tab=chatgpt",
+    "box": [
+     941,
+     4,
+     123,
+     28
+    ]
+   },
+   {
+    "text": "Ads Studio",
+    "href": "/ads-studio",
+    "box": [
+     1064,
+     4,
+     90,
+     28
+    ]
+   },
+   {
+    "text": "Effects",
+    "href": "/effects/use",
+    "box": [
+     1153,
+     4,
+     63,
+     28
+    ]
+   },
+   {
+    "text": "Cinema Studio",
+    "href": "/generate",
+    "box": [
+     1216,
+     4,
+     115,
+     28
+    ]
+   },
+   {
+    "text": "Contests Contests",
+    "href": "/contests",
+    "box": [
+     1331,
+     4,
+     77,
+     28
+    ]
+   },
+   {
+    "text": "Marketing Studio",
+    "href": "/marketing-studio",
+    "box": [
+     1408,
+     4,
+     132,
+     28
+    ]
+   },
+   {
+    "text": "Supercomputer",
+    "href": "/supercomputer",
+    "box": [
+     1539,
+     4,
+     121,
+     28
+    ]
+   },
+   {
+    "text": "Edit",
+    "href": "/layers",
+    "box": [
+     1661,
+     4,
+     42,
+     28
+    ]
+   },
+   {
+    "text": "Community",
+    "href": "/community",
+    "box": [
+     1702,
+     4,
+     94,
+     28
+    ]
+   },
+   {
+    "text": "Plugins",
+    "href": "/plugins/after-effects",
+    "box": [
+     1796,
+     4,
+     66,
+     28
+    ]
+   },
+   {
+    "text": "Canvas",
+    "href": "/canvas",
+    "box": [
+     1862,
+     4,
+     66,
+     28
+    ]
+   },
+   {
+    "text": "Originals",
+    "href": "/original-series",
+    "box": [
+     1929,
+     4,
+     76,
+     28
+    ]
+   },
+   {
+    "text": "Pricing 30% OFF",
+    "href": "/pricing",
+    "box": [
+     1023,
+     6,
+     89,
+     24
+    ]
+   },
+   {
+    "text": "Enterprise",
+    "href": "https://higgsfield.ai/enterprise",
+    "box": [
+     1125,
+     6,
+     92,
+     24
+    ]
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H2",
+    "text": "YOUR VIDEO, IN ANY LANGUAGE",
+    "box": [
+     654,
+     601,
+     535,
+     48
+    ],
+    "style": {
+     "font": "700 40px/48px \"Space Grotesk\", ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "uppercase",
+     "letter": "-1.6px",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "buttons": [
+   {
+    "text": "Accept All Cookies",
+    "box": [
+     1025,
+     780,
+     368,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Reject Analytics and Advertising Cookies",
+    "box": [
+     1025,
+     732,
+     368,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.1)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Cookie Preferences",
+    "box": [
+     1025,
+     828,
+     368,
+     40
+    ],
+    "style": {
+     "font": "600 14px/16px Inter, ui-sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "Change language",
+    "box": [
+     1229,
+     6,
+     24,
+     24
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(255, 255, 255, 0.05)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Login",
+    "box": [
+     1278,
+     6,
+     57,
+     24
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(209, 254, 23)",
+     "bg": "rgba(209, 254, 23, 0.08)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Sign up",
+    "box": [
+     1339,
+     6,
+     70,
+     24
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, system-ui, sans-serif",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(26, 26, 26)",
+     "bg": "rgb(209, 254, 23)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Text to Speech",
+    "box": [
+     37,
+     69,
+     100,
+     36
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgba(255, 255, 255, 0.6)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Voice Change",
+    "box": [
+     157,
+     69,
+     93,
+     36
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgba(255, 255, 255, 0.6)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Translate",
+    "box": [
+     270,
+     69,
+     62,
+     36
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Add your clip Upload the video you want to dub",
+    "box": [
+     29,
+     118,
+     368,
+     160
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(255, 255, 255, 0.05)",
+     "radius": "16px"
+    }
+   },
+   {
+    "text": "Upload a video",
+    "box": [
+     177,
+     150,
+     72,
+     40
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   },
+   {
+    "text": "Language English",
+    "box": [
+     29,
+     290,
+     368,
+     56
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(255, 255, 255, 0.05)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "Generate",
+    "box": [
+     29,
+     402,
+     368,
+     56
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "12px"
+    }
+   },
+   {
+    "text": "History",
+    "box": [
+     437,
+     60,
+     86,
+     32
+    ],
+    "style": {
+     "font": "600 12px/18px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "How it works",
+    "box": [
+     527,
+     60,
+     119,
+     32
+    ],
+    "style": {
+     "font": "600 12px/18px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Filters",
+    "box": [
+     1330,
+     60,
+     79,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(137, 138, 139)",
+     "bg": "rgb(19, 21, 23)",
+     "radius": "10px"
+    }
+   },
+   {
+    "text": "More about Audio",
+    "box": [
+     1360,
+     811,
+     32,
+     32
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(130, 130, 130)",
+     "bg": "rgb(19, 20, 22)",
+     "radius": "3.35544e+07px"
+    }
+   },
+   {
+    "text": "English",
+    "box": [
+     414,
+     344,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "oklab(0.999994 0.0000455678 0.0000200868 / 0.05)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Chinese",
+    "box": [
+     414,
+     382,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "French",
+    "box": [
+     414,
+     420,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Hindi",
+    "box": [
+     414,
+     458,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Italian",
+    "box": [
+     414,
+     496,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Japanese",
+    "box": [
+     414,
+     534,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Korean",
+    "box": [
+     414,
+     572,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Portuguese",
+    "box": [
+     414,
+     610,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Russian",
+    "box": [
+     414,
+     648,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Turkish",
+    "box": [
+     414,
+     686,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Spanish",
+    "box": [
+     414,
+     724,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "German",
+    "box": [
+     414,
+     762,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Arabic",
+    "box": [
+     414,
+     800,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Polish",
+    "box": [
+     414,
+     838,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Indonesian",
+    "box": [
+     414,
+     876,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Filipino",
+    "box": [
+     414,
+     914,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Swedish",
+    "box": [
+     414,
+     952,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   },
+   {
+    "text": "Finnish",
+    "box": [
+     414,
+     990,
+     350,
+     36
+    ],
+    "style": {
+     "font": "400 16px/24px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "normal",
+     "color": "rgb(247, 247, 248)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "8px"
+    }
+   }
+  ],
+  "inputs": [
+   {
+    "tag": "INPUT",
+    "type": "text",
+    "placeholder": "Search",
+    "box": [
+     442,
+     291,
+     318,
+     44
+    ],
+    "style": {
+     "font": "500 14px/20px Inter, ui-sans-serif, system-ui, sans-serif, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+     "transform": "none",
+     "letter": "0%",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "radius": "0px"
+    }
+   }
+  ],
+  "media": [
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/unitedstates.png",
+    "box": [
+     42,
+     323,
+     18,
+     12
+    ]
+   },
+   {
+    "tag": "VIDEO",
+    "src": "https://static.higgsfield.ai/voice/how-to-use/dubbing.mp4",
+    "box": [
+     663,
+     170,
+     518,
+     338
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/unitedstates.png",
+    "box": [
+     422,
+     355,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/china.webp",
+    "box": [
+     422,
+     393,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/france.webp",
+    "box": [
+     422,
+     431,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/india.webp",
+    "box": [
+     422,
+     469,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/italy.webp",
+    "box": [
+     422,
+     507,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/japan.webp",
+    "box": [
+     422,
+     545,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/southkorea.png",
+    "box": [
+     422,
+     583,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/portugal.webp",
+    "box": [
+     422,
+     621,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/russia.webp",
+    "box": [
+     422,
+     659,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/turkey.webp",
+    "box": [
+     422,
+     697,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/spain.webp",
+    "box": [
+     422,
+     735,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/germany.webp",
+    "box": [
+     422,
+     773,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/saudiarabia.webp",
+    "box": [
+     422,
+     811,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/poland.webp",
+    "box": [
+     422,
+     849,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/indonesia.webp",
+    "box": [
+     422,
+     887,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/philippines.webp",
+    "box": [
+     422,
+     925,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/sweden.webp",
+    "box": [
+     422,
+     963,
+     20,
+     14
+    ]
+   },
+   {
+    "tag": "IMG",
+    "src": "https://static.higgsfield.ai/public/flags-rectangular/finland.webp",
+    "box": [
+     422,
+     1001,
+     20,
+     14
+    ]
+   }
+  ],
+  "dialogs": [
+   {
+    "text": "We use cookies to run Higgsfield and understand use. You can reject analytics in Cookie Preferences. With your permissio",
+    "box": [
+     1009,
+     557,
+     400,
+     327
+    ],
+    "html": "<div role=\"dialog\" aria-live=\"polite\" aria-label=\"cookieconsent\" aria-describedby=\"cookieconsent:desc\" class=\"cc-window f-cc-pref-window cc-floating cc-type-hybrid cc-theme-classic cc-bottom cc-right cc-color-override-645553747 \" style=\"\"><!--googleoff: all--><div class=\"cc-message-container\">\n                                    <span id=\"cookieconsent:desc\" class=\"cc-message\">\n                                        <p>We use cookies to run Higgsfield and understand use. You can reject analytics in Cookie Preferences. With your permission, we share device and activity data with advertising partners to measure results and support advertising. See our <a href=\"https://higgsfield.ai/cookie-notice\" target=\"_blank\" class=\"\" rel=\"noopener noreferrer nofollow\">Cookie Notice</a></p>\n                                        <a aria-label=\"Cookie Notice visit this link to learn more about cookies. Opens in new window\" tabindex=\"0\" class=\"cc-link\" href=\"https://higgsfield.ai/cookie-notice\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Cookie Notice</a>\n                                    </span>\n                                </div><div class=\"cc-compliance cc-highlight cc-regular\"><a role=\"button\" tabindex=\"0\" class=\"cc-btn cc-allow cc-btn-format\" style=\"color: rgb(26, 26, 26); background-color: rgb(209, 254, 23); border-color: rgb(209, 254, 23); text-decoration: none;\" keydown-added=\"true\">Accept All Cookies</a><a role=\"button\" tabindex=\"0\" class=\"cc-btn cc-deny cc-btn-format\" style=\"color: rgb(26, 26, 26); background-color: rgb(209, 254, 23); border-color: rgb(209, 254, 23); text-decoration: none;\" keydown-added=\"true\">Reject Analytics and Advertising Cookies</a><a role=\"button\" aria-haspopup=\"dialog\" aria-controls=\"cookiePreferencesDialog\" class=\"cc-link cmp-pref-link \" id=\"securitiCmpCookiePrefBtn\" tabindex=\"0\" keydown-added=\"true\"><span><svg role=\"img\" aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 15 15\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><desc>Cookie Preferences Icon</desc><rect x=\"0.898926\" y=\"0.399902\" width=\"1.7\" height=\"11\" rx=\"0.85\" fill=\"white\"></rect><rect x=\"0.898926\" y=\"0.399902\" width=\"1.7\" height=\"11\" rx=\"0.85\" fill=\"#F2F3F2\"></rect><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2.59893 13.05C2.34824 13.2383 2.03663 13.3499 1.69897 13.3499C1.40484 13.3499 1.13048 13.2652 0.898926 13.119V14.0411C0.898926 14.5105 1.27948 14.8911 1.74893 14.8911C2.21837 14.8911 2.59893 14.5105 2.59893 14.0411V13.05Z\" fill=\"white\"></path><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M2.59893 13.05C2.34824 13.2383 2.03663 13.3499 1.69897 13.3499C1.40484 13.3499 1.13048 13.2652 0.898926 13.119V14.0411C0.898926 14.5105 1.27948 14.8911 1.74893 14.8911C2.21837 14.8911 2.59893 14.5105 2.59893 14.0411V13.05Z\" fill=\"#F2F3F2\"></path><circle cx=\"1.75\" cy=\"10.45\" r=\"1.75\" fill=\"white\"></circle><circle cx=\"1.75\" cy=\"10.45\" r=\"1.75\" fill=\"#F2F3F2\"></circle><rect x=\"11.8892\" y=\"0.399902\" width=\"1.7\" height=\"11\" rx=\"0.85\" fill=\"white\"></rect><rect x=\"11.8892\" y=\"0.399902\" width=\"1.7\" height=\"11\" rx=\"0.85\" fill=\"#F2F3F2\"></rect><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M13.5892 13.05C13.3385 13.2383 13.0269 13.3499 12.6892 13.3499C12.3951 13.3499 12.1207 13.2652 11.8892 13.119V14.0411C11.8892 14.5105 12.2697 14.8911 12.7392 14.8911C13.2086 14.8911 13.5892 14.5105 13.5892 14.0411V13.05Z\" fill=\"white\"></path><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M13.5892 13.05C13.3385 13.2383 13.0269 13.3499 12.6892 13.3499C12.3951 13.3499 12.1207 13.2652 11.8892 13.119V14.0411C11.8892 14.5105 12.2697 14.8911 12.7392 14.8911C13.2086 14.8911 13.5892 14.5105 13.5892 14.0411V13.05Z\" fill=\"#F2F3F2\"></path><circle cx=\"12.7402\" cy=\"10.45\" r=\"1.75\" fill=\"white\"></circle><circle cx=\"12.7402\" cy=\"10.45\" r=\"1.75\" fill=\"#F2F3F2\"></circle><rect x=\"7.99902\" y=\"14.8911\" width=\"1.7\" height=\"11\" rx=\"0.85\" transform=\"rotate(-180 7.99902 14.8911)\" fill=\"white\"></rect><rect x=\"7.99902\" y=\"14.8911\" width=\"1.7\" height=\"11\" rx=\"0.85\" transform=\"rotate(-180 7.99902 14.8911)\" fill=\"#F2F3F2\"></rect><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.29902 2.85474C6.54971 2.60369 6.86131 2.45493 7.19897 2.45493C7.49311 2.45493 7.76747 2.56781 7.99902 2.76286L7.99902 1.25005C7.99902 0.780609 7.61847 0.400051 7.14902 0.400051C6.67958 0.400051 6.29902 0.780609 6.29902 1.25005L6.29902 2.85474Z\" fill=\"white\"></path><path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M6.29902 2.85474C6.54971 2.60369 6.86131 2.45493 7.19897 2.45493C7.49311 2.45493 7.76747 2.56781 7.99902 2.76286L7.99902 1.25005C7.99902 0.780609 7.61847 0.400051 7.14902 0.400051C6.67958 0.400051 6.29902 0.780609 6.29902 1.25005L6.29902 2.85474Z\" fill=\"#F2F3F2\"></path><circle cx=\"7.1499\" cy=\"5.45312\" r=\"1.75\" transform=\"rotate(-180 7.1499 5.45312)\" fill=\"white\"></circle><circle cx=\"7.1499\" cy=\"5.45312\" r=\"1.75\" transform=\"rotate(-180 7.1499 5.45312)\" fill=\"#F2F3F2\"></circle></svg> </span><span>Cookie Preferences</span></a></div><!--googleon: all--></div>"
+   },
+   {
+    "text": "English Chinese French Hindi Italian Japanese Korean Portuguese Russian Turkish Spanish German Arabic Polish Indonesian ",
+    "box": [
+     405,
+     290,
+     368,
+     335
+    ],
+    "html": "<div data-side=\"right\" data-align=\"start\" data-state=\"open\" role=\"dialog\" id=\"radix-_r_1t_\" class=\"outline-none z-100000 rounded-2xl shadow-none border border-separator-card bg-surface-secondary/75 backdrop-blur-2xl motion-reduce:animate-none data-[state=closed]:animate-fade-out data-[side=bottom]:data-[state=open]:animate-popover-in-down data-[side=top]:data-[state=open]:animate-popover-in-up data-[side=right]:data-[state=open]:animate-popover-in-right data-[side=left]:data-[state=open]:animate-popover-in-left flex w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden\" tabindex=\"-1\" style=\"max-height: var(--radix-popover-content-available-height); --radix-popover-content-transform-origin: var(--radix-popper-transform-origin); --radix-popover-content-available-width: var(--radix-popper-available-width); --radix-popover-content-available-height: var(--radix-popper-available-height); --radix-popover-trigger-width: var(--radix-popper-anchor-width); --radix-popover-trigger-height: var(--radix-popper-anchor-height); pointer-events: auto;\"><div class=\"flex shrink-0 items-center gap-2 border-b border-[rgba(217,217,217,0.04)] px-3\"><svg class=\"size-4 shrink-0 text-font-secondary\" aria-hidden=\"true\" width=\"24px\" height=\"24px\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 20L16.1265 16.1265M16.1265 16.1265C17.4385 14.8145 18.25 13.002 18.25 11C18.25 6.99594 15.0041 3.75 11 3.75C6.99594 3.75 3.75 6.99594 3.75 11C3.75 15.0041 6.99594 18.25 11 18.25C13.002 18.25 14.8145 17.4385 16.1265 16.1265Z\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><input placeholder=\"Search\" class=\"h-11 min-w-0 flex-1 bg-transparent text-sm-medium text-font-primary outline-none placeholder:text-font-secondary\" value=\"\" style=\"\"></div><div class=\"hide-scrollbar flex max-h-72 flex-col gap-0.5 overflow-y-auto overscroll-none p-2\" data-ignore-marquee=\"\"><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5 bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/unitedstates.png\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">English</span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" class=\"size-4 shrink-0 text-font-primary\"><path stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M5 13.875 9.2 18 19 7\"></path></svg></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/china.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Chinese</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/france.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">French</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/india.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Hindi</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/italy.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Italian</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/japan.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Japanese</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/southkorea.png\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Korean</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/portugal.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Portuguese</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/russia.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Russian</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/turkey.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Turkish</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/spain.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Spanish</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/germany.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">German</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/saudiarabia.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Arabic</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/poland.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Polish</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/indonesia.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Indonesian</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class=\"h-3.5 w-5 shrink-0 rounded-xs object-cover\" src=\"https://static.higgsfield.ai/public/flags-rectangular/philippines.webp\"><span class=\"min-w-0 flex-1 truncate text-sm-medium text-font-primary\">Filipino</span></button><button type=\"button\" class=\"flex items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/5\"><img alt=\"\" class"
+   }
+  ],
+  "allLinks": [
+   "https://higgsfield.ai/cookie-notice",
+   "/",
+   "/ai/image?model=gpt_image_2",
+   "/ai/video",
+   "/audio",
+   "/mcp",
+   "https://console.higgsfield.ai",
+   "/ai/video?model=genjutsu",
+   "/content-factory",
+   "/ai-influencer-studio",
+   "/academy",
+   "/katana",
+   "/mcp?tab=chatgpt",
+   "/ads-studio",
+   "/effects/use",
+   "/generate",
+   "/contests",
+   "/marketing-studio",
+   "/supercomputer",
+   "/layers",
+   "/community",
+   "/plugins/after-effects",
+   "/canvas",
+   "/original-series",
+   "https://www.instagram.com/higgsfield.ai",
+   "/pricing",
+   "https://higgsfield.ai/enterprise",
+   "/creator-hub/help-center",
+   "/cookie-notice",
+   "/terms-of-use-agreement",
+   "/privacy-policy",
+   "https://bugcrowd.com/engagements/higgsfield-ai-vdp-pro",
+   "/gallery/all",
+   "/profile"
+  ],
+  "scrollHeight": 900,
+  "overflowX": false
+ }
+}

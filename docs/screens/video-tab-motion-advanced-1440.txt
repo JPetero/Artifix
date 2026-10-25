@@ -1,0 +1,87 @@
+Get an additional discount on premium plans after signing up
+Get your discount
+Explore
+Image
+Video
+Audio
+MCP
+API
+Genjutsu
+New
+Content Factory
+New
+AI Influencer
+Academy
+New
+Katana
+ChatGPT Plugin
+Ads Studio
+Effects
+Cinema Studio
+Contests
+Contests
+Marketing Studio
+Supercomputer
+Edit
+Community
+Plugins
+Canvas
+Originals
+Pricing
+30% OFF
+Enterprise
+Login
+Sign up
+Create Video
+Edit Video
+Motion Control
+How it works
+
+MOTION CONTROL
+
+Control motion with video references
+
+Add motion to copy
+
+Video duration:
+3–30 seconds
+
+Add your character
+
+Image with visible
+face and body
+
+Model
+
+Kling 3.0 Motion Control
+
+Quality
+720p
+Scene control mode
+Video
+Image
+
+Choose where the background should come from: the character image or the motion video
+
+Advanced settings
+
+Prompt
+
+Orientation
+
+Video
+Image
+
+When Character Orientation matches the video, complex motions perform better; when it matches the image, camera movements are better supported.
+
+Generate
+7
+History
+How it works
+RECREATE ANY 
+MOTION
+WITH YOUR IMAGE
+
+Copy motion from any video and place your character into the same movement
+
+Start by copying motion from library

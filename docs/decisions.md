@@ -1,0 +1,2438 @@
+# Artifix decision log
+
+This log records the decisions taken while setting up Artifix (Phase 0, 2026-10-24). Artifix is a higgsfield.ai-style studio built on Next.js 16, Auth.js magic links, MongoDB, Stripe and Cloudflare R2. It calls the Higgsfield REST API with one server-side key.
+
+**How to read an entry.**
+
+- **Decided** means engineering proceeds on it.
+- **Needs owner input** means we build the stated default until the owner answers. Every one of these entries appears again in the checklist in §12.
+- Entries are never deleted. A reversed decision gets a new entry that names the entry it supersedes.
+
+**Evidence.** This log cites the companion docs by section rather than repeating them:
+
+| Doc | Covers |
+|---|---|
+| [higgsfield-api.md](higgsfield-api.md) | Transport: auth, submit, polling, webhooks, uploads, errors, billing |
+| [model-catalog.md](model-catalog.md) | Models, picker entries, pricing snapshot |
+| [template-notes.md](template-notes.md) | The Studio template's code and contracts |
+| [ui-inventory.md](ui-inventory.md) | Live-site UX |
+| [higgsfield-model-schemas.json](higgsfield-model-schemas.json) | The 84 documented workflow schemas |
+
+Where this log overrides one of these docs, §11 says so.
+
+**Lead review (2026-10-25).** §13 aligns Phase 0's research defaults with the build brief. Where the brief decides something explicitly, the brief wins, and the superseded entries' Status lines point to §13. Research findings the brief could not know about are kept: documented webhook signatures, `Idempotency-Key`, `/estimate`, upload deletion after 7 days, and the public console. §12 was rewritten to hold only what the owner must supply.
+
+**Ground rule.** We never invent an endpoint path, parameter name or enum value. Everything traces to the docs schemas, the template model files, or (for UI) the live site. §5.1 sets the precedence rule.
+
+**Sections:**
+
+1. [Project setup](#1-project-setup)
+2. [Brand & config](#2-brand--config)
+3. [Higgsfield API](#3-higgsfield-api)
+4. [Model catalog](#4-model-catalog)
+5. [Template vs docs](#5-template-vs-docs)
+6. [UI](#6-ui)
+7. [Billing & pricing](#7-billing--pricing)
+8. [Security](#8-security)
+9. [Process](#9-process)
+10. [Template ↔ docs disagreements](#10-template--docs-disagreements)
+11. [Where this log overrides companion docs](#11-where-this-log-overrides-companion-docs)
+12. [Needs owner input](#12-needs-owner-input)
+13. [Lead review: alignment with the build brief](#13-lead-review-alignment-with-the-build-brief)
+
+---
+
+## 1. Project setup
+
+### 1.1 Move the project to a short path before Phase 1
+
+- **Decision:** Before Phase 1, move the project out of the current session folder to a short path such as `C:\dev\artifix`, then run `git config --global core.longpaths true`.
+- **Context:** The current root is about 180 characters long. In Phase 0:
+  - the `git clone` needed `core.longpaths=true`;
+  - PowerShell 5.1 could not handle files under this root.
+
+  From this root, pnpm's `node_modules/.pnpm` nesting plus the `.next` caches will exceed Windows MAX_PATH. The global `core.longpaths` is currently unset (checked 2026-10-24).
+- **Alternatives considered:**
+  - Enable Win32 long paths system-wide. This is a system setting, and tools that ignore it still break.
+  - Shorten pnpm's virtual-store directory. Fragile.
+  - Move to WSL. This changes the whole toolchain.
+- **Status:** Decided 2026-10-25. The owner delegated the choice; 13.20 has the folder.
+
+### 1.2 Toolchain: Node 24 + corepack-provided pnpm, pinned by us
+
+- **Decision:** Use the installed toolchain: Node 24.19.0, corepack 0.35.0 and Git 2.55.0. pnpm is not installed globally, so corepack provides it.
+  - The template pins no pnpm version: it has no `packageManager` and no `engines` field (lockfile v9.0).
+  - Our own `package.json` therefore pins an exact pnpm in `packageManager`.
+  - Pick the exact pnpm 10.x version in Phase 1, after checking that it honours the template's `pnpm-workspace.yaml` `allowBuilds` map (`sharp`, `unrs-resolver`; `msw: false`). Older versions ignore that map.
+  - Use Git Bash, not PowerShell 5.1, for file work until 1.1 is done.
+- **Context:** The lead's note assumed the template pins pnpm, but template-notes §0 shows that it does not. The template's tests need Node ≥ 22.15 (`module.registerHooks`), which 24.19 satisfies.
+- **Alternatives considered:**
+  - `npm i -g pnpm`: unpinned, so it drifts per machine.
+  - npm or yarn: loses the template lockfile.
+- **Status:** Decided.
+
+### 1.3 Scaffold by copying a pinned template snapshot, not `shadcn init`
+
+- **Decision:** Do not run `shadcn init … higgsfield-ai/app-templates/studio`.
+  - Copy the template at commit `2b6343a` (2026-10-16) file for file: the `studio-bare` file list plus `generation/catalog/models/`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `.prettierignore`, `postcss.config.mjs` (Tailwind 4 needs it), `pnpm-workspace.yaml` (the `allowBuilds` map from 1.2), `components.json`, `lib/utils.ts` and `tests/`. None of these extra files is in `studio-bare` (template-notes §0). `models.generated.ts` is regenerated by `syncModels()`, not copied.
+  - Write our own `package.json` with the template's dependency set, using `pnpm-lock.yaml` as the version reference.
+  - Delete `.npmrc` (`registry=https://socket.higgsfield.xyz/npm/`, Higgsfield's internal proxy) and the `prebuild` / `registry:build` scripts.
+  - Add and verify the `cn` package. `components/ui/*` imports it, but `studio-bare.dependencies` does not list it.
+  - When copying may start is governed by 2.4.
+- **Context:**
+  - The shadcn registry resolves to GitHub's unpinned default branch and generates a `package.json` we cannot inspect.
+  - The snapshot is pinned and has been reviewed (template-notes §0, §12).
+  - The shadcn registry build serves no purpose in Artifix.
+- **Alternatives considered:**
+  - `shadcn init` pinned with `#ref`: the scaffold output is still unverified, and it has the same license issue.
+  - A clean-room rebuild (see 2.4).
+- **Status:** Superseded by 13.1 (run the brief's scaffold command, then diff it against this snapshot).
+
+### 1.4 Reference material in `_reference/`, schemas in `docs/`
+
+- **Decision:** `_reference/` is gitignored and read-only. It holds depth-1 clones taken on 2026-10-24:
+
+  | Repo | Commit | Commit date |
+  |---|---|---|
+  | app-templates | `2b6343a` | 2026-10-16 |
+  | higgsfield-js | `662b962` | 2026-10-23 |
+  | higgsfield-client | `aefd1ca` | 2026-09-17 |
+  | cli | `fd21e7c` | 2026-10-17 |
+  | skills | `f83af0b` | 2026-09-26 |
+
+  It also holds a mirror of docs.higgsfield.ai: `llms-full.txt` split into 154 page files, plus `openapi.json` and `llms.txt`.
+
+  `docs/higgsfield-model-schemas.json` stays in `docs/`. It is a machine extraction of all 84 documented model workflow schemas, and it is the catalog's ground truth for Phase 4. Regenerate it when the docs change (9.3).
+- **Context:** Every path, parameter and enum must trace to these sources. Keeping the clones out of git avoids redistributing unlicensed code (2.4).
+- **Alternatives considered:**
+  - Git submodules: heavier on Windows, and they still publish a dependency on unlicensed code.
+  - Vendoring the code into the repo: license problem.
+- **Status:** Decided.
+
+### 1.5 Initialise the repository after the move
+
+- **Decision:** The root is not a git repository yet. Run `git init` at the start of Phase 1, after 1.1. The existing `.gitignore` already excludes `_reference/`, `node_modules/` and `.env*`, and keeps `.env.example`.
+- **Context:** Initialising before the move would bake the long path into the first clone's tooling.
+- **Alternatives considered:** Initialise now and move later. Possible, but it gains nothing.
+- **Status:** Decided.
+
+### 1.6 Screenshot tooling lives outside the project
+
+- **Decision:** The `docs/screens` captures (203 PNGs: 180 viewport and section shots plus 23 `--full` page shots; 162 of the viewport shots have a `.json` outline and a `.txt` text dump, while 18 section shots and the full-page shots have none) were taken with playwright-core driving the system Microsoft Edge in headless mode, from a tool folder outside the project (`%TEMP%\artifix-pw`, which holds `shot.mjs` and `extract-schemas.mjs`).
+  - Cookies were declined. A late second banner was hidden with `display:none`; it was never accepted.
+  - Nothing was typed, no form was submitted and nothing was signed into.
+  - Full Playwright becomes a dev dependency in Phase 8, for E2E tests.
+- **Context:** This keeps capture dependencies out of the app. The conduct rules protect the live site and our own accounts.
+- **Alternatives considered:**
+  - Add Playwright to the project now: a premature dependency.
+  - Take screenshots by hand: no computed styles.
+- **Status:** Decided.
+
+### 1.7 Hosting and service accounts
+
+- **Decision:** Build against environment variables only, with no provider-specific code, until the owner names the services:
+  - a host with a public HTTPS origin, which becomes `APP_PUBLIC_URL` (2.6) and makes `hf_webhook` possible (3.5, 3.6);
+  - MongoDB with a replica set (Atlas, or a single-node replica set locally), because the credit ledger needs transactions (7.2);
+  - Stripe, test mode first (7.7);
+  - a Cloudflare R2 bucket and its public media domain (3.9, 3.10);
+  - Resend for magic links (2.2).
+- **Context:** None of these accounts exists yet, and we never sign in to them on the owner's behalf (9.2). Until the host exists, completion tracking runs on the reconciler alone.
+- **Alternatives considered:** Pick a host ourselves. It would need the owner's account and billing anyway.
+- **Status:** Superseded by 13.6 (Vercel and Atlas, as in the brief). Creating the accounts is an owner action (§12).
+
+---
+
+## 2. Brand & config
+
+### 2.1 Brand configuration values
+
+- **Decision:** These values were normalized from the brief:
+
+  | Key | Given | Used | Note |
+  |---|---|---|---|
+  | `BRAND_NAME` | Artifix | `Artifix` | |
+  | Product display name | n/a | `Artifix Studio` | The given `APP_SLUG` text becomes the display name |
+  | `APP_SLUG` / package name / `MONGODB_DB` | "Artifix Studio" | `artifix-studio` | The given value is not a valid slug |
+  | `PRODUCTION_URL` | artifix.ai | `https://artifix.ai` | |
+  | `EMAIL_FROM` | `Artifix<login@artifix.studio` (malformed) | `Artifix <login@artifix.studio>` | Domain question in 2.2 |
+  | Support address | support@artifix.ai | `support@artifix.ai` | |
+  | `CREDIT_MARKUP` | 1.5 | `1.5` | Default |
+  | `CREDIT_USD_VALUE` | 0.01 | `0.01` | Default. The USD value of one credit; see 7.1 |
+
+- **Context:** The brief's raw values could not be used as given.
+- **Alternatives considered:** None. These are normalizations, not choices.
+- **Status:** Decided. The exceptions are 2.2 and the rounding rules in 7.1.
+
+### 2.2 Email sender domain
+
+- **Decision:** Ship `EMAIL_FROM = Artifix <login@artifix.studio>` as given until the owner confirms it.
+- **Context:** The sender domain `artifix.studio` differs from `artifix.ai`, which the site and `support@artifix.ai` use. Magic links only work if the sending domain is verified in Resend. A second domain in sign-in mail also costs deliverability and user trust.
+- **Alternatives considered:** `login@artifix.ai`, so one domain is used everywhere. That needs artifix.ai verified in Resend.
+- **Status:** Superseded by 13.20: `Artifix <login@artifix.ai>`.
+
+### 2.3 Accent colour: lime by default
+
+- **Decision:** The accent is lime `#d1fe17`.
+- **Context:**
+  - The plan's mission paragraph says "dark UI with a cerulean accent".
+  - The plan's §1d and §9, the live site, and the template's Quanta `--primary` (lime-500) all use lime `#d1fe17`.
+  - We default to lime because §9 is more specific and matches the tokens we inherit.
+  - Colours are tokens on `:root`, so switching later is a token change, not a refactor.
+- **Alternatives considered:** Cerulean. It needs an exact hex value plus a full tint scale like the lime-alpha set, and none of that exists yet. It would also need matching CTA gloss and bevel colours.
+- **Status:** Superseded by 13.20. The owner chose cerulean.
+
+### 2.4 Template license and attribution
+
+- **Decision:** Treat the template as all rights reserved.
+  - Re-checked 2026-10-24: there is no LICENSE or COPYING file in the working tree or in git HEAD, `package.json` has no `license` field, and it sets `"private": true`.
+  - The Quanta tokens are "vendored from @higgsfield/quanta". The icons in `public/model-icons` are third-party trademarks.
+  - Default: copy files with an attribution header comment on each, and keep a provenance list (our file → template path at `2b6343a`) so any part can be swapped out.
+  - Launch is blocked until the owner holds written permission from Higgsfield, or until we have replaced the copied code, tokens and icons.
+  - Re-check the license before launch.
+- **Context:** The sibling repos are licensed (cli, skills and higgsfield-js are MIT; higgsfield-client is Apache-2.0), but the template is not. Public visibility on GitHub grants no reuse rights (template-notes §10).
+- **Alternatives considered:**
+  - A clean-room reimplementation from template-notes: slower, but it removes the risk.
+  - Copy nothing until permission arrives: blocks Phase 1.
+- **Status:** Superseded by 13.2. The brief already decides this: use the template with attribution, and re-check for a LICENSE before launch.
+
+### 2.5 Never copy Higgsfield's identity
+
+- **Decision:**
+  - We copy layout, information architecture, interaction patterns and token structure only.
+  - We never copy Higgsfield's name, logo, wordmarks, brand art, media, testimonials, model counts, prices or marketing copy.
+  - We never brand a model "GPT". Marketing Studio Image 2.5 Flare and Sunburst keep their docs names.
+  - The template placeholders are replaced: `/presets/placeholder-*.svg`, the `TEMPLATES` list, the `NoModels` copy and the "Studio" metadata.
+- **Context:** ui-inventory §1. The template's definition of done requires real copy and media.
+- **Alternatives considered:** None acceptable.
+- **Status:** Decided. Launch media is covered by 6.15.
+
+### 2.6 Environment variables
+
+- **Decision:**
+  - **Server-only Higgsfield config:**
+    - `HF_API_BASE_URL` (default `https://api.higgsfield.ai`)
+    - `HF_API_KEY_ID`
+    - `HF_API_KEY_SECRET`
+    - `HF_WEBHOOK_SECRET` (`whsec_…`)
+    - `HF_MAX_CONCURRENCY`
+    - optional `HF_EXPIRES_AFTER_SECONDS` (≥ 3600, unset at launch)
+  - **`APP_PUBLIC_URL`:** the deployment's public HTTPS origin, used to build webhook URLs. It equals `PRODUCTION_URL` in production and is unset in local development, which disables `hf_webhook` (3.5).
+  - **Also:** the brand values from 2.1, and the Auth.js, MongoDB, Stripe, R2 and Resend credentials.
+  - **Only `.env.example` is committed.**
+  - **Keys:** development and production use separate Higgsfield keys.
+- **Context:** higgsfield-api.md §2 and §20. The docs say to keep credentials server-side and to use separate keys per environment. The template instead reads a per-user cookie key.
+- **Alternatives considered:** One key for every environment, which the docs advise against.
+- **Status:** The variable names are superseded by 13.3, which keeps the brief's §11 names. The keys come from the owner (§12).
+
+---
+
+## 3. Higgsfield API
+
+### 3.1 A thin fetch client in `lib/higgsfield/`, not `@higgsfield/client`
+
+- **Decision:** Build a thin `fetch` client in `lib/higgsfield/`:
+
+  | File | Contents |
+  |---|---|
+  | `client.ts` | `submit`, `status`, `cancel`, `deleteRequest`, `estimate`, `createUpload` |
+  | `errors.ts` | Error type and retry classification |
+  | `types.ts` | Docs-derived types |
+  | `webhook.ts` | Webhook verification |
+  | `poll.ts` | Polling cadence |
+
+  The only new dependency is `standardwebhooks`.
+- **Context:** The SDKs are unsafe for production:
+  - TS SDK v2 0.2.6 has only `subscribe()`.
+  - It retries every HTTP error, including submit POSTs and 4xx/429 responses, with no idempotency key and ignoring `Retry-After`. That can create duplicate billed generations.
+  - It stops polling after 5 minutes and never treats `canceled` as terminal.
+  - The Python SDK also retries submit POSTs without a key.
+
+  The template already uses a thin client (higgsfield-api.md §19).
+- **Alternatives considered:**
+  - The TS SDK v2: unsafe retries, and no cancel, upload or estimate.
+  - Wrapping the SDK with our own retry layer: we would still fight its interceptor.
+- **Status:** Decided.
+
+### 3.2 Base URL and auth header
+
+- **Decision:** All calls go to `HF_API_BASE_URL` (default `https://api.higgsfield.ai`). The header `Authorization: Key ${HF_API_KEY_ID}:${HF_API_KEY_SECRET}` is built once, keeping the template's header-injection guard (`/[^\x21-\x7E]/`). We never use Bearer or the legacy `hf-api-key` / `hf-secret` headers.
+
+  Two corrections to earlier assumptions:
+  - The build plan said the template uses `platform.higgsfield.ai`. It uses `api.higgsfield.ai`.
+  - The template links to `open.higgsfield.ai/api-keys`, and the docs to console.higgsfield.ai. console.higgsfield.ai 301-redirects to open.higgsfield.ai (checked 2026-10-24), so both point at the same console.
+- **Context:** Sources are the authentication and headers pages and `openapi.json` `securitySchemes`. The template sends `Key <one pasted key>`.
+- **Alternatives considered:** None. The format is documented.
+- **Status:** Decided.
+
+### 3.3 Idempotency: one key per generation intent, reused on every retry
+
+- **Decision:**
+  - Each generation document gets a lower-case UUIDv4 when it is created in MongoDB, before the first POST.
+  - That UUID is both our run id (`RunRecord.id`) and the `Idempotency-Key`. This satisfies template-notes §12 ("Idempotency-Key = run id") and higgsfield-api §15 (a UUIDv4 created at document creation).
+  - We persist the exact serialized body, the webhook URL and the `Hf-Expires-After` value, so every retry is byte-identical.
+  - We never mint a new key automatically, including after a `422` mismatch, which raises an internal bug alert instead.
+  - A user's "regenerate" is a new intent, so it gets a new document and a new key.
+- **Context:** The fingerprint covers the endpoint, the body, `hf_webhook` and `Hf-Expires-After`. A replay returns the original `request_id` and is free. The TTL is not documented.
+- **Alternatives considered:** A key per HTTP attempt, which defeats deduplication. No key at all, which is the template's behaviour and unsafe.
+- **Status:** Decided.
+
+### 3.4 Submit retry policy
+
+- **Decision:**
+  - **Retry:** network errors, timeouts, and `500`, `502`, `503` and `504` responses (including `admission_control_unavailable`). Use exponential backoff of 1 s, 2 s and 4 s with jitter, at most 4 attempts within 60 s, always with the same key.
+  - **On `429`:** sleep for `Retry-After`, then resend with the same key.
+  - **Never retry** `400`, `401`, `403`, `404`, `409`, `422` or `423`.
+  - **When the deadline passes:** the job stays in `submitting`, and the reconciler retries it later with the same key.
+  - The retry matrices for status, cancel, delete, upload and estimate are in higgsfield-api.md §14.
+- **Context:** This follows the documented safe retry policy (concepts/errors and enterprise/reliability-and-support).
+- **Alternatives considered:** Plain backoff on `429`, which the docs reject. Client-side retries in the browser, which would put credentials in the wrong place.
+- **Status:** Decided.
+
+### 3.5 Completion tracking: webhooks first, a reconciler as fallback, and the browser polls only us
+
+- **Decision:**
+  - **Webhooks** are the primary completion signal.
+  - **A server reconciler** polls every non-terminal job on the documented cadence: start at 2 s, multiply by 1.5, cap at 10 s, add 0–0.5 s of jitter.
+  - **On a `401` while polling:** alert operators.
+  - **On a `404` while polling:** mark the job lost and alert.
+  - **The browser never calls Higgsfield.** ~~The template's `poll.ts` batching stays (one `getGenerationStatuses` server action per tick).~~ Superseded by 13.5: the browser polls `GET /api/generations/status` every 3–4 s and never polls through a server action.
+  - **Client deadline:** reaching it stops the browser's polling but no longer marks the run failed; only the server decides terminal states.
+  - **Local development:** `hf_webhook` is omitted, because private URLs are rejected, so local runs rely on the reconciler.
+- **Context:**
+  - The docs recommend webhooks plus polling for recovery.
+  - No webhook is documented for `canceled` (only `completed`, `failed` and `nsfw` are listed), and none is sent after a request's data is deleted.
+  - The template polls a fixed 4 s, has a 10- or 15-minute deadline that fails the run, and uses no webhooks.
+- **Alternatives considered:**
+  - Polling only: more traffic and slower completion.
+  - Webhooks only: canceled and lost deliveries would leave jobs stuck.
+- **Status:** Decided.
+
+### 3.6 Webhook URL
+
+- **Decision:** The webhook URL is `${APP_PUBLIC_URL}/api/webhooks/higgsfield?gen=<generationId>`.
+  - It is fixed per generation, because it is part of the idempotency fingerprint.
+  - `gen` is only a lookup hint for when the submit response was lost. The handler always cross-checks it against `request_id`.
+- **Context:** Webhook URLs must be HTTPS, resolve only to public IPs and contain no credentials. Otherwise the submit is rejected (enterprise/webhook-security). The status code for that rejection is not documented.
+- **Alternatives considered:** One global URL with no hint. It works, but it cannot recover a submit whose response was lost.
+- **Status:** Superseded by 13.4 (the brief's `gid` plus HMAC-token URL, together with signature verification).
+
+### 3.7 Webhook handler
+
+- **Decision:** The handler is a Node-runtime route.
+  - It verifies the raw body with `standardwebhooks`: HMAC-SHA256 over `{webhook-id}.{webhook-timestamp}.{raw body}`, with a 5-minute tolerance.
+  - Once the signing secret is set, it rejects unsigned deliveries. The secret lives in `HF_WEBHOOK_SIGNING_SECRET` (13.3). 13.4 gives the handler order, the token check and the mandatory status re-fetch.
+  - It validates the envelope, which carries media under `payload`.
+  - It inserts the event under a unique index on `webhook-id`. A duplicate gets `2xx`.
+  - It applies an idempotent state transition and queues the R2 copy separately, so it can answer `2xx` within 10 s.
+  - It returns `5xx` only for transient failures on our side, because Higgsfield never retries a `4xx`.
+- **Context:** higgsfield-api.md §10–11. The plan assumed webhooks were unsigned; they are signed with Standard Webhooks for every account.
+- **Alternatives considered:** The legacy `X-Webhook-Secret-Key` header, which is being retired. Not verifying at all, which is unsafe.
+- **Status:** Decided.
+
+### 3.8 Reveal the webhook signing secret before launch
+
+- **Decision:** Before launch, an org admin reveals the webhook signing secret in Console → Settings. It goes into the secrets manager as `HF_WEBHOOK_SIGNING_SECRET` (13.3). To rotate, swap the environment value within the 24 hours during which both secrets sign.
+- **Context:** The secret is created the first time it is revealed, and **deliveries are unsigned until then**. There is one secret per account, and only org admins can reveal or rotate it.
+- **Alternatives considered:** Running without a secret, which means accepting unsigned deliveries. Not acceptable in production.
+- **Status:** Owner action before launch (13.17, §12).
+
+### 3.9 Retention: copy outputs to R2 on completion
+
+- **Decision:**
+  - On `completed`, copy every output to R2 at once, tracking the copy state per output. Expiry and `expires_at` are respected.
+  - Do not send `Hf-Expires-After` at launch. The 7-day default leaves the most recovery margin. `HF_EXPIRES_AFTER_SECONDS` stays available as a knob that is persisted per generation.
+  - Call `DELETE /requests/{id}` when a user deletes a generation or their account (8.8).
+- **Context:**
+  - Data is kept 7 days after the request finishes; `expires_at` is authoritative, because the docs' wording varies.
+  - After expiry the URLs stop working.
+  - The template keeps Higgsfield URLs in IndexedDB as if they were permanent.
+- **Alternatives considered:**
+  - Serve Higgsfield URLs directly: they break after 7 days.
+  - Copy lazily on first view: risks losing outputs nobody opened.
+- **Status:** Decided.
+
+### 3.10 Uploads: R2 is the asset store, Higgsfield's presign is the fallback
+
+- **Decision:**
+  - **Browser upload:** keep the template's `app/api/upload` ticket contract (`{upload_url, public_url, content_type, upload_headers}`) and its browser PUT (every returned header, `credentials: "omit"`). The ticket becomes an R2 presigned PUT that is session-gated, scoped to the user and recorded in MongoDB.
+  - **Model inputs:** sent as HTTPS URLs to R2 objects we issued, with an expiry that outlives the queue.
+  - **Fallback:** if a model cannot fetch from R2, the server re-uploads the file through `POST /files/generate-upload-url` and PUTs it with every `upload_headers` entry. This happens server-side, so browser CORS on Higgsfield storage never matters.
+  - **Allowed types:** the documented MIME allowlist (image/jpeg, image/jpg, image/png, image/webp, image/gif, audio/wav, audio/x-wav, video/mp4). The documented extra inputs that cannot go through Higgsfield's presign (Wan 3.0 MP3 audio and document references) go to R2 only.
+  - **Size caps:** our own policy, because Higgsfield documents none.
+- **Context:**
+  - Higgsfield's upload URLs expire after 1 hour, carry `x-amz-tagging: retention=temporary`, and the files are deleted within 7 days. They cannot back a persistent asset library.
+  - The docs use the presigned upload only when input media is "not already available through a public HTTPS URL" (concepts/file-uploads), so any public HTTPS input URL is the documented norm.
+  - Keeping the ticket contract leaves `generation/upload.ts` and its tests unchanged.
+- **Alternatives considered:**
+  - Higgsfield's presign as the primary path (higgsfield-api §20.7): the library would vanish after 7 days.
+  - Mirroring to R2 only when an input is reused: more moving parts.
+- **Status:** Decided. Verify, once the dev key exists, that R2 URLs are accepted (open question 7 in higgsfield-api.md §22).
+
+### 3.11 Parse statuses and webhooks leniently, and normalize the outputs
+
+- **Decision:** Status and webhook bodies are parsed leniently and normalized into one output list:
+  - `images[]`, keeping `index`;
+  - `video`, `audio` and `audios[]`;
+  - extra artifacts (`zip`, `mov`, `jsx`, `fbx`, `ply`) kept raw;
+  - batch `errors[]`;
+  - `expires_at`.
+
+  Unknown statuses are treated as non-terminal and raise an alert.
+
+  Soul ID training (`POST /v1/custom-references`, then poll `GET /v1/custom-references/{id}`, with states that include `not_ready`) has its own lifecycle and does not go through the `/requests` client. The template's `mapQueued` would throw on its receipt, because it requires a `request_id`.
+- **Context:** `openapi.json` declares `MediaOutput` with only `url` and `additionalProperties:false`, but webhook payloads also carry `content_type`, and Ads Studio images carry `index`. The template keeps only `images[].url`, `video.url` and `error`.
+- **Alternatives considered:** Strict schema validation, which would reject documented payloads.
+- **Status:** Decided.
+
+### 3.12 Errors and operator alerts
+
+- **Decision:**
+  - Parse `detail` whether it is a string, a validation list or an object, and read the top-level `code` on `403`.
+  - Show validation lists as readable field messages instead of "Platform request failed (422)".
+  - `401` and the key errors `api_key_expired` / `api_key_disabled` page the operator and show users a neutral "service unavailable", never "your key".
+  - A `403` for insufficient balance is treated as a platform outage (7.5).
+  - `423` means the model is temporarily blocked: the model is marked unavailable.
+  - Log `X-Correlation-ID` with `request_id` on every call.
+- **Context:** higgsfield-api.md §13. The template maps `401` and `403` to "rejected your API key", which is wrong for a server key.
+- **Alternatives considered:** The SDK's mapping of every `403` to `NotEnoughCreditsError`. That is misleading, because expired and disabled keys also return `403`.
+- **Status:** Decided.
+
+### 3.13 Cancel and delete
+
+- **Decision:**
+  - **Cancel:** POST to the stored `cancel_url` with no body.
+    - `202`: mark the run canceled and release the credits.
+    - `400`: show "already started" and keep tracking the run.
+    - A run still in our own queue (3.15) is canceled locally, without a Higgsfield call.
+  - **Delete:** `DELETE /requests/{id}` when a user deletes a run (3.9). It is idempotent:
+    - `404` counts as done;
+    - `409` means the request is still running, so cancel it or wait;
+    - `503` is retried with backoff.
+- **Context:** Cancel works only while every job in the request is still queued. The template contract says Generate and Cancel both reach the platform, and must not become "stop polling".
+- **Alternatives considered:** Treat cancel as "stop polling", which the template forbids and which still bills.
+- **Status:** Decided.
+
+### 3.14 Supporting GET endpoints run through server routes
+
+- **Decision:** Our server proxies the documented lookup endpoints with the server key, caches the results, and returns only display fields:
+
+  | Lookup | Endpoint |
+  |---|---|
+  | Soul 2.0 styles | `GET /v1/text2image/soul-styles/v2` |
+  | Soul Standard styles | `GET /v1/text2image/soul-styles` |
+  | Marketing Studio presets | `GET /marketing-studio/image/presets` |
+  | Genjutsu Restyle presets | `GET /models/higgsfield/genjutsu/restyle/v1.0/presets` |
+
+  We never call the undocumented `GET /v1/custom-references/list` (JS SDK only), or the console's internal `dash.higgsfield.ai` routes.
+- **Context:** model-catalog §3.5. The key must stay on the server.
+- **Alternatives considered:** Calling the endpoints from the browser, which would expose the key.
+- **Status:** Decided.
+
+### 3.15 Concurrency on a shared key
+
+- **Decision:**
+  - A global submit semaphore is sized from the Console concurrency (`HF_MAX_CONCURRENCY` plus a small queue headroom).
+  - Each user has an in-flight cap in MongoDB.
+  - Jobs beyond either limit wait in our own queue, so Higgsfield should never return `429 account_queue_full`.
+  - Polling is kept separate from submission concurrency.
+- **Context:**
+  - All users share one key, so one user could fill the account queue and trigger `429` for everyone.
+  - Requests above the concurrency limit are queued by Higgsfield, not rejected.
+  - Successful responses carry no rate-limit headers.
+- **Alternatives considered:** Relying on Higgsfield's queue alone. It makes failures account-wide.
+- **Status:** Decided. The sizing waits on the Console values (3.17).
+
+### 3.16 One `/estimate` call per generation endpoint to check account access
+
+- **Decision:** When the dev key arrives, run one `POST /estimate/{path}` with a minimal valid body for each of the 83 generation workflows, and record the results in model-catalog.md. This generates nothing. Check these first:
+  - Soul Cinema;
+  - Genjutsu Restyle (both are missing from the public console list);
+  - Ads Studio.
+
+  Soul ID training (`POST /v1/custom-references`) is not a generation endpoint and has no documented estimate route, so its access is confirmed only by the first real training on the Characters page.
+- **Context:** "Live" means documented, not yet confirmed for our account. A model unavailable to the account can return `404`, `423` or `503` (authentication page). The docs do not say whether `/estimate` applies the same access check, so an estimate that succeeds is a strong hint, not proof; the first real generation per model is the final check.
+- **Alternatives considered:** Test generations, which cost money.
+- **Status:** Decided. It needs the key from 3.17.
+
+### 3.17 What we need from the owner's Higgsfield account
+
+- **Decision:** The owner provides, through the secrets manager and never pasted into chat or the repo:
+  - separate dev and prod API keys (key id plus secret);
+  - the account concurrency and per-model limits, and the queue limit if it is shown;
+  - confirmation that the Console training opt-out is on (8.8).
+
+  We do not sign in to the owner's Console.
+- **Context:** Key management and Console settings are owner actions. In an organization, only admins manage keys and the webhook secret.
+- **Alternatives considered:** None.
+- **Status:** Owner actions, listed by phase in §12 (13.17).
+
+---
+
+## 4. Model catalog
+
+### 4.1 Ground truth and the catalog layer
+
+- **Decision:**
+  - **Kept from the template:** the `ModelEntry` type, one file per model family, `scripts/sync-models.mjs` and the generated barrel (never hand-edit `models.generated.ts`).
+  - **From the docs:** every path, parameter, enum, range, default and limit comes from `docs/higgsfield-model-schemas.json`, through per-family `toPlatform` mappers that send only declared fields.
+  - **Dropped:** the generic `imageModel()` / `videoModel()` defaults and `mapByPaths` are not used for any shipped entry.
+- **Context:** The template's generic defaults send undeclared parameters or invalid values to about 20 models. Only these entries match the docs:
+  - Soul 2.0 and Soul Cinema;
+  - Seedance 2.0 base;
+  - Seedance 2.5, including edit and extend;
+  - Kling 3.0 turbo, std, pro and 4k.
+
+  (model-catalog §5; template-notes §5.)
+- **Alternatives considered:** Patch the template entries in place. The defects are structural (see the table in §10), so this was rejected.
+- **Status:** Decided.
+
+### 4.2 What ships: 84 Live workflows behind 37 picker entries and 2 pages
+
+- **Decision:** Ship all 84 documented workflows: 17 image (16 generators plus Soul ID training) and 67 video. They sit behind 37 unique picker entries:
+
+  | Tab | Entries |
+  |---|---|
+  | Image | 10 |
+  | Video → Create Video | 21 |
+  | Video → Edit Video | 4 |
+  | Video → Motion Control | 3 (Genjutsu also appears under Edit Video; it is counted once) |
+
+  ~~Two dedicated pages sit outside the picker: Ads Studio and Characters (Soul ID).~~ Superseded by 13.9: Ads Studio becomes an Image picker entry (11 Image entries), and Soul ID training moves to v2, so v1 ships 83 documented workflows. The template covers only 51 of the 84 workflows; we add the missing 33. 13.10 adds the console-documented models.
+- **Context:** See model-catalog §1.1 and §4.1. Account access is still to be confirmed (3.16).
+- **Alternatives considered:** Ship only the template's 38 entries, which would leave 33 documented workflows unreachable and keep broken bodies.
+- **Status:** Decided.
+
+### 4.3 Template-only paths stay off behind an allowlist
+
+- **Decision:** The 5 template entries that use undocumented REST paths ship as model files behind an explicit allowlist that is off by default:
+  - DoP Lite: `higgsfield-ai/dop/lite`
+  - Flux 2: `flux-2-pro`
+  - Flux 3: `blackforestlabs/flux-3/{text,image}-to-video`
+  - Seedance 2.0 Fast: `bytedance/seedance-2.0/fast/*`
+  - Seedance 2.0 Mini: `bytedance/seedance-2.0/mini/*`
+
+  That is 10 paths. An entry is enabled only after the owner confirms the path and its schema for our account.
+- **Context:** The template's AGENTS.md says to "preserve every installed model" and keep unverified ones visible. That conflicts with our rule never to send an undocumented path. Our rule wins, because this is API behaviour.
+- **Alternatives considered:**
+  - Delete the files: we would lose the evidence and the UI patterns.
+  - Keep them visible: we might send invented endpoints.
+- **Status:** Superseded by 13.11. We verify these paths ourselves, with `/estimate` and a schema source.
+
+### 4.4 Unverified, Not-in-API and live-only items stay out
+
+- **Decision:** These stay out of the picker:
+  - the 52 Unverified items, including console-only ids such as Kling 4.0 (×4), Genjutsu Lite (×2), AI Influencer, Soul 2.0 image-to-image and Higgsfield Katana;
+  - the 15 Not-in-API items;
+  - the live-only tiers: Grok Imagine 1.5 Lite, MiniMax H3 Max, Hailuo 2.3 Fast, Seedance 2.5 Draft, Google Veo 3.1 Fast and Gemini Omni Flash 1.1 Extend (model-catalog U29–U31, U36–U37), plus Seedance 2.0 Fast and Mini, which are Template-only (4.3).
+
+  CLI names such as `nano_banana_2` are job-set types of a different API and are never mapped to REST paths. Kling 4.0 tops the watch list (9.5).
+- **Context:** The console shows a schema for Kling 4.0, but the docs do not document it (model-catalog §6.2).
+- **Alternatives considered:** Ship console-only ids using the console's input schema. Undocumented, so rejected.
+- **Status:** Partly superseded by 13.10. The console ids (Kling 4.0 ×4, Genjutsu Lite ×2, AI Influencer, Soul 2.0 image-to-image) have official console model docs, so they become Console-documented. The rest of this entry stands.
+
+### 4.5 Picker grouping
+
+- **Decision:** Follow model-catalog §4.1:
+
+  | Family | Grouping |
+  |---|---|
+  | Soul | 3 entries (2.0, Cinema, Standard) |
+  | Marketing Studio Image | 1 entry with a Version select |
+  | Recraft V4.1 | 2 entries (V4.1 and Utility), each with a 1K/2K select that picks the standard or Pro path |
+  | Qwen Image 3 | 1 entry that routes to `/edit` when references are attached |
+  | Kling 3.0 | 1 entry with a Standard/Pro/4K tier select that picks the path segment, plus a separate Kling 3.0 Turbo entry |
+  | Kling 2.5 Turbo | 1 entry with a tier select |
+  | Seedance 2.5 | Extend Video is a sub-mode of Create Video |
+  | Video → Edit Video | Seedance 2.5 Edit, Kling O3 Edit, Kling Omni Edit and Genjutsu |
+  | Video → Motion Control | Kling 3.0 and Kling 2.6 Motion Control, plus Genjutsu motion transfer |
+  | HappyHorse 1.0 / 1.1 | Separate entries |
+  | LTX-2.5 Fast / Pro | Separate entries |
+  | Ads Studio, Soul ID | Dedicated pages |
+
+  Tier and version selects are UI-only. They choose among documented paths inside a custom `toPlatform`, which is the template's own pattern (as in `mapSeedance`), and they are never sent as API fields.
+- **Context:** This mirrors the live picker where the docs allow it. Field sets that differ between workflows force separate entries (Turbo, LTX, HappyHorse defaults).
+- **Alternatives considered:** One entry per workflow, as the template does for Kling tiers. That gives a noisy picker of 84 rows.
+- **Status:** Decided.
+
+### 4.6 Input rules for every entry
+
+- **Decision:** Apply model-catalog §4.1 rules 1–13. In short:
+  1. Settings are scoped to the active workflow. Values are clamped or reset when the mode changes, and absent fields are never sent.
+  2. Optional fields with no default are omitted until the user picks one. These enums get an "Auto" or "None" first option.
+  3. Seeds are a number input with a randomize button. An empty seed is omitted, never sent as `null`.
+  4. Single-value enums are hidden and sent at their documented value.
+  5. Integer enums are sent as JSON numbers.
+  6. `sound` (on/off) and `keep_original_sound` (yes/no) are drawn as switches but always sent as the documented strings.
+  7. The prompt requirement and the documented length limits are enforced in the UI **and** on the server.
+  8. An end frame needs a start frame, and frames and reference arrays are never mixed. The end-frame field name is per family:
+     - `last_image_url` for Kling 3.0;
+     - `last_frame_url` for Kling O3 and Omni;
+     - `end_image_url` for Seedance, Wan 2.7 / 3.0, MiniMax H3, LTX-2.5 and PixVerse V6.
+  9. Empty arrays are omitted.
+  10. Kling `elements` are hidden in v1 (4.10).
+  11. The documented per-kind media limits are enforced (for example, Seedance 2.5 accepts 30 images, 10 videos and 10 audio files, not the site's "up to 50").
+  12. Every output item is stored, not only `images[0]`.
+  13. Badges appear only where a source supports them (4.7).
+- **Context:** Per-family research found the same defects again and again (model-catalog §5.3).
+- **Alternatives considered:** Per-family ad-hoc rules, which is how the defects arose.
+- **Status:** Decided.
+
+### 4.7 Names, aliases and badges
+
+- **Decision:**
+  - **Names:** docs names by default, with live-site and template names as search aliases. The exceptions are "Soul 2.0" (docs: "SOUL V2") and "Soul Standard" (docs: "SOUL"). Grok keeps "Grok Image 2.0", with "Grok Imagine 2.0" as an alias.
+  - **Badges** come only from a live-site tag, a documented 4K field or a documented native-audio default:
+    - TOP: Soul 2.0, Soul Cinema, Seedance 2.5, and Kling 3.0 (a judgement call);
+    - NEW: Seedance 2.5 and Genjutsu;
+    - FAST: Z-Image Turbo, Kling 3.0 Turbo, Kling 2.5 Turbo and LTX Fast;
+    - AUDIO and 4K: per model-catalog §4.1.
+
+    Badges are catalog metadata, never hard-coded in the nav.
+- **Context:** Docs names are stable and traceable, while live names drift (for example, "GPT Image 2.5 Flare" for Marketing Studio Image 2.5 Flare).
+- **Alternatives considered:** Live-site names. Some of them imply other vendors' products.
+- **Status:** Decided. 13.12 confirms the Kling 3.0 TOP badge.
+
+### 4.8 Default models and default values
+
+- **Decision:**
+  - **Default Image model:** Soul 2.0, which is first in picker order.
+  - **Default Video model:** Seedance 2.5, the live default.
+  - **Marketing Studio Image** defaults to version 2.5 Flare, a judgement call: it has the widest quality range and is the renderer named for Ads Studio.
+  - **Seedance 2.5 resolution** defaults to the API's 720p and is always sent explicitly. The live UI preselects 1080p.
+  - **Soul resolution labels** stay 720p and 1080p as documented, not the site's "1.5K" and "2K".
+- **Context:**
+  - The live image default (`gpt_image_2`) has no REST path.
+  - Defaults change both cost and first impressions.
+  - The docs set no default version for Marketing Studio Image.
+- **Alternatives considered:**
+  - For Image: Marketing Studio Image 2.0 Alpha, whose controls match the live default.
+  - For Seedance 2.5: 1080p, for live parity at higher cost.
+- **Status:** Decided by 13.12: 720p, version 2.5 Flare, and the documented Soul labels.
+
+### 4.9 Audio stays hidden until a documented audio endpoint exists
+
+- **Decision:**
+  - The Audio nav item and the `/audio` route stay hidden in v1, with no inert controls.
+  - The `Surface` type, the status parser (`audio`, `audios[]`) and the audio UI pieces are built, so enabling Audio is a catalog change.
+  - Native sound from video models (`generate_audio`, `sound`) ships as normal.
+- **Context:**
+  - The docs (2026-10-24) document 84 workflows, 17 image and 67 video, and **no** audio model.
+  - The public console reports audio = 0.
+  - The live audio models (Seed Audio, ElevenLabs and others) and the CLI audio job types belong to a different API.
+  - The template's definition of done says "every visible control performs its named action or is removed".
+- **Alternatives considered:**
+  - An Audio tab with an empty "coming soon" state, as model-catalog §3.3 proposed.
+  - The same UI behind a feature flag.
+  - Dropping the audio groundwork entirely.
+- **Status:** Superseded by 13.21. The owner wants Audio visible.
+
+### 4.10 Lookup-backed fields; Kling elements hidden
+
+- **Decision:**
+  - `style_id` and `preset_id` use custom pickers fed by 3.14. `custom_reference_id` and `custom_reference_strength` are hidden in v1, because Soul ID training is v2 (13.9).
+  - Soul ID versions map to generators: `model_version` v1 → Soul Standard, v2 → Soul 2.0, cinema → Soul Cinema. This mapping is inferred.
+  - Soul Cinema never sends `style_id`.
+  - Kling `elements` stay hidden.
+- **Context:** Element ids must belong to the account that owns our key, and no documented endpoint creates or lists them.
+- **Alternatives considered:** A free-text element-id field, which users could never fill.
+- **Status:** Decided.
+
+### 4.11 Ads Studio and Characters are dedicated pages
+
+- **Decision:**
+  - **Ads Studio** gets a form page with brief, niche, audience, language, aspect, batch 1–8 and up to 10 product images. Its indexed `images[]` and `errors[]` land in the normal history.
+  - **Characters (Soul ID)** gets a training page: upload 1–100 images, poll status, and surface `429` + `Retry-After` when too many trainings are running.
+- **Context:**
+  - Neither fits the prompt dock.
+  - Soul ID training has its own lifecycle (3.11).
+  - Ads Studio returns one request id for the whole batch.
+- **Alternatives considered:** Squeezing both into the generic picker.
+- **Status:** Superseded by 13.9. Ads Studio is an Image picker entry, and Soul ID training is v2.
+
+---
+
+## 5. Template vs docs
+
+### 5.1 Source precedence
+
+- **Decision:**
+  - **API behaviour:** the live docs win. Then the console, then the template.
+  - **UI and component patterns:** the template wins. Then the live site.
+  - **Exception:** where the template has no counterpart (global site chrome, pricing, community, effects), the live site is the reference.
+  - **Within the docs:** a model page beats `openapi.json`, which `llms.txt` calls "supplementary". An example is Soul Standard.
+  - The CLI and the skills are used only for positioning hints.
+- **Context:** Without a rule, the companion docs disagreed with each other (§10 lists the disagreements).
+- **Alternatives considered:** Live-site parity everywhere. That copies controls which have no API.
+- **Status:** Decided.
+
+### 5.2 Keep the template's contracts
+
+- **Decision:** Keep the following, extending them only in backward-compatible ways (`components/studio/AGENTS.md`: "Import these; do not fork"):
+  - `generation/actions.ts` and `app/api/upload/route.ts` as server boundaries, now joined by the brief's route handlers (13.5);
+  - the action names `submitGeneration`, `getGenerationStatuses` and `cancelGeneration`;
+  - the `useRuns` return shape `{records, running, loaded, error, submit, cancel, remove, setError}` and the `RunRecord` type;
+  - the component props.
+
+  Optional additions are allowed. For example, `hasMore` / `loadMore` on `useRuns`, wired to `UserGenerations.onLoadMore`.
+
+  `RunRecord.id` becomes our run id (3.3), and `requestId` is filled in once Higgsfield accepts the job.
+- **Context:** `layouts/AGENTS.md` says to replace the persistence modules but "keep the `useRuns` interface".
+- **Alternatives considered:** Rewrite the controller hook, which would break every consumer.
+- **Status:** Decided.
+
+### 5.3 What Phase 1 strips
+
+- **Decision:** Delete:
+  - BYOK: `key-dialog.tsx`, `generation/credentials.ts` and the credential server actions;
+  - the `hf_device` cookie: `generation/device.ts` and `proxy.ts` (nothing reads it; `proxy.ts` may be reused for Auth.js);
+  - the IndexedDB history (`lib/studio/kv.ts`, plus `loadHistory` / `saveHistory`);
+  - dead code: `generation/plane.ts`, `generation/stores/media.ts` and `prompt.ts`.
+
+  Replace with MongoDB-backed server actions (user-scoped, newest first, cursor pagination):
+  - history;
+  - projects (`hf.projects.v1`);
+  - uploads (`hf.uploads.v1`).
+
+  Their store APIs and types stay the same.
+- **Context:** See template-notes §7.
+- **Alternatives considered:** Keep the browser storage and sync it to the server. That makes two sources of truth.
+- **Status:** Decided.
+
+### 5.4 Per-viewer preferences stay in localStorage
+
+- **Decision:** Keep `useActive` (`hf.active.v2`), `useSettings` (`hf.settings.v1`) and `browser-storage.ts`. Unsent drafts and promo-bar dismissal are also per-browser. Every read and write stays SSR-safe.
+- **Context:** The last model and settings used are per-viewer conveniences, not records.
+- **Alternatives considered:** Store them per user in MongoDB. That adds a round trip for no product gain.
+- **Status:** Decided.
+
+### 5.5 AGENTS.md rules: keep or amend
+
+- **Decision:** Our repo carries the template's AGENTS.md files with four amendments:
+  - "Preserve every installed model…": replaced by 4.3.
+  - "No app header": scoped to the studio surfaces (6.1).
+  - BYOK wording: removed (the httpOnly-cookie key, "using the saved platform key", the `KeyDialog` rule and the "Missing key (the key dialog opens)" verification scenario).
+  - Browser-local persistence wording ("History and projects are browser-local", `lib/studio/` as IndexedDB storage): rewritten for MongoDB (5.3), keeping "keep the `useRuns` interface".
+
+  Everything else is kept verbatim in spirit:
+  - server boundaries;
+  - Cancel reaches the platform;
+  - never hand-edit the generated barrel;
+  - uploads are PUT with every header and no credentials;
+  - never unmount loaded media;
+  - never filter out failed runs the user saw;
+  - no SSR access to `window` or storage;
+  - dark theme only;
+  - every visible control works or is removed.
+- **Context:** Agents and engineers read these files first, so a silent deviation would get undone.
+- **Alternatives considered:** Drop the AGENTS.md files. That loses useful invariants.
+- **Status:** Decided.
+
+### 5.6 Tests follow the new contracts
+
+- **Decision:**
+  - Keep `node --test` and `tests/media-inputs.test.mjs`.
+  - Rewrite `tests/credentials.test.mjs` for the environment config.
+  - Update `tests/upload.test.mjs`, which asserts `Key test_api_key` on the platform client and the BYOK "Connect your Higgsfield API key" message, to the `id:secret` header and our signed-out message. It never calls the route itself, so add a route test for the session check.
+  - Add mapper tests that check every shipped entry's body against `docs/higgsfield-model-schemas.json`.
+- **Context:** The template's tests check media caps for every model, but its request-body (`toPlatform`) tests cover only Seedance.
+- **Alternatives considered:** Rely on E2E alone. Too slow to catch schema drift.
+- **Status:** Decided.
+
+---
+
+## 6. UI
+
+### 6.1 Global chrome copies the live site, and StudioSidebar stays inside the workspace
+
+- **Decision:**
+  - **Desktop (≥ 768):** a sticky top nav in the live site's two measured densities: 52px on marketing pages (Explore, Pricing) and a compact 36px on app pages (generators, Effects, Community, Assets). The earlier 44–45px reading was the promo bar (ui-inventory §3.1).
+  - ~~**Mobile (< 768):** a 5-slot bottom tab bar (Home, Community, centre Generate, Library, Profile), with no hamburger.~~ Superseded by 13.8: the nav collapses into a sheet (brief §9).
+  - **StudioSidebar:** the template's sidebar is used only in signed-in workspace views (`/assets`, `/projects/[id]`). Its key-status row becomes an account and credits row (a backward-compatible prop).
+- **Context:**
+  - The template's "No app header" belongs to a single-screen studio and has no site chrome.
+  - Artifix is a site-level clone of the UX, so this is the §5.1 exception.
+  - `layouts/AGENTS.md` keeps "a status row", so changing its content is allowed.
+- **Alternatives considered:**
+  - Template only, no header: loses the site navigation.
+  - Both header and sidebar on every page: two navigation systems.
+- **Status:** Decided.
+
+### 6.2 Navigation lists only what we can back
+
+- **Decision:** The top nav lists Explore, Image, Video, Effects, Community and Pricing, plus Login and Sign up. Audio is listed too (13.21). Mega-menu "Models" columns are generated from our catalog. We keep the horizontal-scroll overflow (hidden scrollbar, 72px edge fade), but do not copy Higgsfield's 24-item strip.
+- **Context:** Listing a model or feature that we cannot call breaks the "every control works" rule.
+- **Alternatives considered:** Copy the live nav as-is.
+- **Status:** Decided.
+
+### 6.3 The image page: full-bleed canvas plus bottom dock
+
+- **Decision:** `/image` is a full-bleed canvas (the user's feed, or an empty hero) with a fixed bottom `StudioPromptBox` dock and a View menu. There is no left panel and no Create/Edit tabs. References switch an entry from create to edit.
+- **Context:** The live site and the template's dock agree here.
+- **Alternatives considered:** The side-panel layout of the live audio page.
+- **Status:** Superseded by 13.7: one left-panel generator layout, per brief §9.
+
+### 6.4 Video page layout
+
+- **Decision:**
+  - The default is the template's single controlled dock state, shared with `/image`, with the input mode inferred from attached media.
+  - Create Video, Edit Video and Motion Control are a segmented filter on the picker and slot set, not separate states.
+  - Seedance 2.5's Extend Video is a sub-mode.
+- **Context:** The live `/ai/video` uses a 320px left control panel. `layouts/AGENTS.md` asks for "one controlled dock state… infer input mode from media; do not fork state" (ui-inventory §7).
+- **Alternatives considered:** Rebuild the live 320px panel from `PromptBox` parts, keeping the same state.
+- **Status:** Superseded by 13.7: the left control panel, as the brief specifies.
+
+### 6.5 Settings pills are inline and schema-driven
+
+- **Decision:**
+  - Extend `StudioPromptBox` with an optional `maxInlineSettings` prop (default 1, as today). Our layouts pass 3–5, matching the live dock.
+  - A pill renders only if the active workflow's schema has that field, with options taken from the schema's enum, never from Higgsfield's UI.
+  - The remaining settings stay behind "All settings" (`SettingsDialog`).
+- **Context:** The template hard-codes `MAX_INLINE_SETTINGS = 1`. The live dock shows 3–5 pills inline.
+- **Alternatives considered:**
+  - Fork the component, which AGENTS.md forbids.
+  - Accept a single inline pill, which hurts parity.
+- **Status:** Decided.
+
+### 6.6 One responsive app with a working mobile composer
+
+- **Decision:**
+  - No user-agent-sniffed pages and no second app shell.
+  - Below 768px the generator panel stacks above the feed, and Generate becomes a bottom sticky bar that respects safe areas (brief §9, 13.7). There is no bottom tab bar (13.8).
+  - Phones get working generation, never a "coming soon" gate.
+- **Context:** Higgsfield hides image and video generation below 768px. The template forbids a second shell.
+- **Alternatives considered:** Desktop-only generation, as on the live site.
+- **Status:** Decided.
+
+### 6.7 Auth UI: magic links only
+
+- **Decision:**
+  - **Shell:** clone the live auth modal (two panes at xl with a media carousel, 560px at md, full screen below 768).
+  - **Content:** only an email field and a Continue button that stays disabled until the email is valid. There are no OAuth or SSO buttons.
+  - **Verify-request:** an Auth.js "check your email" state appears in the same column.
+  - **Full page:** `/login`, for deep links, the Profile tab and the Auth.js sign-in page.
+  - **First sign-in:** requires a Terms/Privacy/age consent checkbox.
+  - **Gating:** Generate and Upload open the modal before any server call. The draft prompt and settings survive sign-in.
+- **Context:** The live modal offers Google, Apple, Microsoft and SSO, which we do not support, so showing dead buttons is not an option.
+- **Alternatives considered:**
+  - Add Google through Auth.js later: optional.
+  - Show the live site's fake "In progress" tile followed by a gate: deceptive, and it invites accidental API calls.
+- **Status:** Decided. The minimum age is an owner question (8.9).
+
+### 6.8 Signed-in header and `/account`
+
+- **Decision:** An original design in the live pill style (36px, r10, white/5): a credits pill plus an avatar menu with Account, Billing (Stripe Customer Portal) and Sign out. `/account` holds credits, plan, top-ups and sign-out, and it is also the mobile Profile target.
+- **Context:** The signed-in header cannot be observed while signed out, and the template has no header.
+- **Alternatives considered:** Keep account controls only in the sidebar row. Not visible on marketing pages.
+- **Status:** Decided.
+
+### 6.9 History, tiles and lightbox
+
+- **Decision:**
+  - **Own history:**
+    - `UserGenerations` (justified rows, 6px gap, density slider) stays the only feed for the user's own history.
+    - Add Filter (model, date range, Hide failed, Liked, Downloaded) and View (layout, split by date, card size) as backward-compatible extensions. Hide failed is **off** by default, keeping the template rule that failed runs stay visible.
+  - **Tiles:**
+    - `GenerationTile` renders every state.
+    - An `nsfw` run reads "Blocked by the content filter", and a canceled run reads "Canceled".
+  - **Lightbox:** `GenerationDetailModal` is the lightbox.
+  - **Public feeds:** Community and Effects use a separate masonry component (no template counterpart).
+- **Context:** The template's invariants (template-notes §9) and the live History controls (ui-inventory §4.9).
+- **Alternatives considered:** A masonry layout for the user's own history. That breaks the template's only-feed rule.
+- **Status:** Decided.
+
+### 6.10 Batch and concurrency UX
+
+- **Decision:**
+  - **Batch control:** shown only where the schema has a batch field: Soul `batch_size` as a 1↔4 toggle, and Ads Studio's 1–8 stepper on its own page. Other models get no batch control in v1, so there are no hidden N-parallel submissions.
+  - **In flight:** the template behaviour stays: one batch in flight per browser tab, with Generate becoming Cancel. The server-side per-user cap (3.15) covers multiple tabs and devices.
+  - **Cost:** shown on Generate (`cost`, with optional struck `oldCost`) and hidden while Generate is disabled.
+- **Context:** The live site shows a "1/4" stepper even on models whose schema has no batch field. The template allows only one batch in flight per browser, and `layouts/AGENTS.md` requires the Generate→Cancel CTA.
+- **Alternatives considered:** N parallel submissions behind a 1–4 stepper. Each would be billed separately and add queue pressure.
+- **Status:** Decided. This can be revisited after launch.
+
+### 6.11 Controls with no documented parameter are not built
+
+- **Decision:** Do not build:
+  - Seedance Extend "Direction" (Sequel/Prequel);
+  - Draw / inpaint;
+  - Color Transfer;
+  - Higgsfield's named preset cards;
+  - "Split view" download;
+  - Try in ChatGPT;
+  - Move to, Create element, Assign to element, Translate, Change voice, Relight and similar items in the lightbox menu.
+
+  Do not copy Higgsfield's observed bugs:
+  - Filter/View overflow at 390px;
+  - the academy strip clipped behind the tab bar;
+  - a wrong `aria-label`;
+  - the scroll-lock gutter shift;
+  - a close button that relies on `history.back()`.
+- **Context:** ui-inventory §4 and the "every visible control works" rule.
+- **Alternatives considered:** Placeholder controls. They are inert, which is forbidden.
+- **Status:** Decided.
+
+### 6.12 Visual tokens
+
+- **Decision:**
+  - **Tokens:** Quanta tokens as the template resolves them: `--background` `#131416`, text `#ffffff`, secondary `#828282`, the 112×80 Generate CTA, Inter, Space Grotesk and the template's IBM Plex Mono (not Space Mono).
+  - **New tokens** with no Quanta counterpart, for global-chrome pages:
+    - `--page-bg` `#0F1113` (the live site switches to `#131517` below 768px on the Explore page `/` only; its app pages keep `#0F1113`, ui-inventory §2.1);
+    - panel `#131517`;
+    - dock inner `#27292C`;
+    - lime bevel `#829B19`;
+    - the `rgba(217,217,217,.04)` hairline;
+    - lime tints at 8%, 14% and 24%.
+  - **Focus:** a visible 2px lime focus ring (`--ring`) with an offset everywhere.
+  - **Lime:** reserved for Generate, active states and one primary CTA per marketing screen (such as Sign up).
+  - **Motion:** honour `prefers-reduced-motion`.
+- **Context:** The live values differ slightly (`#F7F7F8` text, a 120×80 CTA). The template wins for component styling (5.1). The live site's focus ring is invisible, which is an accessibility gap.
+- **Alternatives considered:** Pixel-match the live values everywhere. That forks the token set.
+- **Status:** Decided. The accent itself is 2.3.
+
+### 6.13 Cookie consent and promo surfaces
+
+- **Decision:**
+  - **Cookie card:** our own card with Reject first and the same visual weight as Accept, plus Preferences. Non-essential cookies are off by default, the card loads before any analytics, it never covers the primary CTA, and the footer's "Cookie Settings" reopens it.
+  - **Promo bar:** the optional `header-promotion` row, which collapses with `grid-template-rows` 1fr→0fr. It appears only on generator pages, only when signed out, and only during an active Stripe promotion. It has a close button on mobile too, and the dismissal is remembered per browser.
+  - **Pricing-pill sticker:** driven by the active promotion. It is hidden when there is none and never hard-coded.
+- **Context:** The live site uses a third-party consent manager that can appear late and cover the Generate button. Its discount sticker shows different numbers on desktop and mobile.
+- **Alternatives considered:** A third-party consent manager, which is heavier. No banner, which is not compliant if analytics ship.
+- **Status:** Decided. Whether any analytics ship is owner input (8.9).
+
+### 6.14 Effects and Community are our own data
+
+- **Decision:**
+  - **Effects:** an `effects` collection in MongoDB. Each effect has a slug, title, R2 preview media, input-slot definitions mapped to the backing model's documented roles, a backing documented REST path, a prompt template and default settings. Generate calls only that documented endpoint with schema-valid parameters.
+  - **Community:** only generations their owners explicitly publish. `nsfw`, failed and canceled runs can never be published. Likes and favourites are our own collections, and every item has a Report action.
+  - **Routes:**
+    - `/effects/[slug]` merges Higgsfield's two effect routes;
+    - `/community` uses cursor pagination with a page size of 24;
+    - `/g/[id]` is the share page, also opened as an intercepted modal.
+- **Context:** No effect, community or feed endpoint exists in the docs. The Genjutsu and Marketing Studio preset lists are model inputs, not effects.
+- **Alternatives considered:** Sending Higgsfield effect slugs or recreate ids, which are undocumented.
+- **Status:** Decided for the data model. Scope is 6.17.
+
+### 6.15 Launch media
+
+- **Decision:** All launch media is our own. That covers the Explore hero carousel, banners, tool cards, effect previews, empty states and `HeroComposition` images. It can be produced with our own key from Live models, at real cost.
+- **Context:** Higgsfield media cannot be reused (2.5), and the template's placeholders must be replaced.
+- **Alternatives considered:** Stock media, which looks generic and has licensing of its own.
+- **Status:** Decided by 13.16. We generate the media in Phase 7 and bring the shot list and its cost to that checkpoint.
+
+### 6.16 Route map
+
+- **Decision:** These routes, following ui-inventory §7:
+
+  | Route | Purpose |
+  |---|---|
+  | `/` | Explore |
+  | `/image` | Image generator |
+  | `/video` | Video generator |
+  | `/effects` | Effects gallery |
+  | `/effects/[slug]` | One effect |
+  | `/community` | Community feed |
+  | `/g/[id]` | Share page and lightbox |
+  | `/assets` | Asset library |
+  | `/projects/[id]` | Project view |
+  | `/pricing` | Plans |
+  | `/account` | Account, credits and billing |
+  | `/login` | Sign-in |
+  | `/admin` | Admin (role `admin`, brief §9) |
+  | `/legal/*` | Terms, Privacy and Acceptable use |
+
+  `/library` and `/history` redirect to `/assets`. `/audio` is routed (13.21). 13.9 dropped `/ads-studio` and `/characters`.
+- **Context:** Higgsfield returns 404 on `/history`, and its `/library` goes elsewhere.
+- **Alternatives considered:** The live route names (`/ai/image`, `/asset/all`). They are not ours to mirror.
+- **Status:** Decided.
+
+### 6.17 v1 scope for Community and Effects
+
+- **Decision:** The default is to build both, as specified in 6.14 and ui-inventory, if the plan keeps them in v1:
+  - Community needs a moderation owner and a process for Report.
+  - Effects needs authored presets plus preview media (6.15).
+- **Context:** Neither feature has API backing, so both are pure product work with ongoing operating cost.
+- **Alternatives considered:** Ship generators first and add Community and Effects later. In that case the Community tab is hidden.
+- **Status:** Decided by 13.9: both are in v1, as the brief specifies.
+
+---
+
+## 7. Billing & pricing
+
+### 7.1 Credits charged per job
+
+- **Decision:** `credits = ceil(estimate_usd × CREDIT_MARKUP ÷ CREDIT_USD_VALUE)`.
+  - `estimate_usd` comes from `POST /estimate/{path}` with the exact submit body (the string `usd`, parsed as a decimal).
+  - With the defaults (1.5 and 0.01), the docs' illustrative Ads Studio price of ≈ $0.084 per image becomes `ceil(12.6)` = 13 credits.
+  - Rounding and minimum charge follow this formula until the owner sets them.
+- **Context:** The docs say the estimate for the authenticated account is authoritative. Prices depend on the model and its parameters. Some models, Ads Studio among them, reconcile the charge on completion.
+- **Alternatives considered:** Charge from a static price table only. It drifts from what Higgsfield actually charges us.
+- **Status:** Superseded by 13.13: the brief's pure `priceFor` function prices from the price table, and `/estimate` acts as a guard. The markup and the value of a credit are confirmed at the Phase 5 checkpoint.
+
+### 7.2 Credit ledger: reserve, capture, release
+
+- **Decision:** An append-only credit ledger in MongoDB:
+  - **Reserve** at submit, in a transaction with the generation document.
+  - **Capture** on `completed`.
+  - **Release** on `failed`, `nsfw` and `canceled`, on any rejection before Higgsfield accepts the job, and on `429`.
+
+  Transactions need a replica set, so local development uses a single-node replica set or Atlas.
+- **Context:** Higgsfield does not charge for failed, nsfw, canceled-while-queued, `429` queue-full or idempotent-replay requests, so neither do we.
+- **Alternatives considered:**
+  - A mutable balance field: no audit trail, and it races.
+  - Charging on completion only: users could overspend their balance.
+- **Status:** Decided.
+
+### 7.3 Display prices wait for the owner's account price list
+
+- **Decision:**
+  - Picker "from" prices, the pricing page and the Generate-button cost come from a `model_pricing` table seeded from the **owner's account** price list.
+  - `price.ts` and that seed are blocked on the price list (Phase 5).
+  - Until then, the Generate-button cost shows "—" in development.
+  - The signed-out console snapshot (model-catalog §7.3: an undocumented `dash.higgsfield.ai` route, 89 modes, 2026-10-24) is reference-only, for markup planning and sanity checks. It is never shown to users or used for charging.
+  - We will not sign in to the Console on the owner's behalf. The owner provides either:
+    - an export or screenshot of the price list (for example, the signed-in `/api/v2/pricing/models/?page=1&page_size=50` response, or a CSV of endpointId, unit, resolution, duration or batch, and USD);
+    - or signs in themselves in the in-app browser so that we can read it.
+- **Context:**
+  - Account prices can differ from the public sale prices (the console FAQ mentions sign-up discounts and "pick 3 models" discounts).
+  - The Console requires the owner's login.
+- **Alternatives considered:** Display the public snapshot with a label, as model-catalog §7.4 proposed. It risks showing prices we do not charge.
+- **Status:** Superseded by 13.13. The console price list is public, so it seeds `model_pricing` now.
+
+### 7.4 Submit-time price check
+
+- **Decision:**
+  - When estimate-based credits exceed the displayed cost, the server returns the new cost and the user must confirm again.
+  - When they are lower, we charge the lower amount.
+  - When the estimate call fails, we fall back to the `model_pricing` price. If neither exists, we block the submit with a retryable "pricing unavailable" error, rather than guessing.
+- **Context:** The estimate endpoint's error codes, rate limits and model coverage are not documented.
+- **Alternatives considered:** Always charge the displayed price, which risks under-charging. Silently charge the estimate, which surprises users.
+- **Status:** Superseded by 13.13. The server refuses with `PRICE_CHANGED` instead of asking the user to confirm again, and never charges above the price shown.
+
+### 7.5 Higgsfield account balance is an operational dependency
+
+- **Decision:**
+  - A `403` for insufficient balance means the platform is down for everyone. Page the operator, release the user's reservation, and show a neutral "temporarily unavailable" message.
+  - The owner funds the Higgsfield balance and sets an alert threshold.
+  - Funds expire one year after they are added, so top-ups should track expected spend.
+- **Context:**
+  - Billing is pay-as-you-go from the account balance; invoicing is available for committed-use or enterprise contracts.
+  - The organizations permission matrix lists "automatic payments" as an admin-only billing setting (enterprise/organizations), but the docs do not describe how they work. The owner should check in Console whether an automatic top-up exists before we rely on alerts alone.
+- **Alternatives considered:** Enterprise invoicing. Owner choice.
+- **Status:** Owner action before launch (13.17, §12).
+
+### 7.6 No "unlimited" offers
+
+- **Decision:** We do not copy the site's "unlimited" plans or promotions (for example "Kling 3.0 Unlimited"). Every plan grants a finite number of credits.
+- **Context:** Every API call costs us real money.
+- **Alternatives considered:** Fair-use "unlimited". Still unbounded cost.
+- **Status:** Decided.
+
+### 7.7 Plan structure on Stripe
+
+- **Decision:**
+  - **Page layout** cloned from the live site, with our own numbers:
+    - Individual and Business tabs;
+    - a Monthly/Annual switch, defaulting to annual, whose savings badge appears in the Monthly state;
+    - three individual cards plus a teams teaser;
+    - per-card credit-tier sliders;
+    - a comparison table and an FAQ.
+  - **Mobile:** a single responsive page. Cards stack below 640px, and the full comparison opens in a bottom sheet.
+  - **Stripe Price IDs** are keyed by plan, credit tier and interval. Business plans also price per seat.
+- **Context:** ui-inventory §4.7. The numbers are the owner's.
+- **Alternatives considered:** A single top-up-only model. Simpler, but no parity.
+- **Status:** Superseded by 13.14: Free, Starter, Plus and Ultra per brief §8, with no seats. The numbers come at the Phase 5 checkpoint.
+
+### 7.8 Top-ups
+
+- **Decision:** Credit packs are sold through one-time Stripe Checkout in the signed-in billing area (`/account`, or a modal), linked from the pricing FAQ. There is no public grid of top-up packs.
+- **Context:** The live pricing page has no visible credit-pack section; its FAQ only mentions packs.
+- **Alternatives considered:** A public grid of packs, which would need a product decision we do not have.
+- **Status:** Superseded by 13.14: a top-up section on `/pricing`, as the brief specifies.
+
+### 7.9 Reconciliation
+
+- **Decision:** Reconcile monthly against Higgsfield invoices and billing records, comparing them with our ledger. `GET /models/usage` is used for analytics only.
+- **Context:** The docs say `/models/usage` "is not a billing record": it can lag and counts only completed generations.
+- **Alternatives considered:** Reconcile against `/models/usage`. Incomplete.
+- **Status:** Decided.
+
+### 7.10 User credit expiry and refunds
+
+- **Decision:**
+  - The default is that subscription credits and top-up credits follow the owner's policy, which is not yet set.
+  - Jobs that fail, are blocked by moderation or are canceled are always released automatically (7.2).
+  - Cash refunds are handled through the Stripe portal policy.
+- **Context:** Higgsfield's balance expires one year after it is added. Our policy can differ, but should not promise more than that.
+- **Alternatives considered:** Credits that never expire, which is a liability.
+- **Status:** Superseded by 13.15 (the brief's bucket rules).
+
+---
+
+## 8. Security
+
+### 8.1 Credentials stay on the server
+
+- **Decision:**
+  - The Higgsfield key, webhook secret, Stripe and R2 secrets are read only on the server.
+  - No `NEXT_PUBLIC_` variable ever holds a secret.
+  - The browser never talks to Higgsfield.
+  - The header-injection guard from 3.2 is kept.
+  - Secrets are never pasted into chat, commits or logs.
+- **Context:** The docs forbid browser or mobile calls. A single shared key makes any leak account-wide.
+- **Alternatives considered:** None.
+- **Status:** Decided.
+
+### 8.2 Authentication and ownership on every server action and route
+
+- **Decision:** `submitGeneration`, `getGenerationStatuses`, `cancelGeneration`, the upload route, list and remove actions, and the lookup proxies all:
+  1. call `auth()`;
+  2. check that the run, upload or project belongs to the user in MongoDB;
+  3. then check credits.
+
+  The upload route keeps the template's cross-origin `Origin` rejection.
+- **Context:** With BYOK, the template's missing checks were tolerable. With one server key, any user could poll or cancel any `request_id` (an IDOR).
+- **Alternatives considered:** Client-side checks. Not security.
+- **Status:** Decided.
+
+### 8.3 Only media URLs we issued reach the API
+
+- **Decision:** The server accepts only these as model inputs:
+  - URLs of R2 objects owned by the requesting user;
+  - our own stored outputs.
+
+  It rejects any other URL, including arbitrary `http(s)` links.
+- **Context:**
+  - The template's `validateMedia` accepts any `^https?://`.
+  - With our key, that would make Higgsfield fetch arbitrary URLs at our expense and under our account.
+  - The docs require public HTTPS inputs.
+- **Alternatives considered:** A URL denylist. It is bypassable.
+- **Status:** Decided.
+
+### 8.4 Logging policy
+
+- **Decision:**
+  - **Logged:** `request_id`, `X-Correlation-ID`, the model path, the status code and timings.
+  - **Never logged:** credentials, the webhook secret, presigned URLs, prompts or media URLs.
+  - The template's body logging in `generation/platform.ts` is removed.
+- **Context:** Support asks for `request_id` together with `X-Correlation-ID`. Prompts are user content.
+- **Alternatives considered:** Logging redacted bodies. Easy to get wrong.
+- **Status:** Decided.
+
+### 8.5 Verify webhooks
+
+- **Decision:**
+  - Higgsfield webhooks are verified as in 3.7.
+  - Stripe webhooks are verified with Stripe's signature check on the raw body.
+  - Both handlers are idempotent on the event id.
+  - Ledger writes happen only from verified events or from our own server flows.
+- **Context:** Both webhook sources move money or credits.
+- **Alternatives considered:** None.
+- **Status:** Decided.
+
+### 8.6 Limit the shared key's blast radius
+
+- **Decision:** These controls stop one user from exhausting shared capacity or our balance:
+  - the global semaphore and per-user caps (3.15);
+  - a per-user submit rate limit;
+  - reservations that cannot exceed the user's balance;
+  - an operator alert on unusual spend.
+
+  Auth.js magic-link requests are rate-limited per email address and per IP.
+- **Context:** Our policy. The docs document no per-user limits, because Higgsfield sees only our account.
+- **Alternatives considered:** Rely on Higgsfield's account queue alone.
+- **Status:** Decided.
+
+### 8.7 Signed-out users never reach Higgsfield
+
+- **Decision:** No Higgsfield call, estimate call or upload happens without a session. Generate and Upload open the auth modal first (6.7).
+- **Context:** The live site runs fake generations for signed-out users. We pay for every call made with our key.
+- **Alternatives considered:** Anonymous trial generations. They are costly and open to abuse.
+- **Status:** Decided.
+
+### 8.8 Data deletion and training opt-out
+
+- **Decision:**
+  - When a user deletes a generation, we delete its R2 objects and call `DELETE /requests/{id}`.
+  - Account deletion does the same for every run.
+  - The Console's model-training opt-out is turned on, because these are our users' outputs.
+- **Context:**
+  - The training opt-out is off by default and set per account (enterprise/model-training).
+  - `DELETE` removes outputs, inputs, prompt and webhook URL, but keeps billing records.
+- **Alternatives considered:** Let the outputs expire naturally after 7 days. But Higgsfield keeps the request records, and the training setting is separate.
+- **Status:** Owner action before launch (13.17, §12).
+
+### 8.9 Legal and user-generated content policy
+
+- **Decision:** Ship the following:
+  - Terms, Privacy and Cookie pages;
+  - a consent checkbox at first sign-in;
+  - a Report action on community items;
+  - no publishing of `nsfw` runs.
+
+  The default minimum age follows the live site (18+) until legal confirms. No analytics are loaded unless the owner names a provider; consent gates it either way.
+- **Context:** The live site's sign-up variant requires a Terms/Privacy/18+ checkbox. Moderation policy varies by model.
+- **Alternatives considered:** Launch without legal pages. Not acceptable.
+- **Status:** Superseded by 13.18: placeholder pages now, the texts at Phase 7.
+
+---
+
+## 9. Process
+
+### 9.1 Keeping this log
+
+- **Decision:**
+  - Every phase appends its decisions here.
+  - A reversal is a new entry that supersedes the old one.
+  - Companion docs are corrected or annotated when this log overrides them (§11).
+  - When the owner answers, the entry and the §12 checklist are both updated.
+- **Context:** Several research streams produced overlapping decisions. This file is where they are reconciled.
+- **Alternatives considered:** Keep decisions scattered in each doc.
+- **Status:** Decided.
+
+### 9.2 We never sign in to owner accounts
+
+- **Decision:** We do not sign in to the Higgsfield Console, Stripe, Resend, Cloudflare or MongoDB on the owner's behalf. We also do not enter credentials anywhere. The owner either exports the data or signs in themselves, for example in the in-app browser.
+- **Context:** Owner-only access, and our own safety rules.
+- **Alternatives considered:** None.
+- **Status:** Decided.
+
+### 9.3 Regenerate the schemas when the docs change
+
+- **Decision:**
+  - Move the extractor (`%TEMP%\artifix-pw\extract-schemas.mjs`) into the repo's `scripts/` in Phase 4.
+  - Re-run it against a fresh docs mirror before Phase 4 starts, before launch, and whenever docs.higgsfield.ai changes.
+  - Diff the output and record new or changed workflows here.
+- **Context:** The schemas file is the catalog's ground truth (1.4), and its extractor currently lives in a temporary folder.
+- **Alternatives considered:** Hand-edit the JSON. That loses traceability.
+- **Status:** Decided.
+
+### 9.4 Capture and browsing conduct
+
+- **Decision:** All research of the live site and the Console follows these rules:
+  - read-only;
+  - cookies declined;
+  - never type into forms or submit them;
+  - never click Generate, Like or comment;
+  - never send credentials;
+  - never call `api.higgsfield.ai` without our own key.
+
+  The internal `dash.higgsfield.ai` routes are read for research only, and the app never calls them.
+- **Context:** This is what Phase 0 followed (1.6), and later phases follow the same rules.
+- **Alternatives considered:** None.
+- **Status:** Decided.
+
+### 9.5 Watch list to re-check before launch
+
+- **Decision:** Before launch, re-check:
+  - the template license (2.4);
+  - new docs pages for Kling 4.0, Genjutsu Lite, AI Influencer, Soul 2.0 image-to-image and any audio model (4.4, 4.9);
+  - documentation of the Template-only paths (4.3);
+  - documentation of the webhook retry schedule and the idempotency-key TTL;
+  - the two header heights (6.1), in case the live site changes them;
+  - the exact blue accent values, if they are used.
+- **Context:** All of these change what we can ship.
+- **Alternatives considered:** None.
+- **Status:** Decided.
+
+### 9.6 Quality gates
+
+- **Decision:**
+  - Every phase must pass `pnpm typecheck`, `pnpm build` (with strict TypeScript, not weakened) and `node --test`.
+  - Phase 8 adds Playwright E2E tests against the Stripe test mode and the Higgsfield dev key.
+  - A mapper test validates every shipped entry against the schemas (5.6).
+- **Context:** These are the template's definition of done plus our own catalog check.
+- **Alternatives considered:** None.
+- **Status:** Decided.
+
+### 9.7 Questions to relay to Higgsfield support
+
+- **Decision:** The owner relays these documentation gaps, which affect launch hardening, to Higgsfield support or Discord:
+  - the `Idempotency-Key` TTL, and what happens with concurrent duplicates;
+  - the webhook retry schedule;
+  - upload size limits and the CORS policy of `upload_url`;
+  - the estimate endpoint's model coverage and rate limits;
+  - the per-model server timeouts;
+  - the shapes of the extra artifacts;
+  - whether undeclared fields are ignored on schemas without `additionalProperties:false`;
+  - an API for Kling elements;
+  - a roadmap for audio endpoints;
+  - whether Marketing Studio Image 2.5 equals "GPT Image 2.5".
+
+  The full lists are higgsfield-api.md §22 and model-catalog.md §8.
+- **Context:** None of these block development. Each is guarded by a conservative default.
+- **Alternatives considered:** None.
+- **Status:** Optional owner action (13.17). Each gap has a conservative default.
+
+---
+
+## 10. Template ↔ docs disagreements
+
+The rule (5.1): **live docs win for API behaviour, and the template wins for UI and component patterns.** The live site is the reference only where the template has no counterpart.
+
+### 10.1 API behaviour (docs win)
+
+| Topic | Template | Docs | We follow | Why |
+|---|---|---|---|---|
+| Auth header | `Authorization: Key <one pasted key>` (`credentials.ts`) | `Key <key-id>:<key-secret>` (authentication, headers, openapi) | Docs | Documented format; our env holds an id and a secret |
+| Key source | Dialog links to open.higgsfield.ai/api-keys | console.higgsfield.ai | Docs (console 301-redirects to open, so it is the same console) | The dialog is deleted anyway |
+| Undocumented model paths | 5 entries (10 paths) visible: `higgsfield-ai/dop/lite`, `flux-2-pro`, `blackforestlabs/flux-3/*`, `bytedance/seedance-2.0/fast/*` and `/mini/*`. AGENTS.md says to keep unverified models visible | No docs page | Docs: an allowlist that is off by default (4.3) | Never invent an endpoint |
+| Generic defaults | `imageModel()`: aspect includes "auto", resolution 1k/2k/4k, reference:8. `videoModel()`: 16:9/9:16/1:1, 720p/1080p, duration 4–10 (default 5) | Per-workflow schemas, for example: MiniMax H3 resolution only "2K"; Hailuo duration 6/10; LTX 6/8/10; Wan 2.6 5/10/15; Kling 2.5 Turbo, 2.6 and Omni first-last-frame 5/10; Recraft V4.1 resolution only "1k" | Docs (4.1) | The API rejects or ignores the template's values |
+| Undeclared fields | `mapByPaths` always sends aspect_ratio, resolution and duration, plus `image_urls` with refs | `additionalProperties:false` on Ideogram, Recraft, Qwen, Z-Image, MiniMax H3, LTX, PixVerse and others; most image-to-video endpoints have no aspect_ratio | Docs: per-family mappers that send declared fields only | Strict schemas reject the request |
+| End-frame field | `mapByPaths` sends `last_image_url` on every `image` path and `last_frame_url` on `firstLast` paths; only `mapSeedance` sends `end_image_url` | `end_image_url` (Seedance, Wan 2.7/3.0, H3, LTX, PixVerse); `last_frame_url` (Kling O3/Omni); `last_image_url` (Kling 3.0) | Docs, per family | Wrong field names are dropped or rejected |
+| Required media | kling-2.5, kling-o1 and kling-3-motion do not require their media | The endpoints require `image_url`, `first_frame_url`, or `image_url` + `video_url` | Docs: `requiredRoles` | A text-only submit is rejected |
+| Prompt requirement | `requirePrompt` is set only on Seedance 2.5 Edit/Extend; `canGenerate` lets a media-only request send `prompt: ""` elsewhere | Prompt required on most workflows (minLength 1 or 2, or `\S`); Kling 3.0 usage notes require it | Docs, enforced in the UI and on the server | Avoids rejected submits |
+| Image path derivation | `t2v()` derives an image path only for paths ending in `/text-to-video`, so LTX image-to-video is never used | `lightricks/ltx-2.5/image-to-video/{fast,pro}` | Docs: explicit paths | Start frames are silently dropped otherwise |
+| Coverage | 38 entries reach 51 of the 84 workflows | 84 workflows | Docs: add the missing 33 | Completeness |
+| Seedance 2.5 resolution | No 1080p | 480p / 720p / 1080p | Docs | Documented option |
+| Status output | `mapStatus` keeps only `images[].url`, `video.url` and `error` | Also `audio`, `audios`, `expires_at`, `images[].index`, `errors[]`, and zip/mov/jsx/fbx/ply | Docs: lenient parser (3.11) | Batch slots and audio would be lost |
+| Submit receipt | `mapQueued` requires `request_id` and ignores `expires_after` | Soul ID training returns a character object with no `request_id`; receipts may include `expires_after` | Docs (3.11) | Soul ID would throw a 502 |
+| Polling | Fixed 4 s, a 10/15-minute deadline that fails the run, no webhooks | 2 s ×1.5 up to 10 s with jitter; webhooks in production; stop on 401/404 | Docs (3.5) | Documented guidance |
+| Idempotency | No `Idempotency-Key` | Send it on every submit; reuse it on retries | Docs (3.3) | Prevents duplicate billed jobs |
+| Price | Never calls the estimate endpoint | `POST /estimate/{path}` → `{"usd"}` is authoritative per account | The brief's price table, with `/estimate` as a guard at submit time (13.13) | A pure, testable price on the button and no silent undercharge |
+| Error bodies | Reads `detail` only as a string, so a 422 shows "Platform request failed (422)" | `detail` can be a string, a list or an object; 403 carries a top-level `code` | Docs (3.12) | Readable errors, correct alerts |
+| 401 / 403 / 429 | Upload route maps 401/403 to "rejected your API key" and 429 to "rate limit" | 403 = insufficient balance or `api_key_expired` / `api_key_disabled`; 429 `account_queue_full` → wait `Retry-After`, resend with the same key | Docs (3.4, 3.12) | Server key semantics |
+| Cancel body | POSTs `{}` with a JSON content type | The curl example sends no body; `202` with an empty body | Docs | Match the documented call |
+| Uploads as a library | Higgsfield presigned uploads are persisted as the asset library (`useUploads`) | The URL expires in 1 h, is tagged `retention=temporary`, and the files are deleted within 7 days | Docs behaviour, so the library lives in R2 (3.10) | The library would vanish |
+| Output retention | Higgsfield URLs are kept in IndexedDB indefinitely | Files are deleted at `expires_at` (7 days after finishing) | Docs: copy to R2 (3.9) | Durable history |
+| Input URLs | `validateMedia` accepts any `http(s)` URL | Public HTTPS URLs | Docs, plus our stricter rule: only URLs we issued (8.3) | Abuse and SSRF on our key |
+| Logging | Logs request bodies (prompts, media URLs) and response bodies | Never put credentials in logs; correlate by `request_id` and `X-Correlation-ID` | Docs plus our policy (8.4) | Privacy |
+| Tests | Assert `Key test_api_key` and the cookie codec | `id:secret` | Docs: rewrite the tests (5.6) | Tests must follow the contract |
+
+### 10.2 UI patterns (template wins)
+
+For these rows, the "Docs" column holds the live site (ui-inventory), because docs.higgsfield.ai gives no UI guidance.
+
+| Topic | Template | Docs (live site) | We follow | Why |
+|---|---|---|---|---|
+| App chrome | "No app header"; left `StudioSidebar` | Sticky top nav (52px marketing, 36px compact app header); 5-tab mobile bottom bar | Live site's top nav, with the mobile nav as a sheet per the brief (13.8); the template sidebar inside workspace views (6.1) | The template has no site chrome (the §5.1 exception) |
+| Inline settings | `MAX_INLINE_SETTINGS = 1` | 3–5 inline pills | Template component, extended with an optional prop (6.5) | AGENTS.md: extend, do not fork |
+| Generator layout | One controlled bottom dock; mode inferred from media | 320px left control panel on `/ai/video` (a bottom dock on `/ai/image`) | The brief: a left panel on every generator, built from template parts with one controlled state (13.7) | The brief specifies it |
+| Mobile generation | The dock stacks below 640px; no second shell | Generators hidden below 768px, with a "coming soon" gate | The brief: the panel stacks above the feed, with a sticky bottom Generate (6.6, 13.7) | A working product on phones |
+| Batch | One batch in flight; Generate becomes Cancel | A "1/4" stepper on most image models | Template, plus a batch control only where the schema has a batch field (6.10) | Template contract and API truth |
+| Feed | `UserGenerations` is the only feed; failed runs are never filtered out | Square/Masonry/List views; a Hide failed filter | Template feed, extended with filters (Hide failed off by default); a separate public masonry (6.9) | Template invariants |
+| Tokens | bg `#131416`, text `#fff` / `#828282`, CTA 112×80, IBM Plex Mono | `#0F1113` page, `#F7F7F8` / `#898A8B` text, CTA 120×80, Space Mono for initials | Template tokens, plus a new `--page-bg` for chrome pages (6.12) | Template wins for component styling |
+| Focus | Lime `--ring` | The browser's default outline, invisible on the dark background | Template | Accessibility |
+| Lime usage | `bg-primary` reserved for Generate and active states | Lime also on Sign up and marketing CTAs | Template in the studio; one lime primary CTA per marketing screen (6.12) | Keeps the CTA hierarchy |
+| Model picker | One `PillSelect` in the dock | The dock picker plus a canvas preset picker ("Change") | Template; no preset picker unless we ship our own presets | Avoids two selection surfaces |
+
+---
+
+## 11. Where this log overrides companion docs
+
+| Doc and section | What it says | This log decides |
+|---|---|---|
+| model-catalog.md §3.3, §4.1 (Surfaces), §6.4 (Audio row) | The Audio tab stays in navigation with an empty state | Audio is visible, but there is no fake Generate until a verified audio model exists (13.21, which replaces 4.9) |
+| model-catalog.md §7.4 | (rewritten on 2026-10-25 to match) | Public console prices seed `model_pricing`, and `/estimate` guards submits (13.13) |
+| model-catalog.md §1.1, §4.2–4.3, §6.2 (U17, U18, U27, U28), §6.4 | Ads Studio and Soul ID get dedicated pages; the console ids are Unverified | Ads Studio goes in the Image picker and Soul ID moves to v2 (13.9). The console ids are Console-documented (13.10). model-catalog carries a lead-review note |
+| model-catalog.md §4.1 rule 11; higgsfield-api.md §20.7 | Uploads go through Higgsfield's presign; R2 only for other types | R2 is the store for every user upload; Higgsfield's presign is a server-side fallback (3.10). higgsfield-api.md §20.7 is annotated to match |
+| higgsfield-api.md §20 items 1 and 3 (`APP_PUBLIC_URL`) | `APP_PUBLIC_URL` builds webhook URLs | Renamed to the brief's `HF_WEBHOOK_BASE_URL` (13.3). Empty means reconcile-only |
+| higgsfield-api.md §22 Q15 | Key host unclear (open. vs console.) | Resolved: console.higgsfield.ai 301-redirects to open.higgsfield.ai (3.2). The `id:secret` format is confirmed when the owner creates the key |
+| template-notes.md §12 | "Idempotency-Key = run id"; pin "pnpm@<exact 10.x>" | Compatible: the run id is the UUIDv4 idempotency key (3.3); we pick the exact pnpm version ourselves (1.2) |
+| Lead brief (tooling) | Use the pnpm version the template pins | The template pins none (1.2) |
+| ui-inventory.md §7 (`/image`, `/video`) | The layout decision is open | A left control panel on every generator (13.7), and the mobile nav as a sheet (13.8) |
+
+---
+
+## 12. Needs owner input
+
+This section was rewritten by the lead review (§13). It keeps only what the brief reserves for the owner: brand assets, final prices, legal copy, accounts and credentials, plus one scope confirmation. The defaults in parentheses are what we build until the owner answers.
+
+**Now (before Phase 1)**
+
+- [x] **1.1** Answered 2026-10-25: the owner left it to us. The project moves to `C:\Users\josia\Documents\Artifix`, and `core.longpaths` is set globally (13.20).
+- [x] **2.3** Answered 2026-10-25: **cerulean**, `--primary` `#1DACD6` (13.20). The logo stays a placeholder wordmark until the owner sends assets.
+- [x] **2.2** Answered 2026-10-25: the owner left it to us. `EMAIL_FROM = Artifix <login@artifix.ai>`, so artifix.ai must be verified in Resend (13.20).
+- [x] **4.9** Answered 2026-10-25: **Audio stays visible** (13.21).
+
+**Credentials, phase by phase.** Put them in `.env.local`, never in chat.
+
+- [ ] **Phase 2:** `AUTH_RESEND_KEY` and a verified sender domain; `MONGODB_URI` for MongoDB Atlas.
+- [ ] **Phase 3:** `HF_CREDENTIALS` (a dev key from the console); the R2 bucket, its keys and `R2_PUBLIC_BASE_URL`. A tunnel for webhooks is optional, because the reconciler covers local development. While you are signed in to the console to create the key, check whether its model list shows any **Audio** models for your account (13.21).
+- [ ] **Phase 5:** Stripe test keys and the webhook secret. We create the test-mode prices once the plan numbers exist.
+
+**At the Phase 5 checkpoint: final prices (brief §8)**
+
+- [ ] Prices for Starter, Plus and Ultra (monthly and annual), credits and concurrency per plan, top-up pack sizes and prices, the sign-up bonus, and confirmation of `CREDIT_MARKUP` 1.5 and $0.01 per credit.
+
+**At Phase 7: legal copy**
+
+- [ ] The Terms, Privacy and Acceptable use texts, the company name and address for the footer, and an analytics provider if you want one.
+
+**Before launch: owner actions in owner accounts (13.17)**
+
+- [ ] Create the production Higgsfield key.
+- [ ] Reveal the webhook signing secret (Console → Settings) and store it as `HF_WEBHOOK_SIGNING_SECRET`.
+- [ ] Turn on the training opt-out (recommended).
+- [ ] Fund the Higgsfield balance and set an alert threshold.
+- [ ] Re-check the template LICENSE (13.2). Optionally, relay the 9.7 questions to Higgsfield support.
+
+### 12.9 Original Phase 0 checklist (superseded by §13; kept for history)
+
+**Setup and brand**
+
+- [ ] **1.1** May we move the project to `C:\dev\artifix` and set `git config --global core.longpaths true` before Phase 1? (Default: yes, pending approval.)
+- [ ] **2.2** Which sender domain is verified in Resend, artifix.studio or artifix.ai? (Default: `Artifix <login@artifix.studio>`.)
+- [ ] **2.3** Is the accent lime `#d1fe17` or cerulean? Please also send the logo, wordmark, favicon and OG image. (Default: lime.)
+- [ ] **2.4** Will you request written permission from Higgsfield to reuse the template code, Quanta tokens and icons, and may we copy them with attribution before permission arrives? (Default: copy with attribution; launch blocked until permission or replacement.)
+
+**Higgsfield account**
+
+- [ ] **3.17** Create separate dev and prod API keys (key id plus secret) and put them in the secrets manager, not in chat. Also send the account concurrency, per-model limits and queue limit.
+- [ ] **3.8** Have an org admin reveal the webhook signing secret in Console → Settings before launch, and store it as `HF_WEBHOOK_SECRET`.
+- [ ] **8.8** Turn on the Console model-training opt-out.
+- [ ] **7.3** Send the account price list, as an export, CSV or screenshot, or sign in yourself in the in-app browser so that we can read it. This blocks `price.ts` and the `model_pricing` seed (Phase 5).
+- [ ] **4.3** Are the 10 Template-only paths (Flux 2/3, DoP Lite, Seedance 2.0 Fast/Mini) available to our account, and what are their Playground schemas? (Default: off.)
+- [ ] **7.5** Who funds the Higgsfield balance, and at what alert threshold? Does Console offer "automatic payments" (an admin-only billing setting), and do you want them on? Should we ask Higgsfield about invoicing or "pick 3 models" discounts? Note that funds expire one year after they are added.
+- [ ] **9.7** Please relay our documentation questions to Higgsfield support: idempotency-key TTL and concurrent duplicates, webhook retry schedule, upload size limits and CORS, estimate coverage and rate limits, model timeouts, the shapes of the extra artifacts, whether undeclared fields are ignored on schemas without `additionalProperties:false`, Kling elements API, audio roadmap, and whether Marketing Studio Image 2.5 equals "GPT Image 2.5".
+
+**Product and pricing**
+
+- [ ] **7.1** Confirm `CREDIT_MARKUP` 1.5 and `CREDIT_USD_VALUE` $0.01, the rounding rule, any minimum charge per job and any per-surface margins. (Default: `ceil(usd × 1.5 ÷ 0.01)`.)
+- [ ] **7.7** Send the plans: names, monthly and annual prices, credits per tier, Business seat pricing, top-up pack sizes, free sign-up credits (if any) and launch promotions.
+- [ ] **7.10** What is the expiry policy for subscription and top-up credits, and what is the cash refund policy?
+- [ ] **4.9** Should Audio stay hidden until Higgsfield documents an audio endpoint? (Default: hidden.)
+- [ ] **4.8** Should Seedance 2.5 default to 720p (the API default, cheaper) or 1080p (live parity)? Should Marketing Studio Image default to version 2.5 Flare? Should the Soul resolutions be labelled 720p/1080p, or 1.5K/2K as on the live site? (Defaults: 720p, 2.5 Flare, 720p/1080p.)
+- [ ] **4.7** Should Kling 3.0 carry a TOP badge? This is a judgement call. (Default: yes.)
+- [ ] **6.4** Should the video page use the template's bottom dock or the live 320px left panel? (Default: the dock.)
+- [ ] **6.17** Are Community (which needs a moderation owner) and Effects (which needs authored presets) in v1? (Default: build both if the plan keeps them.)
+- [ ] **6.15** Who supplies the launch media (hero, banners, effect previews, empty states), and what budget is there for generating it with our key?
+
+**Legal and infrastructure**
+
+- [ ] **8.9** Send the Terms, Privacy and Cookie texts, the minimum age (the live site uses 18+), the company address for the footer, and the analytics provider (if any). Also name the moderation owner.
+- [ ] **1.7** Confirm the hosting provider and its public HTTPS origin (`APP_PUBLIC_URL`). Confirm accounts for MongoDB (with a replica set or Atlas, needed for transactions), Stripe (test mode first), the Cloudflare R2 bucket and its media domain, and Resend.
+
+---
+
+## 13. Lead review: alignment with the build brief
+
+**Date:** 2026-10-25.
+
+Phase 0's research streams proposed several defaults that contradict explicit choices in the build brief. The brief also says to ask the owner only about brand assets, final prices and legal copy. This section restores the brief's decisions. It keeps the research findings the brief could not have known about.
+
+Each entry names the entries it supersedes, and those entries' Status lines point back here.
+
+### 13.1 Scaffold with the brief's command
+
+**Supersedes:** 1.3.
+
+- **Decision:**
+  - In the moved project folder, run the brief's command: `pnpm dlx shadcn@latest init -t next -n artifix-studio --no-monorepo -y higgsfield-ai/app-templates/studio`.
+  - Diff the generated tree against the reviewed snapshot `2b6343a` (template-notes §0, §12).
+  - Delete any `.npmrc` that points at Higgsfield's internal registry.
+  - Drop the `prebuild` and `registry:build` scripts.
+  - Add `cn` if it is missing.
+  - Copy the files the registry item omits (`postcss.config.mjs`, `pnpm-workspace.yaml`, `tests/` and the rest) from the snapshot.
+  - If the command fails, or produces a tree that differs materially from the snapshot, fall back to copying the snapshot and record that here.
+  - `-n artifix-studio` creates a subfolder (template-notes §0). Run the command from the parent of the moved folder, or from a temp folder, then merge so that `docs/`, `_reference/` and `.gitignore` sit in the app root. `git init` happens after the merge (1.5).
+- **Context:** The brief names this command. The research concerns (an unpinned default branch and an unseen `package.json`) are handled by the diff.
+- **Status:** Decided.
+
+### 13.2 The template license follows the brief
+
+**Supersedes:** the status of 2.4.
+
+- **Decision:**
+  - Use the template, as the brief directs, and keep its attribution comments and the provenance list from 2.4.
+  - Re-check for a LICENSE before launch.
+  - We do not block launch on written permission. The owner may still ask Higgsfield for it.
+- **Context:** Brief §1a license note. The risk itself is recorded in 2.4: there is no LICENSE file and `package.json` is `"private": true`.
+- **Status:** Decided.
+
+### 13.3 Environment variable names follow brief §11
+
+**Supersedes:** the names in 2.6, 3.2 and 3.6–3.8.
+
+- **Decision:** Keep the brief's names:
+  - `HF_API_BASE_URL`.
+  - `HF_CREDENTIALS=key_id:key_secret`. It is validated at boot as `id:secret`, and the header is `Authorization: Key ${HF_CREDENTIALS}`.
+  - `HF_WEBHOOK_SECRET`: our own HMAC secret for the webhook URL token.
+  - `HF_WEBHOOK_BASE_URL`: the public origin used to build webhook URLs. Empty means reconcile-only local development.
+
+  These are added and documented in `.env.example`:
+  - `HF_WEBHOOK_SIGNING_SECRET`: Higgsfield's Standard Webhooks `whsec_…` secret (3.7, 3.8).
+  - `HF_MAX_CONCURRENCY` (3.15).
+  - optional `HF_EXPIRES_AFTER_SECONDS` (3.9).
+
+  `APP_PUBLIC_URL` is not introduced. The brief's `APP_URL` remains the app origin.
+- **Status:** Decided.
+
+### 13.4 Webhook URL token and handler
+
+**Supersedes:** 3.6. **Refines:** 3.7.
+
+- **Decision:**
+  - **URL:** `${HF_WEBHOOK_BASE_URL}/api/webhooks/higgsfield?gid={generationId}&t={hex HMAC_SHA256(generationId, HF_WEBHOOK_SECRET)}`, as in brief §3. It is deterministic per generation, so a retry keeps an identical idempotency fingerprint (3.3).
+  - **Handler order:**
+    1. Check the token in constant time. A mismatch returns 404.
+    2. When `HF_WEBHOOK_SIGNING_SECRET` is set, verify the Standard Webhooks signature. An unsigned or invalid delivery returns 400.
+    3. Record the event in `hf_webhook_events` (unique `{requestId, status}`, brief §6), keyed on `webhook-id` as well.
+    4. Re-fetch `GET /requests/{id}/status` and pass that result, never the payload, to `finalizeGeneration` (brief §3).
+    5. Answer 2xx within 10 s.
+- **Context:** The brief did not know about documented signing. Its token and re-fetch stay as defence in depth, because deliveries are unsigned until the owner reveals the secret (3.8).
+- **Status:** Decided.
+- **Open:** The docs forbid credentials in webhook URLs. The token is an opaque HMAC that authorises nothing at Higgsfield, so it should not count as one. Confirm in Phase 3 with the dev key that a URL with query parameters is accepted. The fallback is `gid` only, plus the signature check.
+
+### 13.5 The browser polls a GET route, never a server action
+
+**Supersedes:** the polling bullet in 3.5, and the "only server boundaries" bullet in 5.2.
+
+- **Decision:**
+  - `useRuns` polls `GET /api/generations/status?ids=a,b,c` every 3–4 s while anything is in flight, and stops when nothing is (brief §7). The route reads MongoDB only and checks `auth()` and ownership.
+  - The server reconciler polls Higgsfield on the documented backoff: 2 s, ×1.5, up to 10 s (3.5).
+  - Server boundaries follow the brief:
+    - server actions: `submitGeneration`, `cancelGeneration`, and the list, remove and project actions;
+    - route handlers: `/api/upload`, `/api/generations/status`, `/api/webhooks/higgsfield`, `/api/webhooks/stripe`, `/api/cron/reconcile` and `/api/auth/[...nextauth]`.
+  - The `useRuns` return shape is unchanged (5.2).
+- **Context:** Next dispatches server actions one at a time per client. Polling through an action would queue Generate and Cancel behind it, which is the template lesson the brief cites.
+- **Status:** Decided.
+
+### 13.6 Hosting and data services follow the brief
+
+**Supersedes:** the status of 1.7.
+
+- **Decision:**
+  - Host on Vercel, with Vercel Cron calling `/api/cron/reconcile` every minute behind `CRON_SECRET`.
+  - Use MongoDB Atlas (a replica set), Stripe, Cloudflare R2 and Resend.
+
+  This is the brief's stack and Phase 8 plan. Code stays env-driven. The owner creates the accounts and puts the credentials in `.env.local` and in Vercel env, never in chat.
+- **Status:** Decided. The accounts are owner actions (§12).
+
+### 13.7 One generator layout: a left control panel
+
+**Supersedes:** 6.3, 6.4, and the generator-layout row of §10.2.
+
+- **Decision:**
+  - `/image`, `/video`, and `/audio` once it is enabled, all use the brief §9 layout, which matches the live `/ai/video`:
+    - **Left panel:** a control panel that scrolls on its own and has a sticky Generate footer. It is 320 px wide at 1440 on the live site; the brief's "about 380 px" is the upper bound. The width is the token `--gen-panel-w`, default 320 px.
+    - **Right canvas:** History and How it works, plus the feed.
+  - **Tabs:**
+    - Video: Create Video, Edit Video, Motion Control.
+    - Image: Create, Edit.
+  - **Built from template parts:** the model picker, the `PromptBox` pieces, `PillSelect`, `SettingsDialog`, `AssetLibraryModal` and the Generate→Cancel CTA, all driven by one controlled state. `layouts/AGENTS.md` ("do not fork state; infer the input mode from media") therefore still holds within a tab.
+  - **Mobile (brief §9):** the panel stacks above the feed, and Generate becomes a bottom sticky bar.
+- **Context:** The brief specifies this layout for every generator page. The live image page uses a bottom dock instead (ui-inventory §4.2). We follow the brief, so both generators share one layout. The template's `StudioPromptBox` dock stays available, but it is not the generator layout.
+- **Status:** Decided.
+
+### 13.8 Mobile navigation is a sheet
+
+**Supersedes:** the mobile bullet of 6.1.
+
+- **Decision:** Below 768 px the top nav collapses into a sheet (brief §9), and the credit pill stays reachable. The live site's 5-slot bottom tab bar (ui-inventory §3.4) is not copied. On generator pages, the sticky Generate bar (13.7) is the only bottom bar.
+- **Status:** Decided.
+
+### 13.9 v1 scope follows brief §9 and §13
+
+**Supersedes:** 4.11, 6.17, the `/ads-studio` and `/characters` rows of 6.16, and the Characters wording in 4.2 and 4.10.
+
+- **Decision:**
+  - **Community and Effects are in v1,** as the brief lists them: `/community`, `/g/[id]`, `/effects` and `/effects/[slug]`. Moderation uses the brief's report button and the admin queue.
+  - **Soul ID character training is v2** (brief §13: a `characters` collection plus a training flow).
+    - There is no `/characters` page in v1.
+    - `custom_reference_id` and `custom_reference_strength` are hidden on the Soul entries.
+    - The documented endpoint stays recorded in model-catalog for v2.
+  - **Ads Studio is an Image picker entry under Create,** not a dedicated page:
+    - the prompt is the brief;
+    - `niche`, `target_audience` and `language` live in `SettingsDialog`, through a new, backward-compatible `text` setting kind;
+    - `aspect_ratio` is a pill, and `batch_size` runs from 1 to 8;
+    - it takes up to 10 product reference images;
+    - its indexed `images[]` and `errors[]` land in the normal feed.
+  - **Routes:** the brief §9 table plus `/admin` and `/legal/*`. `/audio` is routed (13.21).
+- **Status:** Decided.
+
+### 13.10 Console-documented models are eligible
+
+**Supersedes:** 4.4 for the console ids, and model-catalog U17, U18, U27 and U28.
+
+- **Decision:**
+  - Brief §0 rule 2 allows models taken from "the console model list". `llms.txt` also says that model discovery and model-specific docs start at the console.
+  - The public console (open.higgsfield.ai, read signed out) serves a page for each of these models, carrying `docs_enabled: true`, `availability_state: "available"`, an `input_schema`, and model docs that name the REST URL. For example, `kling-video/v4.0/text-to-video` in `docs/research/console-2026-10-24/app-model-kling4-t2v.json`.
+  - These ids therefore get a new status, **Console-documented**: Kling 4.0 ×4, Genjutsu Lite ×2, AI Influencer, and Soul 2.0 image-to-image.
+  - In Phase 4 we fetch each model's public console page and store its schema next to the docs schemas, with the console URL as the source comment. The models ship as Live entries once they pass the same mapper tests.
+  - Three live-only tiers that 4.4 had missed stay Unverified: Seedance 2.5 Draft, Veo 3.1 Fast and Gemini Omni Flash 1.1 Extend (model-catalog U29–U31).
+- **Context:** Kling 4.0 is a current headline model. Excluding a model whose official console docs exist would contradict the brief.
+- **Status:** Decided.
+
+### 13.11 We verify the Template-only paths ourselves
+
+**Supersedes:** the status of 4.3.
+
+- **Decision:** The 10 Template-only paths stay off until both of these hold:
+  1. a `POST /estimate` with our dev key succeeds for the path;
+  2. a schema source exists, either a console model page or the Playground.
+
+  We check this in Phase 4, with no owner action needed. The public console lists none of these paths, so they will probably stay off.
+- **Status:** Decided.
+
+### 13.12 Catalog defaults
+
+**Supersedes:** the statuses of 4.7 and 4.8.
+
+- **Decision:**
+  - Seedance 2.5 defaults to 720p, the API default and the cheaper option.
+  - Marketing Studio Image defaults to version 2.5 Flare.
+  - The Soul resolutions keep their documented labels, 720p and 1080p.
+  - Kling 3.0 carries the TOP badge.
+
+  All four are catalog metadata, so they can change without code.
+- **Status:** Decided.
+
+### 13.13 Pricing: the brief's pure price function, seeded from the public console price list
+
+**Supersedes:** 7.1, 7.3 and 7.4, and model-catalog §7.4.
+
+- **Decision:**
+  - **Price function:** `lib/billing/price.ts` exports the brief's pure `priceFor(modelId, settings, media)`, which returns `credits = ceil(hfUsdCost × CREDIT_MARKUP / CREDIT_USD_VALUE)`. It is unit-tested and used by both the Generate button and `submitGeneration`, which never trusts a client price.
+  - **Price rules:** `hfUsdCost` comes from rules in `model_pricing`. A rule can be per output second, per image, per source second (Genjutsu), or Seedance's documented video-token formula.
+  - **Seed:** the rules are seeded from the current (sale) column of the public console price list, read signed out on 2026-10-24 at open.higgsfield.ai/pricing. The snapshot is in `docs/research/console-2026-10-24/`.
+  - **Overrides:** the owner can override any rule in `/admin` (brief §9).
+  - **Refresh:** we re-pull the snapshot before launch and whenever the guard below fires.
+  - **Guard:** once a key is configured, `submitGeneration` also calls `POST /estimate/{path}` with the exact body.
+    - If `ceil(estimate × markup / credit value)` exceeds `priceFor` by more than 2% (configurable), the submit is refused with `PRICE_CHANGED`. Nothing is debited, the operator is alerted to update the rule, and the UI refreshes the price.
+    - If `/estimate` errors, `priceFor` stands.
+    - We never charge more than the price shown.
+- **Context:** The brief asks for exactly this function, priced from "the console price list". The research assumed the price list needed a login; it does not. Account prices can only be lower than the public ones (the console mentions sign-up discounts), so the public sale price is a safe base, and the guard catches the end of a sale.
+- **Status:** Decided.
+
+### 13.14 Plans and top-ups follow brief §8
+
+**Supersedes:** 7.7 and 7.8.
+
+- **Decision:**
+  - **Plans:** Free (the sign-up bonus only), Starter, Plus and Ultra.
+    - Each paid plan is sold monthly and annually. Annual shows "20% OFF" and a per-month equivalent.
+    - Each plan has a monthly credit allowance and a concurrency limit.
+  - **Top-ups:** one-time packs (small, medium and large), shown in a top-up section on `/pricing`. Higher plans get more credits per dollar.
+  - **No Business or seat plans:** teams are out of scope (brief §13).
+  - **Page layout:** follows ui-inventory §4.7: the billing toggle, plan cards with Most popular / Best value badges, the comparison table, the top-up section and the FAQ.
+  - **Amounts:** they stay `{{TBD}}` in `lib/billing/plans.ts` until the Phase 5 checkpoint, as the brief says.
+- **Status:** Decided. The numbers come at Phase 5.
+
+### 13.15 Credit buckets follow brief §7
+
+**Supersedes:** the status of 7.10. **Rewords:** 7.2.
+
+- **Decision:**
+  - Subscription credits are reset to the plan allowance on each paid invoice.
+  - Top-up credits never expire.
+  - Subscription credits are spent first.
+  - Both of these behaviours are config flags.
+  - Failed, nsfw and canceled runs are refunded through the ledger.
+  - `charge.refunded` claws back top-up credits, never below 0, and flags the account for review (brief §8).
+  - The ledger uses the brief's debit and refund entries with a unique `{reason, refType, refId}`. 7.2's reserve/capture/release maps onto them: debit at submit, refund on failure, and no separate capture entry.
+- **Status:** Decided.
+
+### 13.16 Launch media
+
+**Supersedes:** the status of 6.15.
+
+- **Decision:** As brief Phase 7 says, we generate the hero, effect covers and empty-state media with the app and our key. At the Phase 7 checkpoint we bring the shot list and its estimated cost, before generating.
+- **Status:** Decided.
+
+### 13.17 Owner account actions are a pre-launch checklist, not open questions
+
+**Supersedes:** the statuses of 3.8, 3.17, 7.5, 8.8 and 9.7.
+
+- **Decision:** These are owner actions in owner accounts, listed in §12 under "Before launch":
+  - reveal the webhook signing secret;
+  - turn on the training opt-out (recommended);
+  - fund the Higgsfield balance and set an alert threshold;
+  - create the production key.
+
+  Relaying the 9.7 questions to Higgsfield support is optional, because each gap has a conservative default.
+- **Status:** Decided.
+
+### 13.18 Legal copy
+
+**Supersedes:** the status of 8.9.
+
+- **Decision:**
+  - As the brief says, `/legal/terms`, `/legal/privacy` and `/legal/acceptable-use` ship as placeholders, which the owner replaces in Phase 7.
+  - Defaults: an 18+ consent checkbox at first sign-in, and no analytics until a provider is named. The consent banner still ships (brief §9).
+- **Status:** Decided. The texts are owner input at Phase 7.
+
+### 13.19 Uploads keep R2 as the store, a deliberate deviation from brief §3
+
+**Confirms:** 3.10.
+
+- **Decision:** Keep 3.10.
+  - The brief's upload flow (a browser PUT to Higgsfield's signed URL, with `public_url` in request bodies) would lose every upload within 7 days. The docs say upload URLs expire after 1 hour and the files are deleted within 7 days. That would break the Uploads tab and "Recreate".
+  - The `/api/upload` ticket contract therefore stays exactly as the template defines it, but the ticket is an R2 presigned PUT.
+  - Model inputs are R2 HTTPS URLs. The docs reserve the presign for media "not already available through a public HTTPS URL".
+  - Higgsfield's presign is the server-side fallback if a model rejects an R2 URL.
+  - The `uploads` collection (brief §6) records the R2 objects.
+- **Status:** Decided. Validate with the dev key in Phase 3. Flagged to the owner in the Phase 0 report.
+
+### 13.20 Owner answers on the Phase 0 questions
+
+**Date:** 2026-10-25. **Supersedes:** 1.1 (the folder), 2.2 and 2.3, and the lime values in 6.12 and brief §9.
+
+- **Project folder (the owner delegated it):** `C:\Users\josia\Documents\Artifix`, 32 characters, next to the owner's other projects in Documents. `git config --global core.longpaths true` is set as well.
+- **Accent: cerulean,** with `--primary` set to `#1DACD6`.
+  - Contrast: about 7:1 against the `#131416` background, and about 7.9:1 for black text on the colour. White text on it fails at about 2.6:1, so the Generate CTA keeps dark text, as the lime one did.
+  - Phase 1 replaces the Quanta lime scale with an OKLCH cerulean ramp (50–950) by remapping the tokens, not forking them. It includes the 8%, 14% and 24% alpha tints, the CTA's gloss and bevel colours, and a cerulean focus ring.
+  - The magic-link email button is cerulean.
+  - ui-inventory keeps its lime values, because they are observations of the live site.
+  - **Alternatives considered:** classic cerulean `#007BA7`, which is too dark on our background (about 3.9:1) and needs white text; Pantone Cerulean `#9BB7D4`, which is too pale to carry a CTA.
+- **Sender (the owner delegated it):** `EMAIL_FROM = Artifix <login@artifix.ai>`. One domain then serves the site, support and sign-in mail, which helps trust and deliverability. artifix.ai has to be verified in Resend (SPF/DKIM). A sending subdomain such as `mail.artifix.ai` is an env-only change if separate reputation is wanted later.
+- **Logo:** a clean "Artifix" placeholder wordmark until the owner sends assets.
+- **Status:** Decided by the owner.
+
+### 13.21 Audio is visible in v1
+
+**Date:** 2026-10-25, owner decision. **Supersedes:** 4.9, the Audio wording in 6.2 and 6.16, and the `/audio` note in 13.9.
+
+- **Decision:**
+  - **The surface ships:** Audio is in the top nav and `/audio` is routed with the shared generator layout (13.7). The feed shows audio tiles with a player, `/assets` gets an Audio tab, and `Surface` is `"image" | "video" | "audio"`. The status parser already accepts `audio` and `audios[]`, which concepts/requests documents.
+  - **The picker is catalog-driven:** every audio-output model from an accepted source (the docs, a console model page or a template file) appears automatically.
+    - Phase 4 re-checks the docs and the console for audio models.
+    - Availability is per account, so the owner also checks the signed-in console when creating the key (§12).
+  - **We still never fake a model.** No invented audio paths. We do not use the CLI's job-set API, which runs on a user login (`higgsfield auth login`), not an API key. We do not use the SDK's Agent API preview either, which needs special access.
+  - **Until a verified audio model exists,** `/audio` shows an honest state instead of a Generate button:
+    - the layout and the (empty) audio library;
+    - a short line saying audio generation isn't available yet;
+    - working links to video models that generate sound natively: Seedance 2.5, Kling 3.0 with `sound`, Wan 3.0, LTX-2.5, PixVerse V6 and Cinema Studio 4.0.
+
+    There is no disabled Generate button and no fake picker entry. Once an audio model is verified, the page becomes the full generator with nothing more than that model's file.
+  - **A second provider is the only other route.** Audio generation before Higgsfield exposes it would need a separate audio API, which breaks the brief's locked rule of "Higgsfield API for every generation". We do not do that without the owner's go-ahead.
+- **Context:** On 2026-10-24 the docs listed 0 audio workflows and the public console reported audio = 0. The CLI's audio job types need a user login.
+- **Status:** Decided by the owner (Audio is visible). Its content depends on Higgsfield.
+
+### 13.22 Phase 1 outcome: recorded deviations and review fixes
+
+**Date:** 2026-10-25. **Supersedes:** the pnpm 10.x wording in 1.2, and the "OKLCH 50–950" wording in 13.20. **Refines:** 8.3, 8.4, 8.8 and brief §6, §10.
+
+- **Toolchain and env (brief §0 rules 3–4):**
+  - `package.json` pins `pnpm@12.15.0` (corepack), not a 10.x release; every script runs with it. `engines.node` is `>=22.18`, the first release whose type stripping runs `pnpm test` and `pnpm db:init` unflagged.
+  - `SKIP_ENV_VALIDATION` is a build-only variable that is not in brief §11. With `=1`, a production boot skips the missing-variable checks and warnings; invalid values still throw.
+  - Production boot requires only the features in `PRODUCTION_FEATURES` (`lib/env-schema.ts`). The list is empty in Phase 1. Phase 2 adds auth and database, Phase 3 higgsfield, r2 and cron, and Phase 5 stripe. `webhooks` is never required, because empty means reconcile-only (brief §11). Every other gap only warns.
+  - An unset `APP_URL` falls back to `PRODUCTION_URL` (`https://artifix.ai`) in production, with a boot warning, and to `http://localhost:3000` otherwise. `app/layout.tsx` reads it through `getEnv()`.
+  - `HF_API_BASE_URL` must be https; plain http is allowed only for loopback mocks. `MONGODB_URI` must name a host after its userinfo, because the driver echoes a hostless URI, password included, in its parse error. `pnpm db:init` also masks credentials in every driver message (`lib/db/redact.ts`).
+  - New devDependency: `mongodb-memory-server`, used by the db-init and library tests only.
+- **Tokens:** the cerulean ramp is hex on Quanta's own 100–1200 scale, with alpha steps, added next to the lime primitives. The theme's brand tokens point at it, so components keep their Quanta token names and nothing forks. It is not OKLCH 50–950.
+- **Database (brief §6 deviations):**
+  - `generations.user_recent` is `{userId:1, createdAt:-1, _id:-1}`, a superset of the brief's `{userId, createdAt:-1}`. Its prefix serves every brief query, and the history cursor's `_id` tie-break then walks the index instead of sorting in memory.
+  - `rate_limits.key_unique` stays. Keys carry their window start (`magic-link:email:<hash>:<windowStartMs>`), so a lagging TTL monitor never blocks the next window.
+  - `uploads` gains `status` (`pending` | `complete`) and `expiresAt` (pending only), with a TTL index `pending_ttl`. `/api/upload` records a pending row for each ticket it issues. `recordUpload` completes only that user's pending row, matching URL and type, so a client cannot claim a URL we never issued (8.3). Our size limits (brief §3): images 10 MB, videos 200 MB, audio 50 MB, checked in the browser and in `recordUpload`. The Phase 3 R2 presign enforces them as content-length.
+  - `generations` gains `deletedAt`. Deleting a generation is a soft delete that keeps `hfRequestId` for the Phase 3 platform `DELETE` (8.8). Only terminal runs can be deleted; `pending_submit`, `queued` and `in_progress` runs are still tracked at Higgsfield.
+  - db:init also indexes the Auth.js adapter's collections, which `@auth/mongodb-adapter` does not index itself: `users.email`, `accounts {provider, providerAccountId}`, `sessions.sessionToken` and `verification_tokens {identifier, token}`, all unique.
+- **Generation boundary:**
+  - `submitGeneration` accepts as media only https URLs of the user's complete uploads or of outputs of the user's own, undeleted generations (8.3). Anything else is refused before any record or platform call.
+  - A cancel of a run that already finished is refused, as the platform refuses it, so the browser never relabels a completed tile "Canceled".
+  - If the accepted request id cannot be written after three attempts, the submit answers that the run was sent but cannot be tracked. The run stays `pending_submit` for the Phase 3 reconciler, which resubmits it with the same Idempotency-Key.
+  - The 10 Template-only paths (4.3, 13.11: Flux 2, Flux 3, DoP, Seedance 2.0 Fast and Mini) are filtered out of `MODELS` by `UNVERIFIED_MODEL_IDS` in `generation/catalog/index.ts`. `getModel` refuses them, so the server never submits them. The files stay installed as evidence.
+  - No model shows the Higgsfield logo (brief §1d). Soul and DoP have no icon, and `public/model-icons/higgsfield.svg` is gone.
+- **Security headers and bundle check (brief §10):**
+  - Every route sends `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and `X-Content-Type-Options: nosniff`, plus HSTS in production. The full CSP grows with the R2, Higgsfield CDN and Stripe.js hosts.
+  - `pnpm build` runs `scripts/check-client-bundle.mjs` after `next build`. It fails the build if `.next/static` holds a Stripe `sk_`/`rk_` key, a `whsec_` secret, a credentialed MongoDB URI, a `Key id:secret` header, a `SECRET_KEYS` variable name or any secret value set in the build env.
+- **Accepted as is:** `createProject` with an id another user owns answers "Could not create the project", while a free id succeeds. Project ids are client-chosen UUIDv4s, so this existence oracle reveals nothing guessable.
+- **Deferred:**
+  - **Status poll (Phase 3, before accounts go live):** `getGenerationStatuses` still asks Higgsfield for every owned in-flight run on each call, with no per-user throttle. Phase 3 replaces it with the DB-only `GET /api/generations/status` (13.5), which polls by generation id so `pending_submit` runs resolve in the browser too, plus the reconciler. If Phase 2 ships accounts first, it must add a per-user throttle.
+  - **Signed-out dead ends (Phase 2):** Generate, Upload and New project end in a "Sign in to …" error with nothing to click, and New project briefly opens a project that is then rolled back. Phase 2 routes all three to the auth modal and keeps the dock state (6.7, 8.7).
+- **Open:**
+  - ~~The 13.1 scaffold outcome and the 2.4/13.2 provenance list are not recorded yet.~~ Done in 13.23 and `docs/template-provenance.md`.
+  - The project root has no `.git`: moving the folder did not copy one. `git init` (1.5, 13.1) waits for the owner's go-ahead.
+- **Status:** Decided, except the Open items.
+
+### 13.23 Scaffold outcome (13.1 carried out)
+
+**Date:** 2026-10-25.
+
+- **Command:** `pnpm dlx shadcn@latest init -t next -n artifix-studio --no-monorepo -y higgsfield-ai/app-templates/studio`, run with pnpm 12.15.0 in a temporary folder, then merged into the project root. The `-n` subfolder was flattened, and `node_modules` and the scaffold's own `.git` were not copied.
+- **Diff against the reviewed snapshot `2b6343a`:** every template file was identical apart from line endings (the reference clone has CRLF). Only the 8 files the scaffold itself generates differed: `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `components.json`, `app/globals.css`, `README.md`, `.gitignore` and `.prettierignore`.
+- **Reverted or replaced from the shadcn `-t next` base:**
+  - the light/dark default CSS variables appended to `globals.css`, which would have overridden the Quanta dark theme;
+  - `components/theme-provider.tsx` and its `next-themes` and `radix-ui` dependencies, because the template is dark-only and uses Base UI;
+  - the `new-york` style in `components.json` (back to `base-nova`);
+  - `tsconfig.json`, `.prettierignore` and `.gitignore`, which now carry the template's entries plus ours.
+- **Restored:** the template's `tests/`, which the registry item does not ship. We wrote our own `package.json` with the template's dependency set.
+- **Versions:** Next 16.3.8, React 19.2.8 and eslint-config-next 16.3.8, as the template pins them per brief §0. The scaffold had pulled Next 16.4.2 and React 19.3.1.
+- **Lockfile:** installed from the template's lockfile, so the tested versions are kept.
+- **Not shipped by the registry:** `.npmrc`, which points at Higgsfield's internal registry. Nothing to delete.
+- **Excluded from tooling:** `_reference/` and `docs/` are excluded from `tsc` and ESLint.
+- **Provenance:** `docs/template-provenance.md` lists every file derived from the template (unchanged or modified) and every template file we removed. Regenerate it whenever template-derived files change.
+- **Status:** Decided.
+
+### 13.24 Phase 2 (auth) and Phase 4 (catalog) outcomes
+
+**Date:** 2026-10-25. The owner asked us to run straight through the phases. **Refines:** 6.7, 8.6, 8.7, 13.10, 13.18 and 13.22.
+
+**Auth (Phase 2)**
+
+- **Stack:**
+  - `next-auth@5.0.0-beta.32`, which supports Next 16. Auth.js v5 is still published as a beta, and the brief asks for v5.
+  - `@auth/mongodb-adapter@3.11.3` (this is why mongodb stays on ^6), `resend@^6` and React Email. `@react-email/components` is marked deprecated upstream but still works; revisit before launch.
+  - Database sessions. The session exposes only `id` and `role`.
+- **Local development without the owner's accounts:**
+  - `pnpm db:dev` runs a persistent single-node replica set on 127.0.0.1:27017 (`.data/mongo`).
+  - Without `AUTH_RESEND_KEY`, outside production, magic links are written to `.data/dev-mail` and logged once.
+  - Production requires the `auth` and `database` features (`PRODUCTION_FEATURES`).
+- **Magic-link policy:**
+  - It runs in `callbacks.signIn`. The IP is counted before the mailbox, and the mailbox key ignores `+tags` and Gmail dots.
+  - Disposable domains are refused.
+  - A refusal redirects exactly like a sent link and stores no token.
+  - The 18+/Terms/Privacy consent checkbox appears on every request, and `termsAcceptedAt` is stored.
+  - Sessions and verification tokens expire through TTL indexes.
+- **Resume after sign-in:**
+  - The pending action is bound to a nonce, the email and the path, lasts 60 minutes, and is stored in localStorage.
+  - Generate continues automatically (brief §5). Upload and New project re-open their pickers, because browsers need a click to open a file picker.
+- **Per-user limits:** submit 10/min, status 30/min (above that, database-only answers), uploads 20/min and 200/h. This closes the status-poll throttle item deferred in 13.22.
+- **Account setup:** account initialization is transactional, and it is retried at sign-in while `role` is missing.
+- **Layout:** `StudioTemplate` is now an async server component. The auth gate is scoped to the studio until the Phase 6 global header mounts it app-wide.
+- **Legal pages:** `/legal/terms`, `/legal/privacy` and `/legal/acceptable-use` exist as placeholders (13.18).
+
+**Catalog (Phase 4)**
+
+- **Model files:** 47 `defineModel` entries.
+  - Each one cites its source URLs and carries a status, provider, description in our words, best-for text, badges, category and generator tabs.
+  - The generic template factories are gone (4.1).
+- **Request validation:** an ajv harness validates every request the catalog can produce against the docs or console JSON schema. `tests/catalog-coverage.test.mjs` proves that every documented v1 workflow is reachable.
+- **Console-documented models imported** (13.10):
+  - Kling 4.0, all 4 workflows;
+  - `higgsfield/ai-influencer`;
+  - `higgsfield-ai/soul/v2/image-to-image`.
+
+  Genjutsu Lite stays Unverified (U28), because its console records have `docs_enabled: false`.
+- **Lookups:** `/api/lookups/[source]` serves the Soul 2.0 / Soul Standard style lists, the Marketing Studio presets and the Genjutsu Restyle presets (3.14). It uses the server key and is signed-in only. As a result, Restyle and Marketing Studio Preset mode ship.
+- **Generator tabs before Phase 6:** until the left-panel generator (13.7) lands, the dock carries a Generator tab pill (Create, Edit, Motion Control). A Mode pill appears only when two modes in a tab take the same media.
+  - The Edit tab always needs an attachment.
+  - With Qwen, turning Prompt extend off also sends Thinking off.
+- **Deferred to Phase 6 UI:**
+  - the Kling 3.0/O3 multi-shot editor;
+  - Recraft colour palettes;
+  - Wan 3.0 document input and `link_url`;
+  - picker badges and description rendering.
+
+  Each unsent field and its reason is listed in `tests/catalog-omitted.test.mjs`.
+- **Status:** Decided.
+
+### 13.25 Phase 3 (generation core) outcome
+
+**Date:** 2026-10-25. **Refines:** 3.1, 3.3–3.5, 3.9–3.13, 3.15, 8.3, 8.4, 8.8, 13.4, 13.5, 13.19 and 13.22 (its deferred status-poll item is now done).
+
+**Higgsfield client (`lib/higgsfield/`, server-only).**
+
+- `client.ts` (submit, status, cancel, deleteRequest, estimate, createUpload, lookup), `errors.ts`, `parse.ts`, `types.ts`, `webhook.ts`, `inputs.ts` and `config.ts`. `generation/platform.ts` and `generation/platform-config.ts` are gone.
+- Submit retries follow 3.4: network errors, timeouts and 500/502/503/504 with 1/2/4 s backoff (0.5× to 1.5× jitter), at most 4 attempts within 60 s, with the same key and the same persisted bytes. A 429 waits for `Retry-After` (else `detail.retry_after_seconds`, else 5 s) and resends. 429 waits do not count as attempts but stay inside the 60 s deadline, and a 429 past it is a definite rejection, because nothing was created. 3xx and 4xx answers are never retried. A 2xx without `request_id` counts as unclear.
+- The key only ever goes to `HF_API_BASE_URL`. Stored `status_url` and `cancel_url` values are reduced to their request id and called on our base URL, so a receipt naming another host can never receive the key. Requests use `redirect: "manual"`.
+- User messages stay neutral (3.12): 401 and 403 read as "unavailable"; 404, 423 and 503 as "model not available" (a 503 `admission_control_unavailable` as "busy"); validation lists as field messages. Operator alerts are `[higgsfield][alert]` error lines with the status, code and correlation id.
+- Unknown statuses are stored raw in `hfStatus`, treated as still running, and alerted. A 404 from the status endpoint means the request is gone and was not charged, so the run fails and is refunded.
+
+**Submit (`lib/generations/submit.ts`).**
+
+- One transaction:
+  1. write `users.lastSubmitAt`, so one user's concurrent submits write-conflict and run one after the other;
+  2. check the per-user cap, then the account-wide soft cap;
+  3. insert the run as `pending_submit`;
+  4. debit the price.
+
+  A missing user document refuses the submit.
+- Caps until Phase 5 sets them per plan (`concurrencyLimit`): image 4, video 2, audio 2, which are the brief's Starter numbers. The account-wide cap is 8 × `HF_MAX_CONCURRENCY` runs in flight (3.15). Our own waiting queue (3.15's "jobs wait") is not built: over a cap, the submit is refused with a plain message.
+- Price seam: `priceForSubmission()` returns 0. The debit takes one bucket, subscription first, else top-up; Phase 5 may split a debit across buckets. The refund mirrors the debit entry.
+- An unclear outcome comes back to the browser as a running run (`pending_submit`, tracked by generation id) instead of an error, so the user does not resubmit a run that may already exist.
+- The generation's `submission` field holds the serialized body, webhook URL, `Hf-Expires-After`, the attempt count and the last attempt time (3.3).
+
+**Finalize, copies and refunds.**
+
+- `finalizeGeneration({requestId} | {generationId})` always re-fetches the status.
+- A run turns `completed` only after every output is in our storage, so the feed never shows a Higgsfield URL for a copied output. Until then it stays `in_progress` with `hfCompletedAt` and a copy state per output (`sourceUrl`, `copiedAt`, `copyAttempts`). One copier at a time holds a 3-minute lease.
+- If copies still fail 5 minutes after Higgsfield completed (or at the 15-minute timeout), the run completes on the Higgsfield URLs with `copyPending`, and an alert is logged. The reconciler keeps copying until `expiresAt` and swaps each URL as its copy lands. A run Higgsfield completed is never failed or refunded.
+- Metadata: images get width and height from `image-size` (EXIF rotation applied); videos get dimensions from the requested aspect ratio and resolution, and `durationSec` from the duration setting; audio gets `durationSec`. Extra artifacts (`zip`, `mov` and the rest) are not copied; their field names are recorded on the run.
+- A terminal failure and its refund run in one transaction. Tile texts: nsfw "Blocked by content filter.", canceled "Canceled", failed the platform's `error` (else "The generation failed."), plus lost and timed-out texts. " Credits refunded." is appended only when the run cost credits. With a price, the nsfw text is exactly the brief's "Blocked by content filter. Credits refunded.", and free runs never claim a refund.
+
+**Webhook (13.4).** `POST /api/webhooks/higgsfield?gid={generationId}&t={hex HMAC-SHA256(generationId, HF_WEBHOOK_SECRET)}` runs these steps:
+
+1. Token: a constant-time check, else 404.
+2. Signature: Standard Webhooks when `HF_WEBHOOK_SIGNING_SECRET` is set, else 400.
+3. Envelope: `request_id` and `status` must be present, else 400. A request id that differs from the run's is a 400. A run without a request id adopts it: the token proves the URL is ours, and the re-fetch proves the request is our account's.
+4. Dedupe: `hf_webhook_events` on `{requestId, status}`, with the `webhook-id` and a `processedAt` mark. A redelivery after one of our failures is processed again; a redelivery of a processed event answers 200.
+5. Re-fetch the status and finalize, then answer 200. The output copy runs after the response through Next's `after()`.
+
+It answers 503 only for our own transient failures (the database, the status re-fetch).
+
+**Reconciler.** `/api/cron/reconcile` is called by Vercel Cron every minute (`vercel.json`) with `Authorization: Bearer CRON_SECRET`, and answers 404 when `CRON_SECRET` is unset. Each tick works in this order, batch-limited, with a 40 s budget (the route's `maxDuration` is 60 s) and 4 items in parallel:
+
+1. Timeouts (batch 25): runs still in flight 15 minutes after creation get one last re-fetch. A run that is still queued is canceled at Higgsfield (free); then the run is failed and refunded. A run Higgsfield completed completes on the platform URLs instead.
+2. Unclear submits (batch 10): `pending_submit` runs 2 minutes after their last attempt are resubmitted with the persisted body and key (15 s budget, 2 attempts). Accepted: `queued` with the replayed request id. A definite refusal: failed and refunded. Unclear: retried on a later tick.
+3. Stale runs (batch 25): `queued` and `in_progress` runs with no update for 3 minutes (every tick when webhooks are off) are finalized, each at most once every 50 s.
+4. Copies (batch 10): completed runs with copies pending, until `expiresAt`.
+5. Purges (batch 25): deleted runs not purged yet.
+
+Development has no Vercel Cron, so `instrumentation.ts` starts the same reconciler in-process under `next dev`. When webhooks are off, it re-fetches every run in flight every 3 s (close to the documented 2–10 s cadence); otherwise it runs once a minute. Vercel's per-minute crons need a Pro plan (Hobby allows daily crons only), which the owner checks before launch.
+
+**Status route (13.5).**
+
+- `GET /api/generations/status?ids=` takes up to 50 generation ids (UUIDv4), reads MongoDB only, and answers `{ items: [{ id, status, outputs, error }], notFound }`, with outputs only for completed runs. Ids that are not the caller's are listed in `notFound`; when none is theirs, the answer is 404.
+- `USER_RATE_LIMITS.status` rises from 30 to 60 a minute, because the poll now runs every 3–4 s per tab. Over it, the route answers 429 with `Retry-After`, and the poller backs off, doubling up to 30 s.
+- The poller pauses while the tab is hidden and never fails a run on network errors: only the server decides terminal states.
+- A user-triggered `refreshGeneration` server action re-fetches one run (10 a minute). The Phase 6 UI can add its button.
+
+**Cancel and delete (3.13, 8.8).**
+
+- `cancelGeneration({ id })` POSTs the stored cancel URL. 202: canceled and refunded. 400: "already started"; the run is marked `in_progress` and keeps being tracked. A `pending_submit` run has no request id yet and is refused with "still being sent".
+- Deleting a finished run soft-deletes it, deletes its storage objects (only keys under the owner's prefix) and calls `DELETE /requests/{id}`. Whatever fails stays `purgePending` for the reconciler.
+
+**Storage (`lib/storage/`).**
+
+- R2 through the S3 API: path-style, region `auto`, and checksums only when an operation requires them, because the SDK's default CRC32 parameters would end up in presigned URLs, which a browser PUT cannot satisfy. Copies stream into PutObject with the source's Content-Length; a source without one is buffered, up to 256 MB. Outputs are capped at 2 GB.
+- Upload tickets are presigned PUTs signed for the exact Content-Type and Content-Length, valid for 15 minutes, at `u/{userId}/uploads/{uuid}.{ext}`. `/api/upload` now needs `{ contentType, bytes }` (`generation/upload.ts` sends the file size); the ticket shape is unchanged. `recordUpload` also requires the stored object to exist with the signed size.
+- Development without R2 (never production) uses `.data/media` behind `app/media/[...key]/route.ts`: GET and HEAD with byte ranges, and PUT with an HMAC over the key, type, size and expiry. The route answers 404 in production, which requires the `higgsfield`, `r2` and `cron` features (`PRODUCTION_FEATURES`).
+- Plain http on loopback hosts is accepted outside production only, in four places: `HF_API_BASE_URL` and `HF_WEBHOOK_BASE_URL` (the env schema refuses http in production), upload tickets (`upload-contract.ts`) and model inputs (`requireOwnedMedia`). A loopback webhook base is attached only when the API base is the loopback mock too, because the real API rejects webhook URLs that are not https.
+- `ensureFetchableInput` (`lib/higgsfield/inputs.ts`, the 13.19 fallback) re-hosts an input through `POST /files/generate-upload-url`. It runs only for inputs the real API certainly cannot reach: the development store's `http://localhost` URLs. For R2 URLs it stays unused until a real key shows a rejection, for three reasons:
+  - the docs do not say how a rejected input URL surfaces (a 4xx at submit, or a later `failed`);
+  - the only signal would be a human-readable message, which the docs say not to parse for business decisions;
+  - public R2 URLs are exactly what the docs ask for.
+
+**Logging (8.4).** The dev server's own logs printed server-action arguments (prompts) and request URLs (the webhook token, signed upload URLs). `next.config.ts` turns server-function logging off and leaves those paths out of request logging.
+
+**Open, needing a real key:**
+
+- whether Higgsfield accepts a webhook URL with `gid` and `t` query parameters (13.4 Open; the fallback is `gid` only, plus the signature);
+- whether models accept R2 input URLs (13.19);
+- the per-model server timeouts, against our 15-minute timeout (higgsfield-api §22, question 12);
+- the real shapes of extra artifacts.
+
+- **Status:** Decided. Refined by 13.26 (submit outcomes, the 15-minute rule, copies, 404s, copy sources).
+
+### 13.26 Phase 3 review fixes
+
+**Date:** 2026-10-25. **Refines:** 3.4, 3.5, 3.9, 3.13, 8.3 and 13.25 (its retry, timeout, copy, 404, storage and poller bullets), and the 15-minute rule of brief §7.
+
+An independent review of Phase 3 found four major and eight minor problems. Each is fixed here, with a regression test in `tests/generation-review.test.mjs`, `tests/storage-review.test.mjs`, `tests/higgsfield-client.test.mjs`, `tests/poll.test.mjs` or `tests/generation-lifecycle.test.mjs`.
+
+**Submit outcomes (finding A).**
+
+- An attempt is *unclear* when it ends without a readable answer: a network error, a timeout, a 5xx, or a 2xx without `request_id`. Once any attempt of an intent was unclear, the request may exist, so no later refusal can prove otherwise. The client then throws every later 3xx/4xx with `afterUnclear`, and `isDefiniteRejection` is false for it.
+- A refusal is *definite* (failed and refunded at once) only on a clean history: a 3xx/4xx while no earlier attempt was unclear. A 409 and the 422 idempotency mismatch are never definite. The mismatch means the key was already used, so a request exists: it raises a bug alert, never a refund.
+- **Deviation from the lead's wording** ("only 400/401/422 on a first, clean attempt"): on a clean history, 403, 404, 423 and a 429 past the budget are definite too. The docs make each of them a refusal before acceptance, and no earlier attempt exists that could have created anything. The money outcome is the same either way; the user hears at once instead of after 15 minutes. After an unclear attempt, every one of them, 400/401/422 included, is unclear, as the lead asked.
+- The reconciler's resubmits always follow an unclear submit (`afterUnclear: true`), so a resubmit's refusal never refunds. The run stays `pending_submit` until the 15-minute rule closes it.
+- A 429 on an unclear submit persists its Retry-After (at most 10 minutes) as `submission.nextAttemptAt`. The resubmit step and the last look honour it on a later tick.
+- A 429 waits at least 1 s, even for a Retry-After of 0 or a past date, and at most 5 times per call, within the deadline.
+- A late accept for a run we already closed (the orphan path) is canceled at Higgsfield, which is free while it is queued. The alert carries the cancel's outcome (`canceled`, `already_started` or `unreachable`). A webhook for a run closed before its receipt arrived is alerted too.
+
+**The 15-minute rule (finding B, the lead's product decision).** The brief's rule stays for runs Higgsfield is not confirmably working on, but we never refund and discard work Higgsfield is doing or has done. Fifteen minutes after creation, every run still in flight gets a bounded last look (4 s × 2 attempts):
+
+- **No answer** (network, 5xx, our credentials): the run is skipped this tick. After 3 consecutive failed looks spanning at least 2 minutes, it is lost: failed and refunded with "The generation service lost this request.", and alerted.
+- **Queued:** canceled at Higgsfield. It is failed and refunded with the timed-out message only when the cancel answers canceled. "Already started" makes it `in_progress`.
+- **In progress,** or a status we do not know: watched until `RUN_HARD_CAP_MS`, 45 minutes after creation. The tile reads generating until then. At the cap the run is failed and refunded with the timed-out message, and the operator is alerted, since Higgsfield may still bill it.
+- **Completed** (or `hfCompletedAt` set): never failed. It finishes through the normal completion path, on the platform URLs at once while its copy is retried.
+- **`pending_submit`:** the look is a resubmit with the same key. Accepted: the rules above apply. Refused: failed and refunded with the platform's message, plus an alert, because the unclear first attempt may still exist. No answer: a failed look.
+- `failGeneration` never fails a run with `hfCompletedAt`, so a completion racing a timeout or a cancel always wins.
+- The timeout batch is walked least recently checked first, so long-running runs cannot starve newer ones.
+
+**Copies (finding C).**
+
+- Past the 5-minute grace period, or at the timeout, a run completes on the platform URLs (`copyPending`) before any copy is tried. A copy that outlives its function can no longer leave a run in progress.
+- Every copy is bounded:
+  - by the caller's deadline: the reconciler's 55 s lifetime, 270 s for the webhook's `after()` copy, 50 s for the rest, and never more than `COPY_MAX_MS` (270 s);
+  - by a 30 s stall timeout: no bytes for that long, before the headers too, aborts the copy;
+  - on R2, by a 10 s connection timeout and a 280 s request timeout with `throwOnRequestTimeout`, the copy's AbortSignal on the write, and 15 s on head and delete.
+- `COPY_LEASE_MS` is 6 minutes, longer than the longest copy. Each lease carries a token, and only its holder releases it.
+
+**Copy and purge queues (finding D).**
+
+- Deleted runs are never copied. The copy step and the lease filter exclude `deletedAt`, and deleting a run unsets `copyPending`, `nextCopyAt` and `copyRetries` (`lib/studio/actions.ts` delete path, and the purge). A copy that lands after a delete removes its object again.
+- Copies retry by `nextCopyAt`, sorted by it, with exponential backoff (1 minute doubling to 1 hour) after each failed round, for at most 48 rounds. They are given up at `expiresAt` (or at the cap): the remaining outputs get `unavailable: true`, which the status route omits, `copyGaveUpAt` is set, and the operator is alerted.
+- Purges retry by `nextPurgeAt` with the same backoff, and alert after 10 failures.
+- Indexes: the sparse `copy_queue {copyPending, nextCopyAt}` and `purge_queue {purgePending, nextPurgeAt}` replace `copy_pending` and `purge_pending`. A database initialized before keeps the two old indexes; they are unused and can be dropped.
+
+**Minor findings.**
+
+1. The 429 loop: see "Submit outcomes".
+2. The reconciler's status and cancel calls use 4 s × 2 attempts. A call starts only while 10 s of the tick's lifetime are left (`RECONCILE.lifetimeMs` is 55 s, inside the route's 60 s `maxDuration`). A resubmit needs 17 s.
+3. `refreshGeneration` finalizes with `copy: "defer"` and a 5 s × 2 status call, and the copy runs in `after()` (`lib/generations/defer.ts`). The action no longer holds Generate and Cancel behind it.
+4. A status 404 ("not found or another account") fails a run as lost only after 3 looks spanning 3 minutes (`hfNotFound`); any answer clears the count. Five or more 404s in one tick raise an alert, since a key from another account answers 404 for all of our requests.
+5. Copy sources:
+   - redirects are followed by hand (at most 5), and every hop is checked;
+   - https only, on a `COPY_SOURCE_HOSTS` host when that list is set (it is empty until a real key shows the CDN hosts, Phase 8);
+   - in production every host must resolve to public addresses only: loopback, private, CGNAT, link-local (cloud metadata), multicast, reserved and documentation ranges are refused, in IPv4 and IPv6. Outside production the loopback mock still works;
+   - the stored Content-Type is the one our extension stands for, from the allowlist and of the output's own kind. A source whose Content-Type is not media of that kind (an HTML error page answered with 200) is refused;
+   - not covered: DNS rebinding between our lookup and fetch's own. Phase 8 can pin the resolved address or add an egress proxy.
+6. A completed run without recognised media alerts with its request id, model path and the media field names (never values) before it is failed and refunded.
+7. The browser poller treats a 401 like any other error: the watches stay, polling backs off to 30 s, and the watch settles once the session is back. Only the server decides terminal states. The `useRuns` return shape is unchanged.
+8. An R2 source without Content-Length goes up as a multipart upload (`@aws-sdk/lib-storage` 3.1156.0, matching the installed `@aws-sdk/client-s3`; 8 MB parts, 2 at a time) instead of a buffer of up to 256 MB.
+
+**Double submits (the E2E fix).** `lib/studio/submit-gate.ts` allows one submit at a time per tab: a press while one is being sent is ignored. `useRuns` exposes `submitting` (a backward-compatible addition), which disables Generate.
+
+**Tooling.** `scripts/check-client-bundle.mjs` scans `{NEXT_DIST_DIR or .next}/static`, so parallel local builds check their own output.
+
+**New configuration** (`lib/generations/config.ts`):
+
+| Name | Value |
+| - | - |
+| `RUN_HARD_CAP_MS` | 45 minutes after creation |
+| `RECONCILE.lostAfterFailedLooks` / `lostAfterFailedLooksMs` | 3 looks / 2 minutes |
+| `RECONCILE.lifetimeMs` / `call` / `callReserveMs` | 55 s / 4 s × 2 attempts / 10 s |
+| `LOST_AFTER_NOT_FOUND` / `NOT_FOUND_ALERT_THRESHOLD` | 3 looks over 3 minutes / 5 per tick |
+| `COPY_MAX_MS` / `COPY_DEFAULT_BUDGET_MS` / `COPY_MIN_MS` / `COPY_STALL_MS` | 270 s / 50 s / 5 s / 30 s |
+| `COPY_LEASE_MS` | 6 minutes (was 3) |
+| `COPY_RETRY` / `PURGE_RETRY` | 1 minute doubling to 1 hour; copies at most 48 rounds; purges alert after 10 |
+| `COPY_SOURCE_HOSTS` | empty (any public host) |
+
+**New generation fields:** `submission.nextAttemptAt`, `hfNotFound`, `lookFailures`, `nextCopyAt`, `copyRetries`, `copyGaveUpAt`, `copyLeaseToken`, `nextPurgeAt`, `purgeAttempts`, and `outputs[].unavailable`.
+
+**Follow-up (Phase 6 UI):** the history list still shows a given-up output's expired platform URL. It should render `unavailable` outputs as expired.
+
+- **Status:** Decided.
+
+### 13.27 Phase 6a site shell
+
+**Date:** 2026-10-25. **Refines:** 6.1, 6.2, 6.12, 6.13 and 13.8.
+
+- **Route groups:**
+  - `app/(marketing)` hosts `/` (Explore), `/pricing` and `/legal/*`. It has the 52px marketing header, normal document scroll and the footer.
+  - `app/(app)` hosts the generators, `/effects`, `/community`, `/g/[id]`, `/assets`, `/projects/[id]`, `/account` and `/admin`. It has the compact header (36px at ≥768, 48px below), a viewport-high scroll container and no footer.
+  - `/login` keeps its own shell.
+  - The root layout mounts `ConsentProvider` and `AuthGateProvider` once for the whole app. The viewer passed to it holds only id, email and role.
+  - The contract is documented in AGENTS.md "Routes".
+- **Navigation:**
+  - The Image and Video items are links that also open a mega-menu, as on the live site.
+  - The mega-menu's Features column lists only what we ship: Create, Edit, Motion control and Effects.
+  - The Models column shows up to 10 catalog entries (TOP/NEW first), then an "All N models" link.
+  - Below 768px the navigation is a sheet (13.8).
+- **Accent budget:** cerulean is used for the header Sign up/Upgrade, the hero's primary CTA, the active nav item and the NEW badges.
+  - The footer is a dark panel, not an accent fill.
+  - The Explore sign-up block uses a white CTA.
+- **Cookie consent:**
+  - Categories are Necessary (locked), Analytics and Marketing. Reject is listed first and has the same weight as Accept.
+  - The choice is stored in the first-party cookie `artifix_consent` for 12 months, SameSite=Lax.
+  - `hasConsent()` gates any future analytics. None loads today.
+  - On mobile, the card reserves `--consent-inset` so it never covers a sticky Generate bar.
+- **Promo bar:** configured in `lib/site/promo.ts`, null by default, and dismissible per browser.
+- **Server reads degrade gracefully:** the viewer, balance and strips run under timeouts. On failure the page renders signed-out, without the credit pill, or without the strip. Credits are read per request and never stored in the session.
+- **Explore art:** until Phase 7 generates real media, Explore uses our own CSS/SVG placeholder art, kept in `components/site/explore/art.tsx`.
+- **Status:** Decided.
+
+### 13.28 Phase 5: credits, pricing and Stripe
+
+**Date:** 2026-10-25. **Refines:** 7.6, 13.13, 13.14, 13.15, 13.22 (`PRODUCTION_FEATURES`) and 13.25 (the price seam and the caps). Built and verified offline: no Stripe keys and no real Higgsfield key exist yet.
+
+**Prices (13.13).**
+
+- `lib/billing/price.ts` is pure and client-safe: `priceFor(model, settings, media, rules, { inputMode?, workflowId? })` returns `{ credits, usd, basis, workflowId, missingDurations }` or null (no price: unavailable). `credits = ceil(usd × markup / creditUsd)`, rounded at 6 decimals first so `0.72 × 150` stays 108. The markup and credit value travel with the rules; nothing reads the env.
+- `model_pricing` keeps one document per catalog entry, with a rule per workflow (`workflows`, keyed by workflow id; each workflow is one REST path). Schema additions: `per_source_second` takes `sourceRoles`, `maxSourceSeconds` and `minSourceSeconds`; `seedance_tokens` takes `pixels`, `inputRoles` and `outputFromSource`; documents take `notes`, `overriddenAt` and `overriddenBy`.
+- **Seed** (`pnpm db:seed:pricing`, `lib/billing/pricing-seed.ts`) from the snapshot's sale column, for every entry. The snapshot lists sample configurations, so one rule fills the gaps: **never price below a sample.** A setting value with its own sample uses it (several samples at one value, which differ in something unnamed such as sound, take the highest); a value between or below samples takes the next sample above; a value above every sample is not sold. Specifics:
+  - Seedance 2.5 uses the documented token formula; its rate per 1k tokens is the sale sample per second over its 16:9 tokens per second (480p/720p 0.01498829, 1080p 0.01638066; reference, edit and extend 0.01798595 / 0.01965638). Edit bills input plus an equal output.
+  - Seedance 2.0 at 720p and 1080p scales the 480p sample by pixel area, an upper bound (the 4k sample is far below that line).
+  - Genjutsu Restyle, missing from the list, uses the docs' list prices (0.318 / 0.681 / 1.632 per source second). Genjutsu and motion control bill per source second, rounded up after the 30 s trim; Kling O3 and Omni edits per source second too.
+  - Not sold until priced: Kling O3 quality 4k (no 4k sample), and Z-Image Turbo with prompt extend on (the docs name a higher tier the list omits).
+  - **Hidden:** Soul Cinema (`higgsfield-ai/soul/cinema` has no price anywhere), seeded `enabled: false`.
+  - Upper bounds worth calibrating with `/estimate` once a key exists: Marketing Studio (every combination but 1k/low prices at the 4k/max sample), Grok Image 2.0, Kling ranges (3.0 std image-to-video and pro, O3 and Omni first-last-frame and references), Seedance 2.0 720p/1080p, Grok Video 720p, PixVerse below 1080p.
+  - Idempotent: unchanged documents are left alone and an owner override (`overriddenAt`) is never overwritten.
+- **Video lengths:** the per-source-second and token rules need the attached videos' lengths. A pure MP4 `mvhd` parser (`mp4-duration.ts`) reads them with small range requests from our storage the first time a price needs them and stores `uploads.durationSec`; outputs use their recorded `durationSec`. The probe runs at submit, not in `recordUpload` (lib/studio is shared). A billed video whose length cannot be read refuses the submit. The browser reads lengths from the video's metadata.
+- **The browser** prices with the same function over `GET /api/pricing` (public, cached a minute). The submit may carry `expectedCost`, the price shown; a higher server price is refused with `PRICE_CHANGED`, so we never charge more than shown, and the client's number never lowers the charge.
+
+**Submit (brief §7).** The order is: catalog → owned media → rate limit → price → `expectedCost` check → balance pre-check (`INSUFFICIENT_CREDITS` before any platform call, the estimate included) → re-hosting → the `/estimate` guard on the exact body (4 s, 1 attempt; more than 2% over: `PRICE_CHANGED` and an operator alert; an error: our price stands) → one transaction (user lock, plan cap, insert, debit).
+
+- **Error codes:** a failed `ActionResult` may carry `code` (`INSUFFICIENT_CREDITS`, `PRICE_CHANGED`, `PRICE_UNAVAILABLE`, `BILLING_NOT_CONFIGURED`) and numeric `details` (`cost`, `balance`, `needed`); `UserError` takes them, and `unwrap` throws an `ActionError` with them. Backward compatible.
+- **Debits** take plan credits first, then pack credits (`CREDIT_POLICY.spendSubscriptionFirst`). When neither bucket covers the cost alone, one logical debit writes one entry per bucket in the same transaction: the first with `refId = generationId`, the second with `refId = generationId:{bucket}`. Each refund mirrors one debit entry, so credits return to their bucket exactly once.
+- **Caps per plan** (`lib/billing/plans.ts`): Free 1 per surface, Starter image 4 / video 2 / audio 2, Plus 8 / 6 / 4, Ultra 12 / 8 / 6. The test harness's users are now Starter, whose caps equal the old defaults.
+- Every run records `listCost` and `listUsd` next to `cost` (what was charged).
+
+**Admins generate without credits** (owner requirement, relayed by the lead).
+
+- `role: "admin"` comes from `ADMIN_EMAILS` (new, optional, comma-separated, case-insensitive), applied at account creation and at every sign-in (`events.signIn`); an email removed from the list is demoted at its next sign-in. `pnpm admin:grant <email>` makes a manual admin (`adminSource: "manual"`) that the list never demotes; `--revoke` undoes it.
+- An admin's submit is still priced (`listCost`, `listUsd`), with `cost: 0` and `chargeWaived: "admin"`: no balance check, no ledger debit, no `/estimate` guard (nothing is charged), and refunds are no-ops. Rate limits stay on; the caps are Ultra's.
+- **Unlimited applies only to role admin.** Every admin run is still billed to the Higgsfield account. 7.6, no "unlimited" offers, still holds for every customer plan.
+- The viewer gains `isAdmin`, and the browser price can say "Free (admin)".
+
+**Plans and packs (13.14); every amount is provisional.** One place to change them: `lib/billing/plans.ts`.
+
+| Plan | Monthly | Annual (per month) | Credits / month | Runs at once (image / video) | Packs: $1 = |
+| - | - | - | - | - | - |
+| Free | $0 | – | the sign-up bonus only (`SIGNUP_BONUS_CREDITS`, 0 today; the page promises none while it is 0) | 1 / 1 | 100 |
+| Starter | $10 | $96 ($8) | 1,000 | 4 / 2 | 100 |
+| Plus (Most popular) | $30 | $288 ($24) | 3,090 | 8 / 6 | 102 |
+| Ultra (Best value) | $75 | $720 ($60) | 7,950 | 12 / 8 | 105 |
+
+Packs: small $10, medium $25, large $50, one-time, never expiring.
+
+- **Derivation.** At markup 1.5, a credit costs us $0.00667 and retails at $0.01. Annual is 20% off twelve months of the same credits, which caps how far monthly plans can go below retail: the worst case, Ultra billed annually at full use, keeps 11.7% gross margin before Stripe fees (Plus 13.9%, Starter 16.7%), and unused plan credits that reset add to it. Higher plans get more credits per dollar (100, 103, 106 monthly), and a pack never beats its plan's own subscription rate.
+- What the credits buy at today's prices: Z-Image Turbo image 3, Kling 3.0 5 s 32, Seedance 2.5 720p 5 s 243. A deeper plan discount needs a higher markup, which the owner sets.
+- **Annual billing grants the year's credits up front** (12 × the monthly allowance) on the yearly invoice: the brief's reset-on-paid-invoice, with an invoice once a year (`CREDIT_POLICY.annualAllowanceUpfront`).
+- **Config flags** (`CREDIT_POLICY`): `resetSubscriptionOnInvoice` (true; false adds the allowance as a `subscription_grant`), `spendSubscriptionFirst` (true), `topupExpires` (false), `clearSubscriptionOnEnd` (true), `annualAllowanceUpfront` (true).
+- `SIGNUP_BONUS_CREDITS` stays 0 until the owner picks it; 50 would cover a few images.
+
+**Stripe (brief §8).**
+
+- `stripe@23.0.1`, pinned to its own API version (`2026-09-30.endive`). The client is lazy, server-only and uses the global fetch per request. Without `STRIPE_SECRET_KEY` every action answers "Billing isn't configured yet" with `BILLING_NOT_CONFIGURED`, and the pages show "Coming soon".
+- **Checkout** redirects to Stripe's hosted page, so `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is now optional. `PRODUCTION_FEATURES` adds `stripe`: the secret key, the webhook secret and the nine price ids.
+- `startCheckout` creates the customer lazily (`metadata.userId`, idempotency key `customer-{userId}`) and checks that the Stripe price matches `plans.ts` (amount, USD, interval; cached ten minutes); a mismatch is refused and alerted. Sessions carry `client_reference_id`, our metadata (for packs, the credits for the buyer's plan at purchase time) and success/cancel URLs to `/account/billing`. A plan checkout by someone who already has a live subscription returns a Customer Portal URL instead.
+- Signed out, a CTA opens sign-up and keeps the choice in the URL (`?checkout=plan:plus:annual`). After the magic link, the page continues to checkout.
+- Checkout and Portal: 10 sessions a minute per user.
+
+**Webhook (`/api/webhooks/stripe`, Node runtime).**
+
+- The raw body is checked with `constructEvent` (400 on a bad or missing signature). Then insert-first dedupe: `stripe_events` gains `status` (processing, processed, failed), `receivedAt`, `attempts` and `error`. A processed event answers 200 as a duplicate. One still processing answers 409, so Stripe retries. A failed or stale one (2 minutes) is processed again; the ledger keys make that safe.
+- Handled events:
+  - `checkout.session.completed` and `async_payment_succeeded` (paid payment sessions with our metadata): pack credits (`topup_purchase`, refId = session id, with the PaymentIntent), then the "Credits added" email after the response.
+  - `invoice.paid` for `subscription_create`, `subscription_cycle` and a paid `subscription_update` (an upgrade): the plan bucket is reset to the allowance with one `subscription_reset` entry (refId = invoice id) whose delta may be negative; plan, `planRenewsAt` and `users.subscription` are set. `users.subscriptionResetRef` makes a zero-change reset idempotent too.
+  - `customer.subscription.created`, `.updated` and `.deleted`: the plan syncs. Events older than the last one applied (`subscription.eventAt`) and events about a subscription the account replaced are ignored. At the end of a subscription the account drops to Free, and its plan credits go to 0 (`refType: stripe_subscription`). They last until the period ends.
+  - `charge.refunded`: the refunded share of a pack's credits is clawed back (`stripe_refund`), never below 0. The account is flagged (`users.billingReview` with the uncovered shortfall) for the admin page; a refunded subscription payment is only flagged.
+- Events that can never apply (an unknown account, a price we do not sell) are stored, alerted and answered 200. Our own failures answer 500 for a retry.
+- **Admin hook:** `adjustCredits({ userId, delta, bucket, note, adminId, refId })` writes `admin_adjust`, idempotent by `refId`; `pnpm db:grant-credits` uses it.
+
+**UI.**
+
+- `/pricing`: Monthly/Annual (annual by default, "20% OFF", per-month price, yearly total and savings), four plan cards with Most popular / Best value, the accent CTA on Plus only, "Your plan" and Manage links, "≈ N" lines priced live, the comparison (table at ≥768px, stacked cards below), packs with the "$1 = N" table and the FAQ.
+- `/account`: profile, balance by bucket, plan, recent activity.
+- `/account/billing`: notices, portal, packs, paginated credit history in plain words.
+- `components/billing/upgrade-modal.tsx`: `UpgradeModal({ open, onOpenChange, needed?, cost? })`.
+- Generator hooks to wire: `lib/billing/use-pricing.ts` (`useGenerationPrice`, `useModelPriceFrom`, `useUnpricedModelIds`, `refreshPricingRules`). Phase 6 wires them into the generator.
+
+**Open:**
+
+- The owner confirms the amounts, `CREDIT_MARKUP` and `SIGNUP_BONUS_CREDITS`.
+- The Stripe test-mode run needs keys; the dashboard steps are in the README.
+- Calibrate the upper-bound prices with `/estimate`.
+- Phase 6 wires the generator, and the admin page lists `billingReview` flags.
+
+- **Status:** Decided; the amounts are provisional.
+
+### 13.29 Integration: billing ↔ generator
+
+**Date:** 2026-10-25. **Refines:** 6.10, 6.16, 13.7, 13.26 (the tile follow-up) and 13.28 ("Phase 6 wires the generator"). Also records decisions the generator and effects/community agents made without an entry.
+
+**Prices in the generator.**
+
+- `components/generator/pricing.ts` is now a thin layer over `lib/billing/use-pricing.ts`: `useGenerationCost(entry, settings, media, { inputMode, isAdmin })` returns the `useGenerationPrice` state, and `useModelPriceFrom(id)` its `credits`. `isAdmin` is `viewer.role === "admin"` (the client `Viewer` already carries `role`).
+- Generate reads "Generate ✦ 60", "Generate ✦ from 96" while a video length loads, "Generate Free (admin)" without the ✦, and no number while the rules load (`priceText`). A configuration without a price disables Generate with "This model isn't available right now. Pick another model or setting." (checked before the input reasons). The cost stays hidden while Generate is disabled (6.10).
+- The picker hides catalog models without an enabled price (`useUnpricedModelIds` now also covers models with no pricing document) and shows "from ✦N" on the rest. While the rules load, nothing is hidden; a hidden model that is already selected stays, with Generate disabled.
+- **Multi-shot:** a Kling 3.0 / O3 run with Multi-shot on and a non-empty shot list is priced on the sum of the shot durations (`withShotSeconds` in `price.ts`, server and browser alike), as Higgsfield bills it.
+
+**Submit.**
+
+- `useRuns().submit(plane, projectId | { projectId?, expectedCost?, presetId? })`: the string form still works. The generator sends `expectedCost` only for an exact price: not for a "from" price, not for admins, not without a price.
+- Failures keep the `ActionError`'s `code` and `details`: `useRuns` exposes `lastErrorCode`, `lastErrorDetails` and `lastError` (backward-compatible additions; `error` is unchanged). The layout opens `UpgradeModal` on `INSUFFICIENT_CREDITS` (with `needed` and `cost`) and calls `refreshPricingRules()` on `PRICE_CHANGED`; the error line shows the message in both cases. `isInsufficientCredits` (by message) stays only as a fallback.
+- **`presetId`:** `submitGeneration` takes the effect's slug. The server keeps it only when `getActivePreset` finds it and its `modelId` is the submitted model; anything else is ignored, not refused. It is stored as `generations.presetId`. The generator sends the active effect or a recreated run's effect.
+
+**History and tiles.**
+
+- `useRuns({ surface })` passes the surface to `listGenerations` (and to every page after the first), so a generator page loads only its own runs. The media picker still offers generations from every surface (an image is a video's start frame): the layout loads one page of all surfaces (60) for it, besides this surface's history.
+- `RunRecord.phase` (and the status item's `phase`): "sending" for `pending_submit`, "finishing" for a run Higgsfield finished whose outputs are still being copied (`hfCompletedAt` while not terminal). Tiles say "Sending…" and "Finishing up…"; otherwise the elapsed timer. `watchGeneration(id, onProgress?)` reports non-terminal answers; the record re-renders only when the phase changes.
+
+**Leftovers closed.**
+
+- `/favicon.ico` is a rewrite to `/icon.svg`; `/library` and `/history` redirect (308) to `/assets` (6.16), both in `next.config.ts`.
+- Removed as unused: `components/studio/studio-prompt-box.tsx` (with `headlineSetting`), `hero-composition.tsx`, `template-picker.tsx`, `generation/stores/active.ts` and `public/presets/placeholder-4.svg`. Placeholders 1–3 stay: the sign-in showcase uses them until Phase 7 media.
+- `docs/template-provenance.md` regenerated against `_reference/app-templates` (line endings ignored); it adds a "replaced" status for `proxy.ts`.
+
+**Live check** (mock Higgsfield, database `artifix-integration`): a 0-credit user saw "Generate ✦ 3" on Z-Image Turbo and got the upgrade modal ("needs 3 more credits"); after `pnpm db:grant-credits` (100) the run debited 3 (one `generation` entry, balance 97); an `ADMIN_EMAILS` account saw "Free (admin)" on the Minimal Flat Lay effect and generated with `cost: 0`, `listCost: 3`, `chargeWaived: "admin"`, no ledger entry and `presetId: "minimal-flat-lay"`. Screens: `docs/screens/artifix/integration-upgrade-modal-1440.png`, `integration-admin-free-1440.png`.
+
+**Generator decisions (13.7 implementation).**
+
+- Structured settings (shot lists, palettes, colours) are stored as JSON strings in the settings store and on runs (`generation/catalog/structured.ts`), so every setting stays a scalar; the mappers decode them for the body. A setting can declare `dependsOn: { key, value }` and exists only while that holds (Kling's shot list needs Multi-shot on); an unmet dependency is never required and never sent.
+- Input modes are explicit sub-tabs (Frames / References / Extend Video) when a tab has two or more. The panel sends the chosen one; before a choice, the one the attachments imply, else the first.
+- The inline settings row shows duration, aspect ratio and a resolution-like select (resolution, quality or tier), in that order, when the workflow has them; everything else is behind More.
+- In-house (Higgsfield) models are grouped as "Studio" in the picker: the provider's name is never shown (brief §1d).
+- The tile hover rail depends on the tile's state: nothing while generating; Reuse and Delete when failed; Download, Reuse, Animate (images), Publish/Unpublish, Add to project and Delete when ready, the signed-in ones only when signed in.
+- Below 768px the panel stacks above the feed and Generate is a fixed bottom bar (above the cookie card's `--consent-inset`), with room reserved at the end of the page.
+- Recraft palettes stop at 5 colours: the schema sets no size, and 5 is our cap.
+
+**Effects and community decisions.**
+
+- Effects live in a `presets` collection (slug, title, surface, model, prompt template with a subject hint, settings, input mode and inputs, cover, category, order, active), seeded by `pnpm db:seed:presets` and validated against the catalog; an effect whose model or settings no longer validate is not shown.
+- An effect has a detail page (`/effects/[slug]`) with a "Use effect" link to its generator (`?preset=`).
+- Public feeds (Community, effect examples) use our own justified rows, not the template's feed component, so they can show anonymous authors and open the share page.
+- Publishing needs every output copied to our storage (not pending, none given up), and no audio in v1 (the feed has no audio tile).
+- Authors are anonymized: a stable `creator-xxxxxx` handle and an initial, never an email or a name.
+- The asset library filters on the server (surface and project, page by page), not in the browser.
+- Recreate works by generation id: a published run, or one of the viewer's own. Its attached media come along only for the owner; others get the prompt and settings.
+
+**Open:** the "How it works" illustration on `/image` still names Soul Cinema, which pricing hides; the header shows Upgrade and a 0 credit pill to admins.
+
+- **Status:** Decided.
+
+### 13.30 Affiliates and payouts
+
+**Date:** 2026-10-25. **Refines:** 13.28 (checkout and webhook; `PRODUCTION_FEATURES` is unchanged). Owner requirement, relayed by the lead. Built and verified offline: no Stripe, PayPal, Wise or Xendit keys exist yet.
+
+**Terms.**
+
+- An admin creates a code and assigns it to a user.
+- A buyer using the code gets 10% off. The code's affiliate earns 10% of the net paid.
+- Both apply to every payment (plans and packs) for 12 months after the buyer's first payment, then stop.
+- The terms are stored per code (`discountPercent`, `commissionPercent`, `windowMonths`), so a later change applies to new codes only.
+- **Margin warning.** A referred sale gives up 19% of list: 10% off, then 10% of the rest. At the provisional prices (13.28), every annual plan at full use has less gross margin than that (Ultra 11.7%, Plus 13.9%, Starter 16.7%), so those sales lose money. Monthly plans stay positive. Before launch the owner should raise `CREDIT_MARKUP`, exclude annual plans or lower the terms.
+
+**Codes (`affiliate_codes`).**
+
+- **Format:** 4–24 characters of A–Z, 0–9 and `-`. Codes are stored upper-case under a unique index, so they are unique case-insensitively.
+- **Fields:** `active`, optional `maxRedemptions`, `redemptions` (customers attributed) and `createdBy`.
+- **Stripe coupons:** one shared coupon per discount and duration, created on first use with our own id: `artifix-aff-10-12m` (`percent_off` 10, `duration: "repeating"`, `duration_in_months` 12).
+- **Stripe promotion codes:** one per affiliate code, with the code's id as the idempotency key.
+  - Its customer-facing string is random (`ALICE10X…`). Only our checkout can apply it, and our checkout checks self-referral. Nobody can type it into Stripe's page.
+- **Sync:** without Stripe, or after a failure, the code is `stripeSync: "pending"` or `"failed"`. The cron and an admin button retry the sync.
+- **Deactivating** a code stops new attributions and deactivates its promotion code. Customers already attributed keep their window.
+- **Reassigning** a code moves future attributions only.
+
+**Attribution.**
+
+- **Entering a code:** "Have a code?" on `/pricing` and `/account/billing`, or the share link `/pricing?ref=CODE`.
+  - Applying checks the code on the server and keeps it for 30 days in a first-party httpOnly cookie (`artifix_ref`), so it survives sign-up.
+  - The bar is hidden while checkout is unavailable.
+  - A signed-in buyer's own code is refused; checkout ignores a stale one.
+- **Checkout:** `startCheckout` reads the cookie.
+  - A customer with an open referral window gets a coupon for the whole months left: `artifix-aff-10-4m` for a subscription, `-1m` for a pack.
+  - A customer without a referral gets the applied code's promotion code.
+  - With a discount, `allow_promotion_codes` is off so codes never stack. Without one it stays on, as before.
+  - The code goes in the session, subscription and PaymentIntent metadata (`affiliateCode`).
+  - An unsynced code is synced on the spot. If that fails, checkout is refused with a clear message rather than silently charging the full price.
+- **Webhook records:** every paid invoice for one of our plan prices, and every paid pack, is stored in `billing_payments`: gross, discount, tax, paid, net (paid − tax) and refunded.
+- **Referral:** the first payment that carries a code creates `affiliate_referrals`, in one transaction with the code's `redemptions` counter (respecting `maxRedemptions`).
+  - Fields: customerUserId (unique), code, affiliateUserId, the terms, firstPaidAt and windowEndsAt.
+  - windowEndsAt = firstPaidAt + 12 calendar months (UTC, clamped to the month's end).
+  - One referral per customer for life: a later code never overrides it.
+- **Renewals** keep the discount through the subscription's repeating coupon, which ends with the window.
+
+**Commissions (`affiliate_earnings`).** Amounts are append-only and unique on `{source, sourceId}` (the Stripe invoice or session id), so redeliveries change nothing.
+
+- **On a paid invoice or pack inside the window:** `floor(net × 10%)`. Net is the amount paid after the discount, excluding tax; tax is pro-rated when less than the total was paid.
+  - The entry starts `pending`, with `availableAt = paidAt + AFFILIATE_HOLD_DAYS` (14).
+  - Payments at or after `windowEndsAt` earn nothing.
+  - Non-USD payments are skipped and alerted.
+- **Release:** the cron moves due entries to `available`. It is `GET /api/cron/affiliates`, authorized by `CRON_SECRET`, every 15 minutes in `vercel.json`.
+- **`charge.refunded`:**
+  - The payment is found by PaymentIntent: from the invoice payload's `payments`, the session's `payment_intent`, or Stripe's InvoicePayments list.
+  - `refundedCents` follows `amount_refunded`.
+  - A negative `reversal` takes back the refunded share, idempotent on `charge:amount_refunded`.
+  - A reversal of a pending commission is released with it. A reversal of an available or withdrawn commission counts at once, so the balance can go negative; later earnings net it out.
+- **Paid** is tracked on withdrawals, not per entry. Balance = available entries − withdrawals in flight − withdrawals paid. The dashboard shows on hold, available, being paid and paid out.
+
+**Payouts (`payout_methods`, `payout_requests`).**
+
+- **Providers:** `PayoutProvider` (`lib/payouts/types.ts`) has `onboard`, an optional `refresh`, `createPayout` and `getStatus`.
+  - Adapters: Stripe Connect, PayPal, Wise, GCash (Xendit), and a mock that is never offered in production.
+  - A method is offered only when its provider is configured.
+  - Adding a method takes one provider file and one registry entry.
+- **What we store:** providers hold card and bank numbers. We store the provider's reference and a label (last 4 or masked email).
+  - Where every payout needs a value (PayPal email, GCash number and name), it is sealed with AES-256-GCM, keyed by `PAYOUT_SEAL_SECRET` or else `AUTH_SECRET`.
+- **Requesting:** the minimum is `AFFILIATE_MIN_WITHDRAWAL_USD` (20), and one withdrawal can be open at a time.
+  - The request is checked against the balance in a transaction that locks the affiliate (`affiliate_accounts`), and starts `pending_review`.
+- **Approval:** an admin approves in `/admin/payouts`, and the payout is sent at once: `approved → processing → paid | failed`.
+  - Approval is refused if a refund has since taken the balance below zero.
+  - A decline, or the affiliate's own cancel, makes it `canceled`.
+  - Failed and canceled requests return the funds.
+- **Idempotency:** each request has one key (`payout-{id}`), used on every provider call and retry.
+  - A call that never got an answer stays `processing`, and the cron resends it. After 5 attempts it fails.
+- **Status** comes from polling (the cron, or "Check status"). Xendit also sends a token-checked callback, which re-reads the status from the API.
+
+**Provider status (needs verification with real test keys).**
+
+- **Stripe Connect:** Express accounts (`capabilities.transfers`), Account Links onboarding, Express login links, and Transfers with an idempotency key.
+  - Checked against the pinned SDK's types only.
+  - Not handled yet: affiliates outside the platform's country need the recipient service agreement and a supported country.
+- **PayPal Payouts v1:** the endpoints, `PayPal-Request-Id` and `sender_batch_id` are confirmed in the official reference.
+  - The item `transaction_status` list is from memory (the reference shows only SUCCESS), so the failure mapping needs a sandbox check.
+- **Wise:** confirmed: create transfer (`targetAccount`, `quoteUuid`, `customerTransactionId`), balance funding (`{type: "BALANCE"}`) and the status list.
+  - The docs now show versioned `/2026Q4/...` paths; we use the classic `/v1` and `/v3` paths.
+  - The "email" recipient type (Wise collects the bank details) is not in the current docs.
+  - Needs a sandbox run before it is enabled.
+- **Xendit GCash:** confirmed from the docs: v2 `/v2/payouts` with `channel_code: "PH_GCASH"`, `channel_properties` and `Idempotency-key`.
+  - Xendit now documents a v3 Payouts API with a different body.
+  - The callback payload and `x-callback-token` follow Xendit's usual scheme; verify both.
+  - GCash is paid in PHP at `XENDIT_USD_PHP_RATE`, in whole pesos rounded down.
+  - PayMongo is not implemented.
+
+**Revenue (`/admin/revenue`).**
+
+- **Shows:** monthly totals from `billing_payments` (gross, discounts, refunds, net), commissions accrued and paid, platform net, commission owed now, and links into the Stripe dashboard (test or live, by the key).
+  - Refunds are counted ex tax, in the month of the payment they refund.
+  - Platform net = net − refunds − commissions accrued.
+- **No second wallet:** platform revenue stays in Stripe and pays out to the owner's bank.
+- Payments from before this release are not in the table.
+
+**Schema additions.**
+
+- **Collections:** `affiliate_codes`, `affiliate_referrals`, `affiliate_earnings`, `affiliate_accounts`, `billing_payments`, `payout_methods` and `payout_requests`, with their indexes (`pnpm db:init`).
+- **Env:** all optional, none in `PRODUCTION_FEATURES`.
+  - Affiliates: `AFFILIATE_HOLD_DAYS`, `AFFILIATE_MIN_WITHDRAWAL_USD`, `PAYOUT_SEAL_SECRET`.
+  - Providers: `STRIPE_CONNECT_ENABLED`; `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV`; `WISE_API_TOKEN`, `WISE_PROFILE_ID`, `WISE_ENV`; `XENDIT_SECRET_KEY`, `XENDIT_USD_PHP_RATE`, `XENDIT_CALLBACK_TOKEN`.
+  - Provider groups `stripe_connect`, `paypal`, `wise` and `xendit` live in `PAYOUT_FEATURES`, apart from `FEATURES`, so they never block or warn at boot; `lib/payouts/config.ts` reads them.
+
+**Open:**
+
+- The owner confirms the terms against the margins above.
+- Provider accounts and keys, then a verification run per provider.
+- `?ref=` is captured on `/pricing` and `/account/billing` only. A site-wide capture would go in `proxy.ts`.
+
+- **Status:** Decided; the provider adapters need verification before they are enabled.
+
+### 13.32 Studios
+
+**Context.** The owner wants Higgsfield's in-house studios present under our own names. None of them is an API product: Katana (model-catalog U35) and the web-app studios (N1–N15) have no REST endpoint, so a studio can only be a workflow page over models the catalog already ships. Public pages read on 2026-10-25 (signed out, cookies declined): Katana "recreates an edit with your content" (reference video + your characters + optional instructions; presets grouped as personalized edits, style transfer and motion transfer; the generate step runs in their agent); Content Factory makes faceless short-video series inside their agent; AI Influencer designs a character, then animates it with motion presets; Cinema Studio is the camera/lens/look director; Marketing Studio and Ads Studio make product and ad creative; Photodump is "different scenes, same star"; Fashion Factory combines a product with a consistent character in templated shoots.
+
+**Decision.** Five studios at `/studios/<slug>` plus a `/studios` index, a "Studios" top-nav item (between Effects and Community; footer Product column follows `NAV_ITEMS`):
+
+| Studio | Job | Catalog models |
+| --- | --- | --- |
+| Shot Director (`shot-director`) | One directed shot with every documented camera, lens, aperture, movement, light, palette, genre, era and pacing value (five recipes of ours), or a 1–6 shot sequence | `cinema-studio-4`; `kling-3` with Multi-shot |
+| Ad Lab (`ad-lab`) | Brief → 1–8 ad concepts; product shoot from product photos (+ an optional person) in our shot styles or a platform preset | `ads-studio`; `marketing-studio-image` (References or Preset mode) |
+| Persona Builder (`persona-builder`) | Character sheet → the character in up to 4 scenes → the character performing a motion clip | `ai-influencer`; `soul-2-image-to-image`; `kling-3-motion-control` |
+| Photo Roll (`photo-roll`) | One subject in up to 8 scenes with one style, one seed and one format | `soul-2-image-to-image`, `soul-2`, `z-image-turbo` |
+| Recast (`recast`) | Remake an edit with your own cast: motion transfer, one-element swap, restyle with a style preset, or one character moved like the clip | `genjutsu` (three modes); `kling-3-motion-control` |
+
+- Recast is our Katana equivalent: Katana's three preset groups map onto Genjutsu's three documented modes. It runs one clip per press; Katana's agent-driven multi-variation flow is not reproduced. Fashion Factory's job is Ad Lab's product shoot with a person (Marketing Studio's Preset mode takes product first, person second).
+- Pure logic in `lib/studios/` (one file per studio, `registry.ts`, `plane.ts`, `fields.ts`): a form builds ordinary `GenerationPlane`s, validated by `resolvePlane` (the server's own check) before Generate is enabled; the settings sent are the parsed ones. Every option is read from the catalog (values and labels), never typed in a studio. No studio names an endpoint path.
+- Generate goes through `useRuns().submit` → `submitGeneration` (auth-gated with `useAuthGate().requireAuth`), so runs are priced, debited and stored like the generator's and land in the library. Multi-scene studios send one generation per scene, back to back; when one is refused while an earlier run of the batch is in flight (the plan's concurrency), it is retried once after that run finishes. The price is `useGenerationPrice` for the first plane times the run count; `expectedCost` is sent only for an exact price; `INSUFFICIENT_CREDITS` opens `UpgradeModal` and `PRICE_CHANGED` reloads the rules, scoped to the button that sent the batch. Cards and heroes show "from ✦N" from `usePricingRules` + `fromPrice`.
+- Inputs use `AssetLibraryModal` (uploads plus this page's results); results are `GenerationTile`s of the studio's models' newest runs (Persona adds "Shoot this character" and "Make this one move"). Platform lists (Soul 2.0 styles, Genjutsu style presets, Marketing Studio presets) come through `/api/lookups` via `useLookups`.
+- Copy, names and SVG art are ours (Phase 7 replaces the art with generated media); the hero lists the catalog models that power each studio, each linking to its generator. `tests/studios-logic.test.mjs` checks every builder's planes against the docs/console schemas (ajv harness), the recipes' values, the copy and the routes; `tests/site-nav.test.mjs` now expects eight nav items.
+
+**Not built (no honest way with the catalog):** Content Factory and Faceless Studio (scripted multi-episode series with narration: an agent workflow, and no voice model ships); Shorts Studio (cutting long footage into shorts: no editing endpoint); Lipsync Studio (no lip-sync model in the catalog); 3D Jutsu (no 3D model); Explainer, Click to Ad, Supercomputer and the CLI/agent pipelines (N5–N7, N10: agent orchestration or text reports); Draw to Video / Draw to Edit, Reframe, Relight, Change Color Palette, Upscale and Mixed Media (no documented endpoints, N3, N8); Canvas (N11). Katana's own multi-variation agent flow likewise stays out (Recast covers the single-clip job).
+
+- **Status:** Decided.
+
+### 13.31 Pricing 30% under Higgsfield; mature content permission
+
+**Date:** 2026-10-25. **Refines:** 13.13, 13.28 (prices), 13.29 (the open items), 6.14 (publishing). Owner decisions, relayed by the lead.
+
+**Prices: 30% under Higgsfield, never at a loss.**
+
+- **Formula:** `credits = max(target, floor)`.
+  - `target = ceil(0.7 × hfUsd / CREDIT_USD_VALUE)`, where `hfUsd` is Higgsfield's consumer price for the same model and configuration.
+  - `floor = ceil(apiUsd × (1 + minMargin) / worstNetUsdPerCredit)`.
+  - A configuration with no consumer reference uses `ceil(apiUsd × CREDIT_MARKUP / CREDIT_USD_VALUE)` instead of the target; the floor still applies, and today it is always higher.
+  - `CREDIT_USD_VALUE` stays $0.01, the list value of a credit.
+- **The policy constants** are in one file, `lib/billing/pricing-policy.ts`:
+  - target share 0.7;
+  - affiliate discount 10%;
+  - affiliate commission 10%;
+  - card fees 3.5%;
+  - minimum margin 5%.
+- **The worst net per credit** is the cheapest credit we sell, computed from `plans.ts`. Today that is Ultra annual: $720 for 95,400 credits, $0.0075472 each.
+  - It is reduced by the affiliate discount, then the commission and the fees: × 0.9 × (1 − 0.10 − 0.035) = $0.0058755.
+  - So the floor is **178.71 credits per API dollar**. It travels with the rules as `floorCreditsPerUsd`, rounded up, next to `targetShare`.
+- **Reference prices:** `docs/research/higgsfield-consumer-prices.json`, built from the site captures:
+  - the per-model credit table on higgsfield.ai/pricing, recaptured read-only with both View More lists expanded (`docs/screens/pricing-viewmore-1440.*`);
+  - the Generate button readings.
+  - Higgsfield credits convert at **$0.048333**: the Pro plan billed monthly, $29 for 600 credits, the middle of their three individual plans.
+  - Each referenced model lists points: catalog settings (`when`), optionally limited to some workflows, and credits per N output or source seconds, or per image.
+  - Where captures disagree, the lower price is used.
+  - 16 models have a reference (36 configurations); 24 have none and sit at the floor.
+- **Wiring:**
+  - `pnpm db:seed:pricing` stores each point as `model_pricing.reference` (USD per unit of the model's rule). The reference follows the seed even on owner-overridden documents, because it is market data, not the override.
+  - `priceFor` matches a point on the normalized settings and prices `hfUsd = usdPerUnit × the rule's units` (output seconds, source seconds, images, runs).
+  - Quotes carry `hfUsd`, `targetCredits`, `floorCredits` and `pricedBy` (target, floor or markup).
+  - The Generate button, the picker's "from" prices, the pricing page and `submitGeneration` all use `priceFor`.
+  - The `/estimate` guard prices the estimate with the same `creditsFor(usd, hfUsd)`: a dearer API cost moves only the floor.
+  - Admin overrides edit the API rules as before.
+- **Outcome:** `docs/research/pricing-vs-higgsfield.md`.
+  - Only 5 of 36 referenced configurations are at the target: Wan 3.0 Prime 480p, 720p and 1080p, Hailuo 2.3, and Soul 2.0. Soul 2.0 hits it only nominally: its 1-credit minimum is $0.01, while Higgsfield charges $0.0058.
+  - The other 31 are floor-bound. For most video models, Higgsfield's consumer price is at or below its own API sale price.
+  - Smaller annual and volume discounts bring Wan 3.0 to the target as well (8 of 36). Selling every credit at $0.01 with no affiliate cut reaches 12 of 36.
+  - Nothing short of lower API prices gets Seedance, Kling 3.0, Grok Video or Wan 2.6 under Higgsfield.
+  - `plans.ts` is unchanged; these are recommendations for the owner.
+- **Tests:** `tests/billing-price.test.mjs` covers the floor derivation, a configuration at the target (Wan 3.0 Prime 720p, Hailuo 2.3), a floor-bound one (Seedance 2.5 480p), one with no reference (Ideogram 4.0, and Seedance 2.0 480p), the guard's pricing, and the reference file against the catalog. The submit and admin tests expect the floor: Ideogram at $0.50 now costs 90 credits, and the 9 s Genjutsu run 548.
+
+**Mature content permission (lib/mature).**
+
+- **Moderation stays on.** Higgsfield moderates every request (`nsfw`, refunded), and we never try to get around it. The only documented control is Marketing Studio Image's `moderation` (`auto` | `low`). That is all this permission unlocks.
+- **Eligibility** (`eligibility.ts`, pure). A user is eligible in any of these cases:
+  - they are an admin (always);
+  - an admin granted it (`matureGrant: "granted"`);
+  - they meet the usage rule: 18+ was confirmed at sign-in (`termsAcceptedAt`), the account is at least 90 days old, and each of the last three 30-day windows has at least one completed generation.
+  - An admin's block (`"blocked"`) turns it off for everyone but admins.
+- **Storage:** users store `matureGrant`, `matureGrantedBy`, `matureGrantedAt` and `matureOptIn`. Status reads use one count per window on the `{userId, createdAt}` index, and only when needed: the generator's settings for a gated model, a relaxed submit, and the admin page.
+- **The user's switch:** an eligible user opts in with a "Mature content" switch at the end of the generator's settings dialog. It shows only for a model with a gated setting, and it explains that the switch only relaxes Marketing Studio Image's moderation to the provider's "low" level, which still blocks disallowed content.
+  - The setting reads Moderation: Standard / Relaxed. It is hidden from everyone else, and a stored Relaxed value is reset to Standard for them.
+  - Actions: `getMatureContentState` and `setMatureContent`, rate limited. Turning the switch on needs eligibility.
+- **Enforcement:**
+  - `submitForUser` calls `requireMatureAllowed` after catalog validation. A crafted `low` from a user who is not eligible and opted in is refused before any rate limit, charge or platform call.
+  - `publishBlocker` refuses a run made with `low` ("can't be published to Community"), and `publicFilter` excludes such runs from every public read.
+- **Admin:** `/admin/users/[id]` shows eligibility with the computed reasons, the grant and the user's switch, and offers Grant, Block and Reset to auto. `setUserMatureGrant` follows the guard pattern: `requireAdminWrite`, a zod input and an audit line.
+- **Tests:** `tests/mature.test.mjs` (11) covers:
+  - the windows, a gap in each window, the 90-day minimum and the 18+ confirmation;
+  - grant, block and admins;
+  - the database read;
+  - the admin actions, including members being refused;
+  - the switch;
+  - a crafted `low` refused at submit;
+  - the publish refusal.
+
+**Small fixes (13.29 open items).**
+
+- **Admin pill:** admins see an "Admin · Free generations" pill linking to `/admin` instead of the credit pill and Upgrade, in the header bar and the mobile sheet (`AdminPill`).
+- **How it works:** the "How it works" model art lists only priced models (`useUnpricedModelIds`), so Soul Cinema no longer appears. While the prices load it shows unnamed rows.
+- **Dev feed tile:** the empty grey tile in the dev feed did not reproduce.
+  - On port 3200, with the mock and the dev media store, finished runs render: `/media/...` answers 200 and the image decodes.
+  - `next dev` does not log `/media` requests, so the integration log only looked as if the media was never fetched. The grey tile is the placeholder shown until the image loads.
+  - Output URLs do carry `APP_URL`'s origin, so `APP_URL` must match the dev port, as the README says. No code change.
+
+**Live check** (port 3200, database `artifix-pricing`, mock on 4020):
+
+- Generate showed Hailuo 2.3 at 21 (target) and Seedance 2.5 at 290 (floor).
+- A new user saw neither Moderation nor the switch.
+- After an admin's Grant, the switch appeared, Relaxed could be selected, the run went out with `moderation: "low"` and its tile rendered, and Publish was refused.
+- The admin saw the pill.
+- Screens: `docs/screens/artifix/pricing-admin-pill-1440.png`, `pricing-mature-switch-1440.png`.
+- In headless Edge, a mouse click on an option of a Select inside the settings dialog did not select it; the keyboard works, and the inline tiles' selects work. This is worth a manual check.
+
+- **Status:** Decided.
+
+### 13.34 Phase 7 content and accessibility
+
+**Scope:** brief §12 Phase 7 (our own media, no template placeholders, copy, legal drafts, a11y pass). Shot list and cost go to the owner before any real spend (13.16).
+
+**Accessibility.** Audited with axe-core and Lighthouse (accessibility, desktop 1440, headless Edge) on the dev server.
+
+| Page | Lighthouse before → after | axe after |
+| - | - | - |
+| `/` | 96 → 100 | clean |
+| `/image` (signed out / in) | 97 / 97 → 100 / 100 | clean |
+| `/video` | 97 → 100 | clean |
+| `/audio` | 96 → 100 | clean |
+| `/effects` | 95 → 100 | clean |
+| `/effects/[slug]` | 96 → 100 | clean |
+| `/community` | 96 → 100 | clean |
+| `/g/[id]` | (no publication before) → 100 | clean |
+| `/assets` | 92 → 100 | clean |
+| `/pricing` | 97 → 100 | clean |
+| `/account` | 100 → 100 | clean |
+| `/login` | 96 → 100 | clean |
+| `/studios` | 96 → 100 | clean |
+| `/admin` | 96 → 100 | clean |
+| `/legal/*` | — → 100 | clean |
+
+- **Contrast:** secondary text was Quanta's `#828282` (3.8–4.4:1 on raised surfaces). `styles/theme.css` sets `--hf-color-text-secondary: #969696` (≥ 4.7:1 up to `#2a2c2e`); the 110 hard-coded `text-[#898A8B]` became `text-muted-foreground`. Tab labels, field descriptions and the sign-in captions used tertiary `#626262` (3:1) and now use secondary. White on the pink `TOP` / discount badges moved from `#FF005B` (3.9:1) to `#E0004E` (4.9:1).
+- **Names:** generator tiles concatenated caption and value without a space ("Duration5s"), so the accessible name did not contain the visible text; `TileFace` adds a space. The "More" tile reads "Settings · N more" and is named by its text. The library's account row is named by its visible email when expanded. `Slider` now passes `aria-label`/`aria-labelledby` to each thumb's range input (it labelled only the root group).
+- **Structure:** a screen-reader `h1` on the generator pages and `/g/[id]`; an `h2` before the effects grid (tiles are `h3`); the sign-in story is an `aside` landmark, and its live region announces only slides the user picks, not every 5 s of autoplay.
+- **Focus:** a Tab walk on `/`, `/image` and `/pricing` found no traps; the prompt box gets a ring while its textarea has focus.
+- **Reduced motion:** showcase videos never play under `prefers-reduced-motion`, like the effect covers.
+
+**Dropdown inside a dialog (the 13.31 note).** Cause: z-index. `SelectContent` and `DropdownMenuContent` portal to `<body>` with `z-q-dropdown` (10), under the modal backdrop (30) and card (40), so the popup opened behind the dialog and a click hit the dialog row (an elementFromPoint probe confirmed it); the keyboard worked because focus moved into the listbox. Fix: both positioners use `z-q-popover` (50), the layer Popover and Tooltip already use. Inline selects are unaffected (they now also clear the sticky header). Verified: a mouse click on an option in the Kling 3.0 settings dialog selects it.
+
+**Showcase media (`site_media`).**
+
+- **Collection:** `site_media`, `_id` = slot key (`lib/site/media-keys.ts`): `explore.hero.{left,centre,right}`, `explore.signup`, `model.<family>`, `effect.<slug>`, `studio.<slug>`, `auth.{video,image,library}`, `empty.{1,2,3}`, and the script's inputs `base.frame-wide`, `base.frame-tall`, `base.clip`. Fields: url, kind (image/video), alt, generationId, modelId, prompt, apiUsd, timestamps.
+- **Read:** `getSiteMedia()` (`lib/site/media.ts`) caches the map for 60 s per instance with a 2 s timeout fallback to `{}`; the root layout provides it (`SiteMediaProvider`). `SiteMediaFill` renders a slot's image or muted looping video (played only on screen) and falls back to the SVG art passed as children. Consumers: Explore hero, sign-up block and featured model cards; the generator model card; effect covers (gallery, detail, Explore strip) while the preset's `coverUrl` is still our art (an owner-set cover wins); studio cards and heroes; empty-state images; the sign-in story.
+- **Script:** `pnpm media:showcase` (`scripts/generate-showcase.ts`). Each shot picks the first priced model and buildable workflow (`resolvePlane` + `priceFor`), attaching the base frame or clip where a workflow needs media; effects use their own model, settings and required inputs. It submits through `submitForUser` as an admin (0 credits; still billed by Higgsfield), finalizes with `finalizeGeneration` (copy into our storage), and records the slot. Studios reuse their lead model's family preview. Idempotent: a slot whose stored object still exists is skipped; `--force` redoes. `--dry-run` prints the list and cost; `--max-usd` (default 20) caps the estimated API spend; `--only`, `--email`, `--concurrency`, `--verbose`. The submit rate limit (10/min) and concurrency cap are waited out. Runs land in the admin's "Showcase media" project.
+- **Dry run (current catalog and price table):** 65 slots (60 generations, 5 studio reuses), estimated Higgsfield API cost **≈ $24**; the biggest items are Cinema Studio 4 ($1.85–2.31 each), Genjutsu ($1.70), Seedance 2.5 ($1.29–1.62) and LTX 2.5 ($1.02–1.04) videos. Skipped: unpriced families (Soul Cinema; and new families without a price row yet) and audio families (no picture).
+- **Verified against the mock** (`MONGODB_DB=artifix-showcase`, mock on 4030, dev on 3230): 60 made + 5 reused; a re-run made nothing; the Explore hero, model cards, effect covers, studios, sign-in story and generator model card rendered the generated media. Then the test database and the mock media were removed.
+
+**Placeholders.**
+
+- Replaced: `public/presets/placeholder-1..3.svg` (the template's "PLACEHOLDER-n" gradients, used by the sign-in story) are deleted; the story uses our own art in `public/showcase/auth-{video,image,library}.svg` until its slots have media.
+- Kept as fallbacks (our own art, not template assets): `public/effect-covers/*.svg`, the Explore and model-card CSS/SVG art, the studio SVG art and the how-it-works step diagrams. Every one of them has a showcase slot, except the how-it-works diagrams (they explain steps rather than show output).
+- Comments that promised "Phase 7 replaces this" now describe the slot fallback.
+
+**Copy.** No user-visible "Higgsfield" outside admin/ops text (the `Higgsfield → Studio` provider label stays internal); no lorem or placeholder text. Metadata descriptions added for `/`, `/image`, `/video` and `/login`.
+
+**Legal.** `/legal/terms`, `/legal/privacy` and `/legal/acceptable-use` are marked drafts (`components/legal/legal-draft.tsx`): a "Draft — to be replaced by the owner's legal text" notice, "Last updated: not yet published", a table of contents and numbered sections with "For the final text" notes. They cover 18+, credits and refunds for failed or blocked generations, AI-generated content and ownership, prohibited content (minors, non-consensual intimate imagery, deceptive impersonation), mature content, Community, and the affiliate program and payouts. They are not legal advice.
+
+- **Status:** Decided. Owner actions: review the shot list and run `pnpm media:showcase --max-usd <n>` with the production key; replace the legal drafts with counsel's text.
+
+### 13.33 Direct providers
+
+**Context.** The owner wants Google (Veo video, Nano Banana images), OpenAI (GPT Image), ElevenLabs (speech, sound effects, music) and ByteDance's Seedream through BytePlus ModelArk, which Higgsfield's API does not offer, called directly beside Higgsfield.
+
+**Decision.**
+
+- **Catalog.** An entry gets `platform: "higgsfield" | "google" | "openai" | "elevenlabs" | "byteplus"` (default Higgsfield; `provider` keeps naming the model's maker). Provider workflow paths are records of `docs/provider-model-schemas.json` (retrieved 2026-10-25 from each provider's official reference and pricing page), and the ajv harness validates every request against them. Shipped: Nano Banana 2.1 and Nano Banana Pro (Gemini Interactions API), GPT Image 2 (generate and edit), Seedream 5.0 Pro and Flash (BytePlus ModelArk `POST /images/generations`, base64 answers), ElevenLabs Speech, Sound Effects and Music on `/audio`. Not shipped, with reasons in `docs/model-catalog.md` §9.2: **Veo** (shut down on the Gemini API on 2026-10-22; the GA models need the Gemini Enterprise Agent Platform with Cloud credentials, not a Gemini API key), Gemini Omni Flash (no duration control, so no up-front price), GPT Image 2.5 (no per-image price).
+- **Adapters** (`lib/providers/*`, server-only): one `Provider` contract (`submit`, optional `status` and `cancel`) answering a normalized result (status, outputs as bytes or URL, plain error). Keys come from `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`, `BYTEPLUS_API_KEY` (each optional, with `*_API_BASE_URL` overrides that are https-only in production) and go only in the documented headers. References stay our own URLs in the stored body; the adapter inlines them (Gemini `data`, OpenAI and BytePlus data URLs), so no provider fetches our storage. Calls: per-attempt timeout and overall deadline, 429/5xx/network retried once, a timeout never.
+- **Lifecycle.** `submitGeneration` keeps its checks, price, transaction (insert `pending_submit` + debit) and refund rules, and routes by platform. No provider documents an idempotency key, so the run is claimed `pending_submit → in_progress` with a conditional update and only the claimer calls (one call per generation; the reconciler's resubmit of a never-sent run uses the same claim). Every shipped model is synchronous: the call runs after the action's response (`after()`; generator routes get `maxDuration = 300`), its outputs are written straight to storage (`putBytes`) and the run completes on our URLs; a provider URL is never stored. A refusal is `nsfw`; anything else fails and is refunded, including a timeout (a synchronous call cannot be looked up; the operator is alerted that the provider may have billed it). Long-running operations (`accepted`) are polled by `finalizeGeneration`, the reconciler and the dev poller under the 15-minute rule and the 45-minute hard cap. Cancel: a run whose call has not started is canceled and refunded; once it runs, "already started" (no provider documents a cancel). Purge skips the Higgsfield delete.
+- **Moderation.** Each provider's documented refusal becomes our `nsfw` (free, refunded, "Blocked by content filter"): Gemini 400 `safety` / `jailbreak` / `prohibited_content` / `blocklist`, OpenAI `moderation_blocked`, ElevenLabs Music `bad_prompt` / `bad_composition_plan`, BytePlus 400 `*SensitiveContentDetected*` (input text, input image, output image, with their variants). ElevenLabs documents no moderation code for speech or sound effects. Nothing is retried or rephrased. OpenAI documents a `moderation: "low"` control, so GPT Image's relaxed value joins the mature-content gate (lib/mature/gate.ts), exactly like Marketing Studio Image's; no other provider documents one.
+- **Hidden, not inert.** A provider without its key leaves the pricing table (picker, prices and submit), the header menus and Explore; a `?model=` link to one opens the page's default model; `/audio` shows the honest state until ElevenLabs is configured (13.21). The voice picker is a `lookup` (`elevenlabs-voices`) served by `/api/lookups` with the server's key.
+- **Pricing.** Provider list prices (`lib/billing/provider-pricing.ts`) seed `model_pricing` with the 13.31 policy: 70% of Higgsfield's consumer price where its table lists the model (Nano Banana Pro, GPT Image, Seedream), else the markup, never below the floor. Token-billed parts no page ties to one request get a named per-run allowance. Speech is priced per 1,000 characters of the prompt (new rule type `per_character`). Rows in `docs/research/pricing-vs-higgsfield.md`; every configuration is floor-bound except Seedream 5.0 Flash (at the target) and a 5 s sound effect.
+- **Mocks.** `pnpm providers:mock` (`scripts/mock-providers`, loopback only, refuses production) speaks the documented shapes with fixture media and `[mock:nsfw|fail|busy|invalid|slow]` triggers, for all four providers.
+
+- **Status:** Decided. Owner actions: decide on Veo through the Gemini Enterprise Agent Platform (needs a Google Cloud project and service account); set the provider keys; check the allowances against a real key's usage.

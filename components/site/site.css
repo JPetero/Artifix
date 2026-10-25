@@ -1,0 +1,59 @@
+/*
+ * Site chrome tokens and the few rules utilities cannot express (decision
+ * 6.12, ui-inventory §2.1). Imported once by app/layout.tsx.
+ */
+:root {
+  /* Page background of the global-chrome pages (live #0F1113). */
+  --page-bg: #0f1113;
+  /* Panel / page-primary (live #131517): mobile sheet, control panels. */
+  --panel-bg: #131517;
+  /* Surface-primary (live #1C1E20): mega-menu panel, chips, cookie card. */
+  --surface-bg: #1c1e20;
+  /* Surface-secondary (live #23262A): icon tiles, tool-card inner. */
+  --surface-strong: #23262a;
+  /* The 217-grey hairline on popups, panels and cards. */
+  --hairline: rgba(217, 217, 217, 0.04);
+  /* Height of the cookie card while it shows (set by ConsentProvider). */
+  --consent-inset: 0px;
+}
+
+/* Header nav strip: horizontal scroll with a hidden scrollbar and edge fades
+   that appear only while there is more to scroll (ui-inventory §3.3). */
+.site-nav-scroll {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.site-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+.site-nav-scroll[data-fade="end"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent);
+}
+.site-nav-scroll[data-fade="start"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px);
+  mask-image: linear-gradient(to right, transparent, #000 48px);
+}
+.site-nav-scroll[data-fade="both"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 72px), transparent);
+}
+
+/* Horizontal card rails on Explore. */
+.site-rail {
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.site-rail::-webkit-scrollbar {
+  display: none;
+}
+.site-rail > * {
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-rail {
+    scroll-behavior: auto;
+  }
+}

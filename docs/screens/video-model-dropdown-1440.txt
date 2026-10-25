@@ -1,0 +1,205 @@
+Get an additional discount on premium plans after signing up
+Get your discount
+Explore
+Image
+Video
+Audio
+MCP
+API
+Genjutsu
+New
+Content Factory
+New
+AI Influencer
+Academy
+New
+Katana
+ChatGPT Plugin
+Ads Studio
+Effects
+Cinema Studio
+Contests
+Contests
+Marketing Studio
+Supercomputer
+Edit
+Community
+Plugins
+Canvas
+Originals
+Pricing
+30% OFF
+Enterprise
+Login
+Sign up
+Create Video
+Edit Video
+Motion Control
+
+GENERAL
+
+Seedance 2.5
+
+Change
+References
+Extend Video
+Add references
+Image, Video or Audio
+
+Prompt
+
+Describe the visual change you want — e.g., “Make it snow” or “Make it nighttime”. Add reference images or elements using @…
+Elements
+On
+Model
+
+Seedance 2.5
+
+Duration
+5s
+Aspect Ratio
+16:9
+Quality
+1080p
+Bitrate
+High
+Generate
+80
+History
+How it works
+MAKE VIDEOS IN ONE CLICK
+
+250+ presets for camera control, framing, and high-quality VFX - or use the general preset for manual control.
+
+ADD IMAGE
+
+Upload or generate an image to start your animation
+
+CHOOSE PRESET
+
+Pick a preset to control your image movement
+
+GET VIDEO
+
+Click generate to create your final animated video!
+
+Don’t know where to start?
+Go to the Academy and start your journey
+
+Featured models
+
+Seedance 2.5
+
+TOP
+
+1080p
+4s-30s
+Seedance 2.5 Draft
+NEW
+480p
+4s-30s
+Higgsfield Genjutsu
+NEW
+1080p
+4s-30s
+Higgsfield Genjutsu Lite
+NEW
+1080p
+4s-30s
+Kling 4.0
+NEW
+1080p
+3s-30s
+Wan 3.0 Prime
+1080p
+2s-30s
+Seedance 2.5 Edit
+
+TOP
+
+480p-720p
+Edit Video
+Audio
+Seedance 2.0
+4K
+4s-15s
+Seedance 2.0 Fast
+720p
+4s-15s
+Seedance 2.0 Mini
+720p
+4s-15s
+MiniMax H3
+2K
+5s-15s
+MiniMax H3 Max
+768p
+5s-15s
+Gemini Omni Flash 1.1
+4K
+3s-10s
+Gemini Omni Flash 1.1 Extend
+4K
+3s-10s
+FLUX.3 Video
+4K
+5s-20s
+Kling 3.0
+4K
+3s-15s
+Kling 3.0 Motion Control
+1080p
+3s-30s
+Grok Imagine 1.5 Lite
+NEW
+1080p
+1s-15s
+Grok Imagine 1.5
+720p
+1s-15s
+
+All models
+
+Minimax Hailuo
+
+High-dynamic, VFX-ready, fastest and most affordable
+
+FLUX.3 Video
+
+Text, image, and video generation with synchronized audio
+
+Kling
+
+Perfect motion with advanced video control
+
+Google Veo
+
+Precision video with sound control
+
+Gemini Omni Flash
+
+Multi-image video generation by Google
+
+Higgsfield
+
+Advanced camera controls and effect presets
+
+Wan
+
+Camera-controlled video with sound, more freedom
+
+Seedance
+
+Cinematic, multi-shot video creation
+
+Higgsfield Genjutsu
+
+Transfer motion or swap objects from a reference video
+
+Grok Imagine
+
+Perfect motion with advanced video control
+
+HappyHorse
+1080p
+3s-15s

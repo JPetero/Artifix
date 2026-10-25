@@ -1,0 +1,1651 @@
+{
+  "id": "12ffcffd-235e-46ad-8824-c31b003fe95a",
+  "slug": "higgsfield/ai-influencer",
+  "title": "AI Influencer",
+  "og_description": "Create one AI influencer character sheet",
+  "variant_title": "AI Influencer",
+  "meta_title": null,
+  "meta_description": "",
+  "meta_keywords": "",
+  "banner_image": null,
+  "banner_video": null,
+  "banner_media": null,
+  "preview_image": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/51a4efd07b9718780330b44fd6fcb36fc8bc31656100b72a15627ff2205debf0-image.webp",
+  "preview_video": null,
+  "preview_image_animated": null,
+  "enable_cut": true,
+  "description": "Create one AI influencer character sheet. Human and animal modes. $0.05 per sheet.",
+  "output_type": "image",
+  "input_schema": {
+    "type": "object",
+    "$defs": {
+      "TraitVariants": {
+        "type": "object",
+        "title": "TraitVariants",
+        "required": [
+          "version",
+          "choices"
+        ],
+        "properties": {
+          "choices": {
+            "type": "object",
+            "title": "Choices",
+            "properties": {
+              "pr_centaur": {
+                "enum": [
+                  "v1",
+                  "v2",
+                  "v3",
+                  "v4",
+                  "v5",
+                  "v6",
+                  "v7",
+                  "v8",
+                  "v9",
+                  "v10"
+                ]
+              }
+            },
+            "maxProperties": 512,
+            "additionalProperties": {
+              "enum": [
+                "original",
+                "v1",
+                "v2",
+                "v3",
+                "v4",
+                "v5"
+              ],
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "string",
+            "const": "appearance-v2",
+            "title": "Version"
+          },
+          "animal_choices": {
+            "anyOf": [
+              {
+                "type": "object",
+                "maxProperties": 64,
+                "additionalProperties": {
+                  "type": "integer",
+                  "maximum": 4,
+                  "minimum": 0
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Choices",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "tier": {
+              "enum": [
+                "normal",
+                "freak",
+                "total"
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "body_color": {
+              "type": "null"
+            },
+            "pinned_species": {
+              "type": "null"
+            },
+            "trait_variants": {
+              "properties": {
+                "animal_choices": {
+                  "type": "null"
+                }
+              }
+            },
+            "variation_index": {
+              "const": 0
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "tier": {
+              "not": {
+                "const": "insects"
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "pinned_species": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    ],
+    "title": "AI Influencer input",
+    "properties": {
+      "seed": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "default": null,
+        "maximum": 1000000,
+        "minimum": 1
+      },
+      "tier": {
+        "enum": [
+          "normal",
+          "freak",
+          "total",
+          "insects",
+          "frogs",
+          "cats",
+          "dogs",
+          "capybaras",
+          "birds"
+        ],
+        "type": "string",
+        "default": "normal"
+      },
+      "brief": {
+        "type": "string",
+        "title": "",
+        "default": "",
+        "maxLength": 4000
+      },
+      "image_url": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "uri",
+        "default": null,
+        "maxLength": 2083,
+        "minLength": 1
+      },
+      "selection": {
+        "type": "object",
+        "default": {},
+        "maxProperties": 18,
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "body_color": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      "pinned_species": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 64,
+        "minLength": 1
+      },
+      "trait_variants": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/TraitVariants"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "item_image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1
+        },
+        "default": [],
+        "maxItems": 3
+      },
+      "variation_index": {
+        "type": "integer",
+        "default": 0,
+        "maximum": 2147483647,
+        "minimum": 0
+      }
+    },
+    "additionalProperties": false
+  },
+  "ui_schema": {
+    "seed": {
+      "ui:options": {
+        "advanced": true
+      },
+      "ui:description": ""
+    },
+    "tier": {
+      "ui:title": "Character type",
+      "ui:widget": "aiInfluencerTier",
+      "ui:options": {
+        "optionImages": {
+          "cats": "https://static.higgsfield.ai/ai-influencer/character-types/2026-10-05-heads/cat.webp",
+          "dogs": "https://static.higgsfield.ai/ai-influencer/character-types/2026-10-05-heads/dog.webp",
+          "birds": "https://static.higgsfield.ai/ai-influencer/character-types/2026-10-05-heads/bird.webp",
+          "freak": "https://static.higgsfield.ai/ai-influencer/design-update/2026-10-02/sidebar/bold-v2.webp",
+          "frogs": "https://static.higgsfield.ai/ai-influencer/character-types/2026-10-05-heads/frog.webp",
+          "total": "https://static.higgsfield.ai/ai-influencer/design-update/2026-10-02/sidebar/extreme.webp",
+          "normal": "https://static.higgsfield.ai/ai-influencer/design-update/2026-10-02/sidebar/average.webp",
+          "insects": "https://static.higgsfield.ai/ai-influencer/character-types/2026-10-05-heads/insect.webp",
+          "capybaras": "https://static.higgsfield.ai/ai-influencer/character-types/2026-10-05-heads/rodent.webp"
+        },
+        "optionLabels": {
+          "cats": "Cat",
+          "dogs": "Dog",
+          "birds": "Bird",
+          "freak": "Bold",
+          "frogs": "Frog",
+          "total": "Extreme",
+          "normal": "Average",
+          "insects": "Insect",
+          "capybaras": "Rodent"
+        }
+      },
+      "ui:description": ""
+    },
+    "brief": {
+      "ui:title": "",
+      "ui:widget": "fullHidden",
+      "ui:description": ""
+    },
+    "ui:order": [
+      "tier",
+      "brief",
+      "image_url",
+      "item_image_urls",
+      "selection",
+      "seed",
+      "body_color",
+      "pinned_species",
+      "trait_variants",
+      "variation_index"
+    ],
+    "image_url": {
+      "ui:widget": "imageUrlString",
+      "ui:options": {
+        "label": "Upload your photo",
+        "variant": "compact",
+        "presentation": "separate-upload"
+      },
+      "ui:description": ""
+    },
+    "selection": {
+      "ui:field": "AIInfluencerSelectionField",
+      "ui:title": "Appearance",
+      "ui:options": {
+        "tierField": "tier",
+        "optionColors": {
+          "eye_color": {
+            "eye_blue": "#5182a1",
+            "eye_grey": "#939b9d",
+            "eye_amber": "#bd8c45",
+            "eye_black": "#191615",
+            "eye_brown": "#67432c",
+            "eye_green": "#648254",
+            "eye_hazel": "#887546",
+            "eye_ice_blue": "#a5cbd6"
+          },
+          "skin_tone": {
+            "st_tan": "#bc8e67",
+            "st_deep": "#543621",
+            "st_fair": "#e8c9b5",
+            "st_brown": "#805135",
+            "st_ebony": "#2d211b",
+            "st_light": "#dab49a",
+            "st_olive": "#b6976e",
+            "st_porcelain": "#f1e2d5"
+          },
+          "hair_colour": {
+            "hc_red": "#b43636",
+            "hc_blue": "#4080bb",
+            "hc_grey": "#8c8c8c",
+            "hc_pink": "#dd9ab7",
+            "hc_black": "#151515",
+            "hc_green": "#548060",
+            "hc_lilac": "#b0a0ce",
+            "hc_white": "#eee9dd",
+            "hc_blonde": "#d9b774",
+            "hc_ginger": "#b56131",
+            "hc_chestnut": "#794a33",
+            "hc_platinum": "#e4d9bc",
+            "hc_darkbrown": "#39281f"
+          }
+        },
+        "optionImages": {
+          "age": {
+            "adult": null,
+            "mature": null,
+            "senior": null
+          },
+          "hair": {
+            "hs_dome": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_dome.webp",
+            "hs_horns": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_horns.webp",
+            "hs_mouse": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_mouse.webp",
+            "hs_shelf": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/hs_shelf.webp",
+            "hs_tufts": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_tufts.webp",
+            "hs_wings": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_wings.webp",
+            "hair_afro": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_afro.webp",
+            "hair_bald": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_bald.webp",
+            "hair_bowl": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_bowl.webp",
+            "hair_buzz": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_buzz.webp",
+            "hair_long": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_long.webp",
+            "hair_punk": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_punk.webp",
+            "hs_sphere": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_sphere.webp",
+            "hs_stairs": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/hs_stairs.webp",
+            "hair_short": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_short.webp",
+            "hs_beehive": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_beehive.webp",
+            "hair_braids": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_braids.webp",
+            "hair_mullet": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_mullet.webp",
+            "hs_hedgehog": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_hedgehog.webp",
+            "hs_mushroom": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/hs_mushroom.webp",
+            "hs_sidecoil": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/hs_sidecoil.webp",
+            "hs_lampshade": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_lampshade.webp",
+            "hs_pompadour": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_pompadour.webp",
+            "hs_softserve": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hs_softserve.webp",
+            "hair_pigtails": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/hair_pigtails.webp",
+            "hs_corkscrews": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/hs_corkscrews.webp"
+          },
+          "gender": {
+            "male": "https://cdn.higgsfield.ai/ai_influencer_option/fb91b108-27fc-4e7c-a8fd-876dc8c30ecf.webp",
+            "female": "https://cdn.higgsfield.ai/ai_influencer_option/f9fa514b-620d-433e-bd4e-eadd880de118.webp",
+            "trans_man": "https://cdn.higgsfield.ai/ai_influencer_option/95002c8f-c0d6-4dec-8cac-fc7b50501600.webp",
+            "non_binary": "https://cdn.higgsfield.ai/ai_influencer_option/58a652a4-bf5e-43ca-95a8-8f9e9cef5b6b.webp",
+            "trans_woman": "https://cdn.higgsfield.ai/ai_influencer_option/21fc9f46-6f1f-4aed-8f74-0ca3080c8eec.webp"
+          },
+          "height": {
+            "h_tall": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/h_tall.webp",
+            "h_average": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/h_average.webp",
+            "h_very_tall": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/h_very_tall.webp"
+          },
+          "accessory": {
+            "acc_bag": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/acc_bag.webp",
+            "acc_hat": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/acc_hat.webp",
+            "acc_none": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/acc_none.webp",
+            "acc_glasses": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/acc_glasses.webp",
+            "acc_jewelry": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/acc_jewelry.webp",
+            "acc_headphones": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/acc_headphones.webp"
+          },
+          "aesthetic": {
+            "y2k": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/y2k.webp",
+            "goth": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/goth.webp",
+            "retro": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/retro.webp",
+            "suits": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-suits/suits_black_B_1.webp",
+            "casual": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/casual.webp",
+            "sporty": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/sporty.webp",
+            "theatrical": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/theatrical.webp",
+            "streetstyle": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/streetstyle.webp"
+          },
+          "body_type": {
+            "body_slim": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/body_slim.webp",
+            "body_curvy": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/body_curvy.webp",
+            "body_heavy": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/body_heavy.webp",
+            "body_ultra": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/body_ultra.webp",
+            "body_athletic": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/body_athletic.webp",
+            "body_muscular": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/body_muscular.webp"
+          },
+          "eye_color": {
+            "eye_blue": null,
+            "eye_grey": null,
+            "eye_amber": null,
+            "eye_black": null,
+            "eye_brown": null,
+            "eye_green": null,
+            "eye_hazel": null,
+            "eye_ice_blue": null
+          },
+          "eye_shape": {
+            "es_huge": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02-v2/es_huge.webp",
+            "es_wide": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02-v2/es_wide.webp",
+            "es_close": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02-v2/es_close.webp",
+            "es_large": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_large.webp",
+            "es_round": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_round.webp",
+            "es_almond": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_almond.webp",
+            "es_hooded": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_hooded.webp",
+            "es_uneven": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02-v2/es_uneven.webp",
+            "es_monolid": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_monolid.webp",
+            "es_upturned": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_upturned.webp",
+            "es_downturned": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-02/es_downturned.webp"
+          },
+          "skin_tone": {
+            "st_tan": null,
+            "st_deep": null,
+            "st_fair": null,
+            "st_brown": null,
+            "st_ebony": null,
+            "st_light": null,
+            "st_olive": null,
+            "st_porcelain": null
+          },
+          "freak_face": {
+            "fn_mole": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_mole.webp",
+            "ff_ears_8": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_ears_8.webp",
+            "ff_ears_9": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_ears_9.webp",
+            "ff_lips_3": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_lips_3.webp",
+            "ff_lips_4": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_lips_4.webp",
+            "ff_nose_0": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_nose_0.webp",
+            "ff_nose_1": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_nose_1.webp",
+            "ff_nose_2": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_nose_2.webp",
+            "ff_brows_5": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_brows_5.webp",
+            "ff_brows_6": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_brows_6.webp",
+            "ff_brows_7": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_brows_7.webp",
+            "ff_chin_13": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_chin_13.webp",
+            "fn_dimples": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_dimples.webp",
+            "fn_eyebags": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_eyebags.webp",
+            "ff_marks_12": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_marks_12.webp",
+            "ff_teeth_10": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_teeth_10.webp",
+            "ff_teeth_11": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_teeth_11.webp",
+            "fn_freckles": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_freckles.webp",
+            "fn_fulllips": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_fulllips.webp",
+            "fn_tinynose": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_tinynose.webp",
+            "fn_widemouth": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_widemouth.webp",
+            "fn_cheekbones": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_cheekbones.webp",
+            "fn_pointychin": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_pointychin.webp",
+            "fn_thickbrows": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fn_thickbrows.webp",
+            "ff_forehead_14": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/ff_forehead_14.webp"
+          },
+          "freak_head": {
+            "head_long": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_long.webp",
+            "head_oval": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_oval.webp",
+            "head_tiny": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_tiny.webp",
+            "head_heart": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_heart.webp",
+            "head_round": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_round.webp",
+            "head_square": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_square.webp",
+            "head_ancient": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-head-shapes/head_ancient.webp",
+            "head_herojaw": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-head-shapes/head_herojaw.webp",
+            "head_forehead": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/head_forehead.webp",
+            "head_megachin": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-head-shapes/head_megachin.webp"
+          },
+          "freak_neck": {
+            "neck_long": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/neck_long.webp",
+            "neck_short": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/neck_short.webp",
+            "neck_column": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/neck_column.webp",
+            "neck_normal": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/neck_normal.webp"
+          },
+          "distinctive": {
+            "df_elf": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_elf.webp",
+            "df_ears": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_ears.webp",
+            "df_gems": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_gems.webp",
+            "df_scar": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_scar.webp",
+            "df_grill": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_grill.webp",
+            "df_slits": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_slits.webp",
+            "df_braces": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_braces.webp",
+            "df_hetero": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_hetero.webp",
+            "df_lashes": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_lashes.webp",
+            "df_septum": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_septum.webp",
+            "df_bandage": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_bandage.webp",
+            "df_nobrows": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_nobrows.webp",
+            "df_bleached": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_bleached.webp",
+            "df_facetattoo": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/df_facetattoo.webp"
+          },
+          "facial_hair": {
+            "fh_none": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_none.webp",
+            "fh_beard": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_beard.webp",
+            "fh_braid": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_braid.webp",
+            "fh_goatee": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_goatee.webp",
+            "fh_pencil": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_pencil.webp",
+            "fh_stubble": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_stubble.webp",
+            "fh_moustache": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_moustache.webp",
+            "fh_pushbroom": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/fh_pushbroom.webp"
+          },
+          "hair_colour": {
+            "hc_red": null,
+            "hc_blue": null,
+            "hc_grey": null,
+            "hc_pink": null,
+            "hc_black": null,
+            "hc_green": null,
+            "hc_lilac": null,
+            "hc_white": null,
+            "hc_blonde": null,
+            "hc_ginger": null,
+            "hc_chestnut": null,
+            "hc_platinum": null,
+            "hc_darkbrown": null
+          },
+          "proportions": {
+            "pr_egg": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/pr_egg.webp",
+            "pr_waist": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/pr_waist.webp",
+            "pr_potbelly": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-hair-body/pr_potbelly.webp",
+            "pr_longlimbs": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/pr_longlimbs.webp",
+            "pr_shortlegs": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/pr_shortlegs.webp",
+            "pr_shoulders": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/pr_shoulders.webp"
+          },
+          "ethnicity_origin_base": {
+            "indian": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/indian.webp",
+            "african": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/african.webp",
+            "european": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/european.webp",
+            "east_asian": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/east_asian.webp",
+            "latin_american": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/latin_american.webp",
+            "middle_eastern": "https://static.higgsfield.ai/ai-influencer/option-previews/2026-10-03-icons-full/middle_eastern.webp"
+          }
+        },
+        "optionLabels": {
+          "age": {
+            "adult": "Adult",
+            "mature": "Mature",
+            "senior": "Senior"
+          },
+          "hair": {
+            "hs_dome": "Perm dome",
+            "hs_horns": "Hair horns",
+            "hs_mouse": "Mouse-ear puffs",
+            "hs_shelf": "Shelf bob",
+            "hs_tufts": "Bald + side tufts",
+            "hs_wings": "Hair wings",
+            "hair_afro": "Afro",
+            "hair_bald": "Bald",
+            "hair_bowl": "Bowl cut",
+            "hair_buzz": "Buzz cut",
+            "hair_long": "Long hair",
+            "hair_punk": "Punk hairstyle",
+            "hs_sphere": "Curl sphere",
+            "hs_stairs": "Stair steps",
+            "hair_short": "Short hair",
+            "hs_batwing": "Bat-wing bowl",
+            "hs_beehive": "Beehive tower",
+            "hs_periwig": "Baroque wig",
+            "hs_spirals": "Handlebar hair",
+            "hair_braids": "Braids",
+            "hair_mullet": "Mullet",
+            "hs_hedgehog": "Hedgehog spikes",
+            "hs_mushroom": "Mushroom bowl",
+            "hs_sidecoil": "Side coil",
+            "hs_curlblock": "Curly flat-top block",
+            "hs_lampshade": "Lampshade bob",
+            "hs_pompadour": "Pompadour wave",
+            "hs_softserve": "Soft-serve swirl",
+            "hair_pigtails": "Pigtails",
+            "hs_corkscrews": "Twin corkscrews"
+          },
+          "gender": {
+            "male": "Male",
+            "female": "Female",
+            "trans_man": "Trans man",
+            "non_binary": "Non-binary",
+            "trans_woman": "Trans woman"
+          },
+          "height": {
+            "h_tall": "Tall",
+            "h_average": "Average",
+            "h_very_tall": "Very tall"
+          },
+          "accessory": {
+            "acc_bag": "Bag",
+            "acc_hat": "Hat",
+            "acc_none": "None",
+            "acc_glasses": "Glasses",
+            "acc_jewelry": "Jewelry",
+            "acc_headphones": "Headphones"
+          },
+          "aesthetic": {
+            "y2k": "Y2K",
+            "goth": "Goth",
+            "retro": "Retro",
+            "suits": "Suits",
+            "casual": "Casual",
+            "sporty": "Sporty",
+            "theatrical": "Theatre",
+            "streetstyle": "Streetstyle"
+          },
+          "body_type": {
+            "body_slim": "Slim",
+            "body_curvy": "Curvy",
+            "body_heavy": "Heavy",
+            "body_ultra": "Ultra muscular",
+            "pr_centaur": "Human centaur",
+            "body_glutes": "Big glutes, wide hips",
+            "body_athletic": "Athletic",
+            "body_muscular": "Muscular"
+          },
+          "eye_color": {
+            "eye_blue": "Blue",
+            "eye_grey": "Grey",
+            "eye_amber": "Amber",
+            "eye_black": "Black",
+            "eye_brown": "Brown",
+            "eye_green": "Green",
+            "eye_hazel": "Hazel",
+            "eye_ice_blue": "Ice blue"
+          },
+          "eye_shape": {
+            "es_huge": "Extra large",
+            "es_wide": "Wide-set",
+            "es_close": "Close-set",
+            "es_large": "Large",
+            "es_round": "Round",
+            "es_almond": "Almond",
+            "es_hooded": "Hooded",
+            "es_uneven": "Asymmetric",
+            "es_monolid": "Monolid",
+            "es_upturned": "Upturned",
+            "es_downturned": "Downturned"
+          },
+          "skin_tone": {
+            "st_tan": "Tan",
+            "st_deep": "Deep brown",
+            "st_fair": "Fair",
+            "st_brown": "Brown",
+            "st_ebony": "Ebony",
+            "st_light": "Light",
+            "st_olive": "Olive",
+            "st_porcelain": "Porcelain"
+          },
+          "freak_face": {
+            "fn_mole": "Beauty mark",
+            "ff_ears_8": "Prominent ears",
+            "ff_ears_9": "Asymmetric ears",
+            "ff_lips_3": "Pouty lips",
+            "ff_lips_4": "Small mouth",
+            "ff_nose_0": "Rounded nose",
+            "ff_nose_1": "Upturned nose",
+            "ff_nose_2": "Pointed nose",
+            "ff_brows_5": "Unibrow",
+            "ff_brows_6": "Thin high eyebrows",
+            "ff_brows_7": "Bushy eyebrows",
+            "ff_chin_13": "Receding chin",
+            "ff_chin_15": "Long chin",
+            "fn_dimples": "Dimples",
+            "fn_eyebags": "Under-eye bags",
+            "ff_marks_12": "Rosy cheeks",
+            "ff_teeth_10": "Gap teeth",
+            "ff_teeth_11": "Prominent front teeth",
+            "fn_freckles": "Freckles",
+            "fn_fulllips": "Full lips",
+            "fn_tinynose": "Small nose",
+            "fn_widemouth": "Wide mouth",
+            "fn_arrowbrows": "Long straight eyebrows",
+            "fn_cheekbones": "High cheekbones",
+            "fn_flatcheeks": "Flat cheekbones",
+            "fn_pointychin": "Pointed chin",
+            "fn_thickbrows": "Thick eyebrows",
+            "ff_forehead_14": "High forehead"
+          },
+          "freak_head": {
+            "head_long": "Long face",
+            "head_oval": "Oval face",
+            "head_tiny": "Small head",
+            "head_heart": "Heart-shaped face",
+            "head_round": "Round face",
+            "head_square": "Square face",
+            "head_ancient": "Early-human features",
+            "head_herojaw": "Strong jaw",
+            "head_blockjaw": "Wide square jaw",
+            "head_forehead": "Large forehead",
+            "head_megachin": "Large chin"
+          },
+          "freak_neck": {
+            "neck_long": "Long neck",
+            "neck_short": "Short neck",
+            "neck_column": "Wide column neck",
+            "neck_normal": "Average neck"
+          },
+          "distinctive": {
+            "df_elf": "Elf ears",
+            "df_ears": "Stacked ear piercings",
+            "df_gems": "Face gems",
+            "df_scar": "Scar across the brow",
+            "df_grill": "Gold grill",
+            "df_slits": "Eyebrow slits",
+            "df_braces": "Braces",
+            "df_hetero": "Heterochromia",
+            "df_lashes": "Extra-long lashes",
+            "df_septum": "Septum ring",
+            "df_bandage": "Nose bandage",
+            "df_nobrows": "No eyebrows",
+            "df_bleached": "Bleached brows",
+            "df_facetattoo": "Face tattoo"
+          },
+          "facial_hair": {
+            "fh_none": "Clean-shaven",
+            "fh_beard": "Full beard",
+            "fh_braid": "Braided beard",
+            "fh_goatee": "Goatee",
+            "fh_pencil": "Pencil moustache",
+            "fh_stubble": "Stubble",
+            "fh_handlebar": "Handlebar moustache",
+            "fh_moustache": "Moustache",
+            "fh_pushbroom": "Push-broom moustache"
+          },
+          "hair_colour": {
+            "hc_red": "Red",
+            "hc_blue": "Blue",
+            "hc_grey": "Grey",
+            "hc_pink": "Pastel pink",
+            "hc_black": "Jet black",
+            "hc_green": "Green",
+            "hc_lilac": "Lilac",
+            "hc_white": "White",
+            "hc_blonde": "Blonde",
+            "hc_ginger": "Ginger",
+            "hc_chestnut": "Chestnut",
+            "hc_platinum": "Platinum",
+            "hc_darkbrown": "Dark brown"
+          },
+          "proportions": {
+            "pr_egg": "Egg body",
+            "pr_waist": "Tiny waist",
+            "pr_potbelly": "Pot belly",
+            "pr_longlimbs": "Long limbs",
+            "pr_shortlegs": "Short legs",
+            "pr_shoulders": "Broad shoulders"
+          },
+          "ethnicity_origin_base": {
+            "indian": "Indian",
+            "african": "African",
+            "european": "European",
+            "east_asian": "East Asian",
+            "latin_american": "Latin American",
+            "middle_eastern": "Middle Eastern"
+          }
+        },
+        "categoryOrder": [
+          "gender",
+          "ethnicity_origin_base",
+          "age",
+          "skin_tone",
+          "height",
+          "body_type",
+          "proportions",
+          "eye_color",
+          "eye_shape",
+          "freak_head",
+          "freak_face",
+          "freak_neck",
+          "hair",
+          "hair_colour",
+          "facial_hair",
+          "distinctive",
+          "aesthetic",
+          "accessory"
+        ],
+        "categoryLabels": {
+          "age": "Age",
+          "hair": "Hairstyle",
+          "gender": "Gender",
+          "height": "Height",
+          "accessory": "Accessories",
+          "aesthetic": "Style",
+          "body_type": "Body type",
+          "eye_color": "Eye color",
+          "eye_shape": "Eye shape",
+          "skin_tone": "Skin tone",
+          "freak_face": "Facial features",
+          "freak_head": "Head shape",
+          "freak_neck": "Neck",
+          "distinctive": "Distinctive features",
+          "facial_hair": "Facial hair",
+          "hair_colour": "Hair color",
+          "proportions": "Proportions",
+          "ethnicity_origin_base": "Ethnicity"
+        },
+        "optionsEndpoint": "/models/higgsfield/ai-influencer/options"
+      },
+      "ui:description": ""
+    },
+    "body_color": {
+      "ui:options": {
+        "advanced": true,
+        "visibleWhen": {
+          "in": [
+            "insects",
+            "frogs",
+            "cats",
+            "dogs",
+            "capybaras",
+            "birds"
+          ],
+          "field": "tier"
+        }
+      },
+      "ui:description": ""
+    },
+    "pinned_species": {
+      "ui:options": {
+        "advanced": true,
+        "visibleWhen": {
+          "field": "tier",
+          "equals": "insects"
+        }
+      },
+      "ui:description": ""
+    },
+    "trait_variants": {
+      "ui:widget": "fullHidden",
+      "ui:description": ""
+    },
+    "ui:description": "",
+    "item_image_urls": {
+      "ui:widget": "fullHidden",
+      "ui:description": ""
+    },
+    "variation_index": {
+      "ui:widget": "fullHidden",
+      "ui:description": ""
+    }
+  },
+  "system_name": null,
+  "operation_type": [
+    "image_edit",
+    "text2image"
+  ],
+  "operation_type_readble": "Image to Image, Text to Image",
+  "visible_tabs": [
+    "requests",
+    "analytics"
+  ],
+  "markdown_docs": "# AI Influencer\n\nCreate a character reference sheet with a close-up portrait and a full-body view. Choose a human or animal character, customize its appearance, and optionally supply an identity photo and clothing or item references.\n\nEach request produces **one 2K image at 16:9**, with Medium quality. The price is **$0.05 per sheet** for every character type, before any account-specific discounts. Resolution, aspect ratio and quality are fixed.\n\n## Quick start\n\nSend a JSON request to `POST https://api.higgsfield.ai/higgsfield/ai-influencer` with your API key:\n\n```bash\ncurl --request POST 'https://api.higgsfield.ai/higgsfield/ai-influencer' \\\n  --header \"Authorization: Key ${HF_API_KEY}\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\"tier\":\"normal\",\"selection\":{\"gender\":[\"female\"],\"body_type\":[\"body_athletic\"],\"height\":[\"h_tall\"]},\"seed\":42817}'\n```\n\nSet `HF_API_KEY` to your `key-id:secret`. All input fields are optional; the default character type is `normal`.\n\nGeneration is asynchronous. The response includes `request_id`, `status`, `status_url` and `cancel_url`. Poll the returned `status_url` with the same authorization header. When `status` is `completed`, the generated sheet is available at `images[0].url`.\n\n## Character types\n\n| `tier` | Playground label | Character |\n| --- | --- | --- |\n| `normal` | Average | Human with natural appearance; default |\n| `freak` | Bold | Human with more unusual appearance traits |\n| `total` | Extreme | Human with stronger appearance transformations |\n| `insects` | Insect | Insect character |\n| `frogs` | Frog | Frog character |\n| `cats` | Cat | Cat character |\n| `dogs` | Dog | Dog character |\n| `capybaras` | Rodent | Capybara character |\n| `birds` | Bird | Bird character |\n\nUse the API values in the first column, not the display labels.\n\n## Inputs\n\n| Parameter | Type / default | Usage |\n| --- | --- | --- |\n| `tier` | string, `\"normal\"` | One of the nine character types above. |\n| `selection` | object, `{}` | Category keys mapped to arrays of option keys. Up to 18 categories; each category has its own selection limit. Discover current keys through the options endpoint below. |\n| `image_url` | URL or null, `null` | One identity reference photo. This is separate from item references. |\n| `item_image_urls` | URL array, `[]` | Up to three clothing, footwear or item references, in order. |\n| `brief` | string, `\"\"` | Optional character direction, up to 4,000 characters. Supported by the API even though hidden in the playground form. |\n| `seed` | integer or null, `null` | Character-selection seed from 1 to 1,000,000. Omit it for an automatically generated seed. |\n| `variation_index` | integer, `0` | Animal sequence position from 0 to 2,147,483,647. Human types require `0`. |\n| `body_color` | string or null | Optional animal body color as `#RRGGBB`. Human types require omission or null. |\n| `pinned_species` | string or null | Optional valid insect species ID, 1–64 characters, to keep the species fixed while varying its look. Only supported with `tier=\"insects\"`. Unknown IDs are rejected. |\n| `trait_variants` | object or null, `null` | Advanced overrides for selected appearance traits; normally omit this field. See below. |\n\nImage URLs must be reachable by the API and point to non-animated JPEG, PNG or WebP files. The download limit is 64 MiB per image; images must also pass decoding and image validation. Upload local files first and pass their URLs, rather than file objects or base64 data.\n\n### Identity photo and item references\n\n`image_url` is the **Upload your photo** field. `item_image_urls` is **Add elements or references**. The identity photo does not count toward the three-item limit.\n\n```json\n{\n  \"tier\": \"normal\",\n  \"image_url\": \"https://example.com/identity.jpg\",\n  \"item_image_urls\": [\n    \"https://example.com/jacket.png\",\n    \"https://example.com/shoes.png\"\n  ],\n  \"seed\": 42817\n}\n```\n\nReplace these example URLs with your uploaded images. The identity reference guides the character's likeness; item references guide clothing or other items.\n\n## Appearance options\n\nFetch `GET https://api.higgsfield.ai/models/higgsfield/ai-influencer/options` to discover the current catalog. This endpoint does not require authentication when the model is visible and publicly available; it returns `404` while the model is hidden or unavailable in the public catalog. Generation always requires authentication and model access.\n\nThe response contains `config_revision` and `categories`. Each category provides `key`, `label`, `tiers`, `max` and `options`. Each option provides `key`, `label`, nullable `img`, nullable `color`, nullable `tiers`, nullable `slot` and `exclusive`.\n\nTo build a selection:\n\n1. Keep categories whose `tiers` include the selected character type. Human and animal categories can share a key; choose the matching tier's category.\n2. If an option has a non-null `tiers` list, show it only for those types.\n3. Send category and option **keys** in `selection`, with at most `max` options per category. Select at most one option for each non-null facial `slot`. An `exclusive` option must be selected alone in its category.\n4. Use `img` for previews, `color` for color swatches, and labels when no visual is provided. A null preview does not mean the option is invalid. Preserve catalog order and refresh cached choices when `config_revision` changes.\n\nFor example:\n\n```json\n{\n  \"tier\": \"normal\",\n  \"selection\": {\n    \"gender\": [\"female\"],\n    \"body_type\": [\"body_athletic\"],\n    \"height\": [\"h_tall\"]\n  }\n}\n```\n\nThe catalog includes human settings such as gender, ethnicity, age, skin tone, height, body type, proportions, eyes, hair, distinctive features, style and accessories. Available options depend on the character type. Rebuild or filter selections when switching between human and animal types; stale or incompatible keys are rejected.\n\n## Animal variations\n\nKeep `seed` and `tier` fixed and increment `variation_index` for successive animal selections:\n\n```json\n{\n  \"tier\": \"cats\",\n  \"seed\": 42817,\n  \"variation_index\": 0,\n  \"body_color\": \"#D9A066\"\n}\n```\n\nUse index `1` for the next request, then `2`, and so on. Species cycle through the available set without repeats within a cycle, while appearance components vary independently. Explicit selections and trait overrides can constrain the variation; pinning an insect species keeps that species fixed.\n\nThe seed controls character selection, not exact output pixels. Repeating a seed and index does not guarantee an identical rendered image, and catalog changes can affect future selections. An automatically generated seed is not returned as additional response metadata; supply and store your own seed when you need a sequence. Use the standard `Idempotency-Key` header to deduplicate retries, with a new key for each new variation.\n\n## Advanced trait overrides\n\nWhen supplying `trait_variants`, include `\"version\": \"appearance-v2\"` and a `choices` object mapping eligible selected trait keys to their supported variant IDs. General variants are `original` and `v1`–`v5`; the current schema additionally permits `v1`–`v10` for `pr_centaur`. Variants must be supported by the current trait catalog.\n\nFor animals, optional `animal_choices` maps eligible selected animal option keys to integer indices `0`–`4`. This field must be omitted or null for human types. Unspecified eligible traits use their original/default variant when an override object is supplied. The public options endpoint does not expose the internal trait-variant or insect-species catalogs; omit these advanced overrides unless you already have valid identifiers.\n",
+  "pricing_description": "",
+  "openapi_enabled": false,
+  "docs_enabled": true,
+  "job_set_type": null,
+  "tags": [
+    "featured",
+    "trending"
+  ],
+  "availability_state": "available",
+  "family": null,
+  "first_example": null,
+  "playground": {
+    "initial_values": {}
+  },
+  "company": {
+    "id": "3fcd2150-4e1e-4bda-b350-2f599eb3ee6a",
+    "slug": "higgsfield",
+    "name": "Higgsfield",
+    "icon": "IconModelsHiggsfield"
+  },
+  "overview": {
+    "input_types": [
+      "image"
+    ],
+    "price": {
+      "amount": "0.0500",
+      "currency": "USD",
+      "unit": "generation",
+      "discount_expires_at": null,
+      "discount_after_expiry_percentage": null,
+      "discount_after_expiry_expires_at": null
+    },
+    "released_on": "2026-10-05",
+    "about": null
+  },
+  "related_models": [
+    {
+      "id": "06a65dce-8b36-41f2-a830-f898b57e96ae",
+      "slug": "higgsfield/genjutsu-light/motion-transfer/v1.0",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions.",
+      "variant_title": "Motion Transfer",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.025",
+        "max_amount": "0.1",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 4,
+        "options_seconds": [
+          4
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        4
+      ],
+      "released_at": "2026-10-20",
+      "minimum_price": {
+        "amount_usd": 0.025,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "4a75328b-a57d-47c7-be5f-fdd93521e6c8",
+      "slug": "higgsfield/genjutsu-light/object-swap/v1.0",
+      "title": "Genjutsu Light",
+      "og_description": "Turn one video into endless new versions",
+      "variant_title": "Object Swap",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.025",
+        "max_amount": "0.1",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 4,
+        "options_seconds": [
+          4
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        4
+      ],
+      "released_at": "2026-10-20",
+      "minimum_price": {
+        "amount_usd": 0.025,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "c5d53cda-acac-4c2d-a6c7-e23426301c2f",
+      "slug": "higgsfield/ads-studio/v1.0",
+      "title": "Ads Studio",
+      "og_description": "Turn product ideas into polished ad concepts and images.",
+      "variant_title": "Ads Studio",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.084",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "2k",
+        "max": "2k",
+        "options": [
+          "2k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "2k",
+      "duration_options_seconds": [],
+      "released_at": "2026-10-07",
+      "minimum_price": {
+        "amount_usd": 0.084,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "12ffcffd-235e-46ad-8824-c31b003fe95a",
+      "slug": "higgsfield/ai-influencer",
+      "title": "AI Influencer",
+      "og_description": "Create one AI influencer character sheet",
+      "variant_title": "AI Influencer",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.05",
+        "max_amount": "0.05",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": null,
+      "duration_range": null,
+      "maximum_resolution": null,
+      "duration_options_seconds": [],
+      "released_at": "2026-10-05",
+      "minimum_price": {
+        "amount_usd": 0.05,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "722a3d76-a86b-4d3c-9528-030e8b8d5eca",
+      "slug": "higgsfield/cinema-studio/4.0",
+      "title": "Cinema Studio 4.0",
+      "og_description": "Create videos with camera, lens, lighting, and movement controls.",
+      "variant_title": "Cinema Studio 4.0",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video",
+        "audio"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.2057",
+        "max_amount": "0.4623",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "720p",
+        "options": [
+          "480p",
+          "720p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 4,
+        "max_seconds": 30,
+        "options_seconds": [
+          4,
+          30
+        ]
+      },
+      "maximum_resolution": "720p",
+      "duration_options_seconds": [
+        4,
+        30
+      ],
+      "released_at": "2026-09-18",
+      "minimum_price": {
+        "amount_usd": 0.2057,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "d41d4525-43d0-4dde-859c-c6acf41a2e27",
+      "slug": "higgsfield/genjutsu/motion-transfer/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions.",
+      "variant_title": "Motion Transfer",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.159",
+        "max_amount": "0.816",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 30,
+        "options_seconds": [
+          1,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        1,
+        30
+      ],
+      "released_at": "2026-09-17",
+      "minimum_price": {
+        "amount_usd": 0.159,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "89ca1afc-237e-4a0a-80b8-860655a2cf19",
+      "slug": "higgsfield/genjutsu/object-swap/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Turn one video into endless new versions",
+      "variant_title": "Object Swap",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.159",
+        "max_amount": "0.816",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 30,
+        "options_seconds": [
+          1,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        1,
+        30
+      ],
+      "released_at": "2026-09-17",
+      "minimum_price": {
+        "amount_usd": 0.159,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "8cbc1968-eb75-4905-bb33-244a37a25338",
+      "slug": "higgsfield/genjutsu/restyle/v1.0",
+      "title": "Genjutsu",
+      "og_description": "Restyle videos while preserving motion and source audio.",
+      "variant_title": "Restyle",
+      "operation_types": [
+        "video2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": null,
+      "resolution_range": {
+        "min": "480p",
+        "max": "1080p",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": null,
+      "minimum_price": null
+    },
+    {
+      "id": "d5a6d1cd-b763-499e-937e-d900a420e23a",
+      "slug": "marketing-studio/image",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.0 Alpha",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0138",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0138,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "3befc4c7-9bac-4201-a32a-012b48ca1aae",
+      "slug": "marketing-studio/image/flare",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.5 Flare",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0107",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0107,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "11ab4a22-d2c2-4c93-969d-b48607ca58cf",
+      "slug": "marketing-studio/image/sunburst",
+      "title": "Marketing Studio Image",
+      "og_description": "Create or edit campaign images with optional preset enhancement.",
+      "variant_title": "2.5 Sunburst",
+      "operation_types": [
+        "image_edit",
+        "text2image"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0107",
+        "max_amount": "0.6136",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "1k",
+        "max": "4k",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "4k",
+      "duration_options_seconds": [],
+      "released_at": "2026-09-01",
+      "minimum_price": {
+        "amount_usd": 0.0107,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "a3825fdb-91e3-44c4-a09a-4989884bf9bc",
+      "slug": "higgsfield-ai/soul/v2/image-to-image",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "variant_title": "Image to Image",
+      "operation_types": [
+        "image_edit"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0032",
+        "max_amount": "0.0057",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.0032,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "5ee68890-04de-4e4f-9db0-ffd83d3d63c3",
+      "slug": "higgsfield-ai/soul/v2/standard",
+      "title": "Soul 2",
+      "og_description": "Generate portraits and scenes from written prompts.",
+      "variant_title": "Text to Image",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0032",
+        "max_amount": "0.0057",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.0032,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "36e97a35-829d-47a3-93cc-dcac69ee6a50",
+      "slug": "higgsfield-ai/soul/standard",
+      "title": "Soul Standard",
+      "og_description": "Generate images from written prompts.",
+      "variant_title": "Soul Standard",
+      "operation_types": [
+        "text2image"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0938",
+        "max_amount": "0.1875",
+        "currency": "USD",
+        "unit": "image"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": null,
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [],
+      "released_at": "2025-06-01",
+      "minimum_price": {
+        "amount_usd": 0.0938,
+        "unit": "image",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "778835cf-9321-40d2-b9fb-b20a2a2439f3",
+      "slug": "soul-id",
+      "title": "Soul ID",
+      "og_description": "Create a reusable character identity from reference photos.",
+      "variant_title": "Soul ID",
+      "operation_types": [
+        "character"
+      ],
+      "input_types": [],
+      "output_type": "image",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": null,
+      "resolution_range": null,
+      "duration_range": null,
+      "maximum_resolution": null,
+      "duration_options_seconds": [],
+      "released_at": null,
+      "minimum_price": {
+        "amount_usd": 2.5,
+        "unit": "request",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    }
+  ],
+  "related_models_description": "Images cost $0.05 each at medium quality.",
+  "code_preview": {
+    "default_language": "javascript",
+    "variants": [
+      {
+        "language": "javascript",
+        "label": "TypeScript",
+        "code": "import { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield/ai-influencer\",\n  {\n    input: {\n      \"seed\": null,\n      \"tier\": \"normal\",\n      \"brief\": \"\",\n      \"image_url\": null,\n      \"selection\": {},\n      \"trait_variants\": null,\n      \"item_image_urls\": [],\n      \"variation_index\": 0\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);"
+      },
+      {
+        "language": "python",
+        "label": "Python",
+        "code": "import higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield/ai-influencer',\n    arguments={'seed': None,\n         'tier': 'normal',\n         'brief': '',\n         'image_url': None,\n         'selection': {},\n         'trait_variants': None,\n         'item_image_urls': [],\n         'variation_index': 0},\n)\n\nprint(result)"
+      },
+      {
+        "language": "curl",
+        "label": "cURL",
+        "code": "curl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield/ai-influencer' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"seed\": null,\n  \"tier\": \"normal\",\n  \"brief\": \"\",\n  \"image_url\": null,\n  \"selection\": {},\n  \"trait_variants\": null,\n  \"item_image_urls\": [],\n  \"variation_index\": 0\n}\nJSON"
+      }
+    ]
+  },
+  "agent_install": {
+    "targets": [
+      {
+        "id": "claude-code",
+        "label": "Claude Code",
+        "action": {
+          "type": "open_url",
+          "url": "https://claude.ai/code?prompt=Help+me+integrate+the+Higgsfield+model+higgsfield%2Fai-influencer+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield%2Fai-influencer%2Fllms.txt."
+        }
+      },
+      {
+        "id": "cursor",
+        "label": "Cursor",
+        "action": {
+          "type": "open_url",
+          "url": "https://cursor.com/link/prompt?text=Help+me+integrate+the+Higgsfield+model+higgsfield%2Fai-influencer+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield%2Fai-influencer%2Fllms.txt."
+        }
+      },
+      {
+        "id": "chatgpt-codex",
+        "label": "Codex",
+        "action": {
+          "type": "open_url",
+          "url": "https://chatgpt.com/codex?prompt=Help+me+integrate+the+Higgsfield+model+higgsfield%2Fai-influencer+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fhiggsfield%2Fai-influencer%2Fllms.txt."
+        }
+      },
+      {
+        "id": "copy-content",
+        "label": "Copy prompt",
+        "action": {
+          "type": "copy_text",
+          "text": "# AI Influencer\n\n> Create one AI influencer character sheet. Human and animal modes. $0.05 per sheet.\n\n## Overview\n\n- **Endpoint**: `https://api.higgsfield.ai/higgsfield/ai-influencer`\n- **Model ID**: `higgsfield/ai-influencer`\n- **Category**: image_edit, text2image\n- **Kind**: inference\n- **Tags**: featured, trending\n\n## Pricing\n\nPublic pricing information is not available for this model.\n\n## Authentication\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\nThe official SDKs configure the authorization header. Keep credentials server-side; the TypeScript SDK blocks browser use.\n\n## API Information\n\nUse `subscribe` to submit the model request and wait for a terminal result. TypeScript performs automatic polling with `withPolling: true`; Python's synchronous `subscribe` call also waits.\n\n### Input Parameters\n\n- **`seed`** (`['integer', 'null']`, _optional_):\n  - Default: `null`\n\n- **`tier`** (`string`, _optional_):\n  - Default: `\"normal\"`\n  - Options: `normal`, `freak`, `total`, `insects`, `frogs`, `cats`, `dogs`, `capybaras`, `birds`\n\n- **`brief`** (`string`, _optional_):\n  - Default: `\"\"`\n\n- **`image_url`** (`['string', 'null']`, _optional_):\n  - Default: `null`\n\n- **`selection`** (`object`, _optional_):\n  - Default: `{}`\n\n- **`body_color`** (`['string', 'null']`, _optional_):\n\n- **`pinned_species`** (`['string', 'null']`, _optional_):\n\n- **`trait_variants`** (`any`, _optional_):\n  - Default: `null`\n\n- **`item_image_urls`** (`list<string>`, _optional_):\n  - Default: `[]`\n\n- **`variation_index`** (`integer`, _optional_):\n  - Default: `0`\n\n### Input JSON Schema\n\n```json\n{\n  \"type\": \"object\",\n  \"$defs\": {\n    \"TraitVariants\": {\n      \"type\": \"object\",\n      \"title\": \"TraitVariants\",\n      \"required\": [\n        \"version\",\n        \"choices\"\n      ],\n      \"properties\": {\n        \"choices\": {\n          \"type\": \"object\",\n          \"title\": \"Choices\",\n          \"properties\": {\n            \"pr_centaur\": {\n              \"enum\": [\n                \"v1\",\n                \"v2\",\n                \"v3\",\n                \"v4\",\n                \"v5\",\n                \"v6\",\n                \"v7\",\n                \"v8\",\n                \"v9\",\n                \"v10\"\n              ]\n            }\n          },\n          \"maxProperties\": 512,\n          \"additionalProperties\": {\n            \"enum\": [\n              \"original\",\n              \"v1\",\n              \"v2\",\n              \"v3\",\n              \"v4\",\n              \"v5\"\n            ],\n            \"type\": \"string\"\n          }\n        },\n        \"version\": {\n          \"type\": \"string\",\n          \"const\": \"appearance-v2\",\n          \"title\": \"Version\"\n        },\n        \"animal_choices\": {\n          \"anyOf\": [\n            {\n              \"type\": \"object\",\n              \"maxProperties\": 64,\n              \"additionalProperties\": {\n                \"type\": \"integer\",\n                \"maximum\": 4,\n                \"minimum\": 0\n              }\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"title\": \"Animal Choices\",\n          \"default\": null\n        }\n      },\n      \"additionalProperties\": false\n    }\n  },\n  \"allOf\": [\n    {\n      \"if\": {\n        \"properties\": {\n          \"tier\": {\n            \"enum\": [\n              \"normal\",\n              \"freak\",\n              \"total\"\n            ]\n          }\n        }\n      },\n      \"then\": {\n        \"properties\": {\n          \"body_color\": {\n            \"type\": \"null\"\n          },\n          \"pinned_species\": {\n            \"type\": \"null\"\n          },\n          \"trait_variants\": {\n            \"properties\": {\n              \"animal_choices\": {\n                \"type\": \"null\"\n              }\n            }\n          },\n          \"variation_index\": {\n            \"const\": 0\n          }\n        }\n      }\n    },\n    {\n      \"if\": {\n        \"properties\": {\n          \"tier\": {\n            \"not\": {\n              \"const\": \"insects\"\n            }\n          }\n        }\n      },\n      \"then\": {\n        \"properties\": {\n          \"pinned_species\": {\n            \"type\": \"null\"\n          }\n        }\n      }\n    }\n  ],\n  \"title\": \"AI Influencer input\",\n  \"properties\": {\n    \"seed\": {\n      \"type\": [\n        \"integer\",\n        \"null\"\n      ],\n      \"default\": null,\n      \"maximum\": 1000000,\n      \"minimum\": 1\n    },\n    \"tier\": {\n      \"enum\": [\n        \"normal\",\n        \"freak\",\n        \"total\",\n        \"insects\",\n        \"frogs\",\n        \"cats\",\n        \"dogs\",\n        \"capybaras\",\n        \"birds\"\n      ],\n      \"type\": \"string\",\n      \"default\": \"normal\"\n    },\n    \"brief\": {\n      \"type\": \"string\",\n      \"title\": \"\",\n      \"default\": \"\",\n      \"maxLength\": 4000\n    },\n    \"image_url\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"format\": \"uri\",\n      \"default\": null,\n      \"maxLength\": 2083,\n      \"minLength\": 1\n    },\n    \"selection\": {\n      \"type\": \"object\",\n      \"default\": {},\n      \"maxProperties\": 18,\n      \"additionalProperties\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"body_color\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"pattern\": \"^#[0-9a-fA-F]{6}$\"\n    },\n    \"pinned_species\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"maxLength\": 64,\n      \"minLength\": 1\n    },\n    \"trait_variants\": {\n      \"anyOf\": [\n        {\n          \"$ref\": \"#/$defs/TraitVariants\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ],\n      \"default\": null\n    },\n    \"item_image_urls\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"uri\",\n        \"maxLength\": 2083,\n        \"minLength\": 1\n      },\n      \"default\": [],\n      \"maxItems\": 3\n    },\n    \"variation_index\": {\n      \"type\": \"integer\",\n      \"default\": 0,\n      \"maximum\": 2147483647,\n      \"minimum\": 0\n    }\n  },\n  \"additionalProperties\": false\n}\n```\n\n### Required Parameters Example\n\n```json\n{\n  \"seed\": null,\n  \"tier\": \"normal\",\n  \"brief\": \"\",\n  \"image_url\": null,\n  \"selection\": {},\n  \"trait_variants\": null,\n  \"item_image_urls\": [],\n  \"variation_index\": 0\n}\n```\n\n### Output Schema\n\nThe shared polling endpoint returns one of the following status shapes:\n\n```json\n{\n  \"title\": \"RequestStatus\",\n  \"oneOf\": [\n    {\n      \"title\": \"PendingRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"queued\",\n            \"in_progress\",\n            \"nsfw\",\n            \"canceled\"\n          ]\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\"\n      ]\n    },\n    {\n      \"title\": \"FailedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"failed\"\n        },\n        \"error\": {\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"error\"\n      ]\n    },\n    {\n      \"title\": \"CompletedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"completed\"\n        },\n        \"images\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"url\": {\n                \"type\": \"string\",\n                \"format\": \"uri\"\n              }\n            },\n            \"required\": [\n              \"url\"\n            ]\n          }\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"images\"\n      ]\n    }\n  ]\n}\n```\n\n## SDK Installation\n\nInstall one of the official server-side SDKs:\n\n```bash\nnpm install @higgsfield/client\n# or\npip install higgsfield-client\n```\n\n## Usage Examples\n\n### TypeScript\n\n```typescript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"higgsfield/ai-influencer\",\n  {\n    input: {\n      \"seed\": null,\n      \"tier\": \"normal\",\n      \"brief\": \"\",\n      \"image_url\": null,\n      \"selection\": {},\n      \"trait_variants\": null,\n      \"item_image_urls\": [],\n      \"variation_index\": 0\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n### Python\n\n```python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'higgsfield/ai-influencer',\n    arguments={'seed': None,\n         'tier': 'normal',\n         'brief': '',\n         'image_url': None,\n         'selection': {},\n         'trait_variants': None,\n         'item_image_urls': [],\n         'variation_index': 0},\n)\n\nprint(result)\n```\n\n### cURL\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/higgsfield/ai-influencer' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"seed\": null,\n  \"tier\": \"normal\",\n  \"brief\": \"\",\n  \"image_url\": null,\n  \"selection\": {},\n  \"trait_variants\": null,\n  \"item_image_urls\": [],\n  \"variation_index\": 0\n}\nJSON\n```\n\n## Additional Documentation\n\n# AI Influencer\n\nCreate a character reference sheet with a close-up portrait and a full-body view. Choose a human or animal character, customize its appearance, and optionally supply an identity photo and clothing or item references.\n\nEach request produces **one 2K image at 16:9**, with Medium quality. The price is **$0.05 per sheet** for every character type, before any account-specific discounts. Resolution, aspect ratio and quality are fixed.\n\n## Quick start\n\nSend a JSON request to `POST https://api.higgsfield.ai/higgsfield/ai-influencer` with your API key:\n\n```bash\ncurl --request POST 'https://api.higgsfield.ai/higgsfield/ai-influencer' \\\n  --header \"Authorization: Key ${HF_API_KEY}\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{\"tier\":\"normal\",\"selection\":{\"gender\":[\"female\"],\"body_type\":[\"body_athletic\"],\"height\":[\"h_tall\"]},\"seed\":42817}'\n```\n\nSet `HF_API_KEY` to your `key-id:secret`. All input fields are optional; the default character type is `normal`.\n\nGeneration is asynchronous. The response includes `request_id`, `status`, `status_url` and `cancel_url`. Poll the returned `status_url` with the same authorization header. When `status` is `completed`, the generated sheet is available at `images[0].url`.\n\n## Character types\n\n| `tier` | Playground label | Character |\n| --- | --- | --- |\n| `normal` | Average | Human with natural appearance; default |\n| `freak` | Bold | Human with more unusual appearance traits |\n| `total` | Extreme | Human with stronger appearance transformations |\n| `insects` | Insect | Insect character |\n| `frogs` | Frog | Frog character |\n| `cats` | Cat | Cat character |\n| `dogs` | Dog | Dog character |\n| `capybaras` | Rodent | Capybara character |\n| `birds` | Bird | Bird character |\n\nUse the API values in the first column, not the display labels.\n\n## Inputs\n\n| Parameter | Type / default | Usage |\n| --- | --- | --- |\n| `tier` | string, `\"normal\"` | One of the nine character types above. |\n| `selection` | object, `{}` | Category keys mapped to arrays of option keys. Up to 18 categories; each category has its own selection limit. Discover current keys through the options endpoint below. |\n| `image_url` | URL or null, `null` | One identity reference photo. This is separate from item references. |\n| `item_image_urls` | URL array, `[]` | Up to three clothing, footwear or item references, in order. |\n| `brief` | string, `\"\"` | Optional character direction, up to 4,000 characters. Supported by the API even though hidden in the playground form. |\n| `seed` | integer or null, `null` | Character-selection seed from 1 to 1,000,000. Omit it for an automatically generated seed. |\n| `variation_index` | integer, `0` | Animal sequence position from 0 to 2,147,483,647. Human types require `0`. |\n| `body_color` | string or null | Optional animal body color as `#RRGGBB`. Human types require omission or null. |\n| `pinned_species` | string or null | Optional valid insect species ID, 1–64 characters, to keep the species fixed while varying its look. Only supported with `tier=\"insects\"`. Unknown IDs are rejected. |\n| `trait_variants` | object or null, `null` | Advanced overrides for selected appearance traits; normally omit this field. See below. |\n\nImage URLs must be reachable by the API and point to non-animated JPEG, PNG or WebP files. The download limit is 64 MiB per image; images must also pass decoding and image validation. Upload local files first and pass their URLs, rather than file objects or base64 data.\n\n### Identity photo and item references\n\n`image_url` is the **Upload your photo** field. `item_image_urls` is **Add elements or references**. The identity photo does not count toward the three-item limit.\n\n```json\n{\n  \"tier\": \"normal\",\n  \"image_url\": \"https://example.com/identity.jpg\",\n  \"item_image_urls\": [\n    \"https://example.com/jacket.png\",\n    \"https://example.com/shoes.png\"\n  ],\n  \"seed\": 42817\n}\n```\n\nReplace these example URLs with your uploaded images. The identity reference guides the character's likeness; item references guide clothing or other items.\n\n## Appearance options\n\nFetch `GET https://api.higgsfield.ai/models/higgsfield/ai-influencer/options` to discover the current catalog. This endpoint does not require authentication when the model is visible and publicly available; it returns `404` while the model is hidden or unavailable in the public catalog. Generation always requires authentication and model access.\n\nThe response contains `config_revision` and `categories`. Each category provides `key`, `label`, `tiers`, `max` and `options`. Each option provides `key`, `label`, nullable `img`, nullable `color`, nullable `tiers`, nullable `slot` and `exclusive`.\n\nTo build a selection:\n\n1. Keep categories whose `tiers` include the selected character type. Human and animal categories can share a key; choose the matching tier's category.\n2. If an option has a non-null `tiers` list, show it only for those types.\n3. Send category and option **keys** in `selection`, with at most `max` options per category. Select at most one option for each non-null facial `slot`. An `exclusive` option must be selected alone in its category.\n4. Use `img` for previews, `color` for color swatches, and labels when no visual is provided. A null preview does not mean the option is invalid. Preserve catalog order and refresh cached choices when `config_revision` changes.\n\nFor example:\n\n```json\n{\n  \"tier\": \"normal\",\n  \"selection\": {\n    \"gender\": [\"female\"],\n    \"body_type\": [\"body_athletic\"],\n    \"height\": [\"h_tall\"]\n  }\n}\n```\n\nThe catalog includes human settings such as gender, ethnicity, age, skin tone, height, body type, proportions, eyes, hair, distinctive features, style and accessories. Available options depend on the character type. Rebuild or filter selections when switching between human and animal types; stale or incompatible keys are rejected.\n\n## Animal variations\n\nKeep `seed` and `tier` fixed and increment `variation_index` for successive animal selections:\n\n```json\n{\n  \"tier\": \"cats\",\n  \"seed\": 42817,\n  \"variation_index\": 0,\n  \"body_color\": \"#D9A066\"\n}\n```\n\nUse index `1` for the next request, then `2`, and so on. Species cycle through the available set without repeats within a cycle, while appearance components vary independently. Explicit selections and trait overrides can constrain the variation; pinning an insect species keeps that species fixed.\n\nThe seed controls character selection, not exact output pixels. Repeating a seed and index does not guarantee an identical rendered image, and catalog changes can affect future selections. An automatically generated seed is not returned as additional response metadata; supply and store your own seed when you need a sequence. Use the standard `Idempotency-Key` header to deduplicate retries, with a new key for each new variation.\n\n## Advanced trait overrides\n\nWhen supplying `trait_variants`, include `\"version\": \"appearance-v2\"` and a `choices` object mapping eligible selected trait keys to their supported variant IDs. General variants are `original` and `v1`–`v5`; the current schema additionally permits `v1`–`v10` for `pr_centaur`. Variants must be supported by the current trait catalog.\n\nFor animals, optional `animal_choices` maps eligible selected animal option keys to integer indices `0`–`4`. This field must be omitted or null for human types. Unspecified eligible traits use their original/default variant when an override object is supplied. The public options endpoint does not expose the internal trait-variant or insect-species catalogs; omit these advanced overrides unless you already have valid identifiers.\n\n## Additional Resources\n\n- [Model page](https://console.higgsfield.ai/models/higgsfield/ai-influencer)\n- [This LLM-readable document](https://dash.higgsfield.ai/models/higgsfield/ai-influencer/llms.txt)\n\n## Documentation Index\n\n- [Complete Higgsfield documentation](https://docs.higgsfield.ai/docs/llms.txt)\n"
+        }
+      }
+    ]
+  },
+  "catalog_type": "model",
+  "route_slug": "higgsfield/ai-influencer",
+  "workflow": null
+}

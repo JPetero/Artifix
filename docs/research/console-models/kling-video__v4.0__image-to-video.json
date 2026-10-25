@@ -1,0 +1,1678 @@
+{
+  "id": "cc059f65-6c38-4de5-b8f2-8da22178f758",
+  "slug": "kling-video/v4.0/image-to-video",
+  "title": "Kling 4.0",
+  "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+  "variant_title": "Image to Video",
+  "meta_title": null,
+  "meta_description": "",
+  "meta_keywords": "",
+  "banner_image": null,
+  "banner_video": null,
+  "banner_media": null,
+  "preview_image": null,
+  "preview_video": {
+    "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/7de2a29f334ba3edb529879d311f020c21e05de0a5814af00bd9e91bce33635e-thumbnail.webp",
+    "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/195dfe3aac041fd17b2aec175dad7030e8b93f369c1cdbc4dfb88970cf1071d4-video.mp4"
+  },
+  "preview_image_animated": null,
+  "enable_cut": false,
+  "description": "Animate images with Kling 4.0. Guide the video with a starting image, reference images, or an ending frame, and generate clips up to 30 seconds long in 720p or 1080p.",
+  "output_type": "video",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "image_url"
+    ],
+    "properties": {
+      "prompt": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "integer",
+        "default": 10,
+        "maximum": 30,
+        "minimum": 3
+      },
+      "image_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 1
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "title": "Middle frames",
+        "maxItems": 8,
+        "description": "Intermediate frames between the first and end frames. Up to 8 images."
+      },
+      "resolution": {
+        "enum": [
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "default": "1080p"
+      },
+      "end_image_url": {
+        "type": "string",
+        "format": "uri",
+        "minLength": 1
+      }
+    },
+    "additionalProperties": true
+  },
+  "ui_schema": {
+    "image_urls": {
+      "ui:title": "Middle frames"
+    }
+  },
+  "system_name": null,
+  "operation_type": [
+    "image2video"
+  ],
+  "operation_type_readble": "Image to Video",
+  "visible_tabs": [
+    "requests",
+    "analytics"
+  ],
+  "markdown_docs": "# Kling 4.0 — Image to Video\n\nAnimate a required first frame, optionally guiding the sequence with middle frames and an end frame. Generate a 3–30 second video in 720p or 1080p.\n\n**Model ID:** `kling-video/v4.0/image-to-video`\n\n## 1. Calling the API\n\nSend a JSON POST request to `https://api.higgsfield.ai/kling-video/v4.0/image-to-video`. Authenticate with `Authorization: Key KEY_ID:KEY_SECRET`.\n\n### SDK setup\n\nInstall an official server-side SDK. cURL needs no package.\n\n```bash control=package group=install-typescript variant=npm label=npm when=javascript\nnpm install @higgsfield/client\n```\n\n```bash control=package group=install-python variant=pip label=pip when=python\npip install higgsfield-client\n```\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\nKeep API credentials on your server and out of browser code and source control.\n\n## 2. Request parameters\n\n| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `image_url` | `string` | Yes | — | First frame. A non-empty image URL is always required. |\n| `prompt` | `string` | No | — | Describe the desired action, transitions, and camera movement. May be omitted. |\n| `image_urls` | `string[]` | No | — | Middle frames, in sequence order. Maximum 8 images, even when the end frame is omitted. These are intermediate keyframes, not general reference images. |\n| `end_image_url` | `string` | No | — | Optional end frame. Does not replace the required first frame. |\n| `duration` | `integer` | No | 10 | Output duration in seconds. Integer from 3 to 30. |\n| `resolution` | `string` | No | 1080p | Output resolution: `720p` or `1080p`. |\n\nDefaults apply when a field is omitted. Send media as non-empty URLs accessible to the service, not local file paths. Replace the `example.com` URLs in the examples with your own reachable media URLs.\n\n## 3. Using this model\n\n### Frame order\n\nFrames are sent in this order: `image_url` → each entry in `image_urls` → `end_image_url`, if supplied. Put middle frames in the order you want them used. The schema allows at most 8 middle frames, leaving room for one first frame and one end frame: up to 10 images in total.\n\nOnly `image_url` is required. An end frame or middle frames alone cannot start a valid request. Omit unused optional frame fields rather than sending empty URL strings.\n\n### Output framing\n\nThis endpoint does not expose an `aspect_ratio` parameter. Prepare your input frames with the desired composition; use `resolution` to select 720p or 1080p output.\n\n## 4. Request examples\n\n### Submit and wait\n\n```ts control=language group=submit variant=javascript label=TypeScript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"kling-video/v4.0/image-to-video\",\n  {\n    input: {\n      \"image_url\": \"https://example.com/first-frame.jpg\",\n      \"prompt\": \"The camera slowly moves forward as the subject turns toward the sunlight.\",\n      \"duration\": 10,\n      \"resolution\": \"1080p\"\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n```python control=language group=submit variant=python label=Python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'kling-video/v4.0/image-to-video',\n    arguments={'image_url': 'https://example.com/first-frame.jpg',\n         'prompt': 'The camera slowly moves forward as the subject turns toward the '\n                   'sunlight.',\n         'duration': 10,\n         'resolution': '1080p'},\n)\n\nprint(result)\n```\n\n```bash control=language group=submit variant=curl label=cURL\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/kling-video/v4.0/image-to-video' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"image_url\": \"https://example.com/first-frame.jpg\",\n  \"prompt\": \"The camera slowly moves forward as the subject turns toward the sunlight.\",\n  \"duration\": 10,\n  \"resolution\": \"1080p\"\n}\nJSON\n```\n\n### First, middle, and end frames\n\nUse this JSON body with the same model endpoint:\n\n```json\n{\n  \"image_url\": \"https://example.com/first-frame.jpg\",\n  \"image_urls\": [\n    \"https://example.com/middle-frame-1.jpg\",\n    \"https://example.com/middle-frame-2.jpg\"\n  ],\n  \"end_image_url\": \"https://example.com/end-frame.jpg\",\n  \"prompt\": \"Move smoothly through the supplied frames while keeping the subject consistent.\",\n  \"duration\": 15,\n  \"resolution\": \"1080p\"\n}\n```\n\n## 5. Results and polling\n\nGeneration is asynchronous. A direct HTTP submission returns `request_id`, `status`, `status_url`, and `cancel_url`. Submission is not the finished video.\n\nThe SDK examples above use automatic polling. For direct HTTP integration, send authenticated GET requests to the returned `status_url`. Continue while `status` is `queued` or `in_progress`; stop on `completed`, `failed`, `nsfw`, or `canceled`. A `completed` video result exposes the generated URL as `video.url`. If generation fails, inspect the returned `error` before retrying.\n\n```bash\ncurl --request GET \\\n  --url \"$STATUS_URL\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nSet `STATUS_URL` to the URL returned by submission. Keep the same API credentials for subsequent requests.\n\n## 6. Validation notes\n\nUse the exact field names and values listed above. `duration` must be an integer from 3 to 30, and `resolution` must be `720p` or `1080p`. Omit unused media fields instead of sending empty strings or nulls.\n\nThe schema permits additional properties, but undocumented keys do not create new model controls. Use only the parameters documented for this endpoint.\n\nThe first frame is required even when middle or end frames are supplied. Nine or more middle frames are rejected. `aspect_ratio` is not a documented control for this mode.\n",
+  "pricing_description": "",
+  "openapi_enabled": false,
+  "docs_enabled": true,
+  "job_set_type": "generic_video",
+  "tags": [],
+  "availability_state": "available",
+  "family": {
+    "id": "06b75efa-cd03-4502-9f76-c71e3e60099c",
+    "slug": "kling4",
+    "title": "Kling 4.0",
+    "description": "Create videos with Kling 4.0 from text, images, and video references. Generate up to 30-second clips in 1080p, guide keyframes, and edit existing videos.",
+    "models": [
+      {
+        "slug": "kling-video/v4.0/text-to-video",
+        "title": "Kling 4.0",
+        "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+        "variant_title": "Text to Video",
+        "operation_type": [
+          "image2video"
+        ],
+        "operation_type_readable": "Image to Video",
+        "output_type": "video",
+        "preview_image": null,
+        "preview_video": {
+          "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/7de2a29f334ba3edb529879d311f020c21e05de0a5814af00bd9e91bce33635e-thumbnail.webp",
+          "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/195dfe3aac041fd17b2aec175dad7030e8b93f369c1cdbc4dfb88970cf1071d4-video.mp4"
+        },
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": false,
+        "is_current": false
+      },
+      {
+        "slug": "kling-video/v4.0/reference-to-video",
+        "title": "Kling 4.0",
+        "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+        "variant_title": "Reference to Video",
+        "operation_type": [
+          "image2video"
+        ],
+        "operation_type_readable": "Image to Video",
+        "output_type": "video",
+        "preview_image": null,
+        "preview_video": {
+          "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/7de2a29f334ba3edb529879d311f020c21e05de0a5814af00bd9e91bce33635e-thumbnail.webp",
+          "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/195dfe3aac041fd17b2aec175dad7030e8b93f369c1cdbc4dfb88970cf1071d4-video.mp4"
+        },
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": false,
+        "is_current": false
+      },
+      {
+        "slug": "kling-video/v4.0/image-to-video",
+        "title": "Kling 4.0",
+        "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+        "variant_title": "Image to Video",
+        "operation_type": [
+          "image2video"
+        ],
+        "operation_type_readable": "Image to Video",
+        "output_type": "video",
+        "preview_image": null,
+        "preview_video": {
+          "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/7de2a29f334ba3edb529879d311f020c21e05de0a5814af00bd9e91bce33635e-thumbnail.webp",
+          "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/195dfe3aac041fd17b2aec175dad7030e8b93f369c1cdbc4dfb88970cf1071d4-video.mp4"
+        },
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": false,
+        "is_current": true
+      },
+      {
+        "slug": "kling-video/v4.0/video-edit",
+        "title": "Kling 4.0",
+        "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+        "variant_title": "Video Edit",
+        "operation_type": [
+          "image2video"
+        ],
+        "operation_type_readable": "Image to Video",
+        "output_type": "video",
+        "preview_image": null,
+        "preview_video": {
+          "thumbnail_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/7de2a29f334ba3edb529879d311f020c21e05de0a5814af00bd9e91bce33635e-thumbnail.webp",
+          "video_url": "https://d28lhcrx5qdowv.cloudfront.net/media/explore/media/195dfe3aac041fd17b2aec175dad7030e8b93f369c1cdbc4dfb88970cf1071d4-video.mp4"
+        },
+        "preview_image_animated": null,
+        "availability_state": "available",
+        "enable_cut": false,
+        "is_current": false
+      }
+    ]
+  },
+  "first_example": null,
+  "playground": {
+    "initial_values": {}
+  },
+  "company": {
+    "id": "751a25f8-ddcc-458c-8f15-6fdcd08f2e47",
+    "slug": "kling",
+    "name": "Kling",
+    "icon": "IconModelsKling"
+  },
+  "overview": {
+    "input_types": [
+      "text",
+      "image"
+    ],
+    "price": {
+      "amount": "0.1570",
+      "currency": "USD",
+      "unit": "second",
+      "discount_expires_at": null,
+      "discount_after_expiry_percentage": null,
+      "discount_after_expiry_expires_at": null
+    },
+    "released_on": "2026-10-23",
+    "about": null
+  },
+  "related_models": [
+    {
+      "id": "1646c2cc-424d-4afc-b7fd-83434a602abb",
+      "slug": "kling-video/v4.0/text-to-video",
+      "title": "Kling 4.0",
+      "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+      "variant_title": "Text to Video",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0785",
+        "max_amount": "0.1175",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 30,
+        "options_seconds": [
+          3,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        3,
+        30
+      ],
+      "released_at": "2026-10-23",
+      "minimum_price": {
+        "amount_usd": 0.0785,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "cc059f65-6c38-4de5-b8f2-8da22178f758",
+      "slug": "kling-video/v4.0/image-to-video",
+      "title": "Kling 4.0",
+      "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+      "variant_title": "Image to Video",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.0785",
+        "max_amount": "0.1175",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 30,
+        "options_seconds": [
+          3,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        3,
+        30
+      ],
+      "released_at": "2026-10-23",
+      "minimum_price": {
+        "amount_usd": 0.0785,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "8362c4e2-2508-4067-aa98-61827f18f67b",
+      "slug": "kling-video/v4.0/reference-to-video",
+      "title": "Kling 4.0",
+      "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+      "variant_title": "Reference to Video",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.047",
+        "max_amount": "0.1175",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 30,
+        "options_seconds": [
+          3,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        3,
+        30
+      ],
+      "released_at": "2026-10-23",
+      "minimum_price": {
+        "amount_usd": 0.047,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "6e191c08-d785-4429-8c5f-afd583fd9468",
+      "slug": "kling-video/v4.0/video-edit",
+      "title": "Kling 4.0",
+      "og_description": "Create videos with Kling 4.0 from text, images, and video references",
+      "variant_title": "Video Edit",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.047",
+        "max_amount": "0.0705",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 30,
+        "options_seconds": [
+          3,
+          30
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        3,
+        30
+      ],
+      "released_at": "2026-10-23",
+      "minimum_price": {
+        "amount_usd": 0.047,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "64c9074a-1a0c-4f76-ba54-62e1af1b4edd",
+      "slug": "kling-video/v3.0/4k/text-to-video",
+      "title": "Kling 3.0",
+      "og_description": "Turn written prompts into generated 4K video scenes.",
+      "variant_title": "Text to Video (4K)",
+      "operation_types": [
+        "text2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.21",
+        "max_amount": "0.21",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.21,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "96abb3b0-4ee6-4865-97b2-51a8609b5ce9",
+      "slug": "kling-video/v3.0/pro/image-to-video",
+      "title": "Kling 3.0 Pro",
+      "og_description": "Animate a source image into a video from your prompt.",
+      "variant_title": "Image to Video (Pro)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.056",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.056,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "f969f40c-180b-4983-aa68-4f95306ae038",
+      "slug": "kling-video/v3/motion-control/pro",
+      "title": "Kling 3.0",
+      "og_description": "Animate a character image using motion from a reference video.",
+      "variant_title": "Motion Control (Pro)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.084",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 1,
+        "options_seconds": [
+          1
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        1
+      ],
+      "released_at": "2026-03-01",
+      "minimum_price": {
+        "amount_usd": 0.084,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "8015a3ff-f969-484a-bf4d-c0318a0f7509",
+      "slug": "kling-video/v3/motion-control/std",
+      "title": "Kling 3.0",
+      "og_description": "Animate a character image using motion from a reference video.",
+      "variant_title": "Motion Control (Standard)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.063",
+        "max_amount": "0.063",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 1,
+        "options_seconds": [
+          1
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        1
+      ],
+      "released_at": "2026-03-01",
+      "minimum_price": {
+        "amount_usd": 0.063,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "cc6d65e1-d362-4369-a2c9-e16c0d058161",
+      "slug": "kling-video/v3.0/4k/image-to-video",
+      "title": "Kling 3.0 4k",
+      "og_description": "Animate a source image into a 4K video from your prompt.",
+      "variant_title": "Image to Video (4K)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.21",
+        "max_amount": "0.21",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.21,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "90a014c4-d07d-408e-bdc6-929b52ff1c10",
+      "slug": "kling-video/v3.0/pro/text-to-video",
+      "title": "Kling 3.0 Pro",
+      "og_description": "Turn written prompts into generated video scenes.",
+      "variant_title": "Text to Video (Pro)",
+      "operation_types": [
+        "text2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.056",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.056,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "46242aa5-623d-409d-a6ad-2cad65230ba1",
+      "slug": "kling-video/v3.0/std/image-to-video",
+      "title": "Kling 3.0 Standard",
+      "og_description": "Animate a source image into a video from your prompt.",
+      "variant_title": "Image to Video (Standard)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.042",
+        "max_amount": "0.063",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.042,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "0dba1395-c9e7-47e9-8042-f4d532c60708",
+      "slug": "kling-video/v3.0/std/text-to-video",
+      "title": "Kling 3.0 Standard",
+      "og_description": "Turn written prompts into generated video scenes.",
+      "variant_title": "Text to Video (Standard)",
+      "operation_types": [
+        "text2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.042",
+        "max_amount": "0.042",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.042,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "9f9f0d2b-a75b-4c1b-aa70-754310b876ee",
+      "slug": "kling-video/v3.0-turbo/image-to-video",
+      "title": "Kling 3.0 Turbo",
+      "og_description": "Animate a source image into a video from your prompt.",
+      "variant_title": "Image to Video (Turbo)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.056",
+        "max_amount": "0.07",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-06-01",
+      "minimum_price": {
+        "amount_usd": 0.056,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "810ea3b6-40a8-414e-9ae2-30047319f337",
+      "slug": "kling-video/v3.0-turbo/text-to-video",
+      "title": "Kling 3.0 Turbo",
+      "og_description": "Turn written prompts into generated video scenes.",
+      "variant_title": "Text to Video (Turbo)",
+      "operation_types": [
+        "text2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.056",
+        "max_amount": "0.07",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "1080p",
+        "options": [
+          "720p",
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-06-01",
+      "minimum_price": {
+        "amount_usd": 0.056,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "520d47b3-3ae1-4b1c-854d-b9e4600f5111",
+      "slug": "kling-video/o3/first-last-frame",
+      "title": "Kling O3",
+      "og_description": "Generate a video connecting your first and last frames.",
+      "variant_title": "First/Last Frame",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.042",
+        "max_amount": "0.056",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.042,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "bd8fe49a-311f-43c0-af04-ee846588de9c",
+      "slug": "kling-video/o3/image-reference",
+      "title": "Kling O3",
+      "og_description": "Create videos guided by reference images and a prompt.",
+      "variant_title": "Image Reference",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.042",
+        "max_amount": "0.042",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 15,
+        "options_seconds": [
+          3,
+          15
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        15
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.042,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "1565ee23-3e30-4bc9-b485-39c4a2db9622",
+      "slug": "kling-video/o3/video-edit",
+      "title": "Kling O3",
+      "og_description": "Edit existing video footage using written instructions.",
+      "variant_title": "Video Edit",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.063",
+        "max_amount": "0.063",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 1,
+        "options_seconds": [
+          1
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        1
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.063,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "80ca7996-907f-42bc-b939-4e38f7e002ac",
+      "slug": "kling-video/o3/video-reference",
+      "title": "Kling O3",
+      "og_description": "Generate videos guided by a source video and a prompt.",
+      "variant_title": "Video Reference",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.063",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 10,
+        "options_seconds": [
+          3,
+          10
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        10
+      ],
+      "released_at": "2026-02-01",
+      "minimum_price": {
+        "amount_usd": 0.063,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "b9810128-0c8c-48db-9326-b10a441c1540",
+      "slug": "kling-video/motion-control/pro",
+      "title": "Kling 2.6",
+      "og_description": "Animate a character image using motion from a reference video.",
+      "variant_title": "Motion Control (Pro)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.056",
+        "max_amount": "0.056",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 1,
+        "options_seconds": [
+          1
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        1
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.056,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "1864bd79-4a5d-4067-8325-41c68d9e8978",
+      "slug": "kling-video/motion-control/std",
+      "title": "Kling 2.6",
+      "og_description": "Animate a character image using motion from a reference video.",
+      "variant_title": "Motion Control (Standard)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.035",
+        "max_amount": "0.035",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 1,
+        "options_seconds": [
+          1
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        1
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.035,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "7d6a6bef-6f3e-4242-9303-2c975cb5c83c",
+      "slug": "kling-video/v2.6/pro/image-to-video",
+      "title": "Kling 2.6 Pro",
+      "og_description": "Animate a source image into a video from your prompt.",
+      "variant_title": "Image to Video (Pro)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.035",
+        "max_amount": "0.07",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 5,
+        "max_seconds": 10,
+        "options_seconds": [
+          5,
+          10
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        5,
+        10
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.035,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "f956a0d3-9d94-4eee-8e73-6b769745883c",
+      "slug": "kling-video/v2.6/pro/text-to-video",
+      "title": "Kling 2.6 Pro",
+      "og_description": "Turn written prompts into generated video scenes.",
+      "variant_title": "Text to Video (Pro)",
+      "operation_types": [
+        "text2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.035",
+        "max_amount": "0.07",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 5,
+        "max_seconds": 10,
+        "options_seconds": [
+          5,
+          10
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        5,
+        10
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.035,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "e5d512be-f381-4b5d-8ad2-d56d3596a60d",
+      "slug": "kling-video/omni/first-last-frame",
+      "title": "Kling Omni",
+      "og_description": "Generate a video connecting your first and last frames.",
+      "variant_title": "First/Last Frame",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.042",
+        "max_amount": "0.056",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 5,
+        "max_seconds": 10,
+        "options_seconds": [
+          5,
+          10
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        5,
+        10
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.042,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "13a76669-652d-4db9-9ef3-ccba1b6079d2",
+      "slug": "kling-video/omni/image-reference",
+      "title": "Kling Omni",
+      "og_description": "Create videos guided by reference images and a prompt.",
+      "variant_title": "Image Reference",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.042",
+        "max_amount": "0.056",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 10,
+        "options_seconds": [
+          3,
+          10
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        10
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.042,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "bab149be-b61c-4e34-bd6d-91b895aa3a4d",
+      "slug": "kling-video/omni/video-edit",
+      "title": "Kling Omni",
+      "og_description": "Edit existing video footage using written instructions.",
+      "variant_title": "Video Edit",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.063",
+        "max_amount": "0.063",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 1,
+        "max_seconds": 1,
+        "options_seconds": [
+          1
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        1
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.063,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "95e3ceb7-1ea7-4814-8a6b-e2852caf4017",
+      "slug": "kling-video/omni/video-reference",
+      "title": "Kling Omni",
+      "og_description": "Generate videos guided by a source video and a prompt.",
+      "variant_title": "Video Reference",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.063",
+        "max_amount": "0.084",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": null,
+      "duration_range": {
+        "min_seconds": 3,
+        "max_seconds": 10,
+        "options_seconds": [
+          3,
+          10
+        ]
+      },
+      "maximum_resolution": null,
+      "duration_options_seconds": [
+        3,
+        10
+      ],
+      "released_at": "2025-12-01",
+      "minimum_price": {
+        "amount_usd": 0.063,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "34206153-2c7f-4f37-b898-200439e0b133",
+      "slug": "kling-video/v2.5-turbo/pro/image-to-video",
+      "title": "Kling 2.5 Turbo Pro",
+      "og_description": "Animate a source image into a video from your prompt.",
+      "variant_title": "Image to Video (Pro)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.035",
+        "max_amount": "0.035",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "1080p",
+        "max": "1080p",
+        "options": [
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 5,
+        "max_seconds": 10,
+        "options_seconds": [
+          5,
+          10
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        5,
+        10
+      ],
+      "released_at": "2025-09-01",
+      "minimum_price": {
+        "amount_usd": 0.035,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "68cc77c7-7a41-49f6-857b-c3f5358a0197",
+      "slug": "kling-video/v2.5-turbo/pro/text-to-video",
+      "title": "Kling 2.5 Turbo Pro",
+      "og_description": "Turn written prompts into generated video scenes.",
+      "variant_title": "Text to Video (Pro)",
+      "operation_types": [
+        "text2video"
+      ],
+      "input_types": [
+        "text"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.035",
+        "max_amount": "0.035",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "1080p",
+        "max": "1080p",
+        "options": [
+          "1080p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 5,
+        "max_seconds": 10,
+        "options_seconds": [
+          5,
+          10
+        ]
+      },
+      "maximum_resolution": "1080p",
+      "duration_options_seconds": [
+        5,
+        10
+      ],
+      "released_at": "2025-09-01",
+      "minimum_price": {
+        "amount_usd": 0.035,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    },
+    {
+      "id": "17b934d8-9864-4f9b-aa77-b14c19d27392",
+      "slug": "kling-video/v2.5-turbo/standard/image-to-video",
+      "title": "Kling 2.5 Turbo Standard",
+      "og_description": "Animate a source image into a video from your prompt.",
+      "variant_title": "Image to Video (Standard)",
+      "operation_types": [
+        "image2video"
+      ],
+      "input_types": [
+        "text",
+        "image"
+      ],
+      "output_type": "video",
+      "capabilities": [
+        "api_access"
+      ],
+      "availability_state": "available",
+      "price_range": {
+        "min_amount": "0.021",
+        "max_amount": "0.021",
+        "currency": "USD",
+        "unit": "sec"
+      },
+      "resolution_range": {
+        "min": "720p",
+        "max": "720p",
+        "options": [
+          "720p"
+        ]
+      },
+      "duration_range": {
+        "min_seconds": 5,
+        "max_seconds": 10,
+        "options_seconds": [
+          5,
+          10
+        ]
+      },
+      "maximum_resolution": "720p",
+      "duration_options_seconds": [
+        5,
+        10
+      ],
+      "released_at": "2025-09-01",
+      "minimum_price": {
+        "amount_usd": 0.021,
+        "unit": "sec",
+        "discount_expires_at": null,
+        "discount_after_expiry_percentage": null,
+        "discount_after_expiry_expires_at": null
+      }
+    }
+  ],
+  "related_models_description": "Video costs $0.0785 per second at 720p for 1 or 3 second clips and $0.1175 per second at 1080p for 30 second clips.\n\nNote: these rates are 50% off; standard rates are $0.157 per second at 720p for 1 or 3 second clips and $0.235 per second at 1080p for 30 second clips.",
+  "code_preview": {
+    "default_language": "javascript",
+    "variants": [
+      {
+        "language": "javascript",
+        "label": "TypeScript",
+        "code": "import { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"kling-video/v4.0/image-to-video\",\n  {\n    input: {\n      \"duration\": 10,\n      \"image_url\": \"https://example.com/input.jpg\",\n      \"resolution\": \"1080p\"\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);"
+      },
+      {
+        "language": "python",
+        "label": "Python",
+        "code": "import higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'kling-video/v4.0/image-to-video',\n    arguments={'duration': 10,\n         'image_url': 'https://example.com/input.jpg',\n         'resolution': '1080p'},\n)\n\nprint(result)"
+      },
+      {
+        "language": "curl",
+        "label": "cURL",
+        "code": "curl --request POST \\\n  --url 'https://api.higgsfield.ai/kling-video/v4.0/image-to-video' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"duration\": 10,\n  \"image_url\": \"https://example.com/input.jpg\",\n  \"resolution\": \"1080p\"\n}\nJSON"
+      }
+    ]
+  },
+  "agent_install": {
+    "targets": [
+      {
+        "id": "claude-code",
+        "label": "Claude Code",
+        "action": {
+          "type": "open_url",
+          "url": "https://claude.ai/code?prompt=Help+me+integrate+the+Higgsfield+model+kling-video%2Fv4.0%2Fimage-to-video+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fkling-video%2Fv4.0%2Fimage-to-video%2Fllms.txt."
+        }
+      },
+      {
+        "id": "cursor",
+        "label": "Cursor",
+        "action": {
+          "type": "open_url",
+          "url": "https://cursor.com/link/prompt?text=Help+me+integrate+the+Higgsfield+model+kling-video%2Fv4.0%2Fimage-to-video+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fkling-video%2Fv4.0%2Fimage-to-video%2Fllms.txt."
+        }
+      },
+      {
+        "id": "chatgpt-codex",
+        "label": "Codex",
+        "action": {
+          "type": "open_url",
+          "url": "https://chatgpt.com/codex?prompt=Help+me+integrate+the+Higgsfield+model+kling-video%2Fv4.0%2Fimage-to-video+into+my+app.+Use+its+complete+model+documentation+at+https%3A%2F%2Fdash.higgsfield.ai%2Fmodels%2Fkling-video%2Fv4.0%2Fimage-to-video%2Fllms.txt."
+        }
+      },
+      {
+        "id": "copy-content",
+        "label": "Copy prompt",
+        "action": {
+          "type": "copy_text",
+          "text": "# Kling 4.0\n\n> Animate images with Kling 4.0. Guide the video with a starting image, reference images, or an ending frame, and generate clips up to 30 seconds long in 720p or 1080p.\n\n## Overview\n\n- **Endpoint**: `https://api.higgsfield.ai/kling-video/v4.0/image-to-video`\n- **Model ID**: `kling-video/v4.0/image-to-video`\n- **Category**: image2video\n- **Kind**: inference\n\n## Pricing\n\nPublic pricing information is not available for this model.\n\n## Authentication\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\nThe official SDKs configure the authorization header. Keep credentials server-side; the TypeScript SDK blocks browser use.\n\n## API Information\n\nUse `subscribe` to submit the model request and wait for a terminal result. TypeScript performs automatic polling with `withPolling: true`; Python's synchronous `subscribe` call also waits.\n\n### Input Parameters\n\n- **`prompt`** (`string`, _optional_):\n\n- **`duration`** (`integer`, _optional_):\n  - Default: `10`\n\n- **`image_url`** (`string`, _required_):\n\n- **`image_urls`** (`list<string>`, _optional_):\n  Intermediate frames between the first and end frames. Up to 8 images.\n\n- **`resolution`** (`string`, _optional_):\n  - Default: `\"1080p\"`\n  - Options: `720p`, `1080p`\n\n- **`end_image_url`** (`string`, _optional_):\n\n### Input JSON Schema\n\n```json\n{\n  \"type\": \"object\",\n  \"required\": [\n    \"image_url\"\n  ],\n  \"properties\": {\n    \"prompt\": {\n      \"type\": \"string\"\n    },\n    \"duration\": {\n      \"type\": \"integer\",\n      \"default\": 10,\n      \"maximum\": 30,\n      \"minimum\": 3\n    },\n    \"image_url\": {\n      \"type\": \"string\",\n      \"format\": \"uri\",\n      \"minLength\": 1\n    },\n    \"image_urls\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\",\n        \"format\": \"uri\",\n        \"minLength\": 1\n      },\n      \"title\": \"Middle frames\",\n      \"maxItems\": 8,\n      \"description\": \"Intermediate frames between the first and end frames. Up to 8 images.\"\n    },\n    \"resolution\": {\n      \"enum\": [\n        \"720p\",\n        \"1080p\"\n      ],\n      \"type\": \"string\",\n      \"default\": \"1080p\"\n    },\n    \"end_image_url\": {\n      \"type\": \"string\",\n      \"format\": \"uri\",\n      \"minLength\": 1\n    }\n  },\n  \"additionalProperties\": true\n}\n```\n\n### Required Parameters Example\n\n```json\n{\n  \"duration\": 10,\n  \"image_url\": \"https://example.com/input.jpg\",\n  \"resolution\": \"1080p\"\n}\n```\n\n### Output Schema\n\nThe shared polling endpoint returns one of the following status shapes:\n\n```json\n{\n  \"title\": \"RequestStatus\",\n  \"oneOf\": [\n    {\n      \"title\": \"PendingRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"queued\",\n            \"in_progress\",\n            \"nsfw\",\n            \"canceled\"\n          ]\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\"\n      ]\n    },\n    {\n      \"title\": \"FailedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"failed\"\n        },\n        \"error\": {\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"error\"\n      ]\n    },\n    {\n      \"title\": \"CompletedRequestStatus\",\n      \"type\": \"object\",\n      \"properties\": {\n        \"request_id\": {\n          \"type\": \"string\",\n          \"format\": \"uuid\"\n        },\n        \"status_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"cancel_url\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"status\": {\n          \"type\": \"string\",\n          \"const\": \"completed\"\n        },\n        \"video\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"zip\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"mov\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"jsx\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"fbx\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        },\n        \"ply\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"url\": {\n              \"type\": \"string\",\n              \"format\": \"uri\"\n            }\n          },\n          \"required\": [\n            \"url\"\n          ]\n        }\n      },\n      \"required\": [\n        \"status\",\n        \"request_id\",\n        \"video\"\n      ]\n    }\n  ]\n}\n```\n\n## SDK Installation\n\nInstall one of the official server-side SDKs:\n\n```bash\nnpm install @higgsfield/client\n# or\npip install higgsfield-client\n```\n\n## Usage Examples\n\n### TypeScript\n\n```typescript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"kling-video/v4.0/image-to-video\",\n  {\n    input: {\n      \"duration\": 10,\n      \"image_url\": \"https://example.com/input.jpg\",\n      \"resolution\": \"1080p\"\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n### Python\n\n```python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'kling-video/v4.0/image-to-video',\n    arguments={'duration': 10,\n         'image_url': 'https://example.com/input.jpg',\n         'resolution': '1080p'},\n)\n\nprint(result)\n```\n\n### cURL\n\n```bash\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/kling-video/v4.0/image-to-video' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"duration\": 10,\n  \"image_url\": \"https://example.com/input.jpg\",\n  \"resolution\": \"1080p\"\n}\nJSON\n```\n\n## Additional Documentation\n\n# Kling 4.0 — Image to Video\n\nAnimate a required first frame, optionally guiding the sequence with middle frames and an end frame. Generate a 3–30 second video in 720p or 1080p.\n\n**Model ID:** `kling-video/v4.0/image-to-video`\n\n## 1. Calling the API\n\nSend a JSON POST request to `https://api.higgsfield.ai/kling-video/v4.0/image-to-video`. Authenticate with `Authorization: Key KEY_ID:KEY_SECRET`.\n\n### SDK setup\n\nInstall an official server-side SDK. cURL needs no package.\n\n```bash control=package group=install-typescript variant=npm label=npm when=javascript\nnpm install @higgsfield/client\n```\n\n```bash control=package group=install-python variant=pip label=pip when=python\npip install higgsfield-client\n```\n\nKeep credentials in server-side environment variables. The SDKs accept the same `KEY_ID:KEY_SECRET` value under their documented variable names.\n\n```bash\nexport HF_CREDENTIALS=\"YOUR_KEY_ID:YOUR_KEY_SECRET\" # TypeScript\nexport HF_KEY=\"YOUR_KEY_ID:YOUR_KEY_SECRET\"         # Python and cURL\n```\n\nKeep API credentials on your server and out of browser code and source control.\n\n## 2. Request parameters\n\n| Parameter | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n| `image_url` | `string` | Yes | — | First frame. A non-empty image URL is always required. |\n| `prompt` | `string` | No | — | Describe the desired action, transitions, and camera movement. May be omitted. |\n| `image_urls` | `string[]` | No | — | Middle frames, in sequence order. Maximum 8 images, even when the end frame is omitted. These are intermediate keyframes, not general reference images. |\n| `end_image_url` | `string` | No | — | Optional end frame. Does not replace the required first frame. |\n| `duration` | `integer` | No | 10 | Output duration in seconds. Integer from 3 to 30. |\n| `resolution` | `string` | No | 1080p | Output resolution: `720p` or `1080p`. |\n\nDefaults apply when a field is omitted. Send media as non-empty URLs accessible to the service, not local file paths. Replace the `example.com` URLs in the examples with your own reachable media URLs.\n\n## 3. Using this model\n\n### Frame order\n\nFrames are sent in this order: `image_url` → each entry in `image_urls` → `end_image_url`, if supplied. Put middle frames in the order you want them used. The schema allows at most 8 middle frames, leaving room for one first frame and one end frame: up to 10 images in total.\n\nOnly `image_url` is required. An end frame or middle frames alone cannot start a valid request. Omit unused optional frame fields rather than sending empty URL strings.\n\n### Output framing\n\nThis endpoint does not expose an `aspect_ratio` parameter. Prepare your input frames with the desired composition; use `resolution` to select 720p or 1080p output.\n\n## 4. Request examples\n\n### Submit and wait\n\n```ts control=language group=submit variant=javascript label=TypeScript\nimport { config, higgsfield } from \"@higgsfield/client/v2\";\n\nconfig({\n  credentials: process.env.HF_CREDENTIALS,\n});\n\nconst result = await higgsfield.subscribe(\n  \"kling-video/v4.0/image-to-video\",\n  {\n    input: {\n      \"image_url\": \"https://example.com/first-frame.jpg\",\n      \"prompt\": \"The camera slowly moves forward as the subject turns toward the sunlight.\",\n      \"duration\": 10,\n      \"resolution\": \"1080p\"\n    },\n    withPolling: true,\n  },\n);\n\nconsole.log(result);\n```\n\n```python control=language group=submit variant=python label=Python\nimport higgsfield_client\n\nresult = higgsfield_client.subscribe(\n    'kling-video/v4.0/image-to-video',\n    arguments={'image_url': 'https://example.com/first-frame.jpg',\n         'prompt': 'The camera slowly moves forward as the subject turns toward the '\n                   'sunlight.',\n         'duration': 10,\n         'resolution': '1080p'},\n)\n\nprint(result)\n```\n\n```bash control=language group=submit variant=curl label=cURL\ncurl --request POST \\\n  --url 'https://api.higgsfield.ai/kling-video/v4.0/image-to-video' \\\n  --header \"Authorization: Key $HF_KEY\" \\\n  --header \"Content-Type: application/json\" \\\n  --data @- <<'JSON'\n{\n  \"image_url\": \"https://example.com/first-frame.jpg\",\n  \"prompt\": \"The camera slowly moves forward as the subject turns toward the sunlight.\",\n  \"duration\": 10,\n  \"resolution\": \"1080p\"\n}\nJSON\n```\n\n### First, middle, and end frames\n\nUse this JSON body with the same model endpoint:\n\n```json\n{\n  \"image_url\": \"https://example.com/first-frame.jpg\",\n  \"image_urls\": [\n    \"https://example.com/middle-frame-1.jpg\",\n    \"https://example.com/middle-frame-2.jpg\"\n  ],\n  \"end_image_url\": \"https://example.com/end-frame.jpg\",\n  \"prompt\": \"Move smoothly through the supplied frames while keeping the subject consistent.\",\n  \"duration\": 15,\n  \"resolution\": \"1080p\"\n}\n```\n\n## 5. Results and polling\n\nGeneration is asynchronous. A direct HTTP submission returns `request_id`, `status`, `status_url`, and `cancel_url`. Submission is not the finished video.\n\nThe SDK examples above use automatic polling. For direct HTTP integration, send authenticated GET requests to the returned `status_url`. Continue while `status` is `queued` or `in_progress`; stop on `completed`, `failed`, `nsfw`, or `canceled`. A `completed` video result exposes the generated URL as `video.url`. If generation fails, inspect the returned `error` before retrying.\n\n```bash\ncurl --request GET \\\n  --url \"$STATUS_URL\" \\\n  --header \"Authorization: Key $HF_KEY\"\n```\n\nSet `STATUS_URL` to the URL returned by submission. Keep the same API credentials for subsequent requests.\n\n## 6. Validation notes\n\nUse the exact field names and values listed above. `duration` must be an integer from 3 to 30, and `resolution` must be `720p` or `1080p`. Omit unused media fields instead of sending empty strings or nulls.\n\nThe schema permits additional properties, but undocumented keys do not create new model controls. Use only the parameters documented for this endpoint.\n\nThe first frame is required even when middle or end frames are supplied. Nine or more middle frames are rejected. `aspect_ratio` is not a documented control for this mode.\n\n## Additional Resources\n\n- [Model page](https://console.higgsfield.ai/models/kling-video/v4.0/image-to-video)\n- [This LLM-readable document](https://dash.higgsfield.ai/models/kling-video/v4.0/image-to-video/llms.txt)\n\n## Documentation Index\n\n- [Complete Higgsfield documentation](https://docs.higgsfield.ai/docs/llms.txt)\n"
+        }
+      }
+    ]
+  },
+  "catalog_type": "model",
+  "route_slug": "kling-video/v4.0/image-to-video",
+  "workflow": null
+}

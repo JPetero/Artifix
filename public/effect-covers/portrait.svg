@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a1620"/>
+      <stop offset="0.6" stop-color="#7a3a3a"/>
+      <stop offset="1" stop-color="#1c0b10"/>
+    </linearGradient>
+    <radialGradient id="key" cx="0.72" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#ffd4b8" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffd4b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2a1016"/>
+      <stop offset="0.75" stop-color="#4a2028"/>
+      <stop offset="1" stop-color="#ffcfae"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#key)"/>
+  <ellipse cx="300" cy="330" rx="104" ry="128" fill="url(#rim)"/>
+  <path d="M260 440 H340 V500 H260 Z" fill="#2a1016"/>
+  <path d="M90 800 C 100 610, 190 520, 300 515 C 410 520, 500 610, 510 800 Z" fill="url(#rim)"/>
+  <rect x="40" y="40" width="520" height="720" rx="28" fill="none" stroke="#ffd4b8" stroke-opacity="0.25" stroke-width="3"/>
+  <g stroke="#ffd4b8" stroke-opacity="0.6" stroke-width="5" stroke-linecap="round">
+    <path d="M40 120 V40 H120"/><path d="M480 40 H560 V120"/><path d="M40 680 V760 H120"/><path d="M480 760 H560 V680"/>
+  </g>
+</svg>

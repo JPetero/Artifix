@@ -1,0 +1,134 @@
+PRICING families 33 modes 89
+DOC	genjutsu	higgsfield/genjutsu/motion-transfer/v1.0	video	available	0.159 USD/second (from; list 0.318; -50%)	0.159/second@480p,1s,b- (list 0.318) | 0.3405/second@720p,1s,b- (list 0.681) | 0.816/second@1080p,1s,b- (list 1.632)
+DOC	genjutsu	higgsfield/genjutsu/object-swap/v1.0	video	available	0.159 USD/second (from; list 0.318; -50%)	0.159/second@480p,1s,b- (list 0.318) | 0.3405/second@720p,1s,b- (list 0.681) | 0.816/second@1080p,1s,b- (list 1.632)
+NEW	genjutsu-light	higgsfield/genjutsu-light/motion-transfer/v1.0	video	available	0.025 USD/second (from; list 0.05; -50%)	0.025/second@480p,4s,b- (list 0.05) | 0.05/second@720p,4s,b- (list 0.1) | 0.1/second@1080p,4s,b- (list 0.2)
+NEW	genjutsu-light	higgsfield/genjutsu-light/object-swap/v1.0	video	available	0.025 USD/second (from; list 0.05; -50%)	0.025/second@480p,4s,b- (list 0.05) | 0.05/second@720p,4s,b- (list 0.1) | 0.1/second@1080p,4s,b- (list 0.2)
+DOC	bytedance-seedance-2-5	bytedance/seedance-2.5/text-to-video	video	available	0.144 USD/second (from; list 0.2057; -30%)	0.144/second@480p,4s,b- (list 0.2057) | 0.7961/second@1080p,30s,b- (list 1.1373)
+DOC	bytedance-seedance-2-5	bytedance/seedance-2.5/reference-to-video	video	available	0.1728 USD/second (from; list 0.2468; -30%)	0.1728/second@480p,4s,b- (list 0.2468) | 0.9553/second@1080p,30s,b- (list 1.3647)
+DOC	bytedance-seedance-2-5	bytedance/seedance-2.5/video-edit	video	available	0.1728 USD/second (from; list 0.2468; -30%)	0.1728/second@480p,4s,b- (list 0.2468) | 0.9553/second@1080p,30s,b- (list 1.3647)
+DOC	bytedance-seedance-2-5	bytedance/seedance-2.5/image-to-video	video	available	0.144 USD/second (from; list 0.2057; -30%)	0.144/second@480p,4s,b- (list 0.2057) | 0.7961/second@1080p,30s,b- (list 1.1373)
+DOC	bytedance-seedance-2-5	bytedance/seedance-2.5/video-extend	video	available	0.1728 USD/second (from; list 0.2468; -30%)	0.1728/second@480p,4s,b- (list 0.2468) | 0.9553/second@1080p,30s,b- (list 1.3647)
+DOC	bytedance-seedance-2-0	bytedance/seedance-2.0/text-to-video	video	available	0.0985 USD/second (from; list 0.1407; -30%)	0.0985/second@480p,4s,b- (list 0.1407) | 1.0887/second@4k,15s,b- (list 1.5552)
+DOC	bytedance-seedance-2-0	bytedance/seedance-2.0/reference-to-video	video	available	0.1182 USD/second (from; list 0.1688; -30%)	0.1182/second@480p,4s,b- (list 0.1688) | 1.3064/second@4k,15s,b- (list 1.8663)
+DOC	bytedance-seedance-2-0	bytedance/seedance-2.0/image-to-video	video	available	0.0985 USD/second (from; list 0.1407; -30%)	0.0985/second@480p,4s,b- (list 0.1407) | 1.0887/second@4k,15s,b- (list 1.5552)
+DOC	wan-3-0-prime	alibaba/wan-3.0-prime/image-to-video	video	available	0.0272 USD/second (from; list 0.068; -60%)	0.0272/second@480p,2s,b- (list 0.068) | 0.056/second@720p,2s,b- (list 0.14) | 0.112/second@1080p,2s,b- (list 0.28)
+DOC	wan-3-0-prime	alibaba/wan-3.0-prime/reference-to-video	video	available	0.0272 USD/second (from; list 0.068; -60%)	0.0272/second@480p,2s,b- (list 0.068) | 0.056/second@720p,2s,b- (list 0.14) | 0.112/second@1080p,2s,b- (list 0.28)
+DOC	wan-3-0-prime	alibaba/wan-3.0-prime/text-to-video	video	available	0.0272 USD/second (from; list 0.068; -60%)	0.0272/second@480p,2s,b- (list 0.068) | 0.056/second@720p,2s,b- (list 0.14) | 0.112/second@1080p,2s,b- (list 0.28)
+DOC	wan-3-0	alibaba/wan-3.0/image-to-video	video	available	0.02 USD/second (from; list 0.05; -60%)	0.02/second@480p,2s,b- (list 0.05) | 0.04/second@720p,2s,b- (list 0.1) | 0.08/second@1080p,2s,b- (list 0.2)
+DOC	wan-3-0	alibaba/wan-3.0/text-to-video	video	available	0.02 USD/second (from; list 0.05; -60%)	0.02/second@480p,2s,b- (list 0.05) | 0.04/second@720p,2s,b- (list 0.1) | 0.08/second@1080p,2s,b- (list 0.2)
+DOC	wan-3-0	alibaba/wan-3.0/reference-to-video	video	available	0.02 USD/second (from; list 0.05; -60%)	0.02/second@480p,2s,b- (list 0.05) | 0.04/second@720p,2s,b- (list 0.1) | 0.08/second@1080p,2s,b- (list 0.2)
+NEW	kling4	kling-video/v4.0/text-to-video	video	available	0.0785 USD/second (from; list 0.157; -50%)	0.0785/second@720p,3s,b- (list 0.157) | 0.1175/second@1080p,3s,b- (list 0.235)
+NEW	kling4	kling-video/v4.0/video-edit	video	available	0.047 USD/second (from; list 0.094; -50%)	0.047/second@720p,1s,b- (list 0.094) | 0.0705/second@1080p,30s,b- (list 0.141)
+NEW	kling4	kling-video/v4.0/reference-to-video	video	available	0.047 USD/second (from; list 0.094; -50%)	0.047/second@720p,1s,b- (list 0.094) | 0.1175/second@1080p,30s,b- (list 0.235)
+NEW	kling4	kling-video/v4.0/image-to-video	video	available	0.0785 USD/second (from; list 0.157; -50%)	0.0785/second@720p,3s,b- (list 0.157) | 0.1175/second@1080p,3s,b- (list 0.235)
+DOC	kling-3-0	kling-video/v3.0/4k/text-to-video	video	available	0.21 USD/second (exact; list 0.42; -50%)	0.21/second@-,3s,b- (list 0.42)
+DOC	kling-3-0	kling-video/v3.0/pro/image-to-video	video	available	0.056 USD/second (from; list 0.112; -50%)	0.056/second@-,1s,b- (list 0.112) | 0.084/second@-,15s,b- (list 0.168)
+DOC	kling-3-0	kling-video/v3.0/std/text-to-video	video	available	0.042 USD/second (exact; list 0.084; -50%)	0.042/second@-,1s,b- (list 0.084)
+DOC	kling-3-0	kling-video/v3.0/std/image-to-video	video	available	0.042 USD/second (from; list 0.084; -50%)	0.042/second@-,1s,b- (list 0.084) | 0.063/second@-,15s,b- (list 0.126)
+DOC	kling-3-0	kling-video/v3.0-turbo/text-to-video	video	available	0.056 USD/second (from; list 0.112; -50%)	0.056/second@720p,3s,b- (list 0.112) | 0.07/second@1080p,3s,b- (list 0.14)
+DOC	kling-3-0	kling-video/v3.0/pro/text-to-video	video	available	0.056 USD/second (from; list 0.112; -50%)	0.056/second@-,1s,b- (list 0.112) | 0.084/second@-,15s,b- (list 0.168)
+DOC	kling-3-0	kling-video/v3.0-turbo/image-to-video	video	available	0.056 USD/second (from; list 0.112; -50%)	0.056/second@720p,3s,b- (list 0.112) | 0.07/second@1080p,3s,b- (list 0.14)
+DOC	kling-3-0	kling-video/v3.0/4k/image-to-video	video	available	0.21 USD/second (exact; list 0.42; -50%)	0.21/second@-,3s,b- (list 0.42)
+DOC	kling-3-0	kling-video/v3/motion-control/std	video	available	0.063 USD/second (exact; list 0.126; -50%)	0.063/second@-,1s,b- (list 0.126)
+DOC	kling-3-0	kling-video/v3/motion-control/pro	video	available	0.084 USD/second (exact; list 0.168; -50%)	0.084/second@-,1s,b- (list 0.168)
+DOC	kling-2-6	kling-video/v2.6/pro/image-to-video	video	available	0.035 USD/second (from; list 0.07; -50%)	0.035/second@-,1s,b- (list 0.07) | 0.07/second@-,5s,b- (list 0.14) | 0.07/second@-,10s,b- (list 0.14)
+DOC	kling-2-6	kling-video/v2.6/pro/text-to-video	video	available	0.035 USD/second (from; list 0.07; -50%)	0.035/second@-,1s,b- (list 0.07) | 0.07/second@-,5s,b- (list 0.14) | 0.07/second@-,10s,b- (list 0.14)
+DOC	kling-2-6	kling-video/motion-control/std	video	available	0.035 USD/second (exact; list 0.07; -50%)	0.035/second@-,1s,b- (list 0.07)
+DOC	kling-2-6	kling-video/motion-control/pro	video	available	0.056 USD/second (exact; list 0.112; -50%)	0.056/second@-,1s,b- (list 0.112)
+DOC	kling-2-5	kling-video/v2.5-turbo/standard/image-to-video	video	available	0.021 USD/second (exact; list 0.042; -50%)	0.021/second@720p,5s,b- (list 0.042)
+DOC	kling-2-5	kling-video/v2.5-turbo/pro/image-to-video	video	available	0.035 USD/second (exact; list 0.07; -50%)	0.035/second@1080p,5s,b- (list 0.07)
+DOC	kling-2-5	kling-video/v2.5-turbo/pro/text-to-video	video	available	0.035 USD/second (exact; list 0.07; -50%)	0.035/second@1080p,5s,b- (list 0.07)
+DOC	kling-o1-omni	kling-video/omni/image-reference	video	available	0.042 USD/second (from; list 0.084; -50%)	0.042/second@-,1s,b- (list 0.084) | 0.056/second@-,10s,b- (list 0.112)
+DOC	kling-o1-omni	kling-video/omni/video-reference	video	available	0.063 USD/second (from; list 0.126; -50%)	0.063/second@-,1s,b- (list 0.126) | 0.084/second@-,10s,b- (list 0.168)
+DOC	kling-o1-omni	kling-video/omni/video-edit	video	available	0.063 USD/second (exact; list 0.126; -50%)	0.063/second@-,1s,b- (list 0.126)
+DOC	kling-o1-omni	kling-video/omni/first-last-frame	video	available	0.042 USD/second (from; list 0.084; -50%)	0.042/second@-,1s,b- (list 0.084) | 0.056/second@-,5s,b- (list 0.112) | 0.056/second@-,10s,b- (list 0.112)
+DOC	kling-o3	kling-video/o3/video-edit	video	available	0.063 USD/second (exact; list 0.126; -50%)	0.063/second@-,1s,b- (list 0.126)
+DOC	kling-o3	kling-video/o3/first-last-frame	video	available	0.042 USD/second (from; list 0.084; -50%)	0.042/second@-,1s,b- (list 0.084) | 0.056/second@-,15s,b- (list 0.112)
+DOC	kling-o3	kling-video/o3/video-reference	video	available	0.063 USD/second (from; list 0.126; -50%)	0.063/second@-,1s,b- (list 0.126) | 0.084/second@-,10s,b- (list 0.168)
+DOC	kling-o3	kling-video/o3/image-reference	video	available	0.042 USD/second (exact; list 0.084; -50%)	0.042/second@-,1s,b- (list 0.084) | 0.042/second@-,15s,b- (list 0.084)
+DOC	marketing-studio-image	marketing-studio/image/sunburst	image	available	0.0107 USD/image (from; list 0.0126; -15%)	0.0107/image@1k,-s,b- (list 0.0126) | 0.6136/image@4k,-s,b- (list 0.7219)
+DOC	marketing-studio-image	marketing-studio/image/flare	image	available	0.0107 USD/image (from; list 0.0126; -15%)	0.0107/image@1k,-s,b- (list 0.0126) | 0.6136/image@4k,-s,b- (list 0.7219)
+DOC	marketing-studio-image	marketing-studio/image	image	available	0.0138 USD/image (from; list 0.0162; -15%)	0.0138/image@1k,-s,b- (list 0.0162) | 0.6136/image@4k,-s,b- (list 0.7219)
+DOC	xai/grok-imagine-image-2.0	xai/grok-imagine-image-2.0	image	available	0.04 USD/image (from; list null; -null%)	0.04/image@1k,-s,b- (list null) | 0.08/image@2k,-s,b- (list null)
+NEW	higgsfield/ai-influencer	higgsfield/ai-influencer	image	available	0.05 USD/image (exact; list null; -null%)	0.05/image@-,-s,b- (list null)
+DOC	higgsfield/cinema-studio/4.0	higgsfield/cinema-studio/4.0	video	available	0.2057 USD/second (from; list null; -null%)	0.2057/second@480p,4s,b- (list null) | 0.4623/second@720p,30s,b- (list null)
+DOC	minimax-hailuo-2-3	minimax/hailuo-2.3/standard/image-to-video	video	available	0.0117 USD/second (from; list 0.0467; -75%)	0.0117/second@-,6s,b- (list 0.0467) | 0.014/second@-,10s,b- (list 0.056)
+DOC	minimax-hailuo-2-3	minimax/hailuo-2.3/standard/text-to-video	video	available	0.0117 USD/second (from; list 0.0467; -75%)	0.0117/second@768p,6s,b- (list 0.0467) | 0.014/second@768p,10s,b- (list 0.056)
+DOC	happy-horse-1-0	alibaba/happy-horse/text-to-video	video	available	0.07 USD/second (from; list 0.14; -50%)	0.07/second@720p,3s,b- (list 0.14) | 0.14/second@1080p,3s,b- (list 0.28)
+DOC	happy-horse-1-0	alibaba/happy-horse/image-to-video	video	available	0.07 USD/second (from; list 0.14; -50%)	0.07/second@720p,2s,b- (list 0.14) | 0.14/second@1080p,2s,b- (list 0.28)
+DOC	happy-horse-1-0	alibaba/happy-horse/reference-to-video	video	available	0.07 USD/second (from; list 0.14; -50%)	0.07/second@720p,2s,b- (list 0.14) | 0.14/second@1080p,2s,b- (list 0.28)
+DOC	happy-horse-1-1	alibaba/happy-horse/v1.1/reference-to-video	video	available	0.07 USD/second (from; list 0.14; -50%)	0.07/second@720p,2s,b- (list 0.14) | 0.09/second@1080p,2s,b- (list 0.18)
+DOC	happy-horse-1-1	alibaba/happy-horse/v1.1/image-to-video	video	available	0.07 USD/second (from; list 0.14; -50%)	0.07/second@720p,2s,b- (list 0.14) | 0.09/second@1080p,2s,b- (list 0.18)
+DOC	happy-horse-1-1	alibaba/happy-horse/v1.1/text-to-video	video	available	0.07 USD/second (from; list 0.14; -50%)	0.07/second@720p,3s,b- (list 0.14) | 0.09/second@1080p,3s,b- (list 0.18)
+DOC	minimax-h3	minimax/h3/image-to-video	video	available	0.065 USD/second (exact; list 0.13; -50%)	0.065/second@2K,5s,b- (list 0.13)
+DOC	minimax-h3	minimax/h3/text-to-video	video	available	0.065 USD/second (exact; list 0.13; -50%)	0.065/second@2K,5s,b- (list 0.13)
+DOC	minimax-h3	minimax/h3/reference-to-video	video	available	0.065 USD/second (exact; list 0.13; -50%)	0.065/second@2K,1s,b- (list 0.13) | 0.065/second@2K,10s,b- (list 0.13) | 0.065/second@2K,15s,b- (list 0.13)
+DOC	wan-2-6	wan/v2.6/text-to-video	video	available	0.05 USD/second (from; list 0.1; -50%)	0.05/second@720p,5s,b- (list 0.1) | 0.075/second@1080p,5s,b- (list 0.15)
+DOC	wan-2-6	wan/v2.6/image-to-video	video	available	0.05 USD/second (from; list 0.1; -50%)	0.05/second@480p,5s,b- (list 0.1) | 0.05/second@720p,5s,b- (list 0.1) | 0.075/second@1080p,5s,b- (list 0.15)
+DOC	wan-2-6	wan/v2.6/reference-to-video	video	available	0.05 USD/second (from; list 0.1; -50%)	0.05/second@720p,5s,b- (list 0.1) | 0.075/second@1080p,5s,b- (list 0.15)
+DOC	wan-2-7	wan/v2.7/image-to-video	video	available	0.05 USD/second (from; list 0.1; -50%)	0.05/second@720p,2s,b- (list 0.1) | 0.075/second@1080p,2s,b- (list 0.15)
+DOC	wan-2-7	wan/v2.7/reference-to-video	video	available	0.05 USD/second (from; list 0.1; -50%)	0.05/second@720p,1s,b- (list 0.1) | 0.075/second@1080p,10s,b- (list 0.15)
+DOC	wan-2-7	wan/v2.7/text-to-video	video	available	0.05 USD/second (from; list 0.1; -50%)	0.05/second@720p,2s,b- (list 0.1) | 0.075/second@1080p,2s,b- (list 0.15)
+DOC	pixverse-6	pixverse/v6/image-to-video	video	available	0.0978 USD/second (exact; list 0.115; -15%)	0.0978/second@1080p,15s,b- (list 0.115)
+DOC	pixverse-6	pixverse/v6/text-to-video	video	available	0.0978 USD/second (exact; list 0.115; -15%)	0.0978/second@1080p,15s,b- (list 0.115)
+DOC	higgsfield-ai/soul/standard	higgsfield-ai/soul/standard	image	available	0.0938 USD/image (from; list null; -null%)	0.0938/image@720p,-s,b1 (list null) | 0.1875/image@1080p,-s,b1 (list null)
+DOC	higgsfield/ads-studio/v1.0	higgsfield/ads-studio/v1.0	image	available	0.084 USD/image (exact; list null; -null%)	0.084/image@2k,-s,b1 (list null)
+DOC	ideogram/v4.0	ideogram/v4.0	image	available	0.03 USD/image (exact; list null; -null%)	0.03/image@-,-s,b- (list null)
+DOC	ltx-2-5-fast	lightricks/ltx-2.5/image-to-video/fast	video	available	0.09 USD/second (from; list null; -null%)	0.09/second@720p,6s,b- (list null) | 0.13/second@1080p,6s,b- (list null) | 0.19/second@2k,6s,b- (list null) | 0.3/second@4k,6s,b- (list null)
+DOC	ltx-2-5-fast	lightricks/ltx-2.5/text-to-video/fast	video	available	0.09 USD/second (from; list null; -null%)	0.09/second@720p,6s,b- (list null) | 0.13/second@1080p,6s,b- (list null) | 0.19/second@2k,6s,b- (list null) | 0.3/second@4k,6s,b- (list null)
+DOC	ltx-2-5-pro	lightricks/ltx-2.5/text-to-video/pro	video	available	0.12 USD/second (from; list null; -null%)	0.12/second@720p,6s,b- (list null) | 0.17/second@1080p,6s,b- (list null)
+DOC	ltx-2-5-pro	lightricks/ltx-2.5/image-to-video/pro	video	available	0.12 USD/second (from; list null; -null%)	0.12/second@720p,6s,b- (list null) | 0.17/second@1080p,6s,b- (list null)
+DOC	qwen-image-3	alibaba/qwen-image-3/edit	image	available	0.04 USD/image (from; list null; -null%)	0.04/image@1k,-s,b- (list null) | 0.075/image@2k,-s,b- (list null)
+DOC	qwen-image-3	alibaba/qwen-image-3/text-to-image	image	available	0.04 USD/image (from; list null; -null%)	0.04/image@1k,-s,b- (list null) | 0.075/image@2k,-s,b- (list null)
+DOC	recraft-4-1	recraft/v4.1/utility/text-to-image	image	available	0.035 USD/image (exact; list null; -null%)	0.035/image@1k,-s,b1 (list null)
+DOC	recraft-4-1	recraft/v4.1/text-to-image	image	available	0.035 USD/image (exact; list null; -null%)	0.035/image@1k,-s,b1 (list null)
+DOC	recraft-4-1	recraft/v4.1/pro/text-to-image	image	available	0.21 USD/image (exact; list null; -null%)	0.21/image@2k,-s,b1 (list null)
+DOC	recraft-4-1	recraft/v4.1/utility/pro/text-to-image	image	available	0.21 USD/image (exact; list null; -null%)	0.21/image@2k,-s,b1 (list null)
+DOC	soul-2	higgsfield-ai/soul/v2/standard	image	available	0.0032 USD/image (from; list null; -null%)	0.0032/image@720p,-s,b1 (list null) | 0.0057/image@1080p,-s,b1 (list null)
+NEW	soul-2	higgsfield-ai/soul/v2/image-to-image	image	available	0.0032 USD/image (from; list null; -null%)	0.0032/image@720p,-s,b1 (list null) | 0.0057/image@1080p,-s,b1 (list null)
+DOC	xai/grok-imagine-video/v1.5/reference-to-video	xai/grok-imagine-video/v1.5/reference-to-video	video	available	0.08 USD/second (from; list null; -null%)	0.08/second@480p,1s,b- (list null) | 0.25/second@1080p,15s,b- (list null)
+DOC	z-image/turbo	z-image/turbo	image	available	0.015 USD/image (exact; list null; -null%)	0.015/image@1k,-s,b- (list null) | 0.015/image@2k,-s,b- (list null)
+
+CATALOG count 39 keys catalog_type,workflow_slug,display,og_description,id,slug,title,description,search_summary,company,preview_image,preview_video,output_types,tags,availability_state,default_mode_id,entry_points,pricing,released_on
+model	bytedance-seedance-2-5	Seedance 2.5	video	available		{"a":"0.144","u":"second","q":"from"}	
+model	genjutsu-light	Genjutsu Light	video	available		{"a":"0.025","u":"second","q":"from"}	
+model	genjutsu	Genjutsu	video	available		{"a":"0.159","u":"second","q":"from"}	
+model	kling4	Kling 4.0	video	available		{"a":"0.0785","u":"second","q":"from"}	
+model	minimax-h3	MiniMax H3	video	available		{"a":"0.065","u":"second","q":"exact"}	
+model	wan-3-0-prime	Wan 3.0 Prime	video	available		{"a":"0.0272","u":"second","q":"from"}	
+model	xai/grok-imagine-image-2.0	Grok Imagine 2.0	image	available		{"a":"0.04","u":"image","q":"from"}	
+model	marketing-studio-image	Marketing Studio Image	image	available		{"a":"0.0138","u":"image","q":"from"}	
+model	bytedance-seedance-2-0	Seedance 2.0	video	available		{"a":"0.0985","u":"second","q":"from"}	
+model	higgsfield/ai-influencer	AI Influencer	image	available		{"a":"0.05","u":"image","q":"exact"}	
+model	higgsfield/cinema-studio/4.0	Cinema Studio 4.0	video	available		{"a":"0.2057","u":"second","q":"from"}	
+model	soul-2	Soul 2	image	available		{"a":"0.0032","u":"image","q":"from"}	
+workflow	genjutsu	Genjutsu	video	available	workflows/genjutsu	{"a":"0.159","u":"second","q":"from"}	
+model	kling-3-0	Kling 3.0	video	available		{"a":"0.042","u":"second","q":"exact"}	
+model	wan-3-0	Wan 3.0	video	available		{"a":"0.02","u":"second","q":"from"}	
+model	ltx-2-5-fast	LTX 2.5 Fast	video	available		{"a":"0.09","u":"second","q":"from"}	
+model	ltx-2-5-pro	LTX 2.5 Pro	video	available		{"a":"0.12","u":"second","q":"from"}	
+model	xai/grok-imagine-video/v1.5/reference-to-video	Grok Imagine Video 1.5	video	available		{"a":"0.08","u":"second","q":"from"}	
+model	wan-2-7	Wan 2.7	video	available		{"a":"0.05","u":"second","q":"from"}	
+model	happy-horse-1-1	Happy Horse 1.1	video	available		{"a":"0.07","u":"second","q":"from"}	
+model	ideogram/v4.0	Ideogram 4.0	image	available		{"a":"0.03","u":"image","q":"exact"}	
+model	recraft-4-1	Recraft 4.1	image	available		{"a":"0.035","u":"image","q":"exact"}	
+model	happy-horse-1-0	Happy Horse 1.0	video	available		{"a":"0.07","u":"second","q":"from"}	
+model	pixverse-6	PixVerse 6	video	available		{"a":"0.0978","u":"second","q":"exact"}	
+model	kling-o3	Kling O3	video	available		{"a":"0.042","u":"second","q":"from"}	
+model	kling-2-6	Kling 2.6	video	available		{"a":"0.035","u":"second","q":"from"}	
+model	kling-o1-omni	Kling O1 (Omni)	video	available		{"a":"0.042","u":"second","q":"from"}	
+model	wan-2-6	Wan 2.6	video	available		{"a":"0.05","u":"second","q":"from"}	
+model	minimax-hailuo-2-3	MiniMax Hailuo 2.3	video	available		{"a":"0.0117","u":"second","q":"from"}	
+model	kling-2-5	Kling 2.5	video	available		{"a":"0.021","u":"second","q":"exact"}	
+model	higgsfield-ai/soul/standard	Soul Standard	image	available		{"a":"0.0938","u":"image","q":"from"}	
+workflow	ads-studio	Ads Studio	image	available	workflows/ads-studio	{"a":"0.084","u":"image","q":"from"}	
+workflow	cinema-studio-4-0	Cinema Studio 4.0	video	available	workflows/cinema-studio-4-0	{"a":"0.2057","u":"second","q":"from"}	
+model	qwen-image-3	Qwen Image 3	image	available		{"a":"0.04","u":"image","q":"from"}	
+model	z-image/turbo	Z-Image Turbo	image	available		{"a":"0.015","u":"image","q":"exact"}	
+workflow	product-shots	Product shots	image	available	workflows/product-shots	{"a":"0.0138","u":"image","q":"from"}	
+workflow	graphic-ads	Graphic ads	image	available	workflows/graphic-ads	{"a":"0.0138","u":"image","q":"from"}	
+workflow	marketplace-design	Marketplace design	image	available	workflows/marketplace-design	{"a":"0.0138","u":"image","q":"from"}	
+
+DOC endpointIds NOT in public pricing:
+  higgsfield/genjutsu/restyle/v1.0
+  higgsfield-ai/soul/cinema
