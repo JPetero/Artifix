@@ -24,7 +24,7 @@ Last updated 2026-10-26. Decisions live in `docs/decisions.md` (§13 wins). This
 
 **Updated 2026-10-26 by the owner:** Paddle → WaveSpeed (mature provider, verify its terms first) → AI clipper → Local GPU.
 
-The movie generator is a future update. Anything that doesn't fit gets a full build spec.
+The movie generator is a future update (an admin-lean version is done, decision 13.43). Anything that doesn't fit gets a full build spec.
 
 ## Next, in order
 1. **Done 2026-10-26: Paddle replaces Stripe** (decision 13.39). Checkout (server-made transactions opened with Paddle.js), plan switches, the customer portal, the signed webhook `/api/webhooks/paddle`, affiliate discounts and commissions, refunds and chargebacks are on Paddle Billing; Stripe and the Stripe Connect payout method are removed (payouts: PayPal / Wise / GCash via Xendit). Ledger, buckets and plans unchanged. Verified with unit tests and signed test events only: **the first sandbox run-through (docs/deploy.md "Paddle checklist" step 8) is still to do**, and the mature feature stays off (`MATURE_CONTENT_ENABLED` unset) for Paddle's review. Still open from the original item: ID and age verification (below).
@@ -33,6 +33,7 @@ The movie generator is a future update. Anything that doesn't fit gets a full bu
    - Inputs: upload or a direct video-file link. Never download from YouTube, TikTok or Instagram.
    - Pipeline: transcription for captions/subtitles, an AI edit plan (cuts, highlights, transitions, effects), rendering via the Shotstack API (`SHOTSTACK_API_KEY`), with rendered minutes priced into credits.
 4. **Long video mode** (replaces the movie creator).
+   - **Movie creator: admin-lean done 2026-10-26 (decision 13.43).** `/admin/movies` (admin nav "Movies"): idea → OpenAI or heuristic scene plan (editable: reorder, edit, delete) → cost preview (list price per shot via priceFor, waived for admins) + required disclaimer → shots one at a time through the normal generation pipeline (any enabled cloud video model, or Local GPU Wan), library reference images and last-frame continuation where the catalog has a start-frame role → ElevenLabs narration per scene and music (ducked) → local ffmpeg assembly (cuts/crossfades, burned captions) → MP4. Stop keeps finished shots; Resume continues from the unfinished ones. Unverified: a real end-to-end run (keys, ffmpeg, a live provider). **Still future:** the user-facing version, the plan caps below, and the Ultra consistency tier.
    - Pipeline: prompt → AI scene plan → sequential clips (extend/last-frame continuation where supported) → stitch, music/voice (ElevenLabs), captions → render.
    - Cost preview plus a required disclaimer (high credit use, charged per clip, consistency not guaranteed, stopping keeps finished clips).
    - Plan caps: Free 30 s, Starter 2 min, Plus 10 min, Ultra 30+ min.
