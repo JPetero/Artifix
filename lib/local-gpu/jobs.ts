@@ -50,36 +50,46 @@ export type LocalGpuJob = {
 export const JOB_ID = /^[a-f0-9-]{36}$/
 export const FILE_NAME = /^[\w-]+\.(png|jpg|jpeg|webp|mp4|webm|gif)$/
 
-export function createJobStore(dataDir: string) {
-  const file = join(dataDir, "jobs.json")
+/**
+ * One JSON array file under dataDir. Read-modify-write cycles are
+ * serialized within this process. Shared by the Local GPU queue and the
+ * local clipper (decision 13.42).
+ */
+export function createJsonFile<T>(dataDir: string, fileName: string) {
+  const file = join(dataDir, fileName)
   let chain: Promise<unknown> = Promise.resolve()
 
-  async function readAll(): Promise<LocalGpuJob[]> {
+  async function readAll(): Promise<T[]> {
     try {
-      return JSON.parse(await readFile(file, "utf8")) as LocalGpuJob[]
+      return JSON.parse(await readFile(file, "utf8")) as T[]
     } catch {
       return []
     }
   }
 
-  async function writeAll(jobs: LocalGpuJob[]) {
+  async function writeAll(items: T[]) {
     await mkdir(dataDir, { recursive: true })
     const tmp = `${file}.${process.pid}.tmp`
-    await writeFile(tmp, JSON.stringify(jobs, null, 2))
+    await writeFile(tmp, JSON.stringify(items, null, 2))
     await rename(tmp, file)
   }
 
-  /** Serializes read-modify-write cycles within this process. */
-  function mutate<T>(fn: (jobs: LocalGpuJob[]) => T | Promise<T>): Promise<T> {
+  function mutate<R>(fn: (items: T[]) => R | Promise<R>): Promise<R> {
     const next = chain.then(async () => {
-      const jobs = await readAll()
-      const result = await fn(jobs)
-      await writeAll(jobs)
+      const items = await readAll()
+      const result = await fn(items)
+      await writeAll(items)
       return result
     })
     chain = next.catch(() => {})
     return next
   }
+
+  return { readAll, mutate }
+}
+
+export function createJobStore(dataDir: string) {
+  const { readAll, mutate } = createJsonFile<LocalGpuJob>(dataDir, "jobs.json")
 
   return {
     dataDir,

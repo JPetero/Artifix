@@ -143,3 +143,40 @@ Then set `LOCAL_GPU_URL=https://gpu.example.com` and `LOCAL_GPU_TOKEN=<long rand
    - cache latents and text-encoder outputs; mixed precision bf16;
    - about 1500–3000 steps, saving every 250; caption each image with a unique trigger word.
 4. **Use it:** create a character preset with the checkpoint, the LoRA (0.7–0.9) and the trigger word in the base prompt, and optionally a face reference. Then generate with **SDXL face reference** (or text to image) with the **face detail pass** on, and finish with the **tiled upscale** (×2 for 2K, ×4 for 4K, denoise 0.25–0.35).
+
+## 10. Local AI clipper (/admin/clipper, decision 13.42)
+
+One long video into ranked 15–90 s vertical clips with word-by-word captions, on this machine for free. It needs no ComfyUI (`LOCAL_GPU_URL` is not required); like Local GPU mode it is admin + verified 2FA only and off in production builds. Jobs live in `.data/local-gpu/clipper.json` and `.data/local-gpu/clipper/<job id>/`.
+
+**Inputs:** an MP4, MOV or WebM upload (up to 4 GB), or an https link to a video file. Google Drive (`drive.google.com/file/d/<id>/…`, shared as "anyone with the link") and Dropbox (`dropbox.com/scl/fi/…` or `/s/…`) share links are converted to direct downloads. YouTube, TikTok and Instagram links are refused. Every job needs the checkbox "I own this content or the creator authorized clipping", stored with a timestamp.
+
+**1. ffmpeg** (with libass, for burned-in captions): the same detection as above (`LOCAL_GPU_FFMPEG`, `ffmpeg-static`, `ffmpeg` on PATH). The gyan.dev "full" or "essentials" Windows builds include libass. Optional: `LOCAL_CLIPPER_ENCODER=h264_nvenc` encodes on the RTX 4060 (default `libx264`).
+
+**2. Python + faster-whisper** (transcription with word timestamps and the VAD filter):
+
+```powershell
+# Python 3.10–3.12 from python.org (tick "Add python.exe to PATH")
+py -3.12 -m venv C:\clipper-venv
+C:\clipper-venv\Scripts\pip install faster-whisper
+# CUDA 12 on the RTX 4060 (current NVIDIA driver; no CUDA toolkit needed):
+C:\clipper-venv\Scripts\pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+C:\clipper-venv\Scripts\python scripts\clipper\transcribe.py --check
+```
+
+If `--check` reports `"cuda": false` or a cuDNN DLL error, the helper still runs on the CPU (slower). If the pip CUDA wheels are not found at run time, add `C:\clipper-venv\Lib\site-packages\nvidia\cublas\bin` and `…\nvidia\cudnn\bin` to PATH, or install cuDNN 9 for CUDA 12 from NVIDIA.
+
+`.env.local`:
+
+```
+LOCAL_CLIPPER_PYTHON=C:\clipper-venv\Scripts\python.exe
+LOCAL_CLIPPER_WHISPER_MODEL=small    # small (fast, ~1 GB VRAM) or medium (~2–3 GB); large-v3 int8 fits 8 GB but is slower
+LOCAL_CLIPPER_WHISPER_DEVICE=auto    # auto | cuda | cpu
+```
+
+The model downloads from Hugging Face on the first run. On CUDA the helper uses `int8_float16`; on the CPU, `int8`.
+
+**3. Highlights:** with `OPENAI_API_KEY` set, an OpenAI edit plan (Responses API, `POST /v1/responses` with a strict JSON schema; model `LOCAL_CLIPPER_OPENAI_MODEL`, default `gpt-5-mini`). Only the transcript text with sentence times is sent, never audio or video. The answer is validated (sentence-snapped, inside the source, 15–90 s, no overlaps), retried once, and otherwise replaced by the heuristic. Without a key: the heuristic (sentence boundaries, hook phrases, questions, loudness per second from the helper).
+
+**4. Render:** pick clips, adjust in/out times, choose captions (Bold, Boxed, Karaoke or none), the safe zone (TikTok, Reels, Shorts), 9:16 center crop or the original aspect, and fades. Each clip is cut and re-encoded with captions burned in from a generated ASS file. Progress shows `rendering k/N`; cancel stops the running ffmpeg; retry resumes with the clips not yet rendered. Download each clip, or `clips.zip` (all clips plus `clips.txt` with titles, reasons and hashtags). Real footage carries no AI label.
+
+**Unverified:** a real faster-whisper run on the RTX 4060, the OpenAI call against the live API, and caption looks on device (font: Arial via libass).

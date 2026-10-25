@@ -45,8 +45,10 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   matcher: [
     {
-      // Every page and route except static build output and the icon.
-      source: "/((?!_next/static|_next/image|favicon.ico|icon.svg).*)",
+      // Every page and route except static build output, the icon and the
+      // clipper upload (a raw video body; the proxy would cap it at 10 MB).
+      source:
+        "/((?!_next/static|_next/image|favicon.ico|icon.svg|api/admin/clipper/upload).*)",
       // Prefetches render no HTML of their own.
       missing: [
         { type: "header", key: "next-router-prefetch" },

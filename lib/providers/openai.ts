@@ -218,3 +218,73 @@ export function parseUsage(value: unknown): TokenUsage | null {
     textOutput,
   }
 }
+
+/**
+ * A structured-output text call on OpenAI's Responses API (the local
+ * clipper's edit plan, decision 13.42):
+ *
+ *   POST {OPENAI_API_BASE_URL}/responses
+ *   { model, instructions, input, text: { format: { type: "json_schema",
+ *     name, schema, strict: true } } }
+ *
+ * The answer is the `output_text` content of the `message` items in
+ * `output[]` (the raw HTTP body has no `output_text` shortcut; that is an
+ * SDK helper), parsed as JSON. Throws ProviderError on HTTP failures and a
+ * plain Error when no JSON text came back.
+ */
+export async function openAiJsonResponse(options: {
+  baseUrl: string
+  apiKey: string
+  model: string
+  instructions: string
+  input: string
+  schemaName: string
+  schema: Record<string, unknown>
+  fetch?: typeof fetch
+}): Promise<unknown> {
+  const response = await providerFetch({
+    provider: "openai",
+    method: "POST",
+    url: `${options.baseUrl.replace(/\/+$/, "")}/responses`,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${options.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: options.model,
+      instructions: options.instructions,
+      input: options.input,
+      store: false,
+      text: {
+        format: {
+          type: "json_schema",
+          name: options.schemaName,
+          schema: options.schema,
+          strict: true,
+        },
+      },
+    }),
+    timeoutMs: 120_000,
+    errorOf: openAiError,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+  })
+  return JSON.parse(responseOutputText(parseJson(response.bytes)))
+}
+
+/** Joins the `output_text` parts of a Responses API body. */
+export function responseOutputText(payload: unknown): string {
+  const parts: string[] = []
+  const output = asRecord(payload).output
+  for (const item of Array.isArray(output) ? output : []) {
+    const record = asRecord(item)
+    if (record.type !== "message") continue
+    const content = record.content
+    for (const part of Array.isArray(content) ? content : []) {
+      const p = asRecord(part)
+      if (p.type === "output_text" && typeof p.text === "string")
+        parts.push(p.text)
+    }
+  }
+  if (!parts.length) throw new Error("OpenAI returned no output text.")
+  return parts.join("")
+}

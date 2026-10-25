@@ -29,7 +29,7 @@ The movie generator is a future update. Anything that doesn't fit gets a full bu
 ## Next, in order
 1. **Done 2026-10-26: Paddle replaces Stripe** (decision 13.39). Checkout (server-made transactions opened with Paddle.js), plan switches, the customer portal, the signed webhook `/api/webhooks/paddle`, affiliate discounts and commissions, refunds and chargebacks are on Paddle Billing; Stripe and the Stripe Connect payout method are removed (payouts: PayPal / Wise / GCash via Xendit). Ledger, buckets and plans unchanged. Verified with unit tests and signed test events only: **the first sandbox run-through (docs/deploy.md "Paddle checklist" step 8) is still to do**, and the mature feature stays off (`MATURE_CONTENT_ENABLED` unset) for Paddle's review. Still open from the original item: ID and age verification (below).
 2. **Commit, push, launch.** The owner creates accounts and keys per `docs/deploy.md` and imports the repo into Vercel. We E2E-test a preview, then promote.
-3. **AI editor/clipper.**
+3. **AI editor/clipper.** Admin-local path **done 2026-10-26 (decision 13.42)**: `/admin/clipper` (upload or Drive/Dropbox/direct link, faster-whisper, OpenAI or heuristic highlights, 9:16 + word-by-word ASS captions, batch render + ZIP). Owner: install Python + faster-whisper per docs/local-gpu.md §10. Still to build: path B (Shotstack for site users, credits) per docs/specs/ai-clipper.md.
    - Inputs: upload or a direct video-file link. Never download from YouTube, TikTok or Instagram.
    - Pipeline: transcription for captions/subtitles, an AI edit plan (cuts, highlights, transitions, effects), rendering via the Shotstack API (`SHOTSTACK_API_KEY`), with rendered minutes priced into credits.
 4. **Long video mode** (replaces the movie creator).

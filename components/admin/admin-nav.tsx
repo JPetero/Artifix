@@ -18,6 +18,7 @@ const SECTIONS = [
   { href: "/admin/payouts", label: "Payouts", support: false },
   { href: "/admin/revenue", label: "Revenue", support: false },
   { href: "/admin/local-gpu", label: "Local GPU", support: false },
+  { href: "/admin/clipper", label: "Clipper", support: false },
   { href: "/admin/security", label: "Security", support: true },
 ] as const
 
