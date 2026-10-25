@@ -1,5 +1,23 @@
 # Artifix: build status and open work
 
+## NEXT SESSION: finish the free-tier launch (exact steps, 2026-10-26)
+
+The owner created accounts for Vercel, Backblaze B2 and Google Cloud (signed in, in the browser pane); MongoDB Atlas is not added yet. Vercel project `artifix-studio` (team `artifix2`) deploys `main`; 20 non-secret settings are in, including `SKIP_ENV_VALIDATION=1` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check the latest deployment's build first (commit `571f9b8` fixed the Hobby cron limit).
+
+1. **MongoDB:** the owner adds the MongoDB Atlas integration in the Vercel project (Storage → MongoDB Atlas → Add, free M0); it sets `MONGODB_URI`.
+2. **Storage (Backblaze B2):** create a public bucket (e.g. `artifix-media`) and an application key limited to it. Settings: `R2_ENDPOINT=https://s3.<region>.backblazeb2.com`, `R2_REGION=<region>`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL=https://f00X.backblazeb2.com/file/<bucket>`. Set CORS with S3 `PutBucketCors` (PUT/GET/HEAD from `https://artifix-studio.vercel.app`, headers content-type and content-length).
+3. **Google sign-in:** in Google Cloud, create a project, set the OAuth consent screen to external, and create a web OAuth client with redirect URI `https://artifix-studio.vercel.app/api/auth/callback/google` → `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `NEXT_PUBLIC_AUTH_GOOGLE=1`.
+4. **Secrets file:** write the secrets to a gitignored `.env.vercel` (`AUTH_SECRET`, `CRON_SECRET`, `HF_CREDENTIALS`, `PADDLE_API_KEY` (sandbox), `PADDLE_WEBHOOK_SECRET`, the storage and Google values) for the owner to import in Vercel → Environment Variables. Never type keys into web forms. Then remove `SKIP_ENV_VALIDATION` and redeploy.
+5. **Paddle sandbox:** in Website approval, add `artifix-studio.vercel.app`; set Checkout settings → Default payment link to `https://artifix-studio.vercel.app/account/billing` (Paddle refused `localhost`); add a notification destination `https://artifix-studio.vercel.app/api/webhooks/paddle` with the events in docs/deploy.md and copy its secret into `PADDLE_WEBHOOK_SECRET`. Then buy the small pack with a test card.
+6. **Admin:** `pnpm admin:2fa-bootstrap peterojosh@gmail.com` against the Atlas URI, then enroll Google Authenticator on the live site.
+
+## Local quality (2026-10-26)
+- RealVisXL V5 with the new defaults gives photographic portraits (32 s at 832×1216 on the RTX 4060). Wan 2.2 5B (720p) is installed and checksum-verified; the test clip is in Downloads ("video-WAN22-720p-after.mp4") once rendered.
+- **Owner ask still open:** "Doll Factory-level" consistent AI models and 1080p videos of 10–15+ minutes. Plan:
+  - **Consistency:** train one character LoRA per AI model (OneTrainer or kohya_ss, SDXL LoRA fits 8 GB), use it in images and as start frames for Wan 2.2 image-to-video. IP-Adapter FaceID / InstantID depend on InsightFace (non-commercial), so a LoRA is the commercial route.
+  - **1080p:** render 720p, then upscale each clip (Real-ESRGAN x4 via ComfyUI's built-in `ImageUpscaleWithModel` and ffmpeg, or ComfyUI-VideoHelperSuite batches), with optional RIFE interpolation.
+  - **Length:** long-form already chains 5 s clips from the last frame. A 15-minute video is ~180 clips, about 60 h on the 4060 (overnight batches), or a rented 24–48 GB GPU via `LOCAL_GPU_URL`.
+
 Last updated 2026-10-26. Decisions live in `docs/decisions.md` (§13 wins). This file tracks what is done and what is next.
 
 ## Done
