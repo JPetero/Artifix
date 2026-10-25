@@ -297,7 +297,10 @@ export async function executePayout(
     const unclearAt = claimed.unclearAt ?? new Date()
     if (claimed.submitAttempts >= MAX_SUBMIT_ATTEMPTS) return hold(unclearAt)
     // Stays processing without a provider answer; the sync job retries.
-    await payoutRequests.updateOne({ _id: claimed._id }, { $set: { unclearAt } })
+    await payoutRequests.updateOne(
+      { _id: claimed._id },
+      { $set: { unclearAt } }
+    )
     return { ...claimed, unclearAt }
   }
   const set = applyState(state, new Date())

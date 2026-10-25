@@ -29,8 +29,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: remote ? 2 : 3,
   retries: 0,
-  timeout: 90_000,
-  expect: { timeout: 20_000 },
+  // Generous: `next dev` compiles a route on its first request.
+  timeout: 180_000,
+  expect: { timeout: 30_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.E2E_BASE_URL || E2E.appUrl,
@@ -39,7 +40,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    actionTimeout: 20_000,
+    actionTimeout: 45_000,
     navigationTimeout: 60_000,
   },
   // One project per mode, so a plain `pnpm e2e` never runs both.

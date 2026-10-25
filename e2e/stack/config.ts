@@ -22,6 +22,12 @@ export const E2E = {
   distDir: ".next-e2e",
   signupBonus: 50,
   adminEmail: "e2e-admin@artifix.test",
+  /** One admin per scenario: each enrolls its own authenticator (decision 13.37). */
+  adminEmails: [1, 2, 3, 4, 5, 6].map((n) => `e2e-admin${n}@artifix.test`),
+  supportEmail: "e2e-support@artifix.test",
+  ownerEmail: "e2e-owner@artifix.test",
+  // Fake numbers (the 555 range); the dev SMS mock only writes files.
+  recoveryPhones: "+15550001111,+15550002222",
   cronSecret: "e2e-cron-secret-0123456789abcdef0123456789",
   webhookSecret: "e2e-webhook-token-secret-0123456789abcdef",
   // The fixed secret the mock Higgsfield signs webhooks with (README).
@@ -43,7 +49,17 @@ export function appEnv(): Record<string, string> {
     // Empty: the dev mail transport writes links to .data/dev-mail.
     AUTH_RESEND_KEY: "",
     SIGNUP_BONUS_CREDITS: String(E2E.signupBonus),
-    ADMIN_EMAILS: E2E.adminEmail,
+    ADMIN_EMAILS: [E2E.adminEmail, ...E2E.adminEmails].join(","),
+    SUPPORT_EMAILS: E2E.supportEmail,
+    OWNER_RECOVERY_EMAIL: E2E.ownerEmail,
+    ADMIN_RECOVERY_PHONES: E2E.recoveryPhones,
+    TWILIO_ACCOUNT_SID: "",
+    TWILIO_AUTH_TOKEN: "",
+    TWILIO_VERIFY_SERVICE_SID: "",
+    TWILIO_MESSAGING_SERVICE_SID: "",
+    SUPPORT_EMAIL: "",
+    // The mature permission is off by default; the E2E mature case needs it on.
+    MATURE_CONTENT_ENABLED: "1",
     MONGODB_URI: E2E.mongoUri,
     MONGODB_DB: E2E.db,
     HF_API_BASE_URL: hf,

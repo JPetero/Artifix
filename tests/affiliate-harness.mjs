@@ -59,7 +59,7 @@ export async function getCurrentUser() {
   const { users } = await getCollections();
   const user = await users.findOne({ _id: new globalThis.__ObjectId(id) });
   if (!user) return null;
-  const role = user.role === "admin" ? "admin" : "user";
+  const role = user.role === "admin" || user.role === "support" ? user.role : "user";
   return { id, email: user.email, role, isAdmin: role === "admin" };
 }
 `)}`

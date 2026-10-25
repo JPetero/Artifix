@@ -13,7 +13,7 @@ import {
   statusTone,
 } from "@/components/admin/admin-ui"
 import { moderateGeneration } from "@/lib/admin/actions"
-import { requireAdminPage } from "@/lib/admin/page-guard"
+import { requireSupportPage } from "@/lib/admin/page-guard"
 import { listReportGroups } from "@/lib/admin/reads"
 import { REPORT_REASON_LABELS } from "@/lib/community/rules"
 import type { ReportReason } from "@/lib/db/schemas"
@@ -30,7 +30,7 @@ function reasonLabel(reason: string): string {
  * closes its reports; Dismiss closes them and keeps it public.
  */
 export default async function AdminModerationPage() {
-  await requireAdminPage()
+  await requireSupportPage()
   const groups = await listReportGroups()
   return (
     <>

@@ -206,7 +206,8 @@ export function parseUsage(value: unknown): TokenUsage | null {
   const inDetails = asRecord(usage.input_tokens_details)
   const outDetails = asRecord(usage.output_tokens_details)
   const imageInput = tokenCount(inDetails.image_tokens) ?? 0
-  const textInput = tokenCount(inDetails.text_tokens) ?? Math.max(0, input - imageInput)
+  const textInput =
+    tokenCount(inDetails.text_tokens) ?? Math.max(0, input - imageInput)
   const textOutput = tokenCount(outDetails.text_tokens) ?? 0
   const imageOutput =
     tokenCount(outDetails.image_tokens) ?? Math.max(0, output - textOutput)

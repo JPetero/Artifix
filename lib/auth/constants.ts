@@ -71,3 +71,9 @@ export function safeCallbackPath(value: unknown): string {
   if (/^\/login(?:[/?#]|$)/.test(trimmed)) return DEFAULT_CALLBACK_PATH
   return trimmed
 }
+
+/** Request header proxy.ts sets to the path and query (decision 13.37). */
+export const PATH_HEADER = "x-artifix-path"
+
+/** Where a session waiting for its authenticator code is kept (decision 13.37). */
+export const TWO_FACTOR_PATH = "/login/2fa"

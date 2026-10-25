@@ -6,7 +6,7 @@
  */
 export type HeaderAccount = {
   email: string
-  role: "user" | "admin"
+  role: "user" | "admin" | "support"
   credits: number | null
 }
 

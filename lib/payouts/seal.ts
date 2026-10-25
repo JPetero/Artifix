@@ -15,17 +15,21 @@ import { getEnv } from "@/lib/env"
  * (or AUTH_SECRET). Card and bank numbers never reach us at all.
  */
 
-function key(): Buffer {
+/** Separate keys per purpose (HKDF info): payout details, admin TOTP secrets. */
+export type SealPurpose = "payout-details-v1" | "admin-totp-v1"
+
+function key(purpose: SealPurpose): Buffer {
   const secret = getEnv().PAYOUT_SEAL_SECRET ?? getEnv().AUTH_SECRET
   if (!secret) throw new Error("PAYOUT_SEAL_SECRET or AUTH_SECRET is required")
-  return Buffer.from(
-    hkdfSync("sha256", secret, "artifix-payouts", "payout-details-v1", 32)
-  )
+  return Buffer.from(hkdfSync("sha256", secret, "artifix-payouts", purpose, 32))
 }
 
-export function seal(values: Record<string, string>): string {
+export function seal(
+  values: Record<string, string>,
+  purpose: SealPurpose = "payout-details-v1"
+): string {
   const iv = randomBytes(12)
-  const cipher = createCipheriv("aes-256-gcm", key(), iv)
+  const cipher = createCipheriv("aes-256-gcm", key(purpose), iv)
   const body = Buffer.concat([
     cipher.update(JSON.stringify(values), "utf8"),
     cipher.final(),
@@ -38,12 +42,15 @@ export function seal(values: Record<string, string>): string {
     .join(".")
 }
 
-export function unseal(sealed: string): Record<string, string> {
+export function unseal(
+  sealed: string,
+  purpose: SealPurpose = "payout-details-v1"
+): Record<string, string> {
   const [version, iv, tag, body] = sealed.split(".")
   if (version !== "v1" || !iv || !tag || !body) throw new Error("bad seal")
   const decipher = createDecipheriv(
     "aes-256-gcm",
-    key(),
+    key(purpose),
     Buffer.from(iv, "base64url")
   )
   decipher.setAuthTag(Buffer.from(tag, "base64url"))

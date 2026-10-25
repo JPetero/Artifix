@@ -53,8 +53,11 @@ test("@mock switch surface and model; a setting in the dialog updates the cost",
   // Soul 2.0 (the default): one image, then a batch of four in the dialog.
   const before = await generateButton(page).textContent()
   await page.getByRole("textbox", { name: /^Prompt/ }).fill("A lighthouse")
-  const single = Number((await generateButton(page).textContent())!.replace(/\D/g, ""))
-  expect(single).toBeGreaterThan(0)
+  // The price shows once the pricing rules have loaded.
+  const priceNow = async () =>
+    Number((await generateButton(page).textContent())!.replace(/\D/g, ""))
+  await expect.poll(priceNow).toBeGreaterThan(0)
+  const single = await priceNow()
   await page.getByRole("button", { name: /^Settings/ }).click()
   const dialog = page.getByRole("dialog", { name: /settings$/ })
   await selectOption(page, "Batch size", /^4 images/)
@@ -71,8 +74,13 @@ test("@mock switch surface and model; a setting in the dialog updates the cost",
   await chooseModel(page, "Z-Image Turbo")
   await expect(page).toHaveURL(/model=z-image-turbo/)
   // Another surface, through the main navigation.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Video" }).click()
-  await expect(page.getByRole("heading", { name: "Video generator" })).toBeVisible()
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Video" })
+    .click()
+  await expect(
+    page.getByRole("heading", { name: "Video generator" })
+  ).toBeVisible()
   await chooseModel(page, "Kling 3.0")
   await expect(page).toHaveURL(/model=kling-3/)
 })
@@ -95,13 +103,18 @@ test("@mock a video from start and end frames, and one from references", async (
   // Start and end frames (Seedance 2.5, Text / Frames).
   await page.goto("/video")
   // A frame already in use is not offered again, so each end gets its own image.
-  for (const [which, image] of [["start", frame], ["end", lastFrame]]) {
+  for (const [which, image] of [
+    ["start", frame],
+    ["end", lastFrame],
+  ]) {
     await page.getByRole("button", { name: `Add ${which} frame` }).click()
     const library = page.getByRole("dialog", { name: "Asset library" })
     await library.getByRole("tab", { name: "Images" }).click()
     await library.getByRole("button", { name: `Use ${image}` }).click()
     await expect(library).toBeHidden()
-    await expect(page.getByRole("button", { name: `Replace ${which} frame` })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: `Replace ${which} frame` })
+    ).toBeVisible()
   }
   const framed = "The boats drift as the sun rises"
   await promptAndGenerate(page, framed)
@@ -109,7 +122,9 @@ test("@mock a video from start and end frames, and one from references", async (
   expect(video.status).toBe("completed")
   expect(video.modelId).toBe("seedance-2.5")
   expect(video.outputs[0]?.kind).toBe("video")
-  const roles = (video as unknown as { media: { role: string }[] }).media.map((m) => m.role).sort()
+  const roles = (video as unknown as { media: { role: string }[] }).media
+    .map((m) => m.role)
+    .sort()
   expect(roles).toEqual(["end", "start"])
   await expect(page.locator("video").first()).toBeVisible()
 
@@ -118,7 +133,9 @@ test("@mock a video from start and end frames, and one from references", async (
   await page.getByRole("tab", { name: "References" }).click()
   // The panel keeps its media across pages: start from no references.
   const attached = page.getByRole("list", { name: "Attached references" })
-  for (const remove of await attached.getByRole("button", { name: /^Remove / }).all())
+  for (const remove of await attached
+    .getByRole("button", { name: /^Remove / })
+    .all())
     await remove.click()
   await page.getByRole("button", { name: "Add references" }).click()
   const library = page.getByRole("dialog", { name: "Asset library" })
@@ -132,5 +149,7 @@ test("@mock a video from start and end frames, and one from references", async (
   await promptAndGenerate(page, referenced)
   const fromReferences = await runFor(email, referenced)
   expect(fromReferences.status).toBe("completed")
-  expect((fromReferences as unknown as { modelPath: string }).modelPath).toContain("reference-to-video")
+  expect(
+    (fromReferences as unknown as { modelPath: string }).modelPath
+  ).toContain("reference-to-video")
 })

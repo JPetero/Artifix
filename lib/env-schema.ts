@@ -136,6 +136,50 @@ const FIELDS = {
   // at their next sign-in once removed (decision 13.28). Admins generate
   // without spending credits.
   ADMIN_EMAILS: emailList.optional(),
+  // The support mailbox shown to people who need help (decision 13.37).
+  SUPPORT_EMAIL: z
+    .string()
+    .regex(SIMPLE_EMAIL, "must be an email address")
+    .optional(),
+  // Admin lockout recovery by SMS (decision 13.37): E.164 numbers, comma-separated.
+  ADMIN_RECOVERY_PHONES: z
+    .string()
+    .transform((value) =>
+      value
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean)
+    )
+    .refine(
+      (list) => list.every((phone) => /^\+[1-9]\d{7,14}$/.test(phone)),
+      "must be comma-separated E.164 numbers (+639…)"
+    )
+    .optional(),
+  // Twilio Verify (SMS codes) and Messaging (notices), all optional.
+  TWILIO_ACCOUNT_SID: prefixed("AC", "a Twilio account SID").optional(),
+  TWILIO_AUTH_TOKEN: token("a Twilio auth token").optional(),
+  TWILIO_VERIFY_SERVICE_SID: prefixed(
+    "VA",
+    "a Twilio Verify service SID"
+  ).optional(),
+  TWILIO_MESSAGING_SERVICE_SID: prefixed(
+    "MG",
+    "a Twilio Messaging service SID"
+  ).optional(),
+  // Support accounts (role "support", decision 13.37), synced at sign-in like ADMIN_EMAILS.
+  SUPPORT_EMAILS: emailList.optional(),
+  // Gets a copy of every admin/support lockout and recovery event.
+  OWNER_RECOVERY_EMAIL: z
+    .string()
+    .regex(SIMPLE_EMAIL, "must be an email address")
+    .optional(),
+  // The mature content permission exists only when "1" (decision 13.38); unset = off.
+  MATURE_CONTENT_ENABLED: flag.optional(),
+  // Hours a two-factor verification lasts on one session (decision 13.37).
+  ADMIN_2FA_SESSION_HOURS: integer({
+    min: 1,
+    label: "a whole number of hours >= 1",
+  }).default(12),
   // MongoDB
   MONGODB_URI: z
     .string()
@@ -259,6 +303,8 @@ const FIELDS = {
     )
     .optional(),
   R2_PUBLIC_BASE_URL: httpUrl().optional(),
+  // Extra origins allowed to serve media in the CSP (comma-separated); empty = any https host (decision 13.35).
+  CSP_MEDIA_HOSTS: z.string().optional(),
   // Cron
   CRON_SECRET: longSecret(32).optional(),
   // Build
@@ -302,6 +348,7 @@ export const SECRET_KEYS: readonly EnvKey[] = [
   "OPENAI_API_KEY",
   "ELEVENLABS_API_KEY",
   "BYTEPLUS_API_KEY",
+  "TWILIO_AUTH_TOKEN",
 ]
 
 type FeatureSpec = {
@@ -324,6 +371,16 @@ export const FEATURES = {
       "EMAIL_FROM",
       "SIGNUP_BONUS_CREDITS",
       "ADMIN_EMAILS",
+      "ADMIN_2FA_SESSION_HOURS",
+      "MATURE_CONTENT_ENABLED",
+      "SUPPORT_EMAIL",
+      "SUPPORT_EMAILS",
+      "OWNER_RECOVERY_EMAIL",
+      "ADMIN_RECOVERY_PHONES",
+      "TWILIO_ACCOUNT_SID",
+      "TWILIO_AUTH_TOKEN",
+      "TWILIO_VERIFY_SERVICE_SID",
+      "TWILIO_MESSAGING_SERVICE_SID",
     ],
   },
   database: {
@@ -373,7 +430,7 @@ export const FEATURES = {
       "R2_BUCKET",
       "R2_PUBLIC_BASE_URL",
     ],
-    optional: [],
+    optional: ["CSP_MEDIA_HOSTS"],
   },
   cron: {
     label: "Reconciler cron",

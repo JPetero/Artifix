@@ -168,6 +168,7 @@ export function footerColumns(supportEmail: string): FooterColumn[] {
       title: "Company",
       links: [
         { kind: "link", label: "Explore", href: "/" },
+        { kind: "link", label: "Help & support", href: "/support" },
         { kind: "mail", label: "Support", address: supportEmail },
       ],
     },

@@ -36,7 +36,12 @@ const RATE_UNIT: Record<RuleType, string> = {
 /** A starting point when an admin switches a rule to a token reserve. */
 const TOKEN_RESERVE_TEMPLATE: PricingRuleInput = {
   type: "token_reserve",
-  usdPerMillion: { textInput: 5, imageInput: 8, imageOutput: 30, textOutput: 30 },
+  usdPerMillion: {
+    textInput: 5,
+    imageInput: 8,
+    imageOutput: 30,
+    textOutput: 30,
+  },
   outputPatches: { low: 16, medium: 24, high: 48 },
   qualitySetting: "quality",
   sizeSetting: "size",
@@ -131,7 +136,9 @@ export function PriceRuleEditor({
   // the result against the model_pricing schema.
   const [reserveJson, setReserveJson] = useState(
     JSON.stringify(
-      initialRule.type === "token_reserve" ? initialRule : TOKEN_RESERVE_TEMPLATE,
+      initialRule.type === "token_reserve"
+        ? initialRule
+        : TOKEN_RESERVE_TEMPLATE,
       null,
       2
     )
@@ -294,62 +301,62 @@ export function PriceRuleEditor({
           />
         </label>
       ) : (
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-[13px] leading-5 text-muted-foreground">
-          {type === "flat"
-            ? RATE_UNIT.flat
-            : `Rates (${RATE_UNIT[type]}). The first row whose settings all match wins; leave settings empty for the fallback.`}
-        </legend>
-        {rows.map((row, index) => (
-          <div key={index} className="flex flex-wrap items-center gap-2">
-            {type === "flat" ? null : (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-[13px] leading-5 text-muted-foreground">
+            {type === "flat"
+              ? RATE_UNIT.flat
+              : `Rates (${RATE_UNIT[type]}). The first row whose settings all match wins; leave settings empty for the fallback.`}
+          </legend>
+          {rows.map((row, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-2">
+              {type === "flat" ? null : (
+                <Input
+                  className="min-w-48 flex-1"
+                  aria-label={`Rate ${index + 1} settings`}
+                  placeholder="resolution=1080p, duration=5"
+                  list={listId}
+                  value={row.when}
+                  onChange={(event) =>
+                    updateRow(setRows, index, { when: event.target.value })
+                  }
+                />
+              )}
               <Input
-                className="min-w-48 flex-1"
-                aria-label={`Rate ${index + 1} settings`}
-                placeholder="resolution=1080p, duration=5"
-                list={listId}
-                value={row.when}
+                className="w-32"
+                aria-label={`Rate ${index + 1} USD`}
+                inputMode="decimal"
+                placeholder="0.05"
+                value={row.value}
                 onChange={(event) =>
-                  updateRow(setRows, index, { when: event.target.value })
+                  updateRow(setRows, index, { value: event.target.value })
                 }
               />
-            )}
-            <Input
-              className="w-32"
-              aria-label={`Rate ${index + 1} USD`}
-              inputMode="decimal"
-              placeholder="0.05"
-              value={row.value}
-              onChange={(event) =>
-                updateRow(setRows, index, { value: event.target.value })
+              {type !== "flat" && rows.length > 1 ? (
+                <button
+                  type="button"
+                  className={PILL}
+                  aria-label={`Remove rate ${index + 1}`}
+                  onClick={() =>
+                    setRows((current) => current.filter((_, n) => n !== index))
+                  }
+                >
+                  <X aria-hidden className="size-4" />
+                </button>
+              ) : null}
+            </div>
+          ))}
+          {type === "flat" ? null : (
+            <button
+              type="button"
+              className={`${PILL} self-start`}
+              onClick={() =>
+                setRows((current) => [...current, { when: "", value: "" }])
               }
-            />
-            {type !== "flat" && rows.length > 1 ? (
-              <button
-                type="button"
-                className={PILL}
-                aria-label={`Remove rate ${index + 1}`}
-                onClick={() =>
-                  setRows((current) => current.filter((_, n) => n !== index))
-                }
-              >
-                <X aria-hidden className="size-4" />
-              </button>
-            ) : null}
-          </div>
-        ))}
-        {type === "flat" ? null : (
-          <button
-            type="button"
-            className={`${PILL} self-start`}
-            onClick={() =>
-              setRows((current) => [...current, { when: "", value: "" }])
-            }
-          >
-            <Plus aria-hidden className="size-4" /> Add rate
-          </button>
-        )}
-      </fieldset>
+            >
+              <Plus aria-hidden className="size-4" /> Add rate
+            </button>
+          )}
+        </fieldset>
       )}
 
       {type === "per_second" || type === "seedance_tokens" ? (

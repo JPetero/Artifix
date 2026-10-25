@@ -24,10 +24,10 @@ import {
   type SearchParams,
 } from "@/components/admin/admin-ui"
 import { setUserMatureGrant } from "@/lib/admin/actions"
-import { requireAdminPage } from "@/lib/admin/page-guard"
+import { requireSupportPage } from "@/lib/admin/page-guard"
 import { getAdminLedger, getAdminUser } from "@/lib/admin/reads"
 import { BUCKET_LABELS } from "@/lib/billing/ledger-labels"
-import { getMatureStatus } from "@/lib/mature/status"
+import { getMatureStatus, isMatureContentEnabled } from "@/lib/mature/status"
 
 export const metadata: Metadata = { title: "Admin · User" }
 
@@ -45,14 +45,19 @@ export default async function AdminUserPage({
   params: Promise<{ id: string }>
   searchParams: SearchParams
 }) {
-  await requireAdminPage()
+  // Support reads the account and its ledger; changes are admin-only (decision 13.37).
+  const staff = await requireSupportPage()
+  const isAdmin = staff.role === "admin"
   const { id } = await params
   const user = await getAdminUser(id)
   if (!user) notFound()
   const query = await searchParams
   const cursor = one(query.before) ?? null
   const ledger = await getAdminLedger(user.id, cursor)
-  const mature = await getMatureStatus(user.id)
+  // Hidden entirely while MATURE_CONTENT_ENABLED is off (decision 13.38).
+  const mature = isMatureContentEnabled()
+    ? await getMatureStatus(user.id)
+    : null
 
   return (
     <>
@@ -121,15 +126,17 @@ export default async function AdminUserPage({
             </p>
           ) : null}
         </Panel>
-        <Panel title="Adjust credits">
-          <AdjustCreditsForm
-            userId={user.id}
-            refId={randomUUID()}
-            balances={user.credits}
-          />
-        </Panel>
+        {isAdmin ? (
+          <Panel title="Adjust credits">
+            <AdjustCreditsForm
+              userId={user.id}
+              refId={randomUUID()}
+              balances={user.credits}
+            />
+          </Panel>
+        ) : null}
       </div>
-      {mature ? (
+      {mature && isAdmin ? (
         <Panel
           title="Mature content"
           action={

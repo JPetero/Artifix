@@ -14,7 +14,8 @@ export const LEDGER_REASON_LABELS: Readonly<Record<LedgerReason, string>> = {
   signup_bonus: "Sign-up bonus",
   admin_adjust: "Adjustment by support",
   stripe_refund: "Credits removed after a payment refund",
-  generation_settle: "Unused credits returned (the generation cost less than reserved)",
+  generation_settle:
+    "Unused credits returned (the generation cost less than reserved)",
 }
 
 export const BUCKET_LABELS: Readonly<Record<CreditBucket, string>> = {

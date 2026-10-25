@@ -47,7 +47,7 @@ export {
 export type Viewer = {
   id: string
   email: string
-  role: "user" | "admin"
+  role: "user" | "admin" | "support"
 }
 
 type AuthGateValue = {

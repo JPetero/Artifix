@@ -13,13 +13,10 @@ export type CostLabelState = {
 }
 
 /** "✦ 60" / "Free (admin)" / "Unavailable" / "" (loading). */
-export function costLabel(
-  state: CostLabelState
-): string {
+export function costLabel(state: CostLabelState): string {
   if (state.status === "loading") return ""
   if (state.status === "unavailable") return "Unavailable"
   if (state.waived) return "Free (admin)"
   const prefix = state.estimated ? "from " : state.upTo ? "up to " : ""
   return `✦ ${prefix}${(state.credits ?? 0).toLocaleString("en-US")}`
 }
-

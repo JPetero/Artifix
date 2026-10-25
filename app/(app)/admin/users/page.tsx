@@ -16,7 +16,7 @@ import {
   TH,
   type SearchParams,
 } from "@/components/admin/admin-ui"
-import { requireAdminPage } from "@/lib/admin/page-guard"
+import { requireSupportPage } from "@/lib/admin/page-guard"
 import { searchUsers } from "@/lib/admin/reads"
 import { BUCKET_LABELS } from "@/lib/billing/ledger-labels"
 
@@ -28,7 +28,7 @@ export default async function AdminUsersPage({
 }: {
   searchParams: SearchParams
 }) {
-  await requireAdminPage()
+  await requireSupportPage()
   const params = await searchParams
   const q = (one(params.q) ?? "").slice(0, 320)
   const flagged = one(params.flagged) === "1"

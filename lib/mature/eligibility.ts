@@ -6,9 +6,10 @@
  * - they are an admin (always), or
  * - an admin granted it (`matureGrant: "granted"`), or
  * - both: they confirmed 18+ at sign-in (`termsAcceptedAt`), and they used
- *   the platform 3 months straight: at least one completed generation in
- *   each of the last three consecutive 30-day windows, with the account at
- *   least 90 days old.
+ *   the platform 6 months straight: at least one completed generation in
+ *   each of the last six consecutive 30-day windows, with the account at
+ *   least 180 days old (decision 13.38).
+ * None of it applies while MATURE_CONTENT_ENABLED is off (lib/mature/status.ts).
  * An admin's block (`matureGrant: "blocked"`) turns it off for everyone but
  * admins. Eligibility alone changes nothing: the user must also opt in
  * (`matureOptIn`), and it then only relaxes the one documented provider
@@ -18,10 +19,10 @@
 export const MATURE_POLICY = {
   /** Length of one usage window. */
   windowDays: 30,
-  /** Consecutive windows, ending now, that each need a completed generation. */
-  windows: 3,
+  /** Consecutive windows, ending now, that each need a completed generation (6 months). */
+  windows: 6,
   /** The account's minimum age. */
-  minAccountAgeDays: 90,
+  minAccountAgeDays: 180,
 } as const
 
 export type MatureGrant = "auto" | "granted" | "blocked"
@@ -31,7 +32,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** One usage window, [start, end). Index 0 is the most recent. */
 export type MatureWindow = { start: Date; end: Date }
 
-/** The last three 30-day windows, newest first: [now−30d, now), [now−60d, now−30d), … */
+/** The last six 30-day windows, newest first: [now−30d, now), [now−60d, now−30d), … */
 export function matureWindows(now: Date): MatureWindow[] {
   const span = MATURE_POLICY.windowDays * DAY_MS
   return Array.from({ length: MATURE_POLICY.windows }, (_, index) => ({
@@ -52,7 +53,7 @@ export type MatureInput = {
 }
 
 export type MatureReason = {
-  id: "adult" | "accountAge" | "window1" | "window2" | "window3"
+  id: "adult" | "accountAge" | `window${number}`
   label: string
   met: boolean
 }

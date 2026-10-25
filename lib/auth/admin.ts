@@ -25,6 +25,15 @@ export function isListedAdminEmail(
   return list.includes(email.trim().toLowerCase())
 }
 
+/** True when SUPPORT_EMAILS lists `email` (case-insensitive). */
+export function isListedSupportEmail(
+  email: string | null | undefined,
+  list: readonly string[] | undefined = getEnv().SUPPORT_EMAILS
+): boolean {
+  if (!email || !list?.length) return false
+  return list.includes(email.trim().toLowerCase())
+}
+
 export type AdminSync = "promoted" | "demoted" | "unchanged"
 
 /**
@@ -58,7 +67,27 @@ export async function syncAdminRole(
     )
     return "promoted"
   }
+  // Support (decision 13.37): SUPPORT_EMAILS, below admin, synced the same way.
+  const support = !listed && isListedSupportEmail(user.email)
   if (!listed && user.role === "admin" && user.adminSource === "env") {
+    await users.updateOne(
+      { _id },
+      support
+        ? { $set: { role: "support", adminSource: "env" } }
+        : { $set: { role: "user" }, $unset: { adminSource: "" } },
+      { session: options.session }
+    )
+    return "demoted"
+  }
+  if (support && user.role === "user") {
+    await users.updateOne(
+      { _id },
+      { $set: { role: "support", adminSource: "env" } },
+      { session: options.session }
+    )
+    return "promoted"
+  }
+  if (!support && !listed && user.role === "support") {
     await users.updateOne(
       { _id },
       { $set: { role: "user" }, $unset: { adminSource: "" } },

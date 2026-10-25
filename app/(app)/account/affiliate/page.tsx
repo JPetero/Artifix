@@ -1,3 +1,4 @@
+import { supportEmail } from "@/lib/support"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
@@ -286,6 +287,13 @@ export default async function AffiliatePage() {
           </TableFrame>
         )}
       </Panel>
+      <p className="text-q-caption-sm-regular text-q-text-secondary">
+        Questions about commissions or a payout? Contact{" "}
+        <a className="underline" href={`mailto:${supportEmail()}`}>
+          {supportEmail()}
+        </a>
+        .
+      </p>
     </div>
   )
 }

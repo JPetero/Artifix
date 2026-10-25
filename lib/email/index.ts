@@ -12,6 +12,7 @@ import { MagicLinkEmail } from "@/emails/magic-link"
 import { magicLinkLifetimeLabel } from "@/lib/auth/constants"
 import { BRAND_NAME } from "@/lib/brand"
 import { ConfigError, getEnv } from "@/lib/env"
+import { supportEmail } from "@/lib/support"
 
 /**
  * Transactional email. Production sends through the Resend SDK with
@@ -60,6 +61,7 @@ export async function renderMagicLinkEmail(
   )
   const element = createElement(MagicLinkEmail, {
     brandName: BRAND_NAME,
+    supportEmail: supportEmail(),
     url: message.url,
     host: message.host,
     expiresIn: magicLinkLifetimeLabel(seconds),
@@ -167,6 +169,7 @@ export async function renderCreditsAddedEmail(
 ): Promise<RenderedEmail> {
   const element = createElement(CreditsAddedEmail, {
     brandName: BRAND_NAME,
+    supportEmail: supportEmail(),
     ...message,
   })
   const [html, text] = await Promise.all([

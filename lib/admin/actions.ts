@@ -16,7 +16,7 @@ import { validatePreset } from "@/lib/presets/validate"
 import { UserError, type ActionResult } from "@/lib/studio/action-result"
 import { isDuplicateKeyError, runAction } from "@/lib/studio/server-db"
 
-import { requireAdminWrite } from "./guard"
+import { requireAdminWrite, requireSupportWrite } from "./guard"
 import {
   adjustCreditsInput,
   matureGrantInput,
@@ -311,7 +311,8 @@ export async function moderateGeneration(
   data: unknown
 ): Result<{ resolved: number }> {
   return runAction("admin", async () => {
-    const admin = await requireAdminWrite()
+    // Support may moderate too (decision 13.37).
+    const admin = await requireSupportWrite()
     const input = parse(moderationInput, data)
     const { reports } = await getCollections()
     const open = await reports.countDocuments({

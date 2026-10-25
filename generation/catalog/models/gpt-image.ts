@@ -155,7 +155,12 @@ export const gptImage25 = defineModel({
   category: "DESIGN",
   tabs: ["create", "edit"],
   order: 42,
-  aliases: ["GPT Image 2.5", "GPT Image Flare", "GPT Image Sunburst", "gpt-image-2.5"],
+  aliases: [
+    "GPT Image 2.5",
+    "GPT Image Flare",
+    "GPT Image Sunburst",
+    "gpt-image-2.5",
+  ],
   sources: [
     {
       kind: "docs",

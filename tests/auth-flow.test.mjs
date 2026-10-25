@@ -296,11 +296,14 @@ test("the session callback strips everything but id and role", async () => {
   const { authConfig } = await import("../auth.ts");
   if (skip) return;
   const config = authConfig();
-  const result = await config.callbacks.session({
-    session: { expires: "2030-01-01T00:00:00.000Z", user: { id: "x", email: "a@b.co", name: "A" }, sessionToken: "t", userId: "x" },
-    user: { id: "64b0000000000000000000aa", email: "a@b.co", emailVerified: null, name: "A", image: null, role: "admin", credits: { subscription: 9, topup: 9 } },
-  });
-  assert.deepEqual(result, { expires: "2030-01-01T00:00:00.000Z", user: { id: "64b0000000000000000000aa", role: "admin" } });
+  const session = { expires: "2030-01-01T00:00:00.000Z", user: { id: "x", email: "a@b.co", name: "A" }, sessionToken: "t", userId: "x" };
+  const member = { id: "64b0000000000000000000aa", email: "a@b.co", emailVerified: null, name: "A", image: null, role: "user", credits: { subscription: 9, topup: 9 } };
+  const result = await config.callbacks.session({ session, user: member });
+  assert.deepEqual(result, { expires: "2030-01-01T00:00:00.000Z", user: { id: "64b0000000000000000000aa", role: "user" } });
+  // An admin's session without a verified authenticator code has no user at all (decision 13.37).
+  const admin = await config.callbacks.session({ session, user: { ...member, role: "admin" } });
+  assert.deepEqual(admin, { expires: "2030-01-01T00:00:00.000Z", twoFactor: "pending", user: undefined });
+  assert.ok("user" in admin, "user is present and undefined, so next-auth's server auth() cannot re-add it");
 });
 
 const VERIFY_LOCATION = `${ORIGIN}/api/auth/verify-request?provider=resend&type=email`;

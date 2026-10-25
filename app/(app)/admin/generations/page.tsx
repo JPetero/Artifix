@@ -22,7 +22,7 @@ import {
 import { MODELS } from "@/generation/catalog"
 import { formatDuration } from "@/lib/admin/format"
 import { generationFilterInput } from "@/lib/admin/inputs"
-import { requireAdminPage } from "@/lib/admin/page-guard"
+import { requireSupportPage } from "@/lib/admin/page-guard"
 import { listAdminGenerations } from "@/lib/admin/reads"
 import { GENERATION_STATUSES } from "@/lib/db/schemas"
 
@@ -38,7 +38,7 @@ export default async function AdminGenerationsPage({
 }: {
   searchParams: SearchParams
 }) {
-  await requireAdminPage()
+  await requireSupportPage()
   const params = await searchParams
   const filter = generationFilterInput.parse({
     status: one(params.status) || undefined,

@@ -1,0 +1,111 @@
+# Artifix: build status and open work
+
+Last updated 2026-10-25. Decisions live in `docs/decisions.md` (§13 wins). This file tracks what is done and what is next.
+
+## Done
+- **Phases 0–7.** Research; scaffold; magic-link auth; generation core (webhooks, reconciler, storage); full catalog incl. direct providers (Google Nano Banana, OpenAI GPT Image 2, BytePlus Seedream 5, ElevenLabs speech, sound effects and music); credits/billing (currently Stripe); admin; affiliates and payouts; studios; mature-content permission; pricing policy (30% under Higgsfield, never at a loss); accessibility at 100.
+- **Git.** Private repo `github.com/JPetero/Artifix`, branch `main`.
+
+## In progress
+- **Phase 8:** security audit, Playwright E2E, deploy docs (`docs/deploy.md`, `docs/runbook.md`).
+- **Phase 8 additions:**
+  - admin 2FA gating the whole sign-in (Google Authenticator, bootstrap code, recovery codes);
+  - SMS lockout recovery via Twilio with a 24 h delay (phones only in env `ADMIN_RECOVERY_PHONES`);
+  - support role (`SUPPORT_EMAILS`, 2FA, limited admin);
+  - `OWNER_RECOVERY_EMAIL`;
+  - /support page;
+  - GPT Image 2.5 with reserve-then-settle token pricing.
+
+## Owner priority (2026-10-25: about 12% of budget left, plan ends in 2 days)
+1. Phase 8.
+2. Paddle.
+3. AI clipper.
+4. Local GPU mode with long-form (stitched clips).
+
+The movie generator is a future update. Anything that doesn't fit gets a full build spec.
+
+## Next, in order
+1. **Replace Stripe with Paddle (launch blocker).** Stripe does not support businesses in the Philippines (stripe.com/global, checked 2026-10-25). Paddle accepts PH sellers and acts as merchant of record (tax, fraud, chargebacks).
+   - Swap checkout, subscriptions, customer portal and webhooks to Paddle Billing.
+   - Map plans and top-ups to Paddle prices.
+   - Use Paddle discount codes for affiliates (10% off, 10% commission, 12 months).
+   - Remove the Stripe Connect payout method. Affiliate payouts stay PayPal / Wise / GCash (Xendit).
+   - Keep the ledger and credit logic unchanged.
+   - Check Paddle's acceptable-use policy: the mature-content feature may need to stay off.
+2. **Commit, push, launch.** The owner creates accounts and keys per `docs/deploy.md` and imports the repo into Vercel. We E2E-test a preview, then promote.
+3. **AI editor/clipper.**
+   - Inputs: upload or a direct video-file link. Never download from YouTube, TikTok or Instagram.
+   - Pipeline: transcription for captions/subtitles, an AI edit plan (cuts, highlights, transitions, effects), rendering via the Shotstack API (`SHOTSTACK_API_KEY`), with rendered minutes priced into credits.
+4. **Long video mode** (replaces the movie creator).
+   - Pipeline: prompt → AI scene plan → sequential clips (extend/last-frame continuation where supported) → stitch, music/voice (ElevenLabs), captions → render.
+   - Cost preview plus a required disclaimer (high credit use, charged per clip, consistency not guaranteed, stopping keeps finished clips).
+   - Plan caps: Free 30 s, Starter 2 min, Plus 10 min, Ultra 30+ min.
+   - Ultra-only "consistency mode": shared references, last-frame continuation, fixed style/seed, continuity check. Market it as "much better consistency", never "guaranteed".
+5. **Honest credit-growth features.** Low-balance alerts + one-tap top-up; opt-in auto top-up; streak and loyalty bonus credits; bigger plan perks (bonus credits, priority queue, early model access, more parallel runs). **No hidden-cost or dark-pattern designs.**
+6. **Chargeback hygiene.** A clear statement descriptor, an easy refund path via /support, and dispute evidence (sign-in, terms acceptance, generation history, receipts). Paddle as merchant of record handles disputes itself.
+
+## Mature content (owner decision, 2026-10-25)
+- **Hidden and off by default** (`MATURE_CONTENT_ENABLED` unset), so it stays out of Paddle's review.
+- **When enabled:** available only after 6 straight months of use, or by owner/admin grant.
+- **Never advertised** in plans or marketing.
+- **Still only** the provider-documented "Relaxed" moderation setting.
+- **To build with the Paddle step: ID and age verification (18+).**
+  - Users verify through a KYC provider (e.g. Veriff or Persona): government ID plus a live selfie, with the provider confirming age ≥ 18.
+  - We store only the result: status, over-18 flag, verified date and provider reference. **Never ID images or selfies.**
+  - Provider-agnostic interface, one adapter plus a mock, and the provider's webhook updates the status.
+  - Mature eligibility = verified 18+ AND (6 straight months OR admin grant). An admin grant cannot skip verification.
+  - Hidden when not configured.
+
+## After the weekly reset: Local GPU mode (owner project)
+- **Scope:**
+  - admin-only;
+  - works only when Artifix runs on the owner's machine;
+  - drives a local ComfyUI install on the owner's RTX 4060 (8 GB VRAM);
+  - prompts, uploads and outputs stay on local disk and never reach Vercel, R2, Paddle or any cloud provider.
+- **Models for 8 GB:**
+  - SDXL-class images;
+  - Flux in quantized (GGUF) form;
+  - small open video models (e.g. Wan 2.1 1.3B, ~5 s at 480p per clip);
+  - character LoRA training for consistency.
+- **Licenses:** check each model's license for commercial use.
+- **8 GB VRAM optimization (RTX 4060):**
+  - GGUF-quantized Flux (Q4/Q5) and fp8 SDXL;
+  - tiled VAE and sequential CPU offload;
+  - generate at native resolution, then tiled upscale to 2K/4K;
+  - Wan 2.1 1.3B at 480p for 5 s clips, stitched into long-form locally (ffmpeg);
+  - a job queue for overnight runs;
+  - LoRA training presets for 8 GB.
+  - Recommended: 32 GB system RAM and models on NVMe.
+- **Face and reference uploads:** allowed with a per-upload attestation that the face is AI-generated or that written consent exists.
+- **Hard blocks:** real people without consent, public figures, anything suggesting minors.
+- **Labeling:** outputs are labeled as AI-generated.
+- **GPU target is configurable:** the owner's PC, or a rented GPU server (RunPod, Vast.ai, etc.) running ComfyUI, reached at a URL with a secret token. Admin runs cost 0 credits; the GPU rental is billed by the provider to the owner. Choose a provider whose terms permit the content. Free notebook services (Colab, Kaggle) don't.
+- **Cloud providers (Higgsfield/Seedance etc.):** only for content within their rules (character design, SFW media). Never route adult content through them, and never use them as a step in an adult pipeline.
+- **Legal:** the owner accepts responsibility for legality in their jurisdiction (Philippine obscenity law noted). The tool includes nothing designed to evade law or platform rules.
+
+## Mature-content provider: WaveSpeed (owner idea, 2026-10-25)
+- **Add WaveSpeed AI as a direct provider (lib/providers adapter)**, only for models whose own docs and terms permit adult content (e.g. a documented safety-checker toggle on open models). Verify the terms and API docs first.
+- **Availability:**
+  - only via the mature feature (`MATURE_CONTENT_ENABLED`);
+  - admin (0 credits, billed to the owner's WaveSpeed account);
+  - users with verified 18+ ID plus (6 months of use or an owner grant).
+- **Never** route Higgsfield/Google/OpenAI/ElevenLabs/BytePlus requests around their moderation.
+- **Priority:** together with the Local GPU step (reuses the provider system).
+
+## Owner decisions still open
+- Plan amounts (provisional in `lib/billing/plans.ts`).
+- Affiliates on annual plans lose money (10% + 10% > annual margin): exclude annual plans, lower the percentages, or raise prices.
+- Only 5 of 36 priced configurations reach "30% under Higgsfield"; the rest sit at the no-loss floor (`docs/research/pricing-vs-higgsfield.md`).
+- Veo: needs a Google Cloud project (the Gemini API Veo models were shut down 2026-10-22).
+- Legal texts (drafts at /legal/*).
+
+## Owner accounts and keys needed
+- **Hosting and core services:** Vercel, MongoDB Atlas, Resend (verify artifix.ai), Cloudflare R2.
+- **Payments:** Paddle (replaces Stripe).
+- **Generation:** Higgsfield API key; optional Google (Gemini API), OpenAI, ElevenLabs, BytePlus.
+- **Security and media:** Twilio Verify (SMS recovery), Shotstack (editor).
+- **Payout providers:** PayPal, Wise, Xendit.
+- **Mailbox:** `support@artifix.ai` must exist (forwarding to Gmail is fine).
+- **Admin setup:** `ADMIN_EMAILS=peterojosh@gmail.com`, `OWNER_RECOVERY_EMAIL=peterojosh@gmail.com`, `SUPPORT_EMAILS=support@artifix.ai`, `ADMIN_RECOVERY_PHONES` (owner's numbers, env only).
+- **After deploy:** run `pnpm admin:2fa-bootstrap peterojosh@gmail.com` and enroll Google Authenticator.
+- **Security:** passwords shared in chat on 2026-10-25 must be treated as compromised and never used. The app uses no passwords.

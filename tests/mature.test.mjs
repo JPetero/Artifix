@@ -13,7 +13,7 @@ import {
 } from "./generation-harness.mjs"
 
 // Mature content permission (decision 13.31): the eligibility math (18+,
-// three consecutive 30-day windows with a completed generation, a 90-day-old
+// six consecutive 30-day windows with a completed generation, a 180-day-old
 // account, admin grant and block, admins always), the admin actions, the
 // submit check against a crafted "low" moderation, and the Community
 // refusal for runs made with it.
@@ -28,24 +28,24 @@ const rules = await import("../lib/community/rules.ts")
 
 const base = {
   role: "user",
-  createdAt: ago(120),
-  termsAcceptedAt: ago(120),
+  createdAt: ago(200),
+  termsAcceptedAt: ago(200),
   matureGrant: null,
   matureOptIn: true,
-  windowCounts: [1, 3, 2],
+  windowCounts: [1, 3, 2, 1, 1, 4],
   now: NOW,
 }
 
-test("windows: the last three 30-day spans, newest first, back to back", () => {
+test("windows: the last six 30-day spans, newest first, back to back", () => {
   const windows = eligibility.matureWindows(NOW)
-  assert.equal(windows.length, 3)
+  assert.equal(windows.length, 6)
   assert.equal(windows[0].end.getTime(), NOW.getTime())
   assert.equal(windows[0].start.getTime(), ago(30).getTime())
   assert.equal(windows[1].end.getTime(), windows[0].start.getTime())
-  assert.equal(windows[2].start.getTime(), ago(90).getTime())
+  assert.equal(windows[5].start.getTime(), ago(180).getTime())
 })
 
-test("eligible: 18+, 90 days old, a completed generation in each window", () => {
+test("eligible: 18+, 180 days old, a completed generation in each of six windows", () => {
   const status = eligibility.evaluateMature(base)
   assert.deepEqual(
     [status.eligible, status.via, status.enabled],
@@ -58,8 +58,8 @@ test("eligible: 18+, 90 days old, a completed generation in each window", () => 
 })
 
 test("each window counts: a gap in any one breaks the streak", () => {
-  for (const index of [0, 1, 2]) {
-    const counts = [1, 1, 1]
+  for (const index of [0, 1, 2, 3, 4, 5]) {
+    const counts = [1, 1, 1, 1, 1, 1]
     counts[index] = 0
     const status = eligibility.evaluateMature({ ...base, windowCounts: counts })
     assert.equal(status.eligible, false, `gap in window ${index + 1}`)
@@ -71,14 +71,14 @@ test("each window counts: a gap in any one breaks the streak", () => {
   }
 })
 
-test("the 90-day minimum and the 18+ confirmation are required", () => {
-  const young = eligibility.evaluateMature({ ...base, createdAt: ago(89) })
+test("the 180-day minimum and the 18+ confirmation are required", () => {
+  const young = eligibility.evaluateMature({ ...base, createdAt: ago(179) })
   assert.equal(young.eligible, false)
   assert.equal(young.reasons.find((r) => r.id === "accountAge").met, false)
   assert.equal(
-    eligibility.evaluateMature({ ...base, createdAt: ago(90) }).eligible,
+    eligibility.evaluateMature({ ...base, createdAt: ago(180) }).eligible,
     true,
-    "exactly 90 days is enough"
+    "exactly 180 days is enough"
   )
   const minor = eligibility.evaluateMature({ ...base, termsAcceptedAt: null })
   assert.equal(minor.eligible, false)
@@ -89,7 +89,7 @@ test("an admin grant or block overrides the usage rule; admins always qualify", 
   const newcomer = {
     ...base,
     createdAt: ago(2),
-    windowCounts: [0, 0, 0],
+    windowCounts: [0, 0, 0, 0, 0, 0],
   }
   assert.equal(eligibility.evaluateMature(newcomer).eligible, false)
   const granted = eligibility.evaluateMature({
@@ -188,7 +188,7 @@ let h
 let lib
 
 before(async () => {
-  h = await startHarness("artifix-test-mature")
+  h = await startHarness("artifix-test-mature", { MATURE_CONTENT_ENABLED: "1" })
   if (h.skip) return
   registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -286,7 +286,7 @@ test(
   SLOW,
   async (t) => {
     if (!needsMongo(t)) return
-    for (const days of [5, 40, 75])
+    for (const days of [5, 40, 75, 100, 130, 170])
       await completedRun(VETERAN, {}, new Date(Date.now() - days * DAY))
     const status = await lib.status.getMatureStatus(VETERAN)
     assert.deepEqual([status.eligible, status.via], [true, "usage"])
@@ -424,5 +424,33 @@ test(
       (await h.collections.generations.findOne({ _id: standard })).isPublic,
       true
     )
+  }
+)
+
+test(
+  "MATURE_CONTENT_ENABLED off: nobody is eligible, the server refuses relaxed moderation, admins cannot grant",
+  SLOW,
+  async (t) => {
+    if (!needsMongo(t)) return
+    const { resetEnvCache } = await import("../lib/env.ts")
+    process.env.MATURE_CONTENT_ENABLED = ""
+    resetEnvCache()
+    t.after(() => {
+      process.env.MATURE_CONTENT_ENABLED = "1"
+      resetEnvCache()
+    })
+    for (const days of [5, 40, 75, 100, 130, 170])
+      await completedRun(VETERAN, {}, new Date(Date.now() - days * DAY))
+    for (const id of [VETERAN, ADMIN]) {
+      const status = await lib.status.getMatureStatus(id)
+      assert.deepEqual([status.eligible, status.enabled], [false, false], id)
+    }
+    await assert.rejects(
+      lib.status.requireMatureAllowed(ADMIN, "marketing-studio-image", { moderation: "low" }),
+      /relaxed|turned on|isn't/i
+    )
+    as(ADMIN)
+    const grant = await lib.admin.setUserMatureGrant({ userId: VETERAN, grant: "granted" })
+    assert.equal(grant.ok, false)
   }
 )

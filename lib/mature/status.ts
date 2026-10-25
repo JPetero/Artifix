@@ -3,6 +3,7 @@ import "server-only"
 import { ObjectId } from "mongodb"
 
 import { getCollections } from "@/lib/db/collections"
+import { getEnv } from "@/lib/env"
 import type { MATURE_GRANTS } from "@/lib/db/schemas"
 import { UserError } from "@/lib/studio/action-result"
 
@@ -26,7 +27,12 @@ type UserFields = {
   matureOptIn?: boolean
 }
 
-/** Null when there is no such user. */
+/** The global switch (MATURE_CONTENT_ENABLED): off unless set to "1". */
+export function isMatureContentEnabled(): boolean {
+  return getEnv().MATURE_CONTENT_ENABLED === true
+}
+
+/** Null when there is no such user. While the feature is off nobody is eligible. */
 export async function getMatureStatus(
   userId: string,
   now = new Date()
@@ -46,6 +52,15 @@ export async function getMatureStatus(
     }
   )) as UserFields | null
   if (!user) return null
+  if (!isMatureContentEnabled())
+    return {
+      eligible: false,
+      via: null,
+      grant: user.matureGrant ?? "auto",
+      optIn: false,
+      enabled: false,
+      reasons: [],
+    }
   const windowCounts = await Promise.all(
     matureWindows(now).map((window) =>
       generations.countDocuments(
@@ -108,6 +123,8 @@ export async function setMatureGrant(
   adminId: string,
   now = new Date()
 ): Promise<MatureStatus> {
+  if (!isMatureContentEnabled())
+    throw new UserError("Mature content is turned off for this site.")
   if (!HEX_ID.test(userId)) throw new UserError("User not found.")
   const { users } = await getCollections()
   const result = await users.updateOne(

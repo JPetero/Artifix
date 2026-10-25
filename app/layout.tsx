@@ -8,6 +8,14 @@ import { BRAND_NAME, PRODUCT_NAME, PRODUCTION_URL } from "@/lib/brand"
 import { getEnv } from "@/lib/env"
 import { getSiteMedia } from "@/lib/site/media"
 import { getViewer } from "@/lib/site/server"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import {
+  PATH_HEADER,
+  safeCallbackPath,
+  TWO_FACTOR_PATH,
+} from "@/lib/auth/constants"
+import { isTwoFactorPending } from "@/lib/auth/current-user"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -65,6 +73,15 @@ export const viewport: Viewport = { themeColor: "#0F1113" }
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // A session that still needs its authenticator code (decision 13.37)
+  // sees only /login/2fa; everywhere else it is signed out.
+  if (await isTwoFactorPending()) {
+    const path = (await headers()).get(PATH_HEADER) ?? "/"
+    if (!path.startsWith(TWO_FACTOR_PATH))
+      redirect(
+        `${TWO_FACTOR_PATH}?next=${encodeURIComponent(safeCallbackPath(path))}`
+      )
+  }
   const [viewer, media] = await Promise.all([getViewer(), getSiteMedia()])
   return (
     <html

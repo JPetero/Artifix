@@ -15,6 +15,7 @@ import {
   withRouteRequest,
 } from "@/lib/auth/magic-link"
 import { syncAdminRole } from "@/lib/auth/admin"
+import { forgetSession, gateSession } from "@/lib/auth/two-factor"
 import { initializeNewUser } from "@/lib/auth/new-user"
 import { mongoClientPromise } from "@/lib/db/mongo"
 import { redactConnectionString } from "@/lib/db/redact"
@@ -46,11 +47,16 @@ type UserRole = UserExtension["role"]
 declare module "next-auth" {
   interface User {
     role?: UserRole
+    twoFactorEnabled?: boolean
+  }
+  interface Session {
+    /** "pending": signed in by link, waiting for the authenticator code (decision 13.37). */
+    twoFactor?: "pending"
   }
 }
 
 function roleOf(value: unknown): UserRole {
-  return value === "admin" ? "admin" : "user"
+  return value === "admin" || value === "support" ? value : "user"
 }
 
 export function authConfig(): NextAuthConfig {
@@ -87,7 +93,33 @@ export function authConfig(): NextAuthConfig {
         if (!email?.verificationRequest) return true
         return authorizeVerificationRequest(account?.providerAccountId ?? "")
       },
-      session({ session, user }) {
+      // Two-factor (decision 13.37), in the one place every helper reads
+      // the session from: a session waiting for its code has no user, so
+      // pages, server actions and route handlers all see it as signed out.
+      async session({ session, user }) {
+        const gate = await gateSession(
+          {
+            id: user.id,
+            email: user.email,
+            role: user.role ?? null,
+            twoFactorEnabled: user.twoFactorEnabled ?? null,
+          },
+          session as typeof session & { sessionToken?: string }
+        ).catch((error: unknown) => {
+          console.error(
+            `[auth] two-factor gate failed: ${error instanceof Error ? error.name : typeof error}`
+          )
+          return "pending" as const
+        })
+        // `user: undefined` on purpose: next-auth's server-side auth()
+        // returns `{ user: <adapter user>, ...session }`, so a missing key
+        // would bring the user back.
+        if (gate === "pending")
+          return {
+            expires: session.expires,
+            twoFactor: "pending",
+            user: undefined,
+          } as never
         return {
           expires: session.expires,
           user: { id: user.id, role: roleOf(user.role) },
@@ -95,6 +127,14 @@ export function authConfig(): NextAuthConfig {
       },
     },
     events: {
+      async signOut(message) {
+        const token =
+          "session" in message
+            ? (message.session as { sessionToken?: string } | null)
+                ?.sessionToken
+            : undefined
+        if (token) await forgetSession(token).catch(() => undefined)
+      },
       async createUser({ user }) {
         if (user.id) await initializeNewUser(user.id)
       },

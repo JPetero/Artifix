@@ -5,7 +5,9 @@ import { getCollections } from "@/lib/db/collections"
 import type {
   GenerationDocument,
   GenerationOutput,
-  GenerationStatus, TokenUsage } from "@/lib/db/schemas"
+  GenerationStatus,
+  TokenUsage,
+} from "@/lib/db/schemas"
 import { getProvider, storedInputReader } from "@/lib/providers"
 import {
   alertProviderOperator,

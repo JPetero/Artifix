@@ -159,6 +159,18 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     key: { modelId: 1 },
     unique: true,
   },
+  // session_two_factor: gone with the session it belongs to (decision 13.37).
+  {
+    collection: COLLECTION_NAMES.sessionTwoFactor,
+    name: "purge_ttl",
+    key: { purgeAt: 1 },
+    expireAfterSeconds: 0,
+  },
+  {
+    collection: COLLECTION_NAMES.sessionTwoFactor,
+    name: "user_sessions",
+    key: { userId: 1 },
+  },
   // rate_limits: documents expire at `expiresAt`
   {
     collection: COLLECTION_NAMES.rateLimits,

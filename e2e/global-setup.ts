@@ -94,20 +94,11 @@ export default async function globalSetup(): Promise<void> {
     if (providers.pid) pids.push(providers.pid)
   }
   await waitFor("the mock Higgsfield API", () => portOpen(E2E.hfPort), 30_000)
-  await waitFor(
-    "the mock providers",
-    () => portOpen(E2E.providersPort),
-    30_000
-  )
+  await waitFor("the mock providers", () => portOpen(E2E.providersPort), 30_000)
 
   if (!appUp) {
     const app = startNode(
-      [
-        "node_modules/next/dist/bin/next",
-        "dev",
-        "--port",
-        String(E2E.appPort),
-      ],
+      ["node_modules/next/dist/bin/next", "dev", "--port", String(E2E.appPort)],
       env,
       "e2e-app.log"
     )
@@ -130,23 +121,43 @@ export default async function globalSetup(): Promise<void> {
     for (const path of [
       "/",
       "/login",
+      "/login/2fa",
+      "/login/2fa/setup",
+      "/login/2fa/recovery",
       "/image",
       "/video",
       "/audio",
       "/assets",
       "/pricing",
+      "/support",
       "/studios",
       "/studios/photo-roll",
       "/account",
+      "/account/billing",
       "/account/affiliate",
       "/admin",
       "/admin/affiliates",
       "/admin/users",
+      "/admin/security",
       "/community",
+      "/g/00000000-0000-4000-8000-000000000000",
+      "/api/generations/status?ids=00000000-0000-4000-8000-000000000000",
+      "/api/lookups/elevenlabs-voices",
+      "/media/u/warm-up.png",
     ])
       await fetch(`${E2E.appUrl}${path}`, { redirect: "manual" }).catch(
         () => undefined
       )
+    // Route handlers that only take POST compile on their first call.
+    for (const path of [
+      "/api/webhooks/higgsfield",
+      "/api/webhooks/stripe",
+      "/api/upload",
+    ])
+      await fetch(`${E2E.appUrl}${path}`, { method: "POST", body: "{}" }).catch(
+        () => undefined
+      )
+    await fetch(`${E2E.appUrl}/api/cron/reconcile`).catch(() => undefined)
   } catch (caught) {
     for (const pid of pids) killTree(pid)
     throw caught

@@ -28,6 +28,8 @@ export type CreditsAddedEmailProps = {
   balance: number
   /** Absolute URL of /account. */
   accountUrl: string
+  /** The support mailbox (SUPPORT_EMAIL). */
+  supportEmail?: string
 }
 
 const COLORS = {
@@ -67,6 +69,7 @@ export function CreditsAddedEmail({
   credits,
   balance,
   accountUrl,
+  supportEmail = "support@artifix.ai",
 }: CreditsAddedEmailProps) {
   const added = `${NUMBER.format(credits)} credits`
   return (
@@ -166,6 +169,16 @@ export function CreditsAddedEmail({
             }}
           >
             {`Stripe sends the payment receipt separately. Failed or blocked generations give their credits back automatically.`}
+          </Text>
+          <Text
+            style={{
+              margin: "12px 0 0",
+              fontSize: 13,
+              lineHeight: "20px",
+              color: COLORS.muted,
+            }}
+          >
+            {`Need help? Write to ${supportEmail}.`}
           </Text>
         </Container>
       </Body>

@@ -11,13 +11,16 @@ Stripe and Cloudflare R2.
 
 ## Status
 
-**Phases 2 (Auth), 3 (Generation core) and the Phase 4 model catalog, of 8.** The phase plan and
-checkpoints are in
-[docs/build-brief.md §12](docs/build-brief.md#12-phases-and-checkpoints).
-Magic-link sign-in works; generation runs end to end (verified against the
-local mock until the owner's Higgsfield and R2 keys arrive); credits, plans
-and credit packs work offline (Phase 5) and wait for the owner's Stripe keys. The key-dependent checkpoint proofs (a real Resend email,
-one real generation per family) wait for the owner's keys.
+**All 8 phases built; owner keys pending.** The phase plan and checkpoints
+are in [docs/build-brief.md §12](docs/build-brief.md#12-phases-and-checkpoints),
+the decisions in [docs/decisions.md](docs/decisions.md) (§13.35–13.37 for
+Phase 8). Everything runs end to end against local mocks (Higgsfield, the
+direct providers, Stripe events, the dev mail and SMS transports), and the
+Playwright suite passes locally. What waits for the owner: the production
+keys and accounts ([docs/deploy.md](docs/deploy.md)), a real Resend email, one
+real generation per family, the E2E run against a preview deploy, and the
+legal texts. Operations: [docs/runbook.md](docs/runbook.md); security:
+[docs/security-audit.md](docs/security-audit.md).
 
 ## Prerequisites
 
@@ -88,14 +91,18 @@ Error messages name variables, never values.
 | `pnpm db:seed:pricing [--dry-run]` | Builds `model_pricing` for every catalog model from the console price snapshot (decision 13.13) and writes it; idempotent, never overwrites an owner override. Prints each model's "from" price and the models it hides |
 | `pnpm db:seed:presets` | Upserts the launch effects (`lib/presets/seed-data.ts`) into `presets` by slug, each validated against the catalog first (nothing is written when one fails); idempotent, safe on every deploy. Run `pnpm db:init` first |
 | `pnpm db:grant-credits --email <a> --credits <n> [--bucket topup|subscription] [--note …]` | An operator credit adjustment through the ledger (`admin_adjust`); negative amounts remove credits, never below 0 |
+| `pnpm admin:2fa-bootstrap <email>` | Prints a single-use, 30-minute setup code that lets an admin or support account enroll its authenticator (decision 13.37). The account must have signed in once |
+| `pnpm admin:reset-2fa <email>` | Break-glass: clears the account's authenticator and recovery codes and signs out every session; the next sign-in needs a new setup code |
+| `pnpm e2e` | Playwright E2E (`e2e/`, installed Microsoft Edge): starts the local stack (dev MongoDB, a fresh `artifix-e2e` database with init and seeds, the mocks, `next dev` on port 3310 with `NEXT_DIST_DIR=.next-e2e`) and runs every scenario. `E2E_BASE_URL=https://… pnpm e2e --project=remote` targets a deployment (docs/deploy.md) |
+| `pnpm e2e:stack` | Starts that stack and keeps it running; then `E2E_REUSE=1 pnpm e2e` reuses it (the database is still rebuilt each run). Logs in `.data/e2e/` |
 | `pnpm admin:grant <email> [--revoke]` | Makes an existing account an admin (generations free for it) or a user again, directly in the database |
 | `pnpm media:showcase [--dry-run] [--max-usd <n>] [--only <prefix,…>] [--force] [--email <admin>]` | Makes the site's showcase media with the app (decision 13.34): Explore hero and sign-up art, a model card preview per catalog family, a cover per effect, studio art, empty states and the sign-in story. Each shot runs through `submitForUser` as an admin (0 credits, billed to the Higgsfield account) and is recorded in `site_media`; pages prefer it over their SVG art. Idempotent (slots whose media still exists are skipped); `--dry-run` prints the shot list and the estimated API cost; `--max-usd` caps the spend (default $20). Runs land in the admin's "Showcase media" project: deleting them breaks their slots until the next run |
 | `pnpm providers:mock [--port 4020]` | Local mock of the direct providers (Gemini, OpenAI Images, ElevenLabs, BytePlus Seedream); see [Providers](#providers) |
 | `pnpm schemas:extract <pagesDir> [outJson]` | Re-extracts `docs/higgsfield-model-schemas.json` from a local mirror of the docs pages (one markdown file per page) and prints the workflows added, removed or changed |
 | `pnpm schemas:console [--offline]` | Research only (decision 9.4): reads the public, signed-out console records of `CONSOLE_IDS` with plain GETs, saves them under `docs/research/console-models/` and writes `docs/console-model-schemas.json`. `--offline` rebuilds from the saved records without network access |
 
-Every phase must pass `pnpm typecheck`, `pnpm lint`, `pnpm test` and
-`pnpm build` without weakening strict TypeScript.
+Every change must pass `pnpm format:check`, `pnpm typecheck`, `pnpm lint`,
+`pnpm test`, `pnpm build` and `pnpm e2e` without weakening strict TypeScript.
 
 ## Local development database
 
@@ -127,6 +134,15 @@ Magic-link requests are limited to 20 per IP and 5 per mailbox per hour
 email domains is refused (`lib/auth/disposable-domains.ts`, optional).
 Submits, status polls and upload tickets are limited per user
 (`USER_RATE_LIMITS` in `lib/rate-limit.ts`).
+
+**Two-factor sign-in (decision 13.37).** Admins (`ADMIN_EMAILS`), support
+(`SUPPORT_EMAILS`) and every enrolled account need an authenticator code
+(TOTP, Google Authenticator) after the link; until then the session is
+signed out everywhere and pages lead to `/login/2fa`. Locally: sign in once
+with a listed email, run `pnpm admin:2fa-bootstrap <email>`, enter the code
+on the setup page and scan the QR code. Lost-authenticator recovery by SMS
+writes its codes to `.data/dev-sms` in development (Twilio Verify in
+production).
 
 ## Project layout
 
@@ -168,6 +184,9 @@ runtime contracts.
 A model ships only when it is documented and verified (brief §4, decisions
 13.10–13.11). Never invent an endpoint path, parameter name or enum value.
 
+A model is **one file** plus `pnpm models`, its **docs URL** and a **pricing
+row**:
+
 1. Find the model in `docs/higgsfield-model-schemas.json` or on its public
    console model page, and check its status in `docs/model-catalog.md`. For
    a console-documented model, add its id to `CONSOLE_IDS` in
@@ -181,7 +200,12 @@ A model ships only when it is documented and verified (brief §4, decisions
    with its reason.
 3. Run `pnpm models` to regenerate the barrel (`pnpm dev` does it
    automatically). Never edit `models.generated.ts` by hand.
-4. Add mapper tests, run `pnpm typecheck && pnpm test`, check that the model
+4. Give it a price: Higgsfield models get their row from the console price
+   snapshot in `pnpm db:seed:pricing` (`lib/billing/pricing-seed.ts`); direct
+   providers get an entry in `lib/billing/provider-pricing.ts` (per image,
+   per second, per character, or a `token_reserve` for token-billed models).
+   A model without an enabled price stays hidden.
+5. Add mapper tests, run `pnpm typecheck && pnpm test`, check that the model
    appears in its picker, and update `docs/model-catalog.md`.
 
 If a model cannot be verified, list it under "Unverified" in
@@ -354,7 +378,27 @@ Put `[mock:nsfw]` (refusal), `[mock:fail]`, `[mock:busy]`, `[mock:invalid]` or `
 
 ## Deployment
 
-Coming in Phase 8 (Vercel, MongoDB Atlas indexes, R2 CORS, Stripe live mode).
+[docs/deploy.md](docs/deploy.md) has the ordered owner checklist (Vercel Pro
+for the per-minute cron, Atlas and `pnpm db:init` as a manual step, R2 with
+`docs/r2-cors.json`, Resend domain verification, the Stripe live-mode
+checklist, provider and payout keys, the admin two-factor bootstrap) and
+every environment variable for Production and Preview. `vercel.json` holds
+the crons (reconcile every minute, affiliates every 15 minutes); the routes
+set their own Node runtime and `maxDuration`. Incidents:
+[docs/runbook.md](docs/runbook.md).
+
+## End-to-end tests
+
+`pnpm e2e` runs `e2e/*.spec.ts` against the local stack: sign-up with the
+bonus, image and video generation (frames, references), model and setting
+changes, the upgrade modal and a signed Stripe top-up, nsfw / failed /
+canceled refunds with duplicate webhooks, the reconciler, two tabs racing,
+cross-user access through pages, routes and server actions, an empty and a
+320-item library, projects, the 390 px layout, admin / support two-factor
+sign-in and SMS recovery, the admin waiver, an affiliate commission, the
+mature gate, ElevenLabs speech, a studio run and GPT Image 2.5's settled
+reserve. Scenarios tagged `@mock` need the local mocks and are skipped by
+`--project=remote`.
 
 ## Mock Higgsfield API (local dev)
 

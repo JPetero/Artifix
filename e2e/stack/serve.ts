@@ -12,7 +12,10 @@ registerHooks({
       return nextResolve(specifier, context)
     } catch (error) {
       const local = specifier.startsWith(".") || specifier.startsWith("file:")
-      if (local && (error as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND")
+      if (
+        local &&
+        (error as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND"
+      )
         return nextResolve(`${specifier}.ts`, context)
       throw error
     }

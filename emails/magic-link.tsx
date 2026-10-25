@@ -29,6 +29,8 @@ export type MagicLinkEmailProps = {
   host: string
   /** e.g. "24 hours"; matches the provider's maxAge. */
   expiresIn: string
+  /** The support mailbox (SUPPORT_EMAIL). */
+  supportEmail?: string
 }
 
 const COLORS = {
@@ -49,6 +51,7 @@ export function MagicLinkEmail({
   url,
   host,
   expiresIn,
+  supportEmail = "support@artifix.ai",
 }: MagicLinkEmailProps) {
   return (
     <Html lang="en">
@@ -172,6 +175,16 @@ export function MagicLinkEmail({
           >
             If you didn&apos;t request this email, you can safely ignore it.
             Nobody can sign in without this link.
+          </Text>
+          <Text
+            style={{
+              margin: "12px 0 0",
+              fontSize: 13,
+              lineHeight: "20px",
+              color: COLORS.muted,
+            }}
+          >
+            {`Need help? Write to ${supportEmail}.`}
           </Text>
         </Container>
       </Body>

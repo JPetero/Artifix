@@ -5,6 +5,7 @@ import {
   isProtectedPath,
   loginRedirectUrl,
 } from "@/lib/auth/protected-paths"
+import { PATH_HEADER } from "@/lib/auth/constants"
 import { createNonce, cspFromEnv } from "@/lib/security/csp"
 
 /**
@@ -30,6 +31,12 @@ export function proxy(request: NextRequest): NextResponse {
   }
   const headers = new Headers(request.headers)
   headers.set("Content-Security-Policy", csp)
+  // The root layout keeps a session waiting for its authenticator code on
+  // /login/2fa (decision 13.37); it needs the path to avoid a loop.
+  headers.set(
+    PATH_HEADER,
+    `${request.nextUrl.pathname}${request.nextUrl.search}`
+  )
   const response = NextResponse.next({ request: { headers } })
   response.headers.set("Content-Security-Policy", csp)
   return response

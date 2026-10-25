@@ -253,7 +253,8 @@ export function reserveTokens(
   media: readonly PriceMedia[],
   textLength: number | undefined
 ): { tokens: TokenUsage; images: number } | null {
-  const patches = rule.outputPatches[String(settings[rule.qualitySetting ?? "quality"])]
+  const patches =
+    rule.outputPatches[String(settings[rule.qualitySetting ?? "quality"])]
   const size = parseImageSize(settings[rule.sizeSetting ?? "size"])
   if (!patches || !size) return null
   const images = rule.countSetting

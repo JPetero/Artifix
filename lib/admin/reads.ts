@@ -118,7 +118,7 @@ export async function getAdminOverview(
 export type AdminUserRow = {
   id: string
   email: string
-  role: "user" | "admin"
+  role: "user" | "admin" | "support"
   plan: string
   credits: { subscription: number; topup: number }
   createdAt: string | null

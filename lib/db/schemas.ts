@@ -56,7 +56,8 @@ export const settingsSchema = z.record(
 
 // users (shared with the Auth.js adapter) --------------------------------
 
-export const USER_ROLES = ["user", "admin"] as const
+/** "support": read-only users and generations plus moderation (decision 13.37). */
+export const USER_ROLES = ["user", "admin", "support"] as const
 /** Mature content permission overrides (decision 13.31). */
 export const MATURE_GRANTS = ["auto", "granted", "blocked"] as const
 /** Plans from decision 13.14; amounts live in lib/billing/plans.ts. */
@@ -708,8 +709,6 @@ export const pricingRuleSchema = z.discriminatedUnion("type", [
     outputTextTokens: z.int().nonnegative().default(0),
   }),
 ])
-
-
 
 /**
  * Higgsfield's consumer price for a model (higgsfield.ai, decision 13.31),

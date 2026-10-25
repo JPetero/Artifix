@@ -48,9 +48,9 @@ const SECTIONS: readonly LegalSection[] = [
   },
   {
     id: "mature",
-    title: "Mature content",
+    title: "Content filters",
     points: [
-      "Content filters stay on by default. Where a model offers a relaxed moderation level, it is available only to eligible adult accounts, it still blocks disallowed content, and such runs cannot be published to Community.",
+      "Every generation passes the model provider's content filters, which block disallowed content. Content that is not suitable for everyone may not be published to Community.",
     ],
   },
   {

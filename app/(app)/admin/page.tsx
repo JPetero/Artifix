@@ -8,6 +8,9 @@ import {
   Panel,
   StatCard,
 } from "@/components/admin/admin-ui"
+import { redirect } from "next/navigation"
+
+import { getStaff } from "@/lib/admin/guard"
 import { requireAdminPage } from "@/lib/admin/page-guard"
 import { getAdminOverview } from "@/lib/admin/reads"
 import { GENERATION_STATUSES } from "@/lib/db/schemas"
@@ -26,6 +29,8 @@ const STATUS_LABELS: Record<(typeof GENERATION_STATUSES)[number], string> = {
 
 /** /admin: today's numbers and the way into each section. */
 export default async function AdminOverviewPage() {
+  // Support starts at the user list (decision 13.37).
+  if ((await getStaff())?.role === "support") redirect("/admin/users")
   await requireAdminPage()
   const overview = await getAdminOverview()
   return (

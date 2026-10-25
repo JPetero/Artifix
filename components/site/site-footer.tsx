@@ -1,6 +1,7 @@
 import Link from "next/link"
 
-import { BRAND_NAME, SUPPORT_EMAIL } from "@/lib/brand"
+import { BRAND_NAME } from "@/lib/brand"
+import { supportEmail } from "@/lib/support"
 import { footerColumns, LEGAL_LINKS, type FooterLink } from "@/lib/site/nav"
 
 import { CookieSettingsButton } from "./consent/cookie-settings-button"
@@ -41,6 +42,7 @@ function FooterItem({ link }: { link: FooterLink }) {
  */
 export function SiteFooter() {
   const year = new Date().getFullYear()
+  const SUPPORT_EMAIL = supportEmail()
   const columns = footerColumns(SUPPORT_EMAIL)
   return (
     <footer className="flex-none">

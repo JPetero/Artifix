@@ -74,7 +74,12 @@ function gptImageRule(allowance: number): PricingRule {
  */
 export const GPT_IMAGE_2_5_RESERVE: PricingRule = {
   type: "token_reserve",
-  usdPerMillion: { textInput: 5, imageInput: 8, imageOutput: 30, textOutput: 30 },
+  usdPerMillion: {
+    textInput: 5,
+    imageInput: 8,
+    imageOutput: 30,
+    textOutput: 30,
+  },
   outputPatches: { low: 16, medium: 24, high: 48, xhigh: 64, max: 96 },
   qualitySetting: "quality",
   sizeSetting: "size",

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import { randomBytes, randomInt } from "node:crypto"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
@@ -5,7 +6,8 @@ import path from "node:path"
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import { ObjectId } from "mongodb"
 
-import { E2E, isRemote } from "../stack/config"
+import { totp } from "../../lib/auth/totp"
+import { appEnv, E2E, isRemote } from "../stack/config"
 import { ROOT } from "../stack/processes"
 import { db } from "./db"
 
@@ -149,4 +151,74 @@ async function signInRemote(page: Page, email: string): Promise<void> {
       sameSite: "Lax",
     },
   ])
+}
+
+// Two-factor accounts (decision 13.37) ---------------------------------------------
+
+/** Signs a two-factor account in by link; it lands on /login/2fa or /login/2fa/setup. */
+export async function signInPending(page: Page, email: string): Promise<void> {
+  await declineCookies(page.context())
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() })
+  await page.goto("/login?callbackUrl=%2Fadmin")
+  const since = await requestMagicLink(page, email)
+  await expect(
+    page.getByRole("heading", { name: "Check your email" })
+  ).toBeVisible()
+  await page.goto(await readMagicLink(email, since))
+  await page.waitForURL(/\/login\/2fa/)
+}
+
+/** `pnpm admin:2fa-bootstrap <email>` against the E2E database; returns the code. */
+export function bootstrapCode(email: string): string {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--conditions=react-server",
+      "--env-file-if-exists=.env.local",
+      "scripts/admin-2fa-bootstrap.ts",
+      email,
+    ],
+    { cwd: ROOT, env: { ...process.env, ...appEnv() }, encoding: "utf8" }
+  )
+  const code = /:\s([a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4}-[a-z2-7]{4})\s*$/m.exec(
+    result.stdout
+  )?.[1]
+  if (!code)
+    throw new Error(`No bootstrap code:\n${result.stdout}\n${result.stderr}`)
+  return code
+}
+
+export type Enrolled = { secret: string; recoveryCodes: string[] }
+
+/**
+ * A two-factor account's first sign-in: link → setup → the operator's
+ * bootstrap code → the QR's manual key → a TOTP computed here → recovery
+ * codes → the requested page.
+ */
+export async function signInAndEnroll(
+  page: Page,
+  email: string
+): Promise<Enrolled> {
+  await signInPending(page, email)
+  await expect(page).toHaveURL(/\/login\/2fa\/setup/)
+  await page
+    .getByRole("textbox", { name: "Setup code" })
+    .fill(bootstrapCode(email))
+  await page.getByRole("button", { name: "Continue" }).click()
+  const key = page.getByLabel("Manual key")
+  await expect(key).toBeVisible()
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible()
+  const secret = (await key.textContent())!.trim()
+  await page
+    .getByRole("textbox", { name: "Code from your app" })
+    .fill(totp(secret, Date.now()))
+  await page.getByRole("button", { name: "Turn on two-factor" }).click()
+  const list = page.getByRole("list", { name: "Recovery codes" })
+  await expect(list.getByRole("listitem")).toHaveCount(10)
+  const recoveryCodes = (
+    await list.getByRole("listitem").allTextContents()
+  ).map((code) => code.trim())
+  await page.getByRole("link", { name: "Continue" }).click()
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"))
+  return { secret, recoveryCodes }
 }

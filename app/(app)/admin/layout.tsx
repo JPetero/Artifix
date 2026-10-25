@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { AdminNav } from "@/components/admin/admin-nav"
-import { requireAdminPage } from "@/lib/admin/page-guard"
+import { requireSupportPage } from "@/lib/admin/page-guard"
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -15,10 +15,11 @@ export const metadata: Metadata = {
 export default async function AdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  await requireAdminPage()
+  // Admins and support; each page checks its own level again.
+  const staff = await requireSupportPage()
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-6 md:py-8">
-      <AdminNav />
+      <AdminNav role={staff.role === "admin" ? "admin" : "support"} />
       {children}
     </div>
   )

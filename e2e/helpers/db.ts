@@ -37,7 +37,9 @@ export async function credits(email: string): Promise<number> {
 
 /** Sets a user's credits directly (fixtures only; the app itself only moves them through the ledger). */
 export async function setCredits(email: string, topup: number): Promise<void> {
-  await (await db())
+  await (
+    await db()
+  )
     .collection<UserDoc>("users")
     .updateOne(
       { email: email.toLowerCase() },

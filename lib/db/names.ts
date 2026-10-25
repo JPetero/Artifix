@@ -25,6 +25,10 @@ export const COLLECTION_NAMES = {
   payoutRequests: "payout_requests",
   // Showcase media (decision 13.34): slot key → media made with the app.
   siteMedia: "site_media",
+  // Admin two-factor sign-in (decision 13.37): enrollment per user, and the
+  // verification state per session (keyed by the session token's hash).
+  twoFactor: "two_factor",
+  sessionTwoFactor: "session_two_factor",
   accounts: "accounts",
   sessions: "sessions",
   verificationTokens: "verification_tokens",

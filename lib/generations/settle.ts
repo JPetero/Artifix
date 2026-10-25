@@ -38,7 +38,10 @@ export function actualCost(
   usage: TokenUsage
 ): { usd: number; credits: number } {
   const usd = tokensUsd(usage, reserve.usdPerMillion)
-  return { usd, credits: creditsFor(usd, reserve.hfUsd, reserve.policy).credits }
+  return {
+    usd,
+    credits: creditsFor(usd, reserve.hfUsd, reserve.policy).credits,
+  }
 }
 
 export async function settleTokenReserve(

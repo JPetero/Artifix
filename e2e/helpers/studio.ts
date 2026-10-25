@@ -37,7 +37,8 @@ export async function runFor(
     () => generationsOf(email),
     (list) =>
       list.some(
-        (run) => run.prompt === prompt && (!terminal || TERMINAL.includes(run.status))
+        (run) =>
+          run.prompt === prompt && (!terminal || TERMINAL.includes(run.status))
       ),
     { timeoutMs, what: `the run "${prompt}"` }
   )
@@ -64,7 +65,9 @@ export async function selectOption(
   combobox: string,
   option: string | RegExp
 ): Promise<void> {
-  await page.getByRole("combobox", { name: new RegExp(`^${escapeRegExp(combobox)}`) }).click()
+  await page
+    .getByRole("combobox", { name: new RegExp(`^${escapeRegExp(combobox)}`) })
+    .click()
   await page.getByRole("option", { name: option }).click()
 }
 
@@ -106,7 +109,8 @@ export function packCheckoutEvent(input: {
   affiliateCode?: string
   sessionId?: string
 }): Record<string, unknown> {
-  const sessionId = input.sessionId ?? `cs_test_${Math.random().toString(36).slice(2)}`
+  const sessionId =
+    input.sessionId ?? `cs_test_${Math.random().toString(36).slice(2)}`
   const total = input.amountCents ?? 1000
   const discount = input.discountCents ?? 0
   return {
@@ -125,7 +129,11 @@ export function packCheckoutEvent(input: {
         currency: "usd",
         amount_subtotal: total + discount,
         amount_total: total,
-        total_details: { amount_discount: discount, amount_tax: 0, amount_shipping: 0 },
+        total_details: {
+          amount_discount: discount,
+          amount_tax: 0,
+          amount_shipping: 0,
+        },
         client_reference_id: input.userId,
         customer: null,
         payment_intent: `pi_test_${Math.random().toString(36).slice(2)}`,
@@ -134,7 +142,9 @@ export function packCheckoutEvent(input: {
           userId: input.userId,
           pack: "small",
           credits: String(input.credits),
-          ...(input.affiliateCode ? { affiliateCode: input.affiliateCode } : {}),
+          ...(input.affiliateCode
+            ? { affiliateCode: input.affiliateCode }
+            : {}),
         },
       },
     },
