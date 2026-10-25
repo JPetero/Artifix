@@ -12,12 +12,7 @@ import {
 import { UserError, type ActionResult } from "@/lib/studio/action-result"
 import { runAction } from "@/lib/studio/server-db"
 
-import {
-  createAffiliateCode,
-  reassignCode,
-  retryCodeSync,
-  setCodeActive,
-} from "./codes"
+import { createAffiliateCode, reassignCode, setCodeActive } from "./codes"
 
 /**
  * Admin actions for affiliate codes and payouts (decision 13.30). Each one
@@ -61,7 +56,7 @@ const createInput = z.object({
 
 export async function adminCreateAffiliateCode(
   data: unknown
-): Promise<ActionResult<{ id: string; code: string; stripeSync: string }>> {
+): Promise<ActionResult<{ id: string; code: string }>> {
   return runAction("admin", async () => {
     const admin = await requireAdminWrite()
     const input = parse(createInput, data)
@@ -78,11 +73,7 @@ export async function adminCreateAffiliateCode(
     )
     audit("affiliate code created", admin.id, record._id.toHexString())
     refresh("/admin/affiliates")
-    return {
-      id: record._id.toHexString(),
-      code: record.code,
-      stripeSync: record.stripeSync,
-    }
+    return { id: record._id.toHexString(), code: record.code }
   })
 }
 
@@ -116,19 +107,6 @@ export async function adminReassignAffiliateCode(
     audit("affiliate code reassigned", admin.id, input.id)
     refresh("/admin/affiliates")
     return result
-  })
-}
-
-export async function adminSyncAffiliateCode(
-  data: unknown
-): Promise<ActionResult<{ stripeSync: string }>> {
-  return runAction("admin", async () => {
-    const admin = await requireAdminWrite()
-    const input = parse(z.object({ id: objectId }), data)
-    const stripeSync = await retryCodeSync(input.id)
-    audit("affiliate code synced", admin.id, input.id)
-    refresh("/admin/affiliates")
-    return { stripeSync }
   })
 }
 

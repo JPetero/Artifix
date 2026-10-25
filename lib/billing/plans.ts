@@ -2,15 +2,15 @@ import type { Surface } from "@/generation/catalog/types"
 
 /**
  * Plans, top-up packs and the credit policy (brief §7, §8; decisions 13.14,
- * 13.15, 13.28). Pure data, safe for client and server code. Stripe price
- * ids live in the server env (STRIPE_PRICE_*, lib/billing/stripe-prices.ts),
+ * 13.15, 13.28, 13.39). Pure data, safe for client and server code. Paddle
+ * price ids live in the server env (PADDLE_PRICE_*, lib/billing/paddle.ts),
  * never here.
  *
  * PROVISIONAL: every amount below is our proposal, grounded in costs
  * (decision 13.28), until the owner confirms the numbers at the Phase 5
  * checkpoint. Change them here and only here; the pricing page, checkout,
  * the webhook and the concurrency caps all read this file. The prices on the
- * Stripe dashboard must match `priceUsd` (checkout refuses a mismatch).
+ * Paddle dashboard must match `priceUsd` (checkout refuses a mismatch).
  */
 
 export const PLAN_IDS = ["free", "starter", "plus", "ultra"] as const

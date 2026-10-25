@@ -24,10 +24,10 @@ const PERIODS = [3, 6, 12, 24] as const
 
 /**
  * /admin/revenue (decision 13.30): monthly totals from the payments the
- * Stripe webhook stored (gross, discounts, refunds, net), the affiliate
- * commissions accrued and paid, and what the platform keeps; links into
- * the Stripe dashboard, where the money itself is (it pays out to the
- * owner's bank from there).
+ * Paddle webhook stored (gross, discounts, refunds, net), the affiliate
+ * commissions accrued and paid, and what the platform keeps; a link into
+ * the Paddle dashboard, where the money itself is (Paddle, the merchant of
+ * record, pays out to the owner's bank from there).
  */
 export default async function AdminRevenuePage({
   searchParams,
@@ -43,7 +43,7 @@ export default async function AdminRevenuePage({
     <>
       <PageHeader
         title="Revenue"
-        description={`Payments recorded since ${formatDay(report.since)} (USD, ex tax). Stripe holds the funds and pays them out to your bank.`}
+        description={`Payments recorded since ${formatDay(report.since)} (USD, ex tax). Paddle holds the funds and pays them out to your bank.`}
       />
       <nav aria-label="Period" className="flex flex-wrap gap-2">
         {PERIODS.map((value) => (
@@ -126,16 +126,16 @@ export default async function AdminRevenuePage({
         </TableFrame>
         <p className="text-xs leading-4 text-muted-foreground">
           Refunds count in the month of the payment they refund. Payments from
-          before the affiliate release are not in this table; Stripe has them.
+          before the affiliate release are not in this table; Paddle has them.
           At the provisional prices a referred sale gives up 19% of list (10%
           off, then 10% of the rest), more than the full-use margin of every
           annual plan (Ultra 11.7%, Plus 13.9%, Starter 16.7%), so those sales
           lose money.
         </p>
       </Panel>
-      <Panel title="Stripe dashboard">
+      <Panel title="Paddle dashboard">
         <ul className="flex flex-wrap gap-2">
-          {report.stripeLinks.map((link) => (
+          {report.dashboardLinks.map((link) => (
             <li key={link.href}>
               <a
                 href={link.href}

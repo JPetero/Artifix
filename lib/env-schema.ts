@@ -78,7 +78,9 @@ const positiveNumber = z
   .transform(Number)
   .refine((value) => value > 0, "must be a positive number")
 
-const stripePrice = prefixed("price_", "a Stripe price id")
+const paddlePrice = z
+  .string()
+  .regex(/^pri_[a-z0-9]{26}$/, "must be a Paddle price id (pri_…)")
 
 const flag = z
   .string()
@@ -246,25 +248,40 @@ const FIELDS = {
   // Credits
   CREDIT_USD_VALUE: positiveNumber.default(0.01),
   CREDIT_MARKUP: positiveNumber.default(1.5),
-  // Stripe
-  STRIPE_SECRET_KEY: prefixed("sk_", "a Stripe secret key").optional(),
-  STRIPE_WEBHOOK_SECRET: prefixed(
-    "whsec_",
-    "a Stripe webhook secret"
+  // Paddle Billing (decision 13.39), the merchant of record. PADDLE_ENV
+  // picks the API host and the Paddle.js mode; the keys must belong to it.
+  PADDLE_ENV: z
+    .enum(["sandbox", "production"], {
+      error: 'must be "sandbox" or "production"',
+    })
+    .default("sandbox"),
+  PADDLE_API_KEY: z
+    .string()
+    .regex(
+      /^pdl_(live|sdbx)_apikey_[A-Za-z0-9_]+$/,
+      "must be a Paddle API key (pdl_live_apikey_… or pdl_sdbx_apikey_…)"
+    )
+    .optional(),
+  PADDLE_WEBHOOK_SECRET: prefixed(
+    "pdl_ntfset_",
+    "a Paddle notification secret key"
   ).optional(),
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: prefixed(
-    "pk_",
-    "a Stripe publishable key"
-  ).optional(),
-  STRIPE_PRICE_STARTER_MONTHLY: stripePrice.optional(),
-  STRIPE_PRICE_STARTER_ANNUAL: stripePrice.optional(),
-  STRIPE_PRICE_PLUS_MONTHLY: stripePrice.optional(),
-  STRIPE_PRICE_PLUS_ANNUAL: stripePrice.optional(),
-  STRIPE_PRICE_ULTRA_MONTHLY: stripePrice.optional(),
-  STRIPE_PRICE_ULTRA_ANNUAL: stripePrice.optional(),
-  STRIPE_PRICE_TOPUP_SMALL: stripePrice.optional(),
-  STRIPE_PRICE_TOPUP_MEDIUM: stripePrice.optional(),
-  STRIPE_PRICE_TOPUP_LARGE: stripePrice.optional(),
+  NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: z
+    .string()
+    .regex(
+      /^(test|live)_[A-Za-z0-9]+$/,
+      "must be a Paddle client-side token (test_… or live_…)"
+    )
+    .optional(),
+  PADDLE_PRICE_STARTER_MONTHLY: paddlePrice.optional(),
+  PADDLE_PRICE_STARTER_ANNUAL: paddlePrice.optional(),
+  PADDLE_PRICE_PLUS_MONTHLY: paddlePrice.optional(),
+  PADDLE_PRICE_PLUS_ANNUAL: paddlePrice.optional(),
+  PADDLE_PRICE_ULTRA_MONTHLY: paddlePrice.optional(),
+  PADDLE_PRICE_ULTRA_ANNUAL: paddlePrice.optional(),
+  PADDLE_PRICE_TOPUP_SMALL: paddlePrice.optional(),
+  PADDLE_PRICE_TOPUP_MEDIUM: paddlePrice.optional(),
+  PADDLE_PRICE_TOPUP_LARGE: paddlePrice.optional(),
   // Affiliates and payouts (decision 13.30): all optional. A payout method
   // whose provider is unconfigured is hidden from affiliates.
   // Days a commission waits for refunds before it can be withdrawn.
@@ -277,8 +294,6 @@ const FIELDS = {
   // Seals the PayPal email and GCash number a payout needs (AES-256-GCM);
   // AUTH_SECRET when unset. Changing it makes affiliates re-link those methods.
   PAYOUT_SEAL_SECRET: longSecret(32).optional(),
-  // Stripe Connect Express payouts (debit card or bank, held by Stripe).
-  STRIPE_CONNECT_ENABLED: flag.optional(),
   // PayPal Payouts API (REST app credentials).
   PAYPAL_CLIENT_ID: token("a PayPal client id").optional(),
   PAYPAL_CLIENT_SECRET: token("a PayPal client secret").optional(),
@@ -334,8 +349,8 @@ export const SECRET_KEYS: readonly EnvKey[] = [
   "HF_CREDENTIALS",
   "HF_WEBHOOK_SECRET",
   "HF_WEBHOOK_SIGNING_SECRET",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
+  "PADDLE_API_KEY",
+  "PADDLE_WEBHOOK_SECRET",
   "R2_ACCESS_KEY_ID",
   "R2_SECRET_ACCESS_KEY",
   "CRON_SECRET",
@@ -402,24 +417,25 @@ export const FEATURES = {
     required: ["HF_WEBHOOK_SECRET", "HF_WEBHOOK_BASE_URL"],
     optional: ["HF_WEBHOOK_SIGNING_SECRET"],
   },
-  stripe: {
-    // Checkout redirects to Stripe's hosted page, so Stripe.js and its
-    // publishable key are optional (kept for a future embedded checkout).
-    label: "Stripe billing",
+  paddle: {
+    // Paddle.js opens the checkout with the client-side token; the API key
+    // creates transactions and customer portal sessions.
+    label: "Paddle billing",
     required: [
-      "STRIPE_SECRET_KEY",
-      "STRIPE_WEBHOOK_SECRET",
-      "STRIPE_PRICE_STARTER_MONTHLY",
-      "STRIPE_PRICE_STARTER_ANNUAL",
-      "STRIPE_PRICE_PLUS_MONTHLY",
-      "STRIPE_PRICE_PLUS_ANNUAL",
-      "STRIPE_PRICE_ULTRA_MONTHLY",
-      "STRIPE_PRICE_ULTRA_ANNUAL",
-      "STRIPE_PRICE_TOPUP_SMALL",
-      "STRIPE_PRICE_TOPUP_MEDIUM",
-      "STRIPE_PRICE_TOPUP_LARGE",
+      "PADDLE_API_KEY",
+      "PADDLE_WEBHOOK_SECRET",
+      "NEXT_PUBLIC_PADDLE_CLIENT_TOKEN",
+      "PADDLE_PRICE_STARTER_MONTHLY",
+      "PADDLE_PRICE_STARTER_ANNUAL",
+      "PADDLE_PRICE_PLUS_MONTHLY",
+      "PADDLE_PRICE_PLUS_ANNUAL",
+      "PADDLE_PRICE_ULTRA_MONTHLY",
+      "PADDLE_PRICE_ULTRA_ANNUAL",
+      "PADDLE_PRICE_TOPUP_SMALL",
+      "PADDLE_PRICE_TOPUP_MEDIUM",
+      "PADDLE_PRICE_TOPUP_LARGE",
     ],
-    optional: ["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"],
+    optional: ["PADDLE_ENV"],
   },
   r2: {
     label: "Cloudflare R2 storage",
@@ -446,11 +462,6 @@ export const FEATURES = {
  * (lib/payouts/config.ts reads them).
  */
 export const PAYOUT_FEATURES = {
-  stripe_connect: {
-    label: "Affiliate payouts: Stripe Connect (card or bank)",
-    required: ["STRIPE_CONNECT_ENABLED", "STRIPE_SECRET_KEY"],
-    optional: [],
-  },
   paypal: {
     label: "Affiliate payouts: PayPal",
     required: ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET"],
@@ -507,8 +518,9 @@ export const FEATURE_NAMES = Object.keys(FEATURES) as Feature[]
 /**
  * Features a production boot refuses to start without. It grows with the
  * shipped code: Phase 2 adds auth and database, Phase 3 higgsfield, r2 and
- * cron, Phase 5 stripe. `webhooks` never joins it, because empty is the
- * documented reconcile-only mode (brief §11). Any other gap only warns.
+ * cron, Phase 5 billing (Paddle since decision 13.39). `webhooks` never
+ * joins it, because empty is the documented reconcile-only mode (brief
+ * §11). Any other gap only warns.
  */
 export const PRODUCTION_FEATURES: readonly Feature[] = [
   "auth",
@@ -516,7 +528,7 @@ export const PRODUCTION_FEATURES: readonly Feature[] = [
   "higgsfield",
   "r2",
   "cron",
-  "stripe",
+  "paddle",
 ]
 
 /**

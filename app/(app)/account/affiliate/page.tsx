@@ -45,7 +45,7 @@ const PAYOUT_STATUS: Record<
 export default async function AffiliatePage() {
   const viewer = await getViewer()
   if (!viewer) redirect("/login?callbackUrl=%2Faccount%2Faffiliate")
-  // Back from Stripe onboarding: re-read the account before rendering.
+  // Back from a hosted onboarding: re-read the account before rendering.
   await refreshPendingMethods(viewer.id).catch(() => undefined)
   const dashboard = await getAffiliateDashboard(viewer.id)
   if (!dashboard) notFound()

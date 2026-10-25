@@ -13,7 +13,7 @@ export const LEDGER_REASON_LABELS: Readonly<Record<LedgerReason, string>> = {
   topup_purchase: "Credit pack purchase",
   signup_bonus: "Sign-up bonus",
   admin_adjust: "Adjustment by support",
-  stripe_refund: "Credits removed after a payment refund",
+  payment_refund: "Credits removed after a payment refund",
   generation_settle:
     "Unused credits returned (the generation cost less than reserved)",
 }
@@ -31,7 +31,7 @@ export function ledgerEntryLabel(entry: {
 }): string {
   if (
     entry.reason === "subscription_reset" &&
-    entry.refType === "stripe_subscription"
+    entry.refType === "paddle_subscription"
   )
     return "Plan ended: plan credits removed"
   if (entry.reason === "subscription_reset" && entry.delta < 0)

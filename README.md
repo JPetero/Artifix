@@ -7,7 +7,7 @@ key; the browser never talks to it directly.
 
 Stack: Next.js 16 (App Router), React 19, strict TypeScript, Tailwind v4 with
 shadcn on Base UI, zustand, Auth.js magic links over Resend, MongoDB Atlas,
-Stripe and Cloudflare R2.
+Paddle Billing and Cloudflare R2.
 
 ## Status
 
@@ -15,7 +15,7 @@ Stripe and Cloudflare R2.
 are in [docs/build-brief.md §12](docs/build-brief.md#12-phases-and-checkpoints),
 the decisions in [docs/decisions.md](docs/decisions.md) (§13.35–13.37 for
 Phase 8). Everything runs end to end against local mocks (Higgsfield, the
-direct providers, Stripe events, the dev mail and SMS transports), and the
+direct providers, signed Paddle events, the dev mail and SMS transports), and the
 Playwright suite passes locally. What waits for the owner: the production
 keys and accounts ([docs/deploy.md](docs/deploy.md)), a real Resend email, one
 real generation per family, the E2E run against a preview deploy, and the
@@ -52,7 +52,7 @@ chat. What each phase needs ([decisions §12](docs/decisions.md#12-needs-owner-i
 | 1 Scaffold | None. `MONGODB_URI` only if you run `pnpm db:init`. |
 | 2 Auth | `AUTH_SECRET` (`openssl rand -base64 32`), `AUTH_RESEND_KEY`, `EMAIL_FROM` on a domain verified in Resend, `MONGODB_URI`, `MONGODB_DB` |
 | 3 Generation | `HF_CREDENTIALS` (a dev key, `key_id:key_secret`), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`, `CRON_SECRET`. `HF_WEBHOOK_SECRET` and `HF_WEBHOOK_BASE_URL` only with a tunnel; empty means reconcile-only. |
-| 5 Credits and Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, the `STRIPE_PRICE_*` ids. `CREDIT_MARKUP`, `CREDIT_USD_VALUE` and `SIGNUP_BONUS_CREDITS` have defaults. |
+| 5 Credits and billing (Paddle) | `PADDLE_ENV`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, the `PADDLE_PRICE_*` ids. `CREDIT_MARKUP`, `CREDIT_USD_VALUE` and `SIGNUP_BONUS_CREDITS` have defaults. |
 | Before launch | A production Higgsfield key and `HF_WEBHOOK_SIGNING_SECRET` |
 
 ### Environment validation
@@ -246,12 +246,13 @@ production). Set `HF_WEBHOOK_SIGNING_SECRET` to verify signatures.
 To run a reconciler tick by hand:
 `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/reconcile`.
 
-For Stripe webhooks, see "Billing" below.
+For Paddle webhooks, see "Billing" below.
 
 ## Billing (Phase 5)
 
-Credits pay for generations; Stripe sells plans and credit packs (brief §7,
-§8; decisions 13.13–13.15, 13.28).
+Credits pay for generations; Paddle Billing sells plans and credit packs as
+the merchant of record (brief §7, §8; decisions 13.13–13.15, 13.28, 13.39:
+Stripe does not support sellers in the Philippines).
 
 - **Prices.** `lib/billing/price.ts` exports the pure `priceFor`, which the
   Generate button (rules from `GET /api/pricing`) and `submitGeneration`
@@ -263,79 +264,84 @@ Credits pay for generations; Stripe sells plans and credit packs (brief §7,
   `/estimate` and is refused with `PRICE_CHANGED` when that is more than 2%
   above our price.
 - **Buckets.** Plan credits are reset to the plan's allowance on each paid
-  invoice; pack credits never expire; plan credits are spent first. Failed,
-  blocked and canceled runs are refunded to the buckets they came from.
+  period (the first payment and every renewal); pack credits never expire;
+  plan credits are spent first. Failed, blocked and canceled runs are
+  refunded to the buckets they came from.
 - **Plans and packs** live in `lib/billing/plans.ts` (the amounts are
   provisional until the owner confirms them). Admins (`ADMIN_EMAILS` or
   `pnpm admin:grant`) generate without credits; their runs still bill the
   Higgsfield account and record their list price.
-- **Without Stripe keys** (development), `/pricing` and `/account/billing`
+- **Checkout.** The server creates a Paddle transaction (price, our
+  `custom_data`, any affiliate discount) and the browser opens it with
+  Paddle.js in an overlay. Subscribers switch plans in place (prorated);
+  Billing → Manage billing opens the Paddle customer portal (cancel,
+  payment method, invoices). Paddle emails the payment receipts.
+- **Webhook** `POST /api/webhooks/paddle`: verifies `Paddle-Signature`,
+  dedupes on the event id (`billing_events`) and applies
+  `transaction.completed` (pack grants, plan resets), `subscription.*`
+  (plan sync, Free when canceled) and approved `adjustment.*` refunds and
+  chargebacks (pack clawback, never below 0, account flagged).
+- **Without Paddle keys** (development), `/pricing` and `/account/billing`
   render with "Coming soon" buttons, and `pnpm db:grant-credits` adds test
   credits.
 
-**Stripe setup (test mode first).**
+**Paddle setup (sandbox first).** The full list is the "Paddle checklist" in
+[docs/deploy.md](docs/deploy.md); in short:
 
-1. Create one product per plan (Starter, Plus, Ultra) with two recurring USD
-   prices each, monthly and yearly, matching `plans.ts`: Starter $10 / $96,
-   Plus $30 / $288, Ultra $75 / $720. Create one product "Credit pack" with
-   three one-time USD prices: $10, $25, $50. Put the nine price ids in
-   `STRIPE_PRICE_*`. Checkout refuses a price whose amount or interval does
-   not match `plans.ts`.
-2. Add a webhook endpoint `https://<APP_URL host>/api/webhooks/stripe` for
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `invoice.paid`, `customer.subscription.created`,
-   `customer.subscription.updated`, `customer.subscription.deleted` and
-   `charge.refunded`, and set `STRIPE_WEBHOOK_SECRET` to its signing secret.
-3. Configure the Customer Portal: allow cancellation (at the end of the
-   period), payment method updates and invoice history; for plan switches,
-   add the three plan products with both prices.
-4. Set `STRIPE_SECRET_KEY` (`sk_test_…`). The publishable key is optional:
-   checkout redirects to Stripe's hosted page.
+1. In a sandbox account, create the plan products with monthly and yearly
+   USD prices matching `plans.ts` (Starter $10 / $96, Plus $30 / $288,
+   Ultra $75 / $720) and a "Credit pack" product with one-time prices $10,
+   $25, $50. Put the nine `pri_…` ids in `PADDLE_PRICE_*`. Checkout refuses
+   a price whose amount, currency or cycle does not match.
+2. Create an API key (`PADDLE_API_KEY`) and a client-side token
+   (`NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`); keep `PADDLE_ENV=sandbox`.
+3. Add a notification destination `https://<APP_URL host>/api/webhooks/paddle`
+   for `transaction.completed`, the `subscription.*` events and
+   `adjustment.created` / `adjustment.updated`; set `PADDLE_WEBHOOK_SECRET`
+   to its secret key.
+4. Buy the small pack on `/account/billing` with a Paddle test card. The
+   destination must be reachable from Paddle (a preview deployment or a
+   tunnel to localhost).
 
-Locally, forward events with the Stripe CLI and use the secret it prints:
-`stripe listen --forward-to localhost:3000/api/webhooks/stripe`, then
-`stripe trigger checkout.session.completed` only proves the signature path
-(our metadata is missing, so it grants nothing); buy a pack on
-`/account/billing` with the card `4242 4242 4242 4242` for the full flow.
+Paddle reviews the business and the website before the live account can
+sell; keep `MATURE_CONTENT_ENABLED` unset.
 
 ## Affiliates and payouts
 
 Admins give affiliates codes; buyers get 10% off and the affiliate earns
 10% of the net paid on every payment (plans and packs) for 12 months from
-the buyer's first payment (decision 13.30). Code: `lib/affiliates/`,
+the buyer's first payment (decisions 13.30, 13.39). Code: `lib/affiliates/`,
 `lib/payouts/`, `components/affiliates/`.
 
 - **Codes** (`/admin/affiliates`): create a code (4–24 of A–Z, 0–9, `-`,
   case-insensitive) for a user found by email, deactivate, reassign, see
-  customers, revenue and commission. Each code gets a Stripe Promotion Code
-  on a shared 10%, 12-month coupon; without Stripe it waits as "pending"
-  and the cron syncs it.
+  customers, revenue and commission. Codes live only in our database.
 - **Buyers** enter a code under "Have a code?" on `/pricing` and
   `/account/billing`, or follow `/pricing?ref=CODE` (kept in a 30-day
-  first-party cookie). Checkout applies it with Stripe's promotion-code
-  field off, so codes never stack. The first paid invoice or pack attributes
-  the customer for life; renewals keep the discount through the coupon and
-  later packs inside the window get it at checkout.
+  first-party cookie). Checkout checks it (not their own, active, under its
+  limit) and attaches a shared Paddle discount by id; these discounts are
+  not enabled for checkout, so nothing can be typed or stacked. The first
+  paid transaction attributes the customer for life; renewals keep the
+  recurring discount (12 monthly periods, or the first annual one) and
+  later packs inside the window get a one-time discount.
 - **Commissions** (`affiliate_earnings`) are 10% of the amount paid after
   the discount, excluding tax, held 14 days (`AFFILIATE_HOLD_DAYS`), then
-  available. Refunds reverse the same share (the balance may go negative).
+  available. Approved refunds and chargebacks reverse the same share (the
+  balance may go negative).
 - **Withdrawals** (`/account/affiliate`): minimum $20
   (`AFFILIATE_MIN_WITHDRAWAL_USD`), reviewed in `/admin/payouts`; approval
   sends the payout, failure returns the funds. Methods appear only when
-  configured: Stripe Connect Express (debit card or bank), PayPal, Wise and
-  GCash (Xendit). Development also offers a mock method.
+  configured: PayPal, Wise and GCash (Xendit). Development also offers a
+  mock method.
 - **Revenue** (`/admin/revenue`): gross, discounts, refunds, net,
-  commissions accrued and paid, and links to the Stripe dashboard. Platform
-  revenue stays in Stripe and pays out to the owner's bank.
+  commissions accrued and paid, and a link to the Paddle dashboard. Platform
+  revenue stays with Paddle and pays out to the owner's bank.
 - **Cron**: `GET /api/cron/affiliates` (Bearer `CRON_SECRET`, every 15
-  minutes in `vercel.json`) releases held commissions, settles payouts and
-  retries code syncs.
+  minutes in `vercel.json`) releases held commissions and settles payouts.
 
 **Owner setup (all optional; each provider is hidden until set).**
 
-1. Stripe: nothing new for codes. Stripe Connect: enable Connect (Express),
-   set the platform profile and branding, set `STRIPE_CONNECT_ENABLED=1`,
-   and keep enough USD in the Stripe balance for transfers.
+1. Paddle: nothing to create for codes (the discounts are made on first use).
 2. PayPal: a REST app with Payouts enabled (business account); set
    `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV`. Fund the PayPal
    balance. Status is polled by the cron.
@@ -380,7 +386,7 @@ Put `[mock:nsfw]` (refusal), `[mock:fail]`, `[mock:busy]`, `[mock:invalid]` or `
 
 [docs/deploy.md](docs/deploy.md) has the ordered owner checklist (Vercel Pro
 for the per-minute cron, Atlas and `pnpm db:init` as a manual step, R2 with
-`docs/r2-cors.json`, Resend domain verification, the Stripe live-mode
+`docs/r2-cors.json`, Resend domain verification, the Paddle
 checklist, provider and payout keys, the admin two-factor bootstrap) and
 every environment variable for Production and Preview. `vercel.json` holds
 the crons (reconcile every minute, affiliates every 15 minutes); the routes
@@ -391,7 +397,7 @@ set their own Node runtime and `maxDuration`. Incidents:
 
 `pnpm e2e` runs `e2e/*.spec.ts` against the local stack: sign-up with the
 bonus, image and video generation (frames, references), model and setting
-changes, the upgrade modal and a signed Stripe top-up, nsfw / failed /
+changes, the upgrade modal and a signed Paddle top-up, nsfw / failed /
 canceled refunds with duplicate webhooks, the reconciler, two tabs racing,
 cross-user access through pages, routes and server actions, an empty and a
 320-item library, projects, the 390 px layout, admin / support two-factor

@@ -151,7 +151,7 @@ export default async function globalSetup(): Promise<void> {
     // Route handlers that only take POST compile on their first call.
     for (const path of [
       "/api/webhooks/higgsfield",
-      "/api/webhooks/stripe",
+      "/api/webhooks/paddle",
       "/api/upload",
     ])
       await fetch(`${E2E.appUrl}${path}`, { method: "POST", body: "{}" }).catch(

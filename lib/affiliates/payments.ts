@@ -1,10 +1,9 @@
 import "server-only"
 
 import type { ClientSession, WithId } from "mongodb"
-import type Stripe from "stripe"
 
 import { withLedgerTransaction } from "@/lib/billing/ledger"
-import { getStripe, isStripeConfigured } from "@/lib/billing/stripe"
+import type { BillingInterval } from "@/lib/billing/plans"
 import { getCollections } from "@/lib/db/collections"
 import type {
   AffiliateEarningDocument,
@@ -16,22 +15,26 @@ import { isDuplicateKeyError } from "@/lib/studio/server-db"
 
 import { checkCodeForBuyer, parseCode } from "./codes"
 import { addDays, addMonths, holdDays, monthsLeft } from "./config"
-import { ensureCoupon, syncCodeToStripe } from "./stripe-sync"
+import { ensureDiscount, type DiscountTerm } from "./paddle-discounts"
 
 /**
- * Attribution, discounts and commissions (decision 13.30).
+ * Attribution, discounts and commissions (decisions 13.30, 13.39).
  *
  * - Checkout: a customer with an open referral window gets the discount on
- *   every checkout (a subscription gets a coupon for the months left); a
- *   customer without a referral gets the applied code's promotion code.
- *   Either way `allow_promotion_codes` is off, so codes never stack, and the
- *   code travels in the session and subscription metadata.
- * - Webhook: every paid invoice and paid top-up is stored in
+ *   every checkout (a subscription gets one for the months left); a
+ *   customer without a referral gets the applied code's discount for the
+ *   code's window. Either way our server attaches one Paddle discount by id
+ *   to the transaction it creates (codes never stack: the discounts are not
+ *   enabled for checkout, so none can be typed), and the code travels in
+ *   the transaction's `custom_data`, which Paddle copies to the subscription.
+ * - Webhook: every completed transaction with a payment is stored in
  *   `billing_payments`. The first one carrying a code creates the
  *   customer's referral (once, for life). Payments inside the window credit
- *   `commissionPercent` of the net paid (after the discount, excluding tax)
- *   as a pending commission, idempotent on the Stripe id.
- * - Refunds reverse the matching share of the commission.
+ *   `commissionPercent` of the net paid (Paddle's grand total after the
+ *   discount, excluding tax) as a pending commission, idempotent on the
+ *   transaction id.
+ * - Refunds and chargebacks (approved adjustments) reverse the matching
+ *   share of the commission.
  */
 
 export type ReferralRecord = WithId<AffiliateReferralDocument>
@@ -49,8 +52,29 @@ export async function getReferral(
 
 export type CheckoutDiscount = {
   code: string
-  discounts: Stripe.Checkout.SessionCreateParams.Discount[]
-  metadata: { affiliateCode: string }
+  /** The Paddle discount (`dsc_…`) to put on the transaction. */
+  discountId: string
+}
+
+/** What is being bought: a plan's billing interval, or a one-time pack. */
+export type CheckoutMode = BillingInterval | "payment"
+
+function termFor(mode: CheckoutMode, months: number): DiscountTerm {
+  return mode === "payment" ? { kind: "once" } : { kind: mode, months }
+}
+
+async function discountFor(
+  percent: number,
+  term: DiscountTerm
+): Promise<string> {
+  try {
+    return await ensureDiscount(percent, term)
+  } catch (caught) {
+    console.error("[affiliates] Paddle discount unavailable", {
+      name: caught instanceof Error ? caught.name : typeof caught,
+    })
+    throw new UserError(CODE_UNAVAILABLE)
+  }
 }
 
 /**
@@ -58,22 +82,21 @@ export type CheckoutDiscount = {
  * from the visitor's cookie; an existing referral wins over it.
  */
 export async function resolveCheckoutDiscount(
-  stripe: Stripe,
   userId: string,
   appliedCode: string | null | undefined,
-  mode: "subscription" | "payment",
+  mode: CheckoutMode,
   now = new Date()
 ): Promise<CheckoutDiscount | null> {
   const referral = await getReferral(userId)
   if (referral) {
     if (referral.windowEndsAt <= now) return null
-    const months =
-      mode === "subscription" ? monthsLeft(now, referral.windowEndsAt) : 1
-    const coupon = await ensureCoupon(stripe, referral.discountPercent, months)
+    const months = monthsLeft(now, referral.windowEndsAt)
     return {
       code: referral.code,
-      discounts: [{ coupon }],
-      metadata: { affiliateCode: referral.code },
+      discountId: await discountFor(
+        referral.discountPercent,
+        termFor(mode, months)
+      ),
     }
   }
   const code = appliedCode ? parseCode(appliedCode) : null
@@ -81,15 +104,12 @@ export async function resolveCheckoutDiscount(
   const check = await checkCodeForBuyer(code, userId)
   // A stale cookie (own code, deactivated) simply does not apply.
   if (!check.ok) return null
-  const record =
-    check.record.stripePromotionCodeId && check.record.stripeSync === "synced"
-      ? check.record
-      : await syncCodeToStripe(check.record)
-  if (!record.stripePromotionCodeId) throw new UserError(CODE_UNAVAILABLE)
   return {
-    code: record.code,
-    discounts: [{ promotion_code: record.stripePromotionCodeId }],
-    metadata: { affiliateCode: record.code },
+    code: check.record.code,
+    discountId: await discountFor(
+      check.record.discountPercent,
+      termFor(mode, check.record.windowMonths)
+    ),
   }
 }
 
@@ -105,70 +125,41 @@ export type PaymentFacts = {
   taxCents: number
   paidCents: number
   paidAt: Date
-  paymentIntentId?: string
-  /** The code our checkout put in the metadata, if any. */
+  /** The code our checkout put in custom_data, if any. */
   metadataCode?: string
 }
 
-function sum(values: unknown): number {
-  if (!Array.isArray(values)) return 0
-  let total = 0
-  for (const item of values) {
-    const amount = (item as { amount?: unknown })?.amount
-    if (typeof amount === "number" && Number.isFinite(amount)) total += amount
-  }
-  return total
+/** A Paddle amount: a string in the lowest denomination ("1000" is $10). */
+export function cents(value: unknown): number {
+  const amount =
+    typeof value === "string" && /^-?\d+$/.test(value)
+      ? Number(value)
+      : typeof value === "number"
+        ? value
+        : 0
+  return Number.isSafeInteger(amount) ? amount : 0
 }
 
-function idOf(value: unknown): string | undefined {
-  if (typeof value === "string" && value) return value
-  const id = (value as { id?: unknown } | null)?.id
-  return typeof id === "string" && id ? id : undefined
-}
-
-/** The amounts of a paid invoice. Tax is pro-rated when less than the total was paid. */
-export function invoiceFacts(
-  invoice: Stripe.Invoice
-): Pick<
-  PaymentFacts,
-  "currency" | "discountCents" | "taxCents" | "paidCents" | "paymentIntentId"
-> {
-  const paid = Math.max(0, invoice.amount_paid ?? 0)
-  const total = Math.max(0, invoice.total ?? paid)
-  const tax = sum(invoice.total_taxes)
+/**
+ * The amounts of a completed Paddle transaction (`details.totals`): paid is
+ * the grand total (after the discount and any account credit); tax is
+ * pro-rated when less than the total was paid.
+ */
+export function transactionFacts(
+  totals: Record<string, unknown>,
+  currency: unknown
+): Pick<PaymentFacts, "currency" | "discountCents" | "taxCents" | "paidCents"> {
+  const total = Math.max(0, cents(totals.total))
+  const paid = Math.max(0, cents(totals.grand_total ?? totals.total))
+  const tax = Math.max(0, cents(totals.tax))
   const taxPaid =
     total > 0 ? Math.round((tax * Math.min(paid, total)) / total) : 0
-  const payments = (invoice as { payments?: { data?: unknown[] } }).payments
-  let paymentIntentId: string | undefined
-  for (const raw of payments?.data ?? []) {
-    const payment = (raw as { payment?: { payment_intent?: unknown } })?.payment
-    paymentIntentId = idOf(payment?.payment_intent)
-    if (paymentIntentId) break
-  }
   return {
-    currency: invoice.currency ?? "usd",
-    discountCents: Math.max(0, sum(invoice.total_discount_amounts)),
+    currency:
+      typeof currency === "string" && currency ? currency.toLowerCase() : "usd",
+    discountCents: Math.max(0, cents(totals.discount)),
     taxCents: Math.max(0, taxPaid),
     paidCents: paid,
-    ...(paymentIntentId ? { paymentIntentId } : {}),
-  }
-}
-
-/** The amounts of a paid Checkout Session in payment mode. */
-export function sessionFacts(
-  session: Stripe.Checkout.Session
-): Pick<
-  PaymentFacts,
-  "currency" | "discountCents" | "taxCents" | "paidCents" | "paymentIntentId"
-> {
-  const details = session.total_details
-  const paymentIntentId = idOf(session.payment_intent)
-  return {
-    currency: session.currency ?? "usd",
-    discountCents: Math.max(0, details?.amount_discount ?? 0),
-    taxCents: Math.max(0, details?.amount_tax ?? 0),
-    paidCents: Math.max(0, session.amount_total ?? 0),
-    ...(paymentIntentId ? { paymentIntentId } : {}),
   }
 }
 
@@ -238,7 +229,7 @@ async function attribute(
 }
 
 /**
- * Records a customer payment (idempotent on its Stripe id) and credits the
+ * Records a customer payment (idempotent on its transaction id) and credits the
  * commission when it falls inside the customer's referral window.
  */
 export async function recordPayment(
@@ -265,12 +256,7 @@ export async function recordPayment(
         paidAt: facts.paidAt,
         createdAt: now,
       },
-      $set: {
-        updatedAt: now,
-        ...(facts.paymentIntentId
-          ? { stripePaymentIntentId: facts.paymentIntentId }
-          : {}),
-      },
+      $set: { updatedAt: now },
     },
     { upsert: true }
   )
@@ -323,55 +309,41 @@ export async function recordPayment(
   return { commissionCents }
 }
 
-/** The invoice a PaymentIntent paid (Stripe's InvoicePayments), or undefined. */
-async function invoiceForPaymentIntent(
-  paymentIntent: string
-): Promise<string | undefined> {
-  if (!isStripeConfigured()) return undefined
-  const list = await getStripe().invoicePayments.list({
-    payment: { type: "payment_intent", payment_intent: paymentIntent },
-    limit: 1,
-  })
-  return idOf(list.data[0]?.invoice)
+export type RefundFacts = {
+  /** The adjustment (`adj_…`): one refund or chargeback, applied once. */
+  adjustmentId: string
+  /** The transaction it refunds (billing_payments.sourceId). */
+  transactionId: string
+  /** The amount returned to the customer, in cents (tax included). */
+  amountCents: number
 }
 
 /**
- * charge.refunded: stores the refunded amount on the payment and reverses
- * the same share of its commission (a negative entry). A reversal of a
- * pending commission is released with it; one of an available or already
- * withdrawn commission counts at once, so the balance may go negative and
- * is netted against later earnings.
+ * An approved refund or chargeback: adds its amount to the payment's
+ * refundedCents (once per adjustment) and reverses the same share of the
+ * commission (a negative entry). A reversal of a pending commission is
+ * released with it; one of an available or already withdrawn commission
+ * counts at once, so the balance may go negative and is netted against
+ * later earnings.
  */
 export async function recordRefund(
-  charge: Stripe.Charge,
+  facts: RefundFacts,
   now = new Date()
 ): Promise<{ reversedCents: number }> {
-  const refunded = charge.amount_refunded ?? 0
-  const paymentIntent = idOf(charge.payment_intent)
-  if (refunded <= 0 || !charge.amount || !paymentIntent)
-    return { reversedCents: 0 }
+  if (facts.amountCents <= 0) return { reversedCents: 0 }
   const { affiliateEarnings, billingPayments } = await getCollections()
-  let payment = await billingPayments.findOne({
-    stripePaymentIntentId: paymentIntent,
+  const payment = await billingPayments.findOne({
+    source: "paddle_transaction",
+    sourceId: facts.transactionId,
   })
-  if (!payment) {
-    const invoiceId = await invoiceForPaymentIntent(paymentIntent)
-    if (invoiceId) {
-      payment = await billingPayments.findOne({
-        source: "stripe_invoice",
-        sourceId: invoiceId,
-      })
-      if (payment)
-        await billingPayments.updateOne(
-          { _id: payment._id },
-          { $set: { stripePaymentIntentId: paymentIntent } }
-        )
-    }
-  }
-  if (!payment) return { reversedCents: 0 }
+  if (!payment || payment.paidCents <= 0) return { reversedCents: 0 }
   await billingPayments.updateOne(
-    { _id: payment._id },
-    { $max: { refundedCents: refunded }, $set: { updatedAt: now } }
+    { _id: payment._id, adjustmentIds: { $ne: facts.adjustmentId } },
+    {
+      $inc: { refundedCents: facts.amountCents },
+      $push: { adjustmentIds: facts.adjustmentId },
+      $set: { updatedAt: now },
+    }
   )
   const entries = await affiliateEarnings
     .find({ paymentSourceId: payment.sourceId })
@@ -381,12 +353,9 @@ export async function recordRefund(
   const reversed = entries
     .filter((entry) => entry.kind === "reversal")
     .reduce((total, entry) => total - entry.amountCents, 0)
-  const ratio = Math.min(1, refunded / charge.amount)
-  const target = Math.min(
-    commission.amountCents,
-    Math.round(commission.amountCents * ratio)
-  )
-  const want = target - reversed
+  const ratio = Math.min(1, facts.amountCents / payment.paidCents)
+  const target = Math.round(commission.amountCents * ratio)
+  const want = Math.min(target, commission.amountCents - reversed)
   if (want <= 0) return { reversedCents: 0 }
   const pending = commission.status === "pending"
   try {
@@ -398,8 +367,8 @@ export async function recordRefund(
       status: pending ? "pending" : "available",
       availableAt: pending ? commission.availableAt : now,
       ...(pending ? {} : { releasedAt: now }),
-      source: "stripe_refund",
-      sourceId: `${charge.id}:${refunded}`,
+      source: "paddle_adjustment",
+      sourceId: facts.adjustmentId,
       paymentSourceId: payment.sourceId,
       ...(commission.customerUserId
         ? { customerUserId: commission.customerUserId }

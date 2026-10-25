@@ -12,7 +12,7 @@ export const BILLING_ERROR_CODES = {
   PRICE_CHANGED: "PRICE_CHANGED",
   /** The model (or this configuration of it) has no price: unavailable. */
   PRICE_UNAVAILABLE: "PRICE_UNAVAILABLE",
-  /** Stripe keys or price ids are not set on this deployment. */
+  /** Paddle keys or price ids are not set on this deployment. */
   BILLING_NOT_CONFIGURED: "BILLING_NOT_CONFIGURED",
   /** A plan checkout while a subscription is active: manage it in the portal. */
   ALREADY_SUBSCRIBED: "ALREADY_SUBSCRIBED",
@@ -36,6 +36,10 @@ export const BILLING_MESSAGES = {
     "You already have a plan. Change or cancel it from Billing.",
   checkoutFailed: "Could not start checkout. Try again.",
   portalFailed: "Could not open billing. Try again.",
+  noBillingProfile:
+    "There's nothing to manage yet. Billing opens after your first purchase.",
+  planChangeFailed:
+    "We couldn't change your plan. Check your payment method in Billing and try again.",
   signIn: "Sign in to buy credits.",
 } as const
 

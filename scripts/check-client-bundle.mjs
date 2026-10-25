@@ -1,8 +1,9 @@
 // Brief §10: fails the build when the client bundle (.next/static) holds a
 // secret. `pnpm build` runs it after `next build`, with .env.local loaded, and
 // it checks three things:
-//   - well-known secret prefixes (Stripe sk_/rk_ keys, whsec_ webhook
-//     secrets, credentialed MongoDB URIs, a `Key id:secret` header);
+//   - well-known secret prefixes (Paddle API keys and notification secrets,
+//     whsec_ webhook secrets, credentialed MongoDB URIs, a `Key id:secret`
+//     header); Paddle's client-side token (test_/live_) is public by design;
 //   - the names of server-only variables (SECRET_KEYS in lib/env-schema.ts),
 //     a sign that a server module reached the browser;
 //   - the value of every secret variable set in this build's env.
@@ -14,7 +15,8 @@ import { fileURLToPath } from "node:url";
 
 /** Prefix rules. `\b` keeps `space_grotesk_` and the like from tripping `sk_`. */
 export const PREFIX_RULES = [
-  { name: "Stripe secret key", pattern: /\b[sr]k_(?:live|test)_[A-Za-z0-9]/ },
+  { name: "Paddle API key", pattern: /\bpdl_(?:live|sdbx)_apikey_[A-Za-z0-9]/ },
+  { name: "Paddle notification secret", pattern: /\bpdl_ntfset_[A-Za-z0-9]/ },
   { name: "webhook signing secret", pattern: /\bwhsec_/ },
   { name: "MongoDB URI with credentials", pattern: /mongodb(?:\+srv)?:\/\/[^\s"'`@/]+@/ },
   { name: "Higgsfield Key header", pattern: /\bKey [\x21-\x39\x3b-\x7e]{6,}:[\x21-\x7e]{6,}/ },

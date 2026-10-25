@@ -15,7 +15,7 @@ import { PayoutRejectedError, type PayoutMethodRecord } from "./types"
 
 /**
  * Linked payout methods (decision 13.30): one per kind per user. Linking
- * goes through the provider (Stripe's hosted onboarding, or a form whose
+ * goes through the provider (a hosted onboarding, or a form whose
  * fields the provider validates); we store its reference, a display label
  * and, where every payout needs it, the sealed value.
  */
@@ -99,7 +99,7 @@ export async function linkMethod(
   }
 }
 
-/** Re-reads methods that are waiting on the provider (Stripe onboarding). */
+/** Re-reads methods that are waiting on the provider (hosted onboarding). */
 export async function refreshPendingMethods(
   userId: string,
   now = new Date()

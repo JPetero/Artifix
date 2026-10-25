@@ -15,7 +15,7 @@ import { BRAND_ACCENT } from "@/lib/brand"
 
 /**
  * The "Credits added" receipt (brief §8), sent after a top-up pack is
- * granted, next to Stripe's own payment receipt: the pack, the credits it
+ * granted, next to Paddle's own payment receipt: the pack, the credits it
  * added, the new balance, and a cerulean button to the account page.
  */
 
@@ -168,7 +168,7 @@ export function CreditsAddedEmail({
               color: COLORS.muted,
             }}
           >
-            {`Stripe sends the payment receipt separately. Failed or blocked generations give their credits back automatically.`}
+            {`Paddle, our reseller, sends the payment receipt separately. Failed or blocked generations give their credits back automatically.`}
           </Text>
           <Text
             style={{

@@ -32,7 +32,9 @@ export const E2E = {
   webhookSecret: "e2e-webhook-token-secret-0123456789abcdef",
   // The fixed secret the mock Higgsfield signs webhooks with (README).
   hfSigningSecret: "whsec_WeDloINqgnSvoaDwuWWH+3ZErC/5kRi4fjn/NptjLnM=",
-  stripeWebhookSecret: "whsec_e2eStripeWebhookSecret0123456789",
+  paddleWebhookSecret: "pdl_ntfset_01e2epaddle_0123456789abcdef",
+  // The small pack's Paddle price id on the local stack (no real price).
+  paddlePackSmall: "pri_01e2esmallpack000000000000",
   authSecret: "e2e-auth-secret-0123456789abcdef0123456789abcdef",
 } as const
 
@@ -76,10 +78,14 @@ export function appEnv(): Record<string, string> {
     ELEVENLABS_API_KEY: "mock-elevenlabs-key",
     BYTEPLUS_API_BASE_URL: `${providers}/api/v3`,
     BYTEPLUS_API_KEY: "mock-byteplus-key",
-    // Billing stays "not configured" (no secret key); the webhook secret
-    // lets the suite deliver signed test events.
-    STRIPE_SECRET_KEY: "",
-    STRIPE_WEBHOOK_SECRET: E2E.stripeWebhookSecret,
+    // Billing stays "not configured" (no API key or client token); the
+    // notification secret and the small pack's price id let the suite
+    // deliver signed test events.
+    PADDLE_ENV: "sandbox",
+    PADDLE_API_KEY: "",
+    NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: "",
+    PADDLE_WEBHOOK_SECRET: E2E.paddleWebhookSecret,
+    PADDLE_PRICE_TOPUP_SMALL: E2E.paddlePackSmall,
     CRON_SECRET: E2E.cronSecret,
     // Media in .data/media, served by /media (no R2 in the local stack).
     R2_ACCOUNT_ID: "",

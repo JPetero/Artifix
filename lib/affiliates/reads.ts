@@ -269,7 +269,6 @@ export type AdminCodeRow = {
   customers: number
   revenueCents: number
   commissionCents: number
-  stripeSync: "pending" | "synced" | "failed"
   createdAt: string
 }
 
@@ -328,7 +327,6 @@ export async function getAdminAffiliates(): Promise<{
         customers: code.redemptions,
         revenueCents: stat?.revenue ?? 0,
         commissionCents: stat?.commission ?? 0,
-        stripeSync: code.stripeSync,
         createdAt: code.createdAt.toISOString(),
       }
     }),

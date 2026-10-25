@@ -1,23 +1,25 @@
 import "server-only"
 
-import { ObjectId } from "mongodb"
+import { ObjectId, type WithId } from "mongodb"
 
 import { getCollections } from "@/lib/db/collections"
-import { affiliateCodeValueSchema } from "@/lib/db/schemas"
+import {
+  affiliateCodeValueSchema,
+  type AffiliateCodeDocument,
+} from "@/lib/db/schemas"
 import { UserError } from "@/lib/studio/action-result"
 import { isDuplicateKeyError } from "@/lib/studio/server-db"
 
 import { AFFILIATE_DEFAULTS } from "./config"
-import {
-  syncCodeToStripe,
-  syncPromotionActive,
-  type AffiliateCodeRecord,
-} from "./stripe-sync"
 
 /**
  * Affiliate codes (decision 13.30): created by admins and assigned to one
- * user each. Codes compare case-insensitively (stored upper-case).
+ * user each. Codes compare case-insensitively (stored upper-case). They live
+ * only here: checkout attaches a shared Paddle discount after checking the
+ * code (lib/affiliates/paddle-discounts.ts), so nothing syncs per code.
  */
+
+export type AffiliateCodeRecord = WithId<AffiliateCodeDocument>
 
 export const CODE_MESSAGES = {
   invalid: "Enter a code of 4–24 letters, digits or hyphens.",
@@ -101,7 +103,7 @@ export type CreateCodeInput = {
   note?: string
 }
 
-/** Creates a code for the user with `affiliateEmail`, then syncs it to Stripe. */
+/** Creates a code for the user with `affiliateEmail`. */
 export async function createAffiliateCode(
   input: CreateCodeInput,
   adminId: string,
@@ -125,7 +127,6 @@ export async function createAffiliateCode(
     createdAt: now,
     updatedAt: now,
     ...(input.note ? { note: input.note } : {}),
-    stripeSync: "pending" as const,
   }
   let _id: ObjectId
   try {
@@ -134,7 +135,7 @@ export async function createAffiliateCode(
     if (isDuplicateKeyError(caught)) throw new UserError(CODE_MESSAGES.taken)
     throw caught
   }
-  return syncCodeToStripe({ _id, ...doc })
+  return { _id, ...doc }
 }
 
 async function codeById(id: string): Promise<AffiliateCodeRecord> {
@@ -159,7 +160,6 @@ export async function setCodeActive(
       ? { $set: { active, updatedAt: now }, $unset: { deactivatedAt: "" } }
       : { $set: { active, updatedAt: now, deactivatedAt: now } }
   )
-  await syncPromotionActive(record, active)
 }
 
 /**
@@ -180,13 +180,6 @@ export async function reassignCode(
     { $set: { affiliateUserId: affiliate.id, updatedAt: now } }
   )
   return { email: affiliate.email }
-}
-
-/** Retries the Stripe sync of one code. */
-export async function retryCodeSync(id: string): Promise<string> {
-  const record = await codeById(id)
-  const after = await syncCodeToStripe({ ...record, stripeSync: "pending" })
-  return after.stripeSync
 }
 
 export async function listCodesForAffiliate(

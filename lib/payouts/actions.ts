@@ -31,7 +31,7 @@ async function requireUser() {
 
 const idInput = z.object({ id: z.string().max(64) })
 
-/** Links (or re-links) a payout method; Stripe answers with an onboarding URL. */
+/** Links (or re-links) a payout method; a hosted onboarding answers with a URL. */
 export async function linkPayoutMethod(
   data: unknown
 ): Promise<ActionResult<LinkResult>> {

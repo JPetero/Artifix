@@ -21,7 +21,7 @@ import { TopupPackGrid } from "./topup-packs"
 /**
  * The upgrade modal (brief §7 Submit step 2, §9 Generate button): opened by
  * the generator when a submit answers INSUFFICIENT_CREDITS. It shows the
- * shortfall, the credit packs for the user's plan (Stripe Checkout) and a
+ * shortfall, the credit packs for the user's plan (the Paddle checkout) and a
  * link to the plans on /pricing.
  *
  *   <UpgradeModal open={open} onOpenChange={setOpen} needed={details.needed} />

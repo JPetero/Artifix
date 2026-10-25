@@ -17,7 +17,25 @@ test("production: nonce scripts only, no eval, no inline script, framing refused
   assert.ok(!csp.includes("unsafe-eval"));
   assert.ok(!directive(csp, "script-src").includes("'unsafe-inline'"));
   assert.ok(!csp.includes("localhost"));
-  assert.deepEqual(directive(csp, "form-action"), ["'self'", "https://checkout.stripe.com", "https://billing.stripe.com"]);
+  assert.deepEqual(directive(csp, "form-action"), ["'self'"]);
+  assert.ok(!csp.includes("paddle"), "no Paddle hosts without a client token");
+});
+
+test("Paddle: the CDN, the checkout frame and Paddle.js's API hosts, per environment", () => {
+  const live = buildCsp({ nonce: "n", development: false, mediaHosts: ["https://cdn.example.net"], paddle: "production" });
+  assert.deepEqual(directive(live, "frame-src"), ["https://buy.paddle.com"]);
+  assert.ok(directive(live, "script-src").includes("https://cdn.paddle.com"));
+  assert.ok(directive(live, "style-src").includes("https://cdn.paddle.com"));
+  assert.ok(directive(live, "img-src").includes("https://cdn.paddle.com"));
+  for (const host of ["https://cdn.paddle.com", "https://create-checkout.paddle.com", "https://api.paddle.com", "https://public.profitwell.com"])
+    assert.ok(directive(live, "connect-src").includes(host), host);
+  assert.ok(!live.includes("sandbox-"));
+  const sandbox = buildCsp({ nonce: "n", development: false, paddle: "sandbox" });
+  assert.deepEqual(directive(sandbox, "frame-src"), ["https://sandbox-buy.paddle.com"]);
+  for (const host of ["https://sandbox-cdn.paddle.com", "https://sandbox-create-checkout.paddle.com", "https://sandbox-api.paddle.com"])
+    assert.ok(directive(sandbox, "connect-src").includes(host), host);
+  assert.ok(!directive(sandbox, "frame-src").includes("https://buy.paddle.com"));
+  assert.deepEqual(directive(sandbox, "form-action"), ["'self'"]);
 });
 
 test("R2: the public origin serves media and downloads, the S3 endpoint takes uploads", () => {

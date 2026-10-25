@@ -11,11 +11,11 @@ import {
 } from "./helpers/db"
 import {
   generateButton,
-  packCheckoutEvent,
+  packTransactionEvent,
   promptAndGenerate,
   runFor,
   selectOption,
-  sendStripeEvent,
+  sendPaddleEvent,
 } from "./helpers/studio"
 import { E2E } from "./stack/config"
 
@@ -70,11 +70,10 @@ test("@mock an affiliate code: the admin creates it, a buyer's discounted pack e
   // The buyer's first pack, paid with the code (10% off a $10 pack).
   const buyerId = (await userByEmail(buyer))!._id.toHexString()
   const affiliateId = (await userByEmail(affiliate))!._id.toHexString()
-  const paid = await sendStripeEvent(
+  const paid = await sendPaddleEvent(
     request,
-    packCheckoutEvent({
+    packTransactionEvent({
       userId: buyerId,
-      credits: 1000,
       amountCents: 900,
       discountCents: 100,
       affiliateCode: code,
@@ -101,11 +100,10 @@ test("@mock an affiliate code: the admin creates it, a buyer's discounted pack e
   await expect(affiliatePage.getByText("$0.90").first()).toBeVisible()
 
   // The affiliate's own code earns nothing.
-  await sendStripeEvent(
+  await sendPaddleEvent(
     request,
-    packCheckoutEvent({
+    packTransactionEvent({
       userId: affiliateId,
-      credits: 1000,
       amountCents: 900,
       discountCents: 100,
       affiliateCode: code,

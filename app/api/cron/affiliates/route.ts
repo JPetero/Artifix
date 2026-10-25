@@ -14,8 +14,7 @@ export const maxDuration = 60
  * GET /api/cron/affiliates (decision 13.30), called by Vercel Cron
  * (vercel.json) with `Authorization: Bearer ${CRON_SECRET}`: releases
  * commissions whose refund hold has passed, settles open payouts with
- * their providers and retries pending Stripe promotion codes. Idempotent
- * and batch-limited. Without CRON_SECRET it does not exist (404).
+ * their providers. Idempotent and batch-limited. Without CRON_SECRET it does not exist (404).
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const secret = getEnv().CRON_SECRET

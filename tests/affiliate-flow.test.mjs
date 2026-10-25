@@ -11,6 +11,7 @@ import {
   as,
   fakeNetwork,
   invoice,
+  refund,
   resetAffiliateData,
   signed,
   startAffiliateHarness,
@@ -18,8 +19,8 @@ import {
 } from "./affiliate-harness.mjs"
 
 // Affiliate codes, attribution, discounts and commissions (decision 13.30)
-// against a real MongoDB, a fake Stripe behind a stubbed fetch and signed
-// webhook events.
+// against a real MongoDB, a fake Paddle API behind a stubbed fetch and
+// signed Paddle webhook events (decision 13.39).
 
 let h
 let lib
@@ -35,7 +36,7 @@ before(async () => {
     reads: await import("../lib/affiliates/reads.ts"),
     actions: await import("../lib/affiliates/actions.ts"),
     checkout: await import("../lib/billing/checkout.ts"),
-    stripe: await import("../lib/billing/stripe.ts"),
+    discounts: await import("../lib/affiliates/paddle-discounts.ts"),
     webhook: await import("../lib/billing/webhook.ts"),
   }
 }, SLOW)
@@ -48,6 +49,7 @@ after(async () => {
 beforeEach(async () => {
   if (!h || h.skip) return
   await resetAffiliateData(h)
+  lib.discounts.resetKnownDiscounts()
 })
 
 function needsMongo(t) {
@@ -63,7 +65,7 @@ function needsMongo(t) {
 }
 
 async function deliver(request) {
-  const response = await lib.webhook.handleStripeWebhook(request(), {
+  const response = await lib.webhook.handlePaddleWebhook(request(), {
     defer: () => {},
   })
   return { status: response.status, body: await response.json() }
@@ -109,14 +111,13 @@ test("admin actions refuse members and signed-out callers", SLOW, async (t) => {
 })
 
 test(
-  "a code is created upper-case, unique case-insensitively, with a Stripe coupon and a hidden promotion code",
+  "a code is created upper-case and unique case-insensitively, with no provider call",
   SLOW,
   async (t) => {
     if (!needsMongo(t)) return
     const calls = fakeNetwork(t)
     const created = await createCode("alice-10")
     assert.equal(created.code, "ALICE-10")
-    assert.equal(created.stripeSync, "synced")
     const record = await h.collections.affiliateCodes.findOne({
       code: "ALICE-10",
     })
@@ -125,19 +126,7 @@ test(
       [record.discountPercent, record.commissionPercent, record.windowMonths],
       [10, 10, 12]
     )
-    assert.equal(record.stripePromotionCodeId, "promo_1")
-    const coupon = calls.find(
-      (c) => c.method === "POST" && c.path === "/v1/coupons"
-    )
-    assert.equal(coupon.form.id, "artifix-aff-10-12m")
-    assert.equal(coupon.form.percent_off, "10")
-    assert.equal(coupon.form.duration, "repeating")
-    assert.equal(coupon.form.duration_in_months, "12")
-    const promo = calls.find((c) => c.path === "/v1/promotion_codes")
-    assert.equal(promo.form["promotion[type]"], "coupon")
-    assert.equal(promo.form["promotion[coupon]"], "artifix-aff-10-12m")
-    assert.match(promo.form.code, /^ALICE10X[0-9A-F]{16}$/)
-    assert.ok(promo.headers.get("idempotency-key"))
+    assert.equal(calls.length, 0, "Paddle discounts are made at checkout")
 
     as(ADMIN)
     const duplicate = await lib.admin.adminCreateAffiliateCode({
@@ -160,21 +149,12 @@ test(
 )
 
 test(
-  "without Stripe a code waits as pending; applying checks self-referral and deactivation",
+  "applying a code checks self-referral and deactivation",
   SLOW,
   async (t) => {
     if (!needsMongo(t)) return
     fakeNetwork(t)
-    const key = process.env.STRIPE_SECRET_KEY
-    delete process.env.STRIPE_SECRET_KEY
-    h.resetEnv()
-    try {
-      const created = await createCode("ALICE-10")
-      assert.equal(created.stripeSync, "pending")
-    } finally {
-      process.env.STRIPE_SECRET_KEY = key
-      h.resetEnv()
-    }
+    await createCode("ALICE-10")
     const own = await lib.codes.checkCodeForBuyer("alice-10", ALICE)
     assert.deepEqual(own, {
       ok: false,
@@ -207,7 +187,7 @@ test(
 )
 
 test(
-  "checkout applies the promotion code with the code in the metadata, never stacked, and not for the affiliate",
+  "checkout attaches a shared Paddle discount by id with the code in custom_data, never for the affiliate",
   SLOW,
   async (t) => {
     if (!needsMongo(t)) return
@@ -218,36 +198,72 @@ test(
       { kind: "subscription", plan: "plus", interval: "monthly" },
       { affiliateCode: "alice-10" }
     )
-    const session = calls.filter((c) => c.path === "/v1/checkout/sessions")[0]
-    assert.equal(session.form["discounts[0][promotion_code]"], "promo_1")
-    assert.equal(session.form.allow_promotion_codes, undefined)
-    assert.equal(session.form["metadata[affiliateCode]"], "ALICE-10")
-    assert.equal(
-      session.form["subscription_data[metadata][affiliateCode]"],
-      "ALICE-10"
+    const created = calls.filter(
+      (c) => c.method === "POST" && c.path === "/discounts"
     )
-    // The affiliate's own checkout ignores the cookie and keeps Stripe's field.
+    assert.equal(created.length, 1)
+    assert.deepEqual(created[0].json, {
+      description: "Affiliate 10% off (12 monthly billing periods)",
+      type: "percentage",
+      amount: "10",
+      enabled_for_checkout: false,
+      code: "ARTIFIXAFF10M12",
+      recur: true,
+      maximum_recurring_intervals: 12,
+      custom_data: { artifix: "affiliate" },
+    })
+    const txns = () =>
+      calls.filter((c) => c.method === "POST" && c.path === "/transactions")
+    const first = txns()[0].json
+    assert.equal(first.discount_id, `dsc_${"1".padStart(26, "0")}`)
+    assert.equal(first.custom_data.affiliateCode, "ALICE-10")
+    assert.equal(first.customer_id, "ctm_bob")
+    // The affiliate's own checkout ignores the cookie.
     await lib.checkout.createCheckoutForUser(
       ALICE,
       { kind: "subscription", plan: "plus", interval: "monthly" },
       { affiliateCode: "ALICE-10" }
     )
-    const own = calls.filter((c) => c.path === "/v1/checkout/sessions")[1]
-    assert.equal(own.form["discounts[0][promotion_code]"], undefined)
-    assert.equal(own.form.allow_promotion_codes, "true")
-    // A top-up with the code.
+    const own = txns()[1].json
+    assert.equal(own.discount_id, undefined)
+    assert.equal(own.custom_data.affiliateCode, undefined)
+    // An annual plan: 12 months is one annual billing period.
+    await lib.checkout.createCheckoutForUser(
+      CAROL,
+      { kind: "subscription", plan: "plus", interval: "annual" },
+      { affiliateCode: "ALICE-10" }
+    )
+    // A top-up: a one-time discount.
     await lib.checkout.createCheckoutForUser(
       CAROL,
       { kind: "topup", pack: "small" },
       { affiliateCode: "ALICE-10" }
     )
-    const pack = calls.filter((c) => c.path === "/v1/checkout/sessions")[2]
-    assert.equal(pack.form.mode, "payment")
-    assert.equal(pack.form["discounts[0][promotion_code]"], "promo_1")
-    assert.equal(
-      pack.form["payment_intent_data[metadata][affiliateCode]"],
-      "ALICE-10"
+    const made = calls
+      .filter((c) => c.method === "POST" && c.path === "/discounts")
+      .map((c) => [c.json.code, c.json.recur, c.json.maximum_recurring_intervals])
+    assert.deepEqual(made, [
+      ["ARTIFIXAFF10M12", true, 12],
+      ["ARTIFIXAFF10Y1", true, 1],
+      ["ARTIFIXAFF10ONCE", false, null],
+    ])
+    const pack = txns()[3].json
+    assert.equal(pack.custom_data.kind, "topup")
+    assert.equal(pack.custom_data.affiliateCode, "ALICE-10")
+    assert.equal(pack.discount_id, `dsc_${"3".padStart(26, "0")}`)
+    // A second checkout finds the discount by its code instead of making another.
+    lib.discounts.resetKnownDiscounts()
+    await lib.checkout.createCheckoutForUser(
+      CAROL,
+      { kind: "topup", pack: "medium" },
+      { affiliateCode: "ALICE-10" }
     )
+    assert.equal(
+      calls.filter((c) => c.method === "POST" && c.path === "/discounts")
+        .length,
+      3
+    )
+    assert.equal(txns()[4].json.discount_id, pack.discount_id)
   }
 )
 
@@ -262,7 +278,7 @@ test(
     const paidAt = new Date("2026-01-31T10:00:00Z")
     const event = signed(
       "invoice.paid",
-      invoice("in_1", { code: "ALICE-10", paidAt, tax: 0 })
+      invoice("txn_1", { code: "ALICE-10", paidAt, tax: 0 })
     )
     assert.equal((await deliver(event)).status, 200)
     assert.deepEqual((await deliver(event)).body, {
@@ -273,7 +289,7 @@ test(
     assert.equal(
       (
         await deliver(
-          signed("invoice.paid", invoice("in_1", { code: "ALICE-10", paidAt }))
+          signed("transaction.completed", invoice("txn_1", { code: "ALICE-10", paidAt }))
         )
       ).status,
       200
@@ -299,7 +315,7 @@ test(
       new Date(paidAt.getTime() + 14 * DAY).toISOString()
     )
     const payment = await h.collections.billingPayments.findOne({
-      sourceId: "in_1",
+      sourceId: "txn_1",
     })
     assert.deepEqual(
       [
@@ -319,8 +335,8 @@ test(
     // A later invoice carrying another code does not move the customer.
     await deliver(
       signed(
-        "invoice.paid",
-        invoice("in_2", {
+        "transaction.completed",
+        invoice("txn_2", {
           code: "CAROL-10",
           paidAt: new Date(paidAt.getTime() + 30 * DAY),
         })
@@ -329,7 +345,7 @@ test(
     const again = await h.collections.affiliateReferrals.find({}).toArray()
     assert.equal(again.length, 1)
     assert.equal(again[0].code, "ALICE-10")
-    const second = await earnings({ sourceId: "in_2" })
+    const second = await earnings({ sourceId: "txn_2" })
     assert.equal(second[0].affiliateUserId, ALICE)
   }
 )
@@ -343,8 +359,8 @@ test(
     await createCode("ALICE-10")
     await deliver(
       signed(
-        "invoice.paid",
-        invoice("in_tax", { code: "ALICE-10", amountPaid: 2970, tax: 270 })
+        "transaction.completed",
+        invoice("txn_tax", { code: "ALICE-10", amountPaid: 2970, tax: 270 })
       )
     )
     const [entry] = await earnings()
@@ -353,10 +369,10 @@ test(
     // A top-up: total 900 after a 100 discount, 81 tax inside it.
     await deliver(
       signed(
-        "checkout.session.completed",
-        topupSession("cs_carol", {
+        "transaction.completed",
+        topupSession("txn_carol", {
           userId: CAROL,
-          customer: "cus_carol",
+          customer: "ctm_carol",
           code: "ALICE-10",
           total: 981,
           discount: 100,
@@ -364,7 +380,7 @@ test(
         })
       )
     )
-    const topup = await earnings({ sourceId: "cs_carol" })
+    const topup = await earnings({ sourceId: "txn_carol" })
     assert.equal(topup[0].baseCents, 900)
     assert.equal(topup[0].amountCents, 90)
   }
@@ -380,58 +396,58 @@ test(
     const first = new Date("2026-03-15T00:00:00Z")
     await deliver(
       signed(
-        "invoice.paid",
-        invoice("in_m0", { code: "ALICE-10", paidAt: first })
+        "transaction.completed",
+        invoice("txn_m0", { code: "ALICE-10", paidAt: first })
       )
     )
     const month = (n) => new Date(Date.UTC(2026, 2 + n, 15))
     await deliver(
-      signed("invoice.paid", invoice("in_m11", { paidAt: month(11) }))
+      signed("transaction.completed", invoice("txn_m11", { paidAt: month(11) }))
     )
     await deliver(
-      signed("invoice.paid", invoice("in_m12", { paidAt: month(12) }))
+      signed("transaction.completed", invoice("txn_m12", { paidAt: month(12) }))
     )
     await deliver(
-      signed("invoice.paid", invoice("in_m13", { paidAt: month(13) }))
+      signed("transaction.completed", invoice("txn_m13", { paidAt: month(13) }))
     )
     const bySource = Object.fromEntries(
       (await earnings()).map((e) => [e.sourceId, e.amountCents])
     )
-    assert.deepEqual(bySource, { in_m0: 270, in_m11: 270 })
+    assert.deepEqual(bySource, { txn_m0: 270, txn_m11: 270 })
     // Revenue is still recorded after the window.
     assert.equal(await h.collections.billingPayments.countDocuments({}), 4)
 
-    // Checkout inside the window: a coupon for the months left (no stacking).
-    const stripe = lib.stripe.getStripe()
+    // Checkout inside the window: a discount for the months left (no stacking).
     const at8 = await lib.payments.resolveCheckoutDiscount(
-      stripe,
       BOB,
       "SOMETHING-ELSE",
-      "subscription",
+      "monthly",
       new Date(Date.UTC(2026, 10, 15))
     )
-    assert.deepEqual(at8.discounts, [{ coupon: "artifix-aff-10-4m" }])
-    assert.equal(at8.metadata.affiliateCode, "ALICE-10")
+    assert.equal(at8.code, "ALICE-10")
+    const four = calls.find(
+      (c) => c.method === "POST" && c.json?.code === "ARTIFIXAFF10M4"
+    )
+    assert.equal(four.json.maximum_recurring_intervals, 4)
+    assert.equal(at8.discountId, `dsc_${"1".padStart(26, "0")}`)
     const topup = await lib.payments.resolveCheckoutDiscount(
-      stripe,
       BOB,
       null,
       "payment",
       new Date(Date.UTC(2026, 10, 15))
     )
-    assert.deepEqual(topup.discounts, [{ coupon: "artifix-aff-10-1m" }])
+    assert.ok(topup.discountId)
     assert.ok(
       calls.some(
-        (c) => c.path === "/v1/coupons" && c.form.id === "artifix-aff-10-4m"
+        (c) => c.method === "POST" && c.json?.code === "ARTIFIXAFF10ONCE"
       )
     )
     // After the window: no discount, even with a code.
     assert.equal(
       await lib.payments.resolveCheckoutDiscount(
-        stripe,
         BOB,
         "ALICE-10",
-        "subscription",
+        "monthly",
         month(12)
       ),
       null
@@ -440,64 +456,50 @@ test(
 )
 
 test(
-  "a refund reverses the matching share of the commission, once per refunded amount",
+  "a refund reverses the matching share of the commission, once per adjustment",
   SLOW,
   async (t) => {
     if (!needsMongo(t)) return
-    fakeNetwork(t, {
-      invoicePayments: (call) => {
-        assert.equal(
-          call.headers.get("authorization"),
-          "Bearer sk_test_fakeKey123"
-        )
-        return [{ object: "invoice_payment", invoice: "in_lookup" }]
-      },
-    })
+    fakeNetwork(t)
     await createCode("ALICE-10")
     await deliver(
-      signed(
-        "invoice.paid",
-        invoice("in_r", { code: "ALICE-10", paymentIntent: "pi_r" })
-      )
+      signed("transaction.completed", invoice("txn_r", { code: "ALICE-10" }))
     )
-    const charge = (refunded, id = "ch_r", pi = "pi_r", amount = 2700) => ({
-      id,
-      object: "charge",
-      amount,
-      amount_refunded: refunded,
-      payment_intent: pi,
-      customer: "cus_bob",
-    })
-    await deliver(signed("charge.refunded", charge(1350)))
-    await deliver(signed("charge.refunded", charge(1350)))
+    // Half refunded, delivered twice (created, then updated): one reversal.
+    await deliver(signed("adjustment.created", refund("adj_1", "txn_r", 1350)))
+    await deliver(signed("adjustment.updated", refund("adj_1", "txn_r", 1350)))
     let reversals = await earnings({ kind: "reversal" })
     assert.deepEqual(
-      reversals.map((e) => [e.amountCents, e.status]),
-      [[-135, "pending"]]
+      reversals.map((e) => [e.amountCents, e.status, e.source, e.sourceId]),
+      [[-135, "pending", "paddle_adjustment", "adj_1"]]
     )
-    await deliver(signed("charge.refunded", charge(2700)))
+    // The other half, as a chargeback.
+    await deliver(
+      signed(
+        "adjustment.created",
+        refund("adj_2", "txn_r", 1350, "chargeback")
+      )
+    )
     reversals = await earnings({ kind: "reversal" })
     assert.deepEqual(
       reversals.map((e) => e.amountCents),
       [-135, -135]
     )
     const payment = await h.collections.billingPayments.findOne({
-      sourceId: "in_r",
+      sourceId: "txn_r",
     })
     assert.equal(payment.refundedCents, 2700)
+    assert.deepEqual(payment.adjustmentIds, ["adj_1", "adj_2"])
     const balance = await lib.balance.getAffiliateBalance(ALICE)
     assert.equal(balance.pendingCents, 0)
-
-    // An invoice whose payload had no PaymentIntent is found through Stripe.
+    // A refund still pending approval changes nothing.
     await deliver(
-      signed("invoice.paid", invoice("in_lookup", { customer: "cus_bob" }))
+      signed("adjustment.created", {
+        ...refund("adj_3", "txn_r", 100),
+        status: "pending_approval",
+      })
     )
-    await deliver(signed("charge.refunded", charge(2700, "ch_l", "pi_l")))
-    const lookup = await earnings({ paymentSourceId: "in_lookup" })
-    assert.deepEqual(
-      lookup.map((e) => e.amountCents).sort((a, b) => a - b),
-      [-270, 270]
-    )
+    assert.equal((await earnings({ kind: "reversal" })).length, 2)
   }
 )
 
@@ -511,11 +513,10 @@ test(
     const paidAt = new Date(Date.now() - 20 * DAY)
     await deliver(
       signed(
-        "invoice.paid",
-        invoice("in_h", {
+        "transaction.completed",
+        invoice("txn_h", {
           code: "ALICE-10",
           paidAt,
-          paymentIntent: "pi_h",
           amountPaid: 27000,
           discount: 3000,
         })
@@ -553,13 +554,7 @@ test(
       updatedAt: new Date(),
     })
     await deliver(
-      signed("charge.refunded", {
-        id: "ch_h",
-        object: "charge",
-        amount: 27000,
-        amount_refunded: 27000,
-        payment_intent: "pi_h",
-      })
+      signed("adjustment.created", refund("adj_h", "txn_h", 27000))
     )
     balance = await lib.balance.getAffiliateBalance(ALICE)
     assert.equal(balance.availableCents, -2700)
@@ -574,7 +569,7 @@ test(
     if (!needsMongo(t)) return
     fakeNetwork(t)
     await createCode("ALICE-10")
-    await deliver(signed("invoice.paid", invoice("in_d", { code: "ALICE-10" })))
+    await deliver(signed("transaction.completed", invoice("txn_d", { code: "ALICE-10" })))
     const dashboard = await lib.reads.getAffiliateDashboard(ALICE)
     assert.equal(
       dashboard.codes[0].shareUrl,

@@ -25,18 +25,18 @@ const SECRETS = {
   HF_CREDENTIALS: "keyid123:hfSecretValue456",
   HF_WEBHOOK_SECRET: "hf-webhook-secret-0123456789abcdefghij",
   HF_WEBHOOK_BASE_URL: "https://hooks.example.com",
-  STRIPE_SECRET_KEY: "sk_test_stripeSecretValue",
-  STRIPE_WEBHOOK_SECRET: "whsec_stripeWebhookValue",
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_publishableValue",
-  STRIPE_PRICE_STARTER_MONTHLY: "price_a1",
-  STRIPE_PRICE_STARTER_ANNUAL: "price_a2",
-  STRIPE_PRICE_PLUS_MONTHLY: "price_b1",
-  STRIPE_PRICE_PLUS_ANNUAL: "price_b2",
-  STRIPE_PRICE_ULTRA_MONTHLY: "price_c1",
-  STRIPE_PRICE_ULTRA_ANNUAL: "price_c2",
-  STRIPE_PRICE_TOPUP_SMALL: "price_d1",
-  STRIPE_PRICE_TOPUP_MEDIUM: "price_d2",
-  STRIPE_PRICE_TOPUP_LARGE: "price_d3",
+  PADDLE_API_KEY: "pdl_sdbx_apikey_paddleSecretValue_0123",
+  PADDLE_WEBHOOK_SECRET: "pdl_ntfset_paddleWebhookValue",
+  NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: "test_clientTokenValue",
+  PADDLE_PRICE_STARTER_MONTHLY: "pri_11111111111111111111111111",
+  PADDLE_PRICE_STARTER_ANNUAL: "pri_22222222222222222222222222",
+  PADDLE_PRICE_PLUS_MONTHLY: "pri_33333333333333333333333333",
+  PADDLE_PRICE_PLUS_ANNUAL: "pri_44444444444444444444444444",
+  PADDLE_PRICE_ULTRA_MONTHLY: "pri_55555555555555555555555555",
+  PADDLE_PRICE_ULTRA_ANNUAL: "pri_66666666666666666666666666",
+  PADDLE_PRICE_TOPUP_SMALL: "pri_77777777777777777777777777",
+  PADDLE_PRICE_TOPUP_MEDIUM: "pri_88888888888888888888888888",
+  PADDLE_PRICE_TOPUP_LARGE: "pri_99999999999999999999999999",
   R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
   R2_ACCESS_KEY_ID: "r2AccessKeyValue",
   R2_SECRET_ACCESS_KEY: "r2SecretAccessValue",
@@ -44,7 +44,7 @@ const SECRETS = {
   R2_PUBLIC_BASE_URL: "https://media.example.com/",
   CRON_SECRET: "cron-secret-0123456789abcdefghijklmnop",
 };
-const SECRET_FRAGMENTS = ["auth-secret-0123", "re_resendSecret", "dbPassword123", "hfSecretValue456", "hf-webhook-secret", "sk_test_stripe", "whsec_stripe", "r2SecretAccess", "cron-secret-0123"];
+const SECRET_FRAGMENTS = ["auth-secret-0123", "re_resendSecret", "dbPassword123", "hfSecretValue456", "hf-webhook-secret", "paddleSecretValue", "paddleWebhookValue", "r2SecretAccess", "cron-secret-0123"];
 
 function silent() {
   const messages = [];
@@ -105,10 +105,11 @@ test("HF_CREDENTIALS must be key_id:key_secret", () => {
 
 test("shapes are validated by prefix, length and protocol", () => {
   const cases = {
-    STRIPE_SECRET_KEY: "pk_live_wrong",
-    STRIPE_WEBHOOK_SECRET: "secret",
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "sk_test_x",
-    STRIPE_PRICE_PLUS_MONTHLY: "prod_123",
+    PADDLE_ENV: "live",
+    PADDLE_API_KEY: "sk_live_wrong",
+    PADDLE_WEBHOOK_SECRET: "secret",
+    NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: "pdl_sdbx_apikey_x",
+    PADDLE_PRICE_PLUS_MONTHLY: "pro_123",
     HF_WEBHOOK_SIGNING_SECRET: "abc",
     HF_WEBHOOK_SECRET: "short",
     CRON_SECRET: "x".repeat(31),
@@ -134,11 +135,12 @@ test("shapes are validated by prefix, length and protocol", () => {
 });
 
 test("missing lists are grouped by feature", () => {
-  const result = schema.parseServerEnv({ STRIPE_SECRET_KEY: SECRETS.STRIPE_SECRET_KEY, HF_WEBHOOK_BASE_URL: SECRETS.HF_WEBHOOK_BASE_URL });
+  const result = schema.parseServerEnv({ PADDLE_API_KEY: SECRETS.PADDLE_API_KEY, HF_WEBHOOK_BASE_URL: SECRETS.HF_WEBHOOK_BASE_URL });
   assert.deepEqual(result.missing.auth, ["AUTH_SECRET", "AUTH_RESEND_KEY"]);
   assert.deepEqual(result.missing.webhooks, ["HF_WEBHOOK_SECRET"]);
-  assert.ok(!result.missing.stripe.includes("STRIPE_SECRET_KEY"));
-  assert.ok(result.missing.stripe.includes("STRIPE_PRICE_TOPUP_LARGE"));
+  assert.ok(!result.missing.paddle.includes("PADDLE_API_KEY"));
+  assert.ok(result.missing.paddle.includes("PADDLE_PRICE_TOPUP_LARGE"));
+  assert.equal(result.env.PADDLE_ENV, "sandbox", "sandbox unless set");
   assert.deepEqual(result.missing.cron, ["CRON_SECRET"]);
   const report = schema.describeEnvProblems(result);
   assert.match(report, /\[auth\]: AUTH_SECRET, AUTH_RESEND_KEY/);
@@ -176,7 +178,7 @@ test("production throws on missing values of required features unless SKIP_ENV_V
   const required = ["auth", "database", "cron"];
   assert.throws(
     () => env.validateEnvAtBoot({ source: { MONGODB_URI: SECRETS.MONGODB_URI }, nodeEnv: "production", requiredInProduction: required }),
-    (error) => error instanceof env.ConfigError && /AUTH_SECRET/.test(error.message) && /CRON_SECRET/.test(error.message) && !/MONGODB_URI/.test(error.message) && !/STRIPE/.test(error.message)
+    (error) => error instanceof env.ConfigError && /AUTH_SECRET/.test(error.message) && /CRON_SECRET/.test(error.message) && !/MONGODB_URI/.test(error.message) && !/PADDLE/.test(error.message)
   );
   const result = env.validateEnvAtBoot({ source: { SKIP_ENV_VALIDATION: "1" }, nodeEnv: "production", requiredInProduction: required, warn: () => assert.fail("no warning when skipped") });
   assert.equal(result.env.SKIP_ENV_VALIDATION, true);
@@ -184,8 +186,8 @@ test("production throws on missing values of required features unless SKIP_ENV_V
   assert.doesNotThrow(() => env.validateEnvAtBoot({ source: SECRETS, nodeEnv: "production", requiredInProduction: required, warn: () => {} }));
 });
 
-test("a Phase 5 production boot needs auth, database, higgsfield, r2, cron and stripe, and empty webhooks only warn", () => {
-  assert.deepEqual(schema.PRODUCTION_FEATURES, ["auth", "database", "higgsfield", "r2", "cron", "stripe"]);
+test("a production boot needs auth, database, higgsfield, r2, cron and paddle, and empty webhooks only warn", () => {
+  assert.deepEqual(schema.PRODUCTION_FEATURES, ["auth", "database", "higgsfield", "r2", "cron", "paddle"]);
   assert.throws(
     () => env.validateEnvAtBoot({ source: {}, nodeEnv: "production", warn: () => {} }),
     (error) =>
@@ -194,14 +196,14 @@ test("a Phase 5 production boot needs auth, database, higgsfield, r2, cron and s
       /HF_CREDENTIALS/.test(error.message) &&
       /R2_BUCKET/.test(error.message) &&
       /CRON_SECRET/.test(error.message) &&
-      /STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_STARTER_MONTHLY/.test(error.message) &&
-      !/NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY/.test(error.message) &&
+      /PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, NEXT_PUBLIC_PADDLE_CLIENT_TOKEN, PADDLE_PRICE_STARTER_MONTHLY/.test(error.message) &&
+      !/PADDLE_ENV/.test(error.message) &&
       !/HF_WEBHOOK/.test(error.message)
   );
-  // Hosted Checkout needs no Stripe.js, so the publishable key stays optional.
+  // PADDLE_ENV defaults to sandbox, so it is never required.
   const phase3 = Object.fromEntries(
     Object.keys(SECRETS)
-      .filter((key) => !key.startsWith("HF_WEBHOOK_") && key !== "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY")
+      .filter((key) => !key.startsWith("HF_WEBHOOK_"))
       .map((key) => [key, SECRETS[key]])
   );
   const log = silent();

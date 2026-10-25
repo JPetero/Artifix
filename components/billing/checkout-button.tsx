@@ -6,11 +6,14 @@ import { Loader2 } from "lucide-react"
 import { useAuthGate } from "@/components/auth/auth-gate"
 import { openBillingPortal, startCheckout } from "@/lib/billing/actions"
 import type { CheckoutInput } from "@/lib/billing/checkout"
+import { openPaddleCheckout } from "@/lib/billing/paddle-client"
 import { cn } from "@/lib/utils"
 
 /**
- * Buttons that leave for Stripe (brief §8): Checkout for a plan or a credit
- * pack, and the Customer Portal. Signed out, a checkout button opens the
+ * Billing buttons (brief §8, decision 13.39): the Paddle checkout overlay
+ * for a plan or a credit pack, and the Paddle customer portal. An active
+ * subscriber who picks another plan is switched in place and the page
+ * reloads. Signed out, a checkout button opens the
  * sign-up modal and remembers the choice in the URL (`?checkout=…`), so the
  * page continues to checkout after the magic link brings the user back.
  */
@@ -39,7 +42,7 @@ export function decodeCheckout(value: string | null): CheckoutInput | null {
   return null
 }
 
-/** Runs checkout / portal actions and redirects; exposes busy and error states. */
+/** Runs checkout / portal actions, opens Paddle or redirects; exposes busy and error states. */
 export function useBillingRedirect() {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -51,8 +54,16 @@ export function useBillingRedirect() {
       const result = await startCheckout(input).catch(() => null)
       if (!result) return setError("Could not start checkout. Try again.")
       if (!result.ok) return setError(result.error)
+      const target = result.data
       setLeaving(true)
-      window.location.assign(result.data.url)
+      if (target.kind === "checkout") {
+        await openPaddleCheckout(target, () => setLeaving(false)).catch(() => {
+          setLeaving(false)
+          setError("Could not open checkout. Try again.")
+        })
+        return
+      }
+      window.location.assign(target.url)
     })
   }, [])
 
@@ -62,6 +73,7 @@ export function useBillingRedirect() {
       const result = await openBillingPortal().catch(() => null)
       if (!result) return setError("Could not open billing. Try again.")
       if (!result.ok) return setError(result.error)
+      if (result.data.kind === "checkout") return
       setLeaving(true)
       window.location.assign(result.data.url)
     })
@@ -170,7 +182,7 @@ export function PortalButton({
 
 /**
  * After the magic link brings a new user back with `?checkout=…`, continue
- * to Stripe once (the choice is removed from the URL first).
+ * to checkout once (the choice is removed from the URL first).
  */
 export function useResumeCheckout(onError: (message: string) => void) {
   const gate = useAuthGate()

@@ -6,7 +6,7 @@ import { z } from "zod"
  * also type `getCollections()`. Collections whose `_id` is not listed here
  * use the driver's ObjectId.
  *
- * Unique sparse indexes (`hfRequestId`, `stripeCustomerId`) skip only absent
+ * Unique sparse indexes (`hfRequestId`, `paddleCustomerId`) skip only absent
  * fields: leave them unset rather than writing `null`.
  */
 
@@ -65,9 +65,10 @@ export const PLANS = ["free", "starter", "plus", "ultra"] as const
 export const BILLING_INTERVALS = ["monthly", "annual"] as const
 
 /**
- * The Stripe subscription behind `plan` (decision 13.28), kept in sync by the
- * Stripe webhook. `eventAt` is the `created` time of the last event applied,
- * so an older event delivered late never overwrites a newer state.
+ * The Paddle subscription behind `plan` (decisions 13.28, 13.39), kept in
+ * sync by the Paddle webhook. `eventAt` is the `occurred_at` time of the
+ * last event applied, so an older event delivered late never overwrites a
+ * newer state.
  */
 export const userSubscriptionSchema = z.object({
   id: z.string().startsWith("sub_"),
@@ -80,7 +81,7 @@ export const userSubscriptionSchema = z.object({
   eventAt: z.date(),
 })
 
-/** Set by `charge.refunded` (brief §8): the admin page lists flagged accounts. */
+/** Set by an approved refund or chargeback (brief §8): the admin page lists flagged accounts. */
 export const billingReviewSchema = z.object({
   reason: z.string().min(1),
   /** Credits the clawback could not take back (already spent). */
@@ -92,7 +93,7 @@ export const billingReviewSchema = z.object({
 /** Fields we add to the adapter's user document (set in `events.createUser`). */
 export const userExtensionSchema = z.object({
   role: z.enum(USER_ROLES),
-  stripeCustomerId: z.string().startsWith("cus_").optional(),
+  paddleCustomerId: z.string().startsWith("ctm_").optional(),
   /** Balances per bucket; only the ledger changes them, never below zero. */
   credits: z.object({ subscription: count, topup: count }),
   plan: z.enum(PLANS),
@@ -427,7 +428,7 @@ export const LEDGER_REASONS = [
   "topup_purchase",
   "signup_bonus",
   "admin_adjust",
-  "stripe_refund",
+  "payment_refund",
   /** The unused part of a token reserve, returned on completion (decision 13.36). */
   "generation_settle",
 ] as const
@@ -445,14 +446,14 @@ export const creditLedgerSchema = z.object({
   delta: z.int().refine((value) => value !== 0, "delta must not be 0"),
   bucket: z.enum(CREDIT_BUCKETS),
   reason: z.enum(LEDGER_REASONS),
-  /** What `refId` points at, e.g. "generation", "stripe_invoice", "user". */
+  /** What `refId` points at, e.g. "generation", "paddle_transaction", "user". */
   refType: z.string().min(1),
   refId: z.string().min(1),
   /** The bucket's balance after this entry. */
   balanceAfter: count,
   note: z.string().optional(),
-  /** Top-up purchases: the PaymentIntent a later `charge.refunded` names. */
-  stripePaymentIntentId: z.string().min(1).optional(),
+  /** Top-up purchases and their clawbacks: the Paddle transaction (`txn_…`). */
+  paymentId: z.string().min(1).optional(),
   /** admin_adjust: the admin's user id. */
   adminId: id.optional(),
   createdAt: z.date(),
@@ -462,7 +463,7 @@ export type CreditLedgerEntry = z.infer<typeof creditLedgerSchema>
 
 // webhook dedupe -------------------------------------------------------------
 
-export const STRIPE_EVENT_STATUSES = [
+export const BILLING_EVENT_STATUSES = [
   "processing",
   "processed",
   "failed",
@@ -472,12 +473,13 @@ export const STRIPE_EVENT_STATUSES = [
  * Inserted before an event is handled (insert-first dedupe). `processedAt`
  * is the claim time while `status` is "processing", then the finish time.
  */
-export const stripeEventSchema = z.object({
-  /** Stripe's `event.id`. */
+export const billingEventSchema = z.object({
+  /** Paddle's `event_id`. */
   _id: z.string().startsWith("evt_"),
+  provider: z.literal("paddle"),
   type: z.string().min(1),
   processedAt: z.date(),
-  status: z.enum(STRIPE_EVENT_STATUSES).optional(),
+  status: z.enum(BILLING_EVENT_STATUSES).optional(),
   receivedAt: z.date().optional(),
   attempts: count.optional(),
   /** The error name of the last failed attempt (never a message). */
@@ -495,7 +497,7 @@ export const hfWebhookEventSchema = z.object({
   processedAt: z.date().optional(),
 })
 
-export type StripeEventDocument = z.infer<typeof stripeEventSchema>
+export type BillingEventDocument = z.infer<typeof billingEventSchema>
 export type HfWebhookEventDocument = z.infer<typeof hfWebhookEventSchema>
 
 // presets (Effects) ----------------------------------------------------------
@@ -836,12 +838,10 @@ export const affiliateCodeValueSchema = z
 const cents = z.int()
 const percent = z.int().min(1).max(90)
 
-export const STRIPE_SYNC_STATES = ["pending", "synced", "failed"] as const
-
 /**
  * One affiliate code. `code` is unique and upper-case (so codes compare
- * case-insensitively). The Stripe coupon and promotion code are created
- * lazily; until then `stripeSync` is "pending" and the cron retries.
+ * case-insensitively). Checkout attaches a shared Paddle discount after
+ * checking the code (decision 13.39), so a code needs no provider sync.
  */
 export const affiliateCodeSchema = z.object({
   code: z.string().regex(AFFILIATE_CODE_PATTERN),
@@ -857,11 +857,6 @@ export const affiliateCodeSchema = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
   note: z.string().trim().max(200).optional(),
-  stripeSync: z.enum(STRIPE_SYNC_STATES),
-  stripeCouponId: z.string().min(1).optional(),
-  stripePromotionCodeId: z.string().startsWith("promo_").optional(),
-  /** The error name of the last failed sync (never a message). */
-  stripeError: z.string().optional(),
   deactivatedAt: z.date().optional(),
 })
 
@@ -878,7 +873,7 @@ export const affiliateReferralSchema = z.object({
   commissionPercent: percent,
   firstPaidAt: z.date(),
   windowEndsAt: z.date(),
-  /** The payment that created it, e.g. { type: "stripe_invoice", id }. */
+  /** The payment that created it ("paddle_transaction" and its id). */
   sourceType: z.string().min(1),
   sourceId: z.string().min(1),
   createdAt: z.date(),
@@ -901,7 +896,7 @@ export const affiliateEarningSchema = z.object({
   status: z.enum(EARNING_STATUSES),
   availableAt: z.date(),
   releasedAt: z.date().optional(),
-  /** What `sourceId` names: "stripe_invoice", "stripe_checkout_session", "stripe_refund", "admin". */
+  /** What `sourceId` names: "paddle_transaction", "paddle_adjustment", "admin". */
   source: z.string().min(1),
   sourceId: z.string().min(1),
   /** The payment this entry is about (billing_payments.sourceId). */
@@ -918,13 +913,14 @@ export const affiliateEarningSchema = z.object({
 export const PAYMENT_KINDS = ["subscription", "topup"] as const
 
 /**
- * Every customer payment we saw through the Stripe webhook, for the admin
- * revenue view. Amounts in cents: gross before the discount, the discount,
- * tax, and `netCents` (paid, ex tax). `refundedCents` follows
- * `charge.amount_refunded`.
+ * Every customer payment we saw through the Paddle webhook (a completed
+ * transaction), for the admin revenue view. Amounts in cents: gross before
+ * the discount, the discount, tax, and `netCents` (paid, ex tax).
+ * `refundedCents` sums the approved refund and chargeback adjustments
+ * (`adjustmentIds`, each counted once).
  */
 export const billingPaymentSchema = z.object({
-  source: z.enum(["stripe_invoice", "stripe_checkout_session"]),
+  source: z.enum(["paddle_transaction"]),
   sourceId: z.string().min(1),
   userId: id,
   kind: z.enum(PAYMENT_KINDS),
@@ -936,7 +932,7 @@ export const billingPaymentSchema = z.object({
   netCents: count,
   refundedCents: count,
   paidAt: z.date(),
-  stripePaymentIntentId: z.string().min(1).optional(),
+  adjustmentIds: z.array(z.string().startsWith("adj_")).optional(),
   affiliateCode: z.string().optional(),
   affiliateUserId: id.optional(),
   commissionCents: count.optional(),
@@ -944,13 +940,7 @@ export const billingPaymentSchema = z.object({
   updatedAt: z.date(),
 })
 
-export const PAYOUT_METHODS = [
-  "stripe_connect",
-  "paypal",
-  "wise",
-  "gcash",
-  "mock",
-] as const
+export const PAYOUT_METHODS = ["paypal", "wise", "gcash", "mock"] as const
 export const PAYOUT_METHOD_STATUSES = [
   "pending_onboarding",
   "active",

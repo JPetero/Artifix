@@ -5,7 +5,6 @@ import type { PayoutMethodId } from "@/lib/db/schemas"
 import { gcashProvider } from "./providers/gcash"
 import { mockProvider } from "./providers/mock"
 import { paypalProvider } from "./providers/paypal"
-import { stripeConnectProvider } from "./providers/stripe-connect"
 import { wiseProvider } from "./providers/wise"
 import type { PayoutProvider } from "./types"
 
@@ -15,7 +14,6 @@ import type { PayoutProvider } from "./types"
  * lib/db/schemas.ts).
  */
 export const PROVIDERS: Record<PayoutMethodId, PayoutProvider> = {
-  stripe_connect: stripeConnectProvider,
   paypal: paypalProvider,
   wise: wiseProvider,
   gcash: gcashProvider,

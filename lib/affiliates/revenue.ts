@@ -1,14 +1,14 @@
 import "server-only"
 
+import { paddleDashboardUrl } from "@/lib/billing/paddle"
 import { getCollections } from "@/lib/db/collections"
-import { getEnv } from "@/lib/env"
-import { isPayoutProviderConfigured } from "@/lib/payouts/config"
 
 /**
- * The admin revenue view (decision 13.30), from what the Stripe webhook
- * stored: `billing_payments` (every paid invoice and top-up since the
+ * The admin revenue view (decision 13.30), from what the Paddle webhook
+ * stored: `billing_payments` (every completed transaction since the
  * affiliate release), the commission ledger and the paid withdrawals. The
- * money itself stays in Stripe and pays out to the owner's bank; this is a
+ * money itself stays with Paddle (the merchant of record), which pays out
+ * to the owner's bank; this is a
  * report, not a second wallet. Amounts are USD cents, ex tax.
  */
 
@@ -32,7 +32,7 @@ export type RevenueReport = {
   /** Commissions earned but not yet paid out (pending + available, net of reversals). */
   commissionOwedCents: number
   since: string
-  stripeLinks: { label: string; href: string }[]
+  dashboardLinks: { label: string; href: string }[]
 }
 
 function monthKey(date: Date): string {
@@ -53,24 +53,9 @@ function emptyRow(period: string): RevenueRow {
   }
 }
 
-export function stripeDashboardLinks(): { label: string; href: string }[] {
-  const key = getEnv().STRIPE_SECRET_KEY ?? ""
-  const base = key.startsWith("sk_live_")
-    ? "https://dashboard.stripe.com"
-    : "https://dashboard.stripe.com/test"
-  const links = [
-    { label: "Payments", href: `${base}/payments` },
-    { label: "Balance", href: `${base}/balance/overview` },
-    { label: "Payouts to your bank", href: `${base}/payouts` },
-    { label: "Subscriptions", href: `${base}/subscriptions` },
-    { label: "Coupons and promotion codes", href: `${base}/coupons` },
-  ]
-  if (isPayoutProviderConfigured("stripe_connect"))
-    links.push({
-      label: "Connected accounts",
-      href: `${base}/connect/accounts/overview`,
-    })
-  return links
+/** The Paddle dashboard (transactions, subscriptions, discounts, payouts). */
+export function billingDashboardLinks(): { label: string; href: string }[] {
+  return [{ label: "Paddle dashboard", href: paddleDashboardUrl() }]
 }
 
 export async function getRevenueReport(
@@ -182,6 +167,6 @@ export async function getRevenueReport(
     totals,
     commissionOwedCents: (earned[0]?.total ?? 0) - (withdrawn[0]?.total ?? 0),
     since: since.toISOString(),
-    stripeLinks: stripeDashboardLinks(),
+    dashboardLinks: billingDashboardLinks(),
   }
 }

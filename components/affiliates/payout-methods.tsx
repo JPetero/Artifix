@@ -13,9 +13,8 @@ import type { MethodOption } from "@/lib/payouts/registry"
 
 /**
  * Linked payout methods and the forms to add one (decision 13.30). Only
- * methods whose provider is configured are offered. Stripe sends the
- * affiliate to its hosted onboarding; PayPal, Wise and GCash take a few
- * fields that go straight to the server.
+ * methods whose provider is configured are offered. PayPal, Wise and GCash
+ * take a few fields that go straight to the server.
  */
 
 type Field = {
@@ -96,16 +95,7 @@ function LinkForm({
       router.refresh()
     })
   }
-  const label =
-    option.id === "stripe_connect"
-      ? existing?.status === "active"
-        ? "Manage card or bank on Stripe"
-        : existing
-          ? "Continue setup on Stripe"
-          : "Connect with Stripe"
-      : existing
-        ? "Update"
-        : "Add"
+  const label = existing ? "Update" : "Add"
   return (
     <form
       onSubmit={submit}

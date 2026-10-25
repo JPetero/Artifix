@@ -13,8 +13,8 @@ import { getEnv } from "@/lib/env"
  * Completes a new account (brief §5): the adapter has inserted the bare
  * Auth.js user. This adds our fields (role "user", empty credit buckets, plan
  * "free", createdAt) and, when SIGNUP_BONUS_CREDITS > 0, grants the bonus to
- * the topup bucket through the ledger. Stripe customers are created lazily at
- * first checkout (Phase 5), not here.
+ * the topup bucket through the ledger. Paddle customers are created at the
+ * first checkout (decision 13.39), not here.
  *
  * `termsAcceptedAt` records the 18+ / Terms / Privacy consent: a new account
  * only exists after following a link that was sent because the request

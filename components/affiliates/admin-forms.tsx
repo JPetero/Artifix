@@ -67,13 +67,7 @@ export function CreateCodeForm() {
           if (!result) return setMessage({ tone: "error", text: "Try again." })
           if (!result.ok)
             return setMessage({ tone: "error", text: result.error })
-          setMessage({
-            tone: "ok",
-            text:
-              result.data.stripeSync === "synced"
-                ? `${result.data.code} created and synced to Stripe.`
-                : `${result.data.code} created. Stripe sync is ${result.data.stripeSync}; it retries automatically.`,
-          })
+          setMessage({ tone: "ok", text: `${result.data.code} created.` })
           setCode("")
           setEmail("")
           setMax("")

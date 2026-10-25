@@ -72,7 +72,7 @@ async function newUser(credits = { subscription: 0, topup: 0 }) {
 }
 
 const grant = (userId, refId, delta = 10, bucket = "topup") => ({
-  userId, delta, bucket, reason: "topup_purchase", refType: "stripe_session", refId,
+  userId, delta, bucket, reason: "topup_purchase", refType: "paddle_transaction", refId,
 });
 
 test("a grant appends one entry, moves the bucket and records balanceAfter", SLOW, async (t) => {

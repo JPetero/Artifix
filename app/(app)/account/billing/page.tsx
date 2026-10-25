@@ -37,7 +37,8 @@ const PAGE_LINK = cn(
 
 /**
  * /account/billing (brief §8, §9): checkout notices, the plan with the
- * Stripe Customer Portal (plan changes, cancellation, invoices, cards),
+ * Paddle customer portal (cancellation, invoices, payment method; plan
+ * changes go through the plan cards),
  * credit packs, and the paginated credit history in plain words.
  */
 export default async function BillingPage({
@@ -49,7 +50,8 @@ export default async function BillingPage({
   if (!viewer) redirect("/login?callbackUrl=%2Faccount%2Fbilling")
   const params = await searchParams
   const cursor = one(params.before) ?? null
-  const checkout = one(params.checkout)
+  const checkout =
+    one(params.plan) === "changed" ? "success" : one(params.checkout)
   const [account, history] = await Promise.all([
     getBillingAccount(viewer.id),
     getLedgerPage(viewer.id, cursor, 25),
@@ -93,8 +95,8 @@ export default async function BillingPage({
       </div>
       <Panel title="Manage billing">
         <p className="text-sm leading-5 text-q-text-secondary">
-          Change or cancel your plan, update your card and download invoices in
-          the Stripe customer portal.
+          Cancel your plan, update your payment method and download invoices in
+          the Paddle customer portal. To change plans, pick one on Pricing.
         </p>
         <div className="max-w-[320px]">
           {offers.billingEnabled ? (

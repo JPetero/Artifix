@@ -2,7 +2,7 @@
 
 Artifix ("Artifix Studio") is a higgsfield.ai-style studio. Signed-in users
 generate AI images, videos and audio through the Higgsfield REST API, pay for
-credits with Stripe, and keep their generations in a personal library. It is
+credits through Paddle Billing (decision 13.39), and keep their generations in a personal library. It is
 built on Higgsfield's Studio template (the contract below) plus Auth.js magic
 links, MongoDB, Cloudflare R2 and Resend.
 
@@ -21,7 +21,7 @@ Read before changing code:
   strips.
 
 Work follows the phases in brief §12: 0 Research, 1 Scaffold, 2 Auth,
-3 Generation core, 4 All models, 5 Credits and Stripe, 6 UI clone, 7 Content
+3 Generation core, 4 All models, 5 Credits and billing (Paddle since 13.39), 6 UI clone, 7 Content
 and polish, 8 Hardening and deploy. Every phase ends at a checkpoint: stop,
 report what works, how it was verified and what is next, and continue only
 after the owner replies. Never invent a Higgsfield endpoint path, parameter
@@ -41,8 +41,8 @@ end. Rendering the shipped examples is not completion.
 - `app/` — Next.js App Router: the root `layout.tsx`, the two route groups
   of "Routes" below, `globals.css`, and the route handlers under `api/`
   (`upload`, `auth/[...nextauth]`, `generations/status`,
-  `webhooks/higgsfield`, `cron/reconcile`, and `webhooks/stripe` from
-  Phase 5).
+  `webhooks/higgsfield`, `cron/reconcile`, and `webhooks/paddle` (Phase 5,
+  Paddle since decision 13.39)).
 - `layouts/generator.tsx` — the generator page (`/image`, `/video`,
   `/audio`, decision 13.7). Read `layouts/AGENTS.md` before changing its
   structure. Its parts and pure rules live in `components/generator/`.

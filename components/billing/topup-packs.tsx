@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 import { CheckoutButton } from "./checkout-button"
 
 /**
- * Credit packs (brief §8, decision 13.14): one-time Stripe payments whose
+ * Credit packs (brief §8, decision 13.14): one-time Paddle payments whose
  * credits never expire. Higher plans get more credits per dollar; the
  * cards show what the viewer's own plan gets, and the rate table shows
  * every plan's "$1 = N credits".

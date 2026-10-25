@@ -28,7 +28,9 @@ test("a clean bundle passes, and font names never trip the sk_ rule", () => {
 
 test("secret prefixes, server-only names and literal secret values fail the check", () => {
   const root = bundle({
-    "chunks/a.js": 'const k="sk_live_abc123"',
+    "chunks/a.js": 'const k="pdl_live_apikey_01abc123"',
+    "chunks/a2.js": 'const n="pdl_ntfset_01abc123"',
+    "chunks/a3.js": 'const t="live_7d279f61a3499fed520f7cd8c08"',
     "chunks/b.js": 'x("whsec_deadbeef")',
     "chunks/c.js": 'u="mongodb+srv://user:pw@cluster0.example.net/db"',
     "chunks/nested/d.js": "process.env.HF_CREDENTIALS",
@@ -40,7 +42,10 @@ test("secret prefixes, server-only names and literal secret values fail the chec
     values: { AUTH_RESEND_KEY: "re_canaryResendValue", CRON_SECRET: "short" },
   });
   const by = (file) => findings.filter((f) => f.file.replaceAll("\\", "/") === file).map((f) => f.rule);
-  assert.deepEqual(by("chunks/a.js"), ["Stripe secret key"]);
+  assert.deepEqual(by("chunks/a.js"), ["Paddle API key"]);
+  assert.deepEqual(by("chunks/a2.js"), ["Paddle notification secret"]);
+  // The client-side token is public by design (Paddle.js needs it).
+  assert.deepEqual(by("chunks/a3.js"), []);
   assert.deepEqual(by("chunks/b.js"), ["webhook signing secret"]);
   assert.deepEqual(by("chunks/c.js"), ["MongoDB URI with credentials"]);
   assert.deepEqual(by("chunks/nested/d.js"), ["server-only variable name HF_CREDENTIALS"]);

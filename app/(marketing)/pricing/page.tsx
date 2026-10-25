@@ -101,8 +101,9 @@ function faq(): FaqItem[] {
       question: "How do I pay, and where are my receipts?",
       answer: (
         <>
-          Payments go through Stripe. Stripe emails a receipt for every payment,
-          we email you when pack credits are added, and your invoices are in{" "}
+          Payments go through Paddle, our reseller and merchant of record.
+          Paddle emails a receipt for every payment, we email you when pack
+          credits are added, and your invoices are in{" "}
           <Link
             href="/account/billing"
             className="text-primary underline-offset-4 hover:underline"

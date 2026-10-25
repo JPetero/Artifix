@@ -11,16 +11,16 @@ import {
 } from "./helpers/db"
 import {
   generateButton,
-  packCheckoutEvent,
+  packTransactionEvent,
   promptAndGenerate,
   runFor,
-  sendStripeEvent,
+  sendPaddleEvent,
 } from "./helpers/studio"
 import { E2E } from "./stack/config"
 
 /**
  * Brief §12 scenarios 2–5: not enough credits → the upgrade modal, a pack
- * bought by a signed Stripe event → Generate works; nsfw, failed and a
+ * bought by a signed Paddle event → Generate works; nsfw, failed and a
  * cancel on a queued run each leave a tile and refund exactly once (with a
  * duplicate webhook); a run without a webhook finished by the reconciler;
  * two tabs with credits for one run.
@@ -43,7 +43,7 @@ const refundsFor = async (email: string, generationId: string) =>
         entry.reason === "generation_debit")
   )
 
-test("@mock not enough credits opens the upgrade modal; a pack bought by a signed Stripe event makes Generate work", async ({
+test("@mock not enough credits opens the upgrade modal; a pack bought by a signed Paddle event makes Generate work", async ({
   page,
   request,
 }) => {
@@ -58,21 +58,18 @@ test("@mock not enough credits opens the upgrade modal; a pack bought by a signe
   await expect(modal).toContainText("Your balance: 0 credits")
   expect((await userByEmail(email))?.credits?.topup).toBe(0)
 
-  // The pack, as Stripe delivers it after checkout; a redelivery is a no-op.
+  // The pack, as Paddle delivers it after checkout; a redelivery is a no-op.
   const user = await userByEmail(email)
-  const event = packCheckoutEvent({
-    userId: user!._id.toHexString(),
-    credits: 1000,
-  })
-  const first = await sendStripeEvent(request, event)
+  const event = packTransactionEvent({ userId: user!._id.toHexString() })
+  const first = await sendPaddleEvent(request, event)
   expect(first.status()).toBe(200)
   expect(await credits(email)).toBe(1000)
-  const again = await sendStripeEvent(request, event)
+  const again = await sendPaddleEvent(request, event)
   expect(await again.json()).toMatchObject({ duplicate: true })
   expect(await credits(email)).toBe(1000)
-  const unsigned = await request.post("/api/webhooks/stripe", {
+  const unsigned = await request.post("/api/webhooks/paddle", {
     data: JSON.stringify(event),
-    headers: { "Stripe-Signature": "t=1,v1=00" },
+    headers: { "Paddle-Signature": "ts=1;h1=00" },
   })
   expect(unsigned.status()).toBe(400)
 

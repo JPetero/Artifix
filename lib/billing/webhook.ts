@@ -1,17 +1,17 @@
 import "server-only"
 
 import { ObjectId, type ClientSession } from "mongodb"
-import type Stripe from "stripe"
 
 import {
-  invoiceFacts,
   recordPayment,
   recordRefund,
-  sessionFacts,
+  transactionFacts,
+  cents,
 } from "@/lib/affiliates/payments"
 import { getCollections, type UserRecord } from "@/lib/db/collections"
 import { isDatabaseConfigured } from "@/lib/db/mongo"
 import { getEnv } from "@/lib/env"
+import { isDuplicateKeyError } from "@/lib/studio/server-db"
 
 import {
   applyLedgerEntry,
@@ -19,42 +19,48 @@ import {
   withLedgerTransaction,
 } from "./ledger"
 import {
+  lookupPriceId,
+  verifyPaddleSignature,
+  type PriceLookup,
+} from "./paddle"
+import {
   CREDIT_POLICY,
   PLANS,
   TOPUP_PACKS,
-  isTopupPackId,
   planAllowance,
   topupCredits,
-  type BillingInterval,
-  type PaidPlanId,
 } from "./plans"
 import { sendCreditsAddedReceipt } from "./receipts"
-import { lookupPriceId, stripeWebhooks } from "./stripe"
 
 /**
- * POST /api/webhooks/stripe (brief §8, §10; decision 13.28):
+ * POST /api/webhooks/paddle (brief §8, §10; decisions 13.28, 13.39):
  *
- * 1. The raw body and `Stripe-Signature` are verified with
- *    STRIPE_WEBHOOK_SECRET (bad or missing signature: 400).
- * 2. Insert-first dedupe on `stripe_events._id = event.id`: a processed
+ * 1. The raw body and `Paddle-Signature` (`ts=…;h1=…`, HMAC-SHA256 of
+ *    `ts:body`) are verified with PADDLE_WEBHOOK_SECRET (bad or missing
+ *    signature: 400).
+ * 2. Insert-first dedupe on `billing_events._id = event_id`: a processed
  *    event answers 200 at once; one still being processed answers 409 so
- *    Stripe retries later; a failed one is processed again.
+ *    Paddle retries later; a failed one is processed again.
  * 3. The event is applied. Every balance change is a ledger entry keyed by a
- *    Stripe id, so even a reprocessed event changes nothing twice:
- *    - checkout.session.completed / async_payment_succeeded (payment):
- *      top-up credits (refId = session id), then the "Credits added" email;
- *    - invoice.paid (subscription_create, subscription_cycle, and a paid
- *      subscription_update): the subscription bucket is reset to the plan's
- *      allowance (refId = invoice id), and the plan and renewal date set;
- *    - customer.subscription.created / updated / deleted: the plan follows
- *      the subscription; when it ends the account drops to Free and its
- *      plan credits go to 0 (they last until the period ends);
- *    - charge.refunded: the refunded share of a top-up is clawed back (never
+ *    Paddle id, so even a reprocessed event changes nothing twice:
+ *    - transaction.completed for a pack price: top-up credits at the
+ *      buyer's plan rate (refId = transaction id), then the "Credits added"
+ *      email;
+ *    - transaction.completed for a plan price (origin web or api: the first
+ *      payment; subscription_recurring: a renewal; subscription_update with
+ *      an amount paid: an upgrade): the subscription bucket is reset to the
+ *      plan's allowance, and the plan and renewal date set;
+ *    - subscription.created / updated / activated / canceled / past_due /
+ *      paused / resumed / trialing: the plan follows the subscription; when
+ *      it is canceled the account drops to Free and its plan credits go to
+ *      0 (a scheduled cancel keeps them until the period ends);
+ *    - adjustment.created / updated, once approved, for a refund or a
+ *      chargeback: the refunded share of a top-up is clawed back (never
  *      below 0) and the account is flagged for review.
- *    Paid invoices and top-ups are also stored for the revenue view, with
- *    the affiliate attribution and commission (decision 13.30), and a
- *    refund reverses the matching commission.
- * 4. 200 once applied. Our own transient failures answer 500 so Stripe
+ *    Completed transactions are also stored for the revenue view, with the
+ *    affiliate attribution and commission (decision 13.30), and a refund
+ *    reverses the matching commission.
+ * 4. 200 once applied. Our own transient failures answer 500 so Paddle
  *    retries; events that can never apply (an unknown customer, a price we
  *    do not sell) are recorded, alerted and answered 200.
  */
@@ -69,11 +75,13 @@ class PermanentWebhookError extends Error {
 
 const STALE_CLAIM_MS = 2 * 60_000
 
-export type StripeWebhookDeps = {
+export type PaddleWebhookDeps = {
   /** Runs work after the response (Next's `after`); default: now, unawaited. */
   defer?: (task: () => Promise<unknown>) => void
   now?: () => Date
 }
+
+type Deps = Required<PaddleWebhookDeps>
 
 function json(status: number, body: Record<string, unknown>): Response {
   return Response.json(body, { status })
@@ -83,28 +91,30 @@ function alert(message: string, context: Record<string, unknown>) {
   console.error(`[billing][alert] ${message}`, context)
 }
 
-// Payload readers. Webhook endpoints can be pinned to older API versions,
-// so the moved fields are read from both places.
+// Payload readers ----------------------------------------------------------------
 
 type Loose = Record<string, unknown>
 
 function asRecord(value: unknown): Loose {
-  return value && typeof value === "object" ? (value as Loose) : {}
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Loose)
+    : {}
 }
 
-function idOf(value: unknown): string | undefined {
-  if (typeof value === "string" && value) return value
-  const id = asRecord(value).id
-  return typeof id === "string" && id ? id : undefined
-}
-
-function dateOf(seconds: unknown): Date | undefined {
-  return typeof seconds === "number" && seconds > 0
-    ? new Date(seconds * 1000)
+function str(value: unknown, prefix = ""): string | undefined {
+  return typeof value === "string" && value.startsWith(prefix) && value
+    ? value
     : undefined
 }
 
-function metadataOf(value: unknown): Record<string, string> {
+function dateOf(value: unknown): Date | undefined {
+  if (typeof value !== "string" || !value) return undefined
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
+
+/** Our `custom_data`: string values only. */
+function customDataOf(value: unknown): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [key, item] of Object.entries(asRecord(value)))
     if (typeof item === "string") out[key] = item
@@ -117,232 +127,298 @@ function validUserId(value: unknown): string | undefined {
     : undefined
 }
 
-/** The account a Stripe object belongs to: by customer id, else by our metadata. */
+/** The first line item whose price we sell, with its quantity. */
+function soldItem(
+  items: unknown
+): { priceId: string; quantity: number; found: PriceLookup } | null {
+  for (const raw of Array.isArray(items) ? items : []) {
+    const item = asRecord(raw)
+    const priceId =
+      str(asRecord(item.price).id, "pri_") ?? str(item.price_id, "pri_")
+    const found = lookupPriceId(priceId)
+    if (found && priceId) {
+      const quantity = typeof item.quantity === "number" ? item.quantity : 1
+      return { priceId, quantity, found }
+    }
+  }
+  return null
+}
+
+/** The account a Paddle object belongs to: by customer id, else by our custom_data. */
 async function findUser(
-  customer: string | undefined,
-  metadataUserId: string | undefined,
+  customerId: string | undefined,
+  customUserId: string | undefined,
   session?: ClientSession
 ): Promise<UserRecord | null> {
   const { users } = await getCollections()
-  if (customer) {
+  if (customerId) {
     const user = await users.findOne(
-      { stripeCustomerId: customer },
+      { paddleCustomerId: customerId },
       { session }
     )
     if (user) return user
   }
-  const userId = validUserId(metadataUserId)
+  const userId = validUserId(customUserId)
   if (userId) return users.findOne({ _id: new ObjectId(userId) }, { session })
   return null
 }
 
-// checkout.session.* -----------------------------------------------------------
+/** Stores the Paddle customer on the account the first time we see it. */
+async function linkCustomer(
+  user: UserRecord,
+  customerId: string | undefined,
+  session?: ClientSession
+): Promise<void> {
+  if (!customerId || user.paddleCustomerId) return
+  const { users } = await getCollections()
+  try {
+    await users.updateOne(
+      { _id: user._id, paddleCustomerId: { $exists: false } },
+      { $set: { paddleCustomerId: customerId } },
+      { session }
+    )
+  } catch (caught) {
+    if (!isDuplicateKeyError(caught)) throw caught
+    alert("Paddle customer already linked to another account", {
+      userId: user._id.toHexString(),
+    })
+  }
+}
+
+// transaction.completed: top-ups ------------------------------------------------
 
 async function grantTopup(
-  session: Stripe.Checkout.Session,
-  deps: Required<StripeWebhookDeps>
-): Promise<void> {
-  if (session.mode !== "payment") return
-  if (session.payment_status !== "paid") return
-  const metadata = metadataOf(session.metadata)
-  if (metadata.kind !== "topup") return
-  const userId = validUserId(metadata.userId ?? session.client_reference_id)
-  const pack = metadata.pack
-  const credits = Number(metadata.credits)
-  if (!userId || !isTopupPackId(pack))
-    throw new PermanentWebhookError("top-up session without our metadata")
-  // Our server set these when it created the session; still, a pack never
-  // grants more than its best rate.
-  const max = topupCredits(pack, "ultra")
-  if (!Number.isSafeInteger(credits) || credits <= 0 || credits > max)
-    throw new PermanentWebhookError("top-up credits out of range")
-  const expectedCents = Math.round(TOPUP_PACKS[pack].priceUsd * 100)
-  if (session.amount_total !== null && session.amount_total !== expectedCents)
-    alert("top-up paid amount differs from plans.ts", {
-      sessionId: session.id,
-      amountTotal: session.amount_total,
-      expectedCents,
-    })
-  const user = await findUser(idOf(session.customer), userId)
-  if (!user || user._id.toHexString() !== userId)
-    throw new PermanentWebhookError("top-up for an unknown account")
-  const paymentIntent = idOf(session.payment_intent)
-  const result = await applyLedgerEntry({
-    userId,
-    delta: credits,
-    bucket: "topup",
-    reason: "topup_purchase",
-    refType: "stripe_checkout_session",
-    refId: session.id,
-    note: TOPUP_PACKS[pack].name,
-    ...(paymentIntent ? { stripePaymentIntentId: paymentIntent } : {}),
-  })
-  if (result.created)
-    deps.defer(() =>
-      sendCreditsAddedReceipt({
-        userId,
-        packName: TOPUP_PACKS[pack].name,
-        credits,
-      })
-    )
-}
-
-// invoice.paid ------------------------------------------------------------------
-
-const RESET_REASONS = new Set(["subscription_create", "subscription_cycle"])
-
-type InvoicePlan = {
-  plan: PaidPlanId
-  interval: BillingInterval
-  priceId: string
-  periodEnd?: Date
-}
-
-function invoicePlan(invoice: Stripe.Invoice): InvoicePlan | null {
-  const lines = asRecord(invoice.lines).data
-  for (const raw of Array.isArray(lines) ? lines : []) {
-    const line = asRecord(raw)
-    const pricing = asRecord(asRecord(line.pricing).price_details)
-    const priceId = idOf(pricing.price) ?? idOf(line.price)
-    const found = lookupPriceId(priceId)
-    if (found?.kind === "plan" && priceId)
-      return {
-        plan: found.plan,
-        interval: found.interval,
-        priceId,
-        periodEnd: dateOf(asRecord(line.period).end),
-      }
-  }
-  return null
-}
-
-function invoiceSubscription(invoice: Stripe.Invoice): {
-  id?: string
-  metadata: Record<string, string>
-} {
-  const details = asRecord(asRecord(invoice.parent).subscription_details)
-  const legacy = asRecord(invoice as unknown).subscription
-  return {
-    id: idOf(details.subscription) ?? idOf(legacy),
-    metadata: metadataOf(details.metadata),
-  }
-}
-
-async function applyInvoicePaid(
-  invoice: Stripe.Invoice,
+  txn: Loose,
+  item: { quantity: number; found: Extract<PriceLookup, { kind: "pack" }> },
+  deps: Deps,
   eventAt: Date
 ): Promise<void> {
-  const reason = invoice.billing_reason ?? ""
-  const paidUpdate =
-    reason === "subscription_update" && (invoice.amount_paid ?? 0) > 0
-  if (!RESET_REASONS.has(reason) && !paidUpdate) return
-  const found = invoicePlan(invoice)
-  if (!found)
-    throw new PermanentWebhookError("paid invoice for a price we do not sell")
-  const subscription = invoiceSubscription(invoice)
-  if (!invoice.id) throw new PermanentWebhookError("invoice without an id")
-  const invoiceId = invoice.id
-  const allowance = planAllowance(found.plan, found.interval)
-  await withLedgerTransaction(async (session) => {
-    const user = await findUser(
-      idOf(invoice.customer),
-      subscription.metadata.userId,
-      session
-    )
-    if (!user) throw new PermanentWebhookError("invoice for an unknown account")
-    const userId = user._id.toHexString()
-    const note = `${PLANS[found.plan].name} plan (${found.interval})`
-    if (CREDIT_POLICY.resetSubscriptionOnInvoice) {
-      await resetSubscriptionBucket(
-        {
-          userId,
-          target: allowance,
-          reason: "subscription_reset",
-          refType: "stripe_invoice",
-          refId: invoiceId,
-          note,
-        },
-        { session }
-      )
-    } else {
-      await applyLedgerEntry(
-        {
-          userId,
-          delta: allowance,
-          bucket: "subscription",
-          reason: "subscription_grant",
-          refType: "stripe_invoice",
-          refId: invoiceId,
-          note,
-        },
-        { session }
-      )
-    }
-    const { users } = await getCollections()
-    const set: Record<string, unknown> = {
-      plan: found.plan,
-      ...(found.periodEnd ? { planRenewsAt: found.periodEnd } : {}),
-    }
-    const current = user.subscription
-    if (
-      subscription.id &&
-      (!current ||
-        current.id !== subscription.id ||
-        current.eventAt.getTime() <= eventAt.getTime())
-    )
-      set.subscription = {
-        id: subscription.id,
-        status: "active",
-        plan: found.plan,
-        interval: found.interval,
-        priceId: found.priceId,
-        cancelAtPeriodEnd:
-          current?.id === subscription.id ? current.cancelAtPeriodEnd : false,
-        ...(found.periodEnd ? { currentPeriodEnd: found.periodEnd } : {}),
-        eventAt,
-      }
-    await users.updateOne({ _id: user._id }, { $set: set }, { session })
+  const id = str(txn.id, "txn_")
+  if (!id) throw new PermanentWebhookError("transaction without an id")
+  const custom = customDataOf(txn.custom_data)
+  const customerId = str(txn.customer_id, "ctm_")
+  const pack = item.found.pack
+  const quantity = item.quantity
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100)
+    throw new PermanentWebhookError("top-up quantity out of range")
+  const user = await findUser(customerId, custom.userId)
+  const customUser = validUserId(custom.userId)
+  if (!user || (customUser && user._id.toHexString() !== customUser))
+    throw new PermanentWebhookError("top-up for an unknown account")
+  const userId = user._id.toHexString()
+  await linkCustomer(user, customerId)
+  const totals = asRecord(asRecord(txn.details).totals)
+  const expectedCents = Math.round(TOPUP_PACKS[pack].priceUsd * 100) * quantity
+  if (cents(totals.subtotal) !== expectedCents)
+    alert("top-up price differs from plans.ts", {
+      transactionId: id,
+      subtotal: cents(totals.subtotal),
+      expectedCents,
+    })
+
+  const { creditLedger } = await getCollections()
+  const granted = await creditLedger.findOne({
+    reason: "topup_purchase",
+    refType: "paddle_transaction",
+    refId: id,
   })
+  if (!granted) {
+    // The buyer's plan when it is paid sets the rate (our checkout showed the same).
+    const credits = topupCredits(pack, user.plan) * quantity
+    const result = await applyLedgerEntry({
+      userId,
+      delta: credits,
+      bucket: "topup",
+      reason: "topup_purchase",
+      refType: "paddle_transaction",
+      refId: id,
+      note: TOPUP_PACKS[pack].name,
+      paymentId: id,
+    })
+    if (result.created)
+      deps.defer(() =>
+        sendCreditsAddedReceipt({
+          userId,
+          packName: TOPUP_PACKS[pack].name,
+          credits,
+        })
+      )
+  }
+  const facts = transactionFacts(totals, txn.currency_code)
+  await recordPayment(
+    {
+      source: "paddle_transaction",
+      sourceId: id,
+      userId,
+      kind: "topup",
+      ...facts,
+      paidAt: dateOf(txn.billed_at) ?? eventAt,
+      ...(custom.affiliateCode ? { metadataCode: custom.affiliateCode } : {}),
+    },
+    deps.now()
+  )
 }
 
-// customer.subscription.* ------------------------------------------------------
+// transaction.completed: subscription payments ------------------------------------
+
+/** Origins whose payment starts a plan period: the checkout and each renewal. */
+const PERIOD_ORIGINS = new Set(["web", "api", "subscription_recurring"])
+
+async function applySubscriptionPayment(
+  txn: Loose,
+  item: { priceId: string; found: Extract<PriceLookup, { kind: "plan" }> },
+  deps: Deps,
+  eventAt: Date
+): Promise<void> {
+  const id = str(txn.id, "txn_")
+  if (!id) throw new PermanentWebhookError("transaction without an id")
+  const origin = typeof txn.origin === "string" ? txn.origin : ""
+  const totals = asRecord(asRecord(txn.details).totals)
+  const facts = transactionFacts(totals, txn.currency_code)
+  const paidUpdate = origin === "subscription_update" && facts.paidCents > 0
+  const custom = customDataOf(txn.custom_data)
+  const customerId = str(txn.customer_id, "ctm_")
+  const subscriptionId = str(txn.subscription_id, "sub_")
+  const { plan, interval } = item.found
+  const periodEnd = dateOf(asRecord(txn.billing_period).ends_at)
+
+  if (PERIOD_ORIGINS.has(origin) || paidUpdate) {
+    const allowance = planAllowance(plan, interval)
+    await withLedgerTransaction(async (session) => {
+      const user = await findUser(customerId, custom.userId, session)
+      if (!user)
+        throw new PermanentWebhookError("payment for an unknown account")
+      const userId = user._id.toHexString()
+      await linkCustomer(user, customerId, session)
+      const note = `${PLANS[plan].name} plan (${interval})`
+      if (CREDIT_POLICY.resetSubscriptionOnInvoice) {
+        await resetSubscriptionBucket(
+          {
+            userId,
+            target: allowance,
+            reason: "subscription_reset",
+            refType: "paddle_transaction",
+            refId: id,
+            note,
+          },
+          { session }
+        )
+      } else {
+        await applyLedgerEntry(
+          {
+            userId,
+            delta: allowance,
+            bucket: "subscription",
+            reason: "subscription_grant",
+            refType: "paddle_transaction",
+            refId: id,
+            note,
+          },
+          { session }
+        )
+      }
+      const { users } = await getCollections()
+      const set: Record<string, unknown> = {
+        plan,
+        ...(periodEnd ? { planRenewsAt: periodEnd } : {}),
+      }
+      const current = user.subscription
+      if (
+        subscriptionId &&
+        (!current ||
+          current.id !== subscriptionId ||
+          current.eventAt.getTime() <= eventAt.getTime())
+      )
+        set.subscription = {
+          id: subscriptionId,
+          status: "active",
+          plan,
+          interval,
+          priceId: item.priceId,
+          cancelAtPeriodEnd:
+            current?.id === subscriptionId ? current.cancelAtPeriodEnd : false,
+          ...(periodEnd ? { currentPeriodEnd: periodEnd } : {}),
+          eventAt,
+        }
+      await users.updateOne({ _id: user._id }, { $set: set }, { session })
+    })
+  }
+
+  if (facts.paidCents <= 0) return
+  const user = await findUser(customerId, custom.userId)
+  if (!user) {
+    if (PERIOD_ORIGINS.has(origin) || paidUpdate) return
+    throw new PermanentWebhookError("payment for an unknown account")
+  }
+  await recordPayment(
+    {
+      source: "paddle_transaction",
+      sourceId: id,
+      userId: user._id.toHexString(),
+      kind: "subscription",
+      ...facts,
+      paidAt: dateOf(txn.billed_at) ?? eventAt,
+      ...(custom.affiliateCode ? { metadataCode: custom.affiliateCode } : {}),
+    },
+    deps.now()
+  )
+}
+
+async function applyTransaction(
+  txn: Loose,
+  deps: Deps,
+  eventAt: Date
+): Promise<void> {
+  if (txn.status !== "completed") return
+  // A card update charges nothing and sells nothing.
+  if (txn.origin === "subscription_payment_method_change") return
+  const item = soldItem(txn.items)
+  if (!item)
+    throw new PermanentWebhookError("transaction for a price we do not sell")
+  if (item.found.kind === "pack")
+    return grantTopup(
+      txn,
+      { quantity: item.quantity, found: item.found },
+      deps,
+      eventAt
+    )
+  return applySubscriptionPayment(
+    txn,
+    { priceId: item.priceId, found: item.found },
+    deps,
+    eventAt
+  )
+}
+
+// subscription.* ------------------------------------------------------------------
 
 const PLAN_STATUSES = new Set(["active", "trialing", "past_due"])
-const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"])
 
-async function syncSubscription(
-  subscription: Stripe.Subscription,
-  eventAt: Date,
-  deleted: boolean
-): Promise<void> {
-  const items = asRecord(subscription.items).data
-  const item = asRecord(Array.isArray(items) ? items[0] : undefined)
-  const priceId = idOf(item.price)
-  const found = lookupPriceId(priceId)
-  const metadata = metadataOf(subscription.metadata)
-  const periodEnd =
-    dateOf(item.current_period_end) ??
-    dateOf(asRecord(subscription as unknown).current_period_end)
+async function syncSubscription(sub: Loose, eventAt: Date): Promise<void> {
+  const id = str(sub.id, "sub_")
+  if (!id) throw new PermanentWebhookError("subscription without an id")
+  const status = typeof sub.status === "string" ? sub.status : "unknown"
+  const item = soldItem(sub.items)
+  const custom = customDataOf(sub.custom_data)
+  const customerId = str(sub.customer_id, "ctm_")
+  const periodEnd = dateOf(asRecord(sub.current_billing_period).ends_at)
+  const cancelAtPeriodEnd =
+    asRecord(sub.scheduled_change).action === "cancel" && status !== "canceled"
   await withLedgerTransaction(async (session) => {
-    const user = await findUser(
-      idOf(subscription.customer),
-      metadata.userId,
-      session
-    )
+    const user = await findUser(customerId, custom.userId, session)
     if (!user)
       throw new PermanentWebhookError("subscription for an unknown account")
+    await linkCustomer(user, customerId, session)
     const current = user.subscription
     // An older event, or one about a subscription the account replaced.
-    if (current && current.id === subscription.id && current.eventAt > eventAt)
-      return
+    if (current && current.id === id && current.eventAt > eventAt) return
     const replaced =
       current !== undefined &&
-      current.id !== subscription.id &&
+      current.id !== id &&
       PLAN_STATUSES.has(current.status)
-    if (replaced && (deleted || !PLAN_STATUSES.has(subscription.status))) return
+    if (replaced && !PLAN_STATUSES.has(status)) return
     const { users } = await getCollections()
-    const ended = deleted || ENDED_STATUSES.has(subscription.status)
-    if (ended) {
+    if (status === "canceled") {
       await users.updateOne(
         { _id: user._id },
         {
@@ -352,7 +428,7 @@ async function syncSubscription(
               ? {
                   subscription: {
                     ...current,
-                    id: subscription.id,
+                    id,
                     status: "canceled",
                     cancelAtPeriodEnd: false,
                     eventAt,
@@ -370,71 +446,90 @@ async function syncSubscription(
             userId: user._id.toHexString(),
             target: 0,
             reason: "subscription_reset",
-            refType: "stripe_subscription",
-            refId: subscription.id,
+            refType: "paddle_subscription",
+            refId: id,
             note: "Plan ended",
           },
           { session }
         )
       return
     }
-    if (found?.kind !== "plan" || !priceId) {
-      alert("subscription for a price we do not sell", {
-        subscriptionId: subscription.id,
-        priceId: priceId ?? "none",
-      })
+    if (item?.found.kind !== "plan") {
+      alert("subscription for a price we do not sell", { subscriptionId: id })
       return
     }
     const record = {
-      id: subscription.id,
-      status: subscription.status,
-      plan: found.plan,
-      interval: found.interval,
-      priceId,
-      cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+      id,
+      status,
+      plan: item.found.plan,
+      interval: item.found.interval,
+      priceId: item.priceId,
+      cancelAtPeriodEnd,
       ...(periodEnd ? { currentPeriodEnd: periodEnd } : {}),
       eventAt,
     }
     const set: Record<string, unknown> = { subscription: record }
-    if (PLAN_STATUSES.has(subscription.status)) {
-      set.plan = found.plan
+    if (PLAN_STATUSES.has(status)) {
+      set.plan = item.found.plan
       if (periodEnd) set.planRenewsAt = periodEnd
     }
     await users.updateOne({ _id: user._id }, { $set: set }, { session })
   })
 }
 
-// charge.refunded -----------------------------------------------------------------
+// adjustment.* (refunds and chargebacks) -------------------------------------------
 
-async function clawbackRefund(charge: Stripe.Charge, now: Date): Promise<void> {
-  const paymentIntent = idOf(charge.payment_intent)
-  const refunded = charge.amount_refunded ?? 0
-  if (refunded <= 0 || !charge.amount) return
+/** Adjustments that return money to the customer. */
+const MONEY_BACK = new Set(["refund", "chargeback", "chargeback_warning"])
+
+async function applyAdjustment(adj: Loose, now: Date): Promise<void> {
+  // Live refunds wait for Paddle's approval (adjustment.updated → approved).
+  if (adj.status !== "approved") return
+  const action = typeof adj.action === "string" ? adj.action : ""
+  if (!MONEY_BACK.has(action)) return
+  const id = str(adj.id, "adj_")
+  const transactionId = str(adj.transaction_id, "txn_")
+  const amount = cents(asRecord(adj.totals).total)
+  if (!id || !transactionId || amount <= 0) return
+  const customerId = str(adj.customer_id, "ctm_")
+
   await withLedgerTransaction(async (session) => {
-    const { creditLedger, users } = await getCollections()
-    const purchase = paymentIntent
-      ? await creditLedger.findOne(
-          { reason: "topup_purchase", stripePaymentIntentId: paymentIntent },
-          { session }
-        )
-      : null
+    const { billingPayments, creditLedger, users } = await getCollections()
+    const purchase = await creditLedger.findOne(
+      {
+        reason: "topup_purchase",
+        refType: "paddle_transaction",
+        refId: transactionId,
+      },
+      { session }
+    )
     let shortfall = 0
     let userObjectId: ObjectId | undefined
     if (purchase) {
       userObjectId = new ObjectId(purchase.userId)
-      const ratio = Math.min(1, refunded / charge.amount)
-      const target = Math.min(
-        purchase.delta,
-        Math.round(purchase.delta * ratio)
+      const done = await creditLedger.findOne(
+        { reason: "payment_refund", refType: "paddle_adjustment", refId: id },
+        { session }
       )
+      if (done) return
+      const payment = await billingPayments.findOne(
+        { source: "paddle_transaction", sourceId: transactionId },
+        { session }
+      )
+      const paid = payment?.paidCents ?? 0
+      const ratio =
+        paid > 0 ? Math.min(1, amount / paid) : adj.type === "full" ? 1 : 0
       const earlier = await creditLedger
         .find(
-          { reason: "stripe_refund", stripePaymentIntentId: paymentIntent },
+          { reason: "payment_refund", paymentId: transactionId },
           { session }
         )
         .toArray()
       const already = earlier.reduce((sum, entry) => sum - entry.delta, 0)
-      const want = Math.max(0, target - already)
+      const want = Math.max(
+        0,
+        Math.min(Math.round(purchase.delta * ratio), purchase.delta - already)
+      )
       const user = await users.findOne(
         { _id: userObjectId },
         { session, projection: { credits: 1 } }
@@ -447,24 +542,26 @@ async function clawbackRefund(charge: Stripe.Charge, now: Date): Promise<void> {
             userId: purchase.userId,
             delta: -take,
             bucket: "topup",
-            reason: "stripe_refund",
-            refType: "stripe_charge",
-            refId: `${charge.id}:${refunded}`,
+            reason: "payment_refund",
+            refType: "paddle_adjustment",
+            refId: id,
             note:
               shortfall > 0
-                ? `Refund; ${shortfall} credits already spent`
-                : "Refund",
-            ...(paymentIntent ? { stripePaymentIntentId: paymentIntent } : {}),
+                ? `${action === "refund" ? "Refund" : "Chargeback"}; ${shortfall} credits already spent`
+                : action === "refund"
+                  ? "Refund"
+                  : "Chargeback",
+            paymentId: transactionId,
           },
           { session }
         )
     } else {
       // A subscription payment (or one we did not sell): flag only.
-      const user = await findUser(idOf(charge.customer), undefined, session)
+      const user = await findUser(customerId, undefined, session)
       userObjectId = user?._id
     }
     if (!userObjectId) {
-      alert("refund for an unknown account", { chargeId: charge.id })
+      alert("refund for an unknown account", { adjustmentId: id })
       return
     }
     await users.updateOne(
@@ -472,10 +569,10 @@ async function clawbackRefund(charge: Stripe.Charge, now: Date): Promise<void> {
       {
         $set: {
           billingReview: {
-            reason: purchase ? "topup_refunded" : "payment_refunded",
+            reason: `${purchase ? "topup" : "payment"}_${action === "refund" ? "refunded" : "charged_back"}`,
             shortfall,
             flaggedAt: now,
-            ref: charge.id,
+            ref: id,
           },
         },
       },
@@ -483,107 +580,79 @@ async function clawbackRefund(charge: Stripe.Charge, now: Date): Promise<void> {
     )
     if (shortfall > 0)
       alert("refund clawback short: credits already spent", {
-        chargeId: charge.id,
+        adjustmentId: id,
         shortfall,
       })
   })
-}
-
-// affiliates and revenue (decision 13.30) ------------------------------------------
-
-async function recordTopupPayment(
-  session: Stripe.Checkout.Session,
-  eventAt: Date,
-  now: Date
-): Promise<void> {
-  if (session.mode !== "payment" || session.payment_status !== "paid") return
-  const metadata = metadataOf(session.metadata)
-  if (metadata.kind !== "topup") return
-  const userId = validUserId(metadata.userId ?? session.client_reference_id)
-  if (!userId) return
-  await recordPayment(
-    {
-      source: "stripe_checkout_session",
-      sourceId: session.id,
-      userId,
-      kind: "topup",
-      ...sessionFacts(session),
-      paidAt: eventAt,
-      ...(metadata.affiliateCode
-        ? { metadataCode: metadata.affiliateCode }
-        : {}),
-    },
-    now
-  )
-}
-
-async function recordSubscriptionPayment(
-  invoice: Stripe.Invoice,
-  eventAt: Date,
-  now: Date
-): Promise<void> {
-  if (!invoice.id || (invoice.amount_paid ?? 0) <= 0) return
-  if (!invoicePlan(invoice)) return
-  const subscription = invoiceSubscription(invoice)
-  if (!subscription.id) return
-  const user = await findUser(
-    idOf(invoice.customer),
-    subscription.metadata.userId
-  )
-  if (!user) return
-  await recordPayment(
-    {
-      source: "stripe_invoice",
-      sourceId: invoice.id,
-      userId: user._id.toHexString(),
-      kind: "subscription",
-      ...invoiceFacts(invoice),
-      paidAt: dateOf(invoice.status_transitions?.paid_at) ?? eventAt,
-      ...(subscription.metadata.affiliateCode
-        ? { metadataCode: subscription.metadata.affiliateCode }
-        : {}),
-    },
+  await recordRefund(
+    { adjustmentId: id, transactionId, amountCents: amount },
     now
   )
 }
 
 // The route ------------------------------------------------------------------------
 
-async function applyEvent(
-  event: Stripe.Event,
-  deps: Required<StripeWebhookDeps>
-): Promise<void> {
-  const eventAt = new Date(event.created * 1000)
-  switch (event.type) {
-    case "checkout.session.completed":
-    case "checkout.session.async_payment_succeeded":
-      await grantTopup(event.data.object, deps)
-      return recordTopupPayment(event.data.object, eventAt, deps.now())
-    case "invoice.paid":
-      await applyInvoicePaid(event.data.object, eventAt)
-      return recordSubscriptionPayment(event.data.object, eventAt, deps.now())
-    case "customer.subscription.created":
-    case "customer.subscription.updated":
-      return syncSubscription(event.data.object, eventAt, false)
-    case "customer.subscription.deleted":
-      return syncSubscription(event.data.object, eventAt, true)
-    case "charge.refunded":
-      await clawbackRefund(event.data.object, deps.now())
-      await recordRefund(event.data.object, deps.now())
-      return
-    default:
-      return
+type PaddleEvent = {
+  event_id: string
+  event_type: string
+  occurred_at?: string
+  data: Loose
+}
+
+const SUBSCRIPTION_EVENTS = new Set([
+  "subscription.created",
+  "subscription.updated",
+  "subscription.activated",
+  "subscription.canceled",
+  "subscription.past_due",
+  "subscription.paused",
+  "subscription.resumed",
+  "subscription.trialing",
+])
+
+async function applyEvent(event: PaddleEvent, deps: Deps): Promise<void> {
+  const eventAt = dateOf(event.occurred_at) ?? deps.now()
+  if (event.event_type === "transaction.completed")
+    return applyTransaction(event.data, deps, eventAt)
+  if (SUBSCRIPTION_EVENTS.has(event.event_type))
+    return syncSubscription(event.data, eventAt)
+  if (
+    event.event_type === "adjustment.created" ||
+    event.event_type === "adjustment.updated"
+  )
+    return applyAdjustment(event.data, deps.now())
+}
+
+function parseEvent(raw: string): PaddleEvent | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  const event = asRecord(parsed)
+  const id = str(event.event_id, "evt_")
+  const type = typeof event.event_type === "string" ? event.event_type : ""
+  if (!id || !type) return null
+  return {
+    event_id: id,
+    event_type: type,
+    ...(typeof event.occurred_at === "string"
+      ? { occurred_at: event.occurred_at }
+      : {}),
+    data: asRecord(event.data),
   }
 }
 
 type Claim = "claimed" | "duplicate" | "busy"
 
-async function claimEvent(event: Stripe.Event, now: Date): Promise<Claim> {
-  const { stripeEvents } = await getCollections()
+async function claimEvent(event: PaddleEvent, now: Date): Promise<Claim> {
+  const { billingEvents } = await getCollections()
   try {
-    await stripeEvents.insertOne({
-      _id: event.id,
-      type: event.type,
+    await billingEvents.insertOne({
+      _id: event.event_id,
+      provider: "paddle",
+      type: event.event_type,
       status: "processing",
       processedAt: now,
       receivedAt: now,
@@ -593,7 +662,7 @@ async function claimEvent(event: Stripe.Event, now: Date): Promise<Claim> {
   } catch (caught) {
     if ((caught as { code?: unknown }).code !== 11000) throw caught
   }
-  const existing = await stripeEvents.findOne({ _id: event.id })
+  const existing = await billingEvents.findOne({ _id: event.event_id })
   if (
     !existing ||
     existing.status === undefined ||
@@ -602,9 +671,9 @@ async function claimEvent(event: Stripe.Event, now: Date): Promise<Claim> {
     return "duplicate"
   const stale = now.getTime() - existing.processedAt.getTime() > STALE_CLAIM_MS
   if (existing.status === "processing" && !stale) return "busy"
-  const reclaimed = await stripeEvents.updateOne(
+  const reclaimed = await billingEvents.updateOne(
     {
-      _id: event.id,
+      _id: event.event_id,
       status: existing.status,
       processedAt: existing.processedAt,
     },
@@ -613,11 +682,11 @@ async function claimEvent(event: Stripe.Event, now: Date): Promise<Claim> {
   return reclaimed.modifiedCount === 1 ? "claimed" : "busy"
 }
 
-export async function handleStripeWebhook(
+export async function handlePaddleWebhook(
   request: Request,
-  options: StripeWebhookDeps = {}
+  options: PaddleWebhookDeps = {}
 ): Promise<Response> {
-  const deps: Required<StripeWebhookDeps> = {
+  const deps: Deps = {
     defer:
       options.defer ??
       ((task) => {
@@ -625,20 +694,25 @@ export async function handleStripeWebhook(
       }),
     now: options.now ?? (() => new Date()),
   }
-  const secret = getEnv().STRIPE_WEBHOOK_SECRET
+  const secret = getEnv().PADDLE_WEBHOOK_SECRET
   if (!secret) {
-    console.error("[billing] STRIPE_WEBHOOK_SECRET is not set")
+    console.error("[billing] PADDLE_WEBHOOK_SECRET is not set")
     return json(503, { error: "Billing isn't configured." })
   }
-  const signature = request.headers.get("stripe-signature")
+  const signature = request.headers.get("paddle-signature")
   if (!signature) return json(400, { error: "Missing signature." })
   const raw = await request.text()
-  let event: Stripe.Event
-  try {
-    event = stripeWebhooks.constructEvent(raw, signature, secret)
-  } catch {
+  if (
+    !verifyPaddleSignature(
+      raw,
+      signature,
+      secret,
+      Math.floor(deps.now().getTime() / 1000)
+    )
+  )
     return json(400, { error: "Invalid signature." })
-  }
+  const event = parseEvent(raw)
+  if (!event) return json(400, { error: "Invalid event." })
   if (!isDatabaseConfigured()) {
     console.error("[billing] MongoDB is not configured")
     return json(503, { error: "Billing isn't configured." })
@@ -648,8 +722,8 @@ export async function handleStripeWebhook(
   try {
     claim = await claimEvent(event, deps.now())
   } catch (caught) {
-    console.error("[billing] could not record the Stripe event", {
-      eventId: event.id,
+    console.error("[billing] could not record the Paddle event", {
+      eventId: event.event_id,
       name: caught instanceof Error ? caught.name : typeof caught,
     })
     return json(500, { error: "Try again." })
@@ -658,11 +732,11 @@ export async function handleStripeWebhook(
     return json(200, { received: true, duplicate: true })
   if (claim === "busy") return json(409, { error: "Event is being processed." })
 
-  const { stripeEvents } = await getCollections()
+  const { billingEvents } = await getCollections()
   try {
     await applyEvent(event, deps)
-    await stripeEvents.updateOne(
-      { _id: event.id },
+    await billingEvents.updateOne(
+      { _id: event.event_id },
       {
         $set: { status: "processed", processedAt: deps.now() },
         $unset: { error: "" },
@@ -672,13 +746,13 @@ export async function handleStripeWebhook(
   } catch (caught) {
     const name = caught instanceof Error ? caught.name : typeof caught
     if (caught instanceof PermanentWebhookError) {
-      alert(`Stripe event not applied: ${caught.message}`, {
-        eventId: event.id,
-        type: event.type,
+      alert(`Paddle event not applied: ${caught.message}`, {
+        eventId: event.event_id,
+        type: event.event_type,
       })
-      await stripeEvents
+      await billingEvents
         .updateOne(
-          { _id: event.id },
+          { _id: event.event_id },
           {
             $set: {
               status: "processed",
@@ -690,14 +764,14 @@ export async function handleStripeWebhook(
         .catch(() => undefined)
       return json(200, { received: true, applied: false })
     }
-    console.error("[billing] Stripe event failed; Stripe will retry", {
-      eventId: event.id,
-      type: event.type,
+    console.error("[billing] Paddle event failed; Paddle will retry", {
+      eventId: event.event_id,
+      type: event.event_type,
       name,
     })
-    await stripeEvents
+    await billingEvents
       .updateOne(
-        { _id: event.id },
+        { _id: event.event_id },
         { $set: { status: "failed", processedAt: deps.now(), error: name } }
       )
       .catch(() => undefined)

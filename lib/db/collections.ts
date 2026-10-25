@@ -21,7 +21,7 @@ import type {
   RateLimitDocument,
   ReportDocument,
   SiteMediaDocument,
-  StripeEventDocument,
+  BillingEventDocument,
   UploadDocument,
   UserDocument,
 } from "./schemas"
@@ -38,7 +38,7 @@ export type Collections = {
   projects: Collection<ProjectDocument>
   uploads: Collection<UploadDocument>
   creditLedger: Collection<CreditLedgerEntry>
-  stripeEvents: Collection<StripeEventDocument>
+  billingEvents: Collection<BillingEventDocument>
   hfWebhookEvents: Collection<HfWebhookEventDocument>
   presets: Collection<PresetDocument>
   modelPricing: Collection<ModelPricingDocument>
@@ -67,8 +67,8 @@ export async function getCollections(): Promise<Collections> {
     creditLedger: db.collection<CreditLedgerEntry>(
       COLLECTION_NAMES.creditLedger
     ),
-    stripeEvents: db.collection<StripeEventDocument>(
-      COLLECTION_NAMES.stripeEvents
+    billingEvents: db.collection<BillingEventDocument>(
+      COLLECTION_NAMES.billingEvents
     ),
     hfWebhookEvents: db.collection<HfWebhookEventDocument>(
       COLLECTION_NAMES.hfWebhookEvents

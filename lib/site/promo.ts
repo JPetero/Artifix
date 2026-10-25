@@ -3,7 +3,7 @@ import { matchesPath } from "./nav"
 /**
  * The optional promo bar above the header (ui-inventory §3.2, decision 6.13).
  * Off by default: `PROMO` is null, so the bar renders nothing. To run one, set
- * `PROMO` to a `Promo` (for example while a Stripe promotion is active);
+ * `PROMO` to a `Promo` (for example while a Paddle discount is running);
  * giving it a new `id` shows it again to people who closed an earlier one.
  */
 

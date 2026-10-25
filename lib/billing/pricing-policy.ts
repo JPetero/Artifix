@@ -41,9 +41,10 @@ export const PRICING_POLICY = {
   /** The affiliate's commission: 10% of what the referred customer pays, for 12 months. */
   affiliateCommission: 0.1,
   /**
-   * Card fees as a share of the charge. Stripe's 2.9% + 30¢ plus
-   * international cards and currency conversion; the fixed part is
-   * negligible on the plans the floor is computed from.
+   * Payment fees as a share of the charge. Set when Stripe was the
+   * provider (2.9% + 30¢ plus international cards and conversion). Paddle,
+   * the merchant of record since decision 13.39, takes a larger cut (its
+   * pricing page lists 5% + 50¢): the owner reviews this rate before launch.
    */
   cardFeeRate: 0.035,
   /** The least we keep over the API cost in that worst case. */

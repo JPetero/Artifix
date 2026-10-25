@@ -43,8 +43,8 @@ test("webhooks and crons refuse unsigned or unauthorized calls", async ({
     { data: {} }
   )
   expect(hf.status()).toBe(404)
-  const stripe = await request.post("/api/webhooks/stripe", { data: "{}" })
-  expect([400, 503]).toContain(stripe.status())
+  const paddle = await request.post("/api/webhooks/paddle", { data: "{}" })
+  expect([400, 503]).toContain(paddle.status())
   for (const path of ["/api/cron/reconcile", "/api/cron/affiliates"]) {
     const cron = await request.get(path, {
       headers: { authorization: "Bearer wrong" },

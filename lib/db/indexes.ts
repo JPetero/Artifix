@@ -132,11 +132,11 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     name: "user_recent",
     key: { userId: 1, createdAt: -1 },
   },
-  // charge.refunded finds the top-up a PaymentIntent paid for (decision 13.28).
+  // A refund finds the top-up its transaction paid for (decision 13.39).
   {
     collection: COLLECTION_NAMES.creditLedger,
-    name: "payment_intent",
-    key: { stripePaymentIntentId: 1 },
+    name: "payment",
+    key: { paymentId: 1 },
     sparse: true,
   },
   // hf_webhook_events: one row per request and status
@@ -213,8 +213,8 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
   // no indexes, and every database-session auth() looks up a session token.
   {
     collection: COLLECTION_NAMES.users,
-    name: "stripe_customer_unique",
-    key: { stripeCustomerId: 1 },
+    name: "paddle_customer_unique",
+    key: { paddleCustomerId: 1 },
     unique: true,
     sparse: true,
   },
@@ -269,11 +269,6 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     name: "affiliate_codes",
     key: { affiliateUserId: 1, createdAt: -1 },
   },
-  {
-    collection: COLLECTION_NAMES.affiliateCodes,
-    name: "stripe_sync",
-    key: { stripeSync: 1, active: 1 },
-  },
   // One referral per customer, for life.
   {
     collection: COLLECTION_NAMES.affiliateReferrals,
@@ -324,12 +319,6 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     collection: COLLECTION_NAMES.billingPayments,
     name: "paid_at",
     key: { paidAt: -1 },
-  },
-  {
-    collection: COLLECTION_NAMES.billingPayments,
-    name: "payment_intent",
-    key: { stripePaymentIntentId: 1 },
-    sparse: true,
   },
   // One method of each kind per user.
   {

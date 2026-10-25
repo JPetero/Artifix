@@ -17,28 +17,21 @@ import {
   ReassignCodeForm,
 } from "@/components/affiliates/admin-forms"
 import { requireAdminPage } from "@/lib/admin/page-guard"
-import {
-  adminSetAffiliateCodeActive,
-  adminSyncAffiliateCode,
-} from "@/lib/affiliates/admin-actions"
+import { adminSetAffiliateCodeActive } from "@/lib/affiliates/admin-actions"
 import { formatCents } from "@/lib/affiliates/format"
 import { getAdminAffiliates } from "@/lib/affiliates/reads"
-import { isStripeConfigured } from "@/lib/billing/stripe"
 
 export const metadata: Metadata = { title: "Affiliates · Admin" }
 
-const SYNC_TONE = { synced: "good", pending: "warn", failed: "bad" } as const
-
 /**
  * /admin/affiliates (decision 13.30): create codes and assign them to a
- * user by email, turn them on or off, reassign them, retry their Stripe
- * sync, and see each code's customers, revenue and commission, plus each
- * affiliate's balance.
+ * user by email, turn them on or off, reassign them, and see each code's
+ * customers, revenue and commission, plus each affiliate's balance. Codes
+ * need no sync: checkout attaches a shared Paddle discount (decision 13.39).
  */
 export default async function AdminAffiliatesPage() {
   await requireAdminPage()
   const { codes, affiliates } = await getAdminAffiliates()
-  const stripe = isStripeConfigured()
   return (
     <>
       <PageHeader
@@ -52,12 +45,6 @@ export default async function AdminAffiliatesPage() {
       />
       <Panel title="New code">
         <CreateCodeForm />
-        {!stripe ? (
-          <p className="text-xs leading-4 text-muted-foreground">
-            Stripe isn&apos;t configured: new codes wait as &quot;pending&quot;
-            and sync to Stripe once a key is set.
-          </p>
-        ) : null}
       </Panel>
       <Panel title="Codes">
         {codes.length === 0 ? (
@@ -71,7 +58,6 @@ export default async function AdminAffiliatesPage() {
                 <th className={TH}>Customers</th>
                 <th className={TH}>Revenue (net)</th>
                 <th className={TH}>Commission</th>
-                <th className={TH}>Stripe</th>
                 <th className={TH}>Actions</th>
               </tr>
             </thead>
@@ -113,11 +99,6 @@ export default async function AdminAffiliatesPage() {
                     {formatCents(code.commissionCents)}
                   </td>
                   <td className={TD}>
-                    <Badge tone={SYNC_TONE[code.stripeSync]}>
-                      {code.stripeSync}
-                    </Badge>
-                  </td>
-                  <td className={TD}>
                     <span className="flex flex-wrap gap-2">
                       <ActionButton
                         action={adminSetAffiliateCodeActive.bind(null, {
@@ -133,15 +114,6 @@ export default async function AdminAffiliatesPage() {
                         {code.active ? "Deactivate" : "Activate"}
                       </ActionButton>
                       <ReassignCodeForm id={code.id} />
-                      {stripe && code.stripeSync !== "synced" ? (
-                        <ActionButton
-                          action={adminSyncAffiliateCode.bind(null, {
-                            id: code.id,
-                          })}
-                        >
-                          Sync to Stripe
-                        </ActionButton>
-                      ) : null}
                     </span>
                   </td>
                 </tr>

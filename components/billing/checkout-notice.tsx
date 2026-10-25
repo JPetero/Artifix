@@ -4,7 +4,8 @@ import { useEffect } from "react"
 import { CheckCircle2, Info } from "lucide-react"
 
 /**
- * The note after Stripe Checkout returns (`?checkout=success|canceled`).
+ * The note after the Paddle checkout redirects back (`?checkout=success`),
+ * or after a plan switch (`?plan=changed`, shown as a success).
  * The webhook grants credits, usually within seconds; after a success the
  * page reloads once so the new balance shows. The query is removed from the
  * address bar first, so the reload shows the plain page.
@@ -13,7 +14,7 @@ export function CheckoutNotice({ kind }: { kind: "success" | "canceled" }) {
   useEffect(() => {
     const url = new URL(window.location.href)
     url.searchParams.delete("checkout")
-    url.searchParams.delete("session_id")
+    url.searchParams.delete("plan")
     window.history.replaceState(null, "", url)
     if (kind !== "success") return
     const timer = window.setTimeout(() => window.location.reload(), 4000)

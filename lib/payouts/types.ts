@@ -7,8 +7,8 @@ import type {
 } from "@/lib/db/schemas"
 
 /**
- * The payout provider seam (decision 13.30). Each method (Stripe Connect,
- * PayPal, Wise, GCash via Xendit, and the development mock) implements it.
+ * The payout provider seam (decision 13.30). Each method (PayPal, Wise,
+ * GCash via Xendit, and the development mock) implements it.
  * Every call that moves money carries `idempotencyKey`; providers keep card
  * and bank numbers, we keep their reference.
  */
@@ -63,7 +63,7 @@ export type OnboardResult = {
   currency?: string
   /** Values sealed for later payouts (never shown again). */
   secret?: Record<string, string>
-  /** Send the browser here to finish (Stripe Connect onboarding). */
+  /** Send the browser here to finish (a provider's hosted onboarding). */
   redirectUrl?: string
 }
 
@@ -76,7 +76,7 @@ export interface PayoutProvider {
   isConfigured(): boolean
   /** Links or re-links the method. */
   onboard(input: OnboardInput): Promise<OnboardResult>
-  /** Re-reads the account (Stripe Connect after onboarding). */
+  /** Re-reads the account (after a hosted onboarding). */
   refresh?(method: PayoutMethodRecord): Promise<Partial<OnboardResult>>
   createPayout(input: CreatePayoutInput): Promise<PayoutState>
   getStatus(

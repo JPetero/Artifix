@@ -6,9 +6,15 @@
  *
  * - Scripts: a per-request nonce plus 'strict-dynamic'. Next.js puts the
  *   nonce on its own scripts when it finds it in the request's CSP header
- *   (proxy.ts sets it). The app has no inline scripts of its own and loads
- *   no third-party script: Stripe Checkout and the Portal are full-page
- *   redirects, so Stripe.js is not needed.
+ *   (proxy.ts sets it). The app has no inline scripts of its own. The one
+ *   third-party script is Paddle.js (decision 13.39), injected by our own
+ *   nonce'd code on checkout, so 'strict-dynamic' trusts it.
+ * - Paddle (when NEXT_PUBLIC_PADDLE_CLIENT_TOKEN is set): its CDN for the
+ *   script, styles and images, the checkout frame (buy.paddle.com) and the
+ *   hosts Paddle.js calls (create-checkout, api, and Retain's
+ *   public.profitwell.com on production); the sandbox-* hosts in sandbox.
+ *   Paddle documents only the CDN; the rest are the hosts Paddle.js v2
+ *   names in its source.
  * - Styles: 'unsafe-inline', because server-rendered `style` attributes
  *   (React style props) need it. Fonts are self-hosted by next/font.
  * - Media (img, media, and connect for downloads): our own origin, the R2
@@ -20,7 +26,7 @@
  * - Uploads: the browser PUTs to the R2 S3 endpoint
  *   (https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com).
  * - frame-ancestors 'none', object-src 'none', base-uri 'self', and
- *   form-action limited to us and Stripe's hosted pages.
+ *   form-action limited to us.
  * - Development adds 'unsafe-eval' (React's dev tooling), the HMR socket
  *   and loopback http (the local mocks' media).
  */
@@ -34,7 +40,32 @@ export type CspOptions = {
   r2AccountId?: string
   /** CSP_MEDIA_HOSTS: extra media origins; empty = any https host. */
   mediaHosts?: readonly string[]
+  /** PADDLE_ENV when Paddle checkout is on (a client token is set). */
+  paddle?: "sandbox" | "production"
 }
+
+/** The Paddle.js v2 hosts per environment. */
+export const PADDLE_CSP_HOSTS = {
+  production: {
+    assets: ["https://cdn.paddle.com"],
+    frames: ["https://buy.paddle.com"],
+    connect: [
+      "https://create-checkout.paddle.com",
+      "https://api.paddle.com",
+      "https://public.profitwell.com",
+    ],
+    scripts: ["https://public.profitwell.com"],
+  },
+  sandbox: {
+    assets: ["https://cdn.paddle.com", "https://sandbox-cdn.paddle.com"],
+    frames: ["https://sandbox-buy.paddle.com"],
+    connect: [
+      "https://sandbox-create-checkout.paddle.com",
+      "https://sandbox-api.paddle.com",
+    ],
+    scripts: [],
+  },
+} as const
 
 /** The scheme and host of `value`, or null when it is not an http(s) URL. */
 export function originOf(value: string | undefined): string | null {
@@ -72,6 +103,8 @@ export function buildCsp(options: CspOptions): string {
       ? `https://${options.r2AccountId.toLowerCase()}.r2.cloudflarestorage.com`
       : null
   const extra = options.mediaHosts ?? []
+  const paddle = options.paddle ? PADDLE_CSP_HOSTS[options.paddle] : null
+  const paddleAssets = paddle ? paddle.assets : []
   const media = [
     "'self'",
     ...(r2Public ? [r2Public] : []),
@@ -87,10 +120,13 @@ export function buildCsp(options: CspOptions): string {
         `'nonce-${options.nonce}'`,
         "'strict-dynamic'",
         ...(dev ? ["'unsafe-eval'"] : []),
+        // Ignored where 'strict-dynamic' is supported; older browsers need them.
+        ...paddleAssets,
+        ...(paddle ? paddle.scripts : []),
       ],
     ],
-    ["style-src", ["'self'", "'unsafe-inline'"]],
-    ["img-src", [...media, "data:", "blob:"]],
+    ["style-src", ["'self'", "'unsafe-inline'", ...paddleAssets]],
+    ["img-src", [...media, ...paddleAssets, "data:", "blob:"]],
     ["media-src", [...media, "blob:"]],
     ["font-src", ["'self'", "data:"]],
     [
@@ -100,17 +136,16 @@ export function buildCsp(options: CspOptions): string {
         ...(r2Upload ? [r2Upload] : []),
         ...(r2Public ? [r2Public] : []),
         ...extra,
+        ...paddleAssets,
+        ...(paddle ? paddle.connect : []),
         ...(dev ? ["ws:", "http://localhost:*", "http://127.0.0.1:*"] : []),
       ],
     ],
     ["worker-src", ["'self'", "blob:"]],
-    ["frame-src", ["'none'"]],
+    ["frame-src", paddle ? [...paddle.frames] : ["'none'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
-    [
-      "form-action",
-      ["'self'", "https://checkout.stripe.com", "https://billing.stripe.com"],
-    ],
+    ["form-action", ["'self'"]],
     ["frame-ancestors", ["'none'"]],
     ["manifest-src", ["'self'"]],
   ]
@@ -129,6 +164,11 @@ export function cspFromEnv(nonce: string): string {
     r2PublicBaseUrl: process.env.R2_PUBLIC_BASE_URL?.trim() || undefined,
     r2AccountId: process.env.R2_ACCOUNT_ID?.trim() || undefined,
     mediaHosts: parseMediaHosts(process.env.CSP_MEDIA_HOSTS),
+    paddle: process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN?.trim()
+      ? process.env.PADDLE_ENV?.trim() === "production"
+        ? "production"
+        : "sandbox"
+      : undefined,
   })
 }
 

@@ -2,7 +2,7 @@
  * `pnpm db:grant-credits --email <address> --credits <n> [--bucket topup|subscription] [--note "..."]`
  *
  * An operator's credit adjustment through the ledger (`admin_adjust`, the
- * same helper the /admin page will use): for local testing without Stripe
+ * same helper the /admin page will use): for local testing without Paddle
  * and for support fixes. A negative amount removes credits, never below 0.
  * Runs under Node's type stripping and reads `.env.local` when present.
  */

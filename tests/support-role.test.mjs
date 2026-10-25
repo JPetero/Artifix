@@ -95,7 +95,6 @@ test("every admin-only action refuses support; moderation is allowed", SLOW, asy
     lib.affiliates.adminCreateAffiliateCode({ code: "SUPPORT1", affiliateEmail: "alice@example.com" }),
     lib.affiliates.adminSetAffiliateCodeActive({ id: "0".repeat(24), active: false }),
     lib.affiliates.adminReassignAffiliateCode({ id: "0".repeat(24), affiliateEmail: "alice@example.com" }),
-    lib.affiliates.adminSyncAffiliateCode({ id: "0".repeat(24) }),
     lib.affiliates.adminApprovePayout({ id: "0".repeat(24) }),
     lib.affiliates.adminRejectPayout({ id: "0".repeat(24), note: "no" }),
     lib.affiliates.adminSyncPayout({ id: "0".repeat(24) }),

@@ -20,15 +20,15 @@ import type { PlanId, TopupPackId } from "./plans"
 /**
  * Billing server actions (brief §8). Each resolves the session user itself;
  * the browser only names a plan and interval or a pack, never an amount.
- * Both answer with a URL to send the browser to: Stripe Checkout, or the
- * Customer Portal (also for a plan checkout by someone who already has a
- * plan). Without Stripe keys they answer "Billing isn't configured" with the
- * code BILLING_NOT_CONFIGURED.
+ * They answer with where the browser goes next: a Paddle transaction to
+ * open with Paddle.js, the customer portal, or (an active subscriber who
+ * switched plans) this page again. Without Paddle keys they answer "Billing
+ * isn't configured" with the code BILLING_NOT_CONFIGURED.
  */
 
 export type { CheckoutInput, RedirectTarget } from "./checkout"
 
-/** Checkout and portal sessions per user per minute (each one calls Stripe). */
+/** Checkout and portal sessions per user per minute (each one calls Paddle). */
 const BILLING_RATE_LIMIT: RateLimitRule = {
   scope: "billing:session",
   limit: 10,
@@ -45,7 +45,7 @@ async function requireBillingUser(): Promise<string> {
   return userId
 }
 
-/** Starts Stripe Checkout for a plan ({ kind: "subscription", plan, interval }) or a credit pack ({ kind: "topup", pack }). */
+/** Starts a Paddle checkout for a plan ({ kind: "subscription", plan, interval }) or a credit pack ({ kind: "topup", pack }). */
 export async function startCheckout(
   input: CheckoutInput
 ): Promise<ActionResult<RedirectTarget>> {
@@ -57,7 +57,7 @@ export async function startCheckout(
   )
 }
 
-/** Opens the Stripe Customer Portal for the signed-in user. */
+/** Opens the Paddle customer portal for the signed-in user. */
 export async function openBillingPortal(): Promise<
   ActionResult<RedirectTarget>
 > {

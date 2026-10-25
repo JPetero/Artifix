@@ -8,7 +8,7 @@ import { E2E } from "../stack/config"
 import { ROOT } from "../stack/processes"
 import { generationsOf, until, type GenerationDoc } from "./db"
 
-/** Generator, Stripe-event and server-action helpers for the E2E suite. */
+/** Generator, Paddle-event and server-action helpers for the E2E suite. */
 
 export const TERMINAL = ["completed", "failed", "nsfw", "canceled"]
 
@@ -75,77 +75,78 @@ export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
-// Stripe ----------------------------------------------------------------------
+// Paddle ----------------------------------------------------------------------
 
 /**
- * Posts a Stripe event signed exactly as Stripe signs it
- * (`t=…,v1=HMAC-SHA256(secret, "t.payload")`) with the stack's webhook
- * secret. Locally only: a deployment's secret is not ours to hold.
+ * Posts a Paddle event signed exactly as Paddle signs it
+ * (`Paddle-Signature: ts=…;h1=HMAC-SHA256(secret, "ts:payload")`) with the
+ * stack's notification secret. Locally only: a deployment's secret is not
+ * ours to hold.
  */
-export async function sendStripeEvent(
+export async function sendPaddleEvent(
   request: APIRequestContext,
   event: Record<string, unknown>
 ) {
   const payload = JSON.stringify(event)
   const timestamp = Math.floor(Date.now() / 1000)
-  const signature = createHmac("sha256", E2E.stripeWebhookSecret)
-    .update(`${timestamp}.${payload}`)
+  const signature = createHmac("sha256", E2E.paddleWebhookSecret)
+    .update(`${timestamp}:${payload}`)
     .digest("hex")
-  return request.post("/api/webhooks/stripe", {
+  return request.post("/api/webhooks/paddle", {
     data: payload,
     headers: {
       "Content-Type": "application/json",
-      "Stripe-Signature": `t=${timestamp},v1=${signature}`,
+      "Paddle-Signature": `ts=${timestamp};h1=${signature}`,
     },
   })
 }
 
-/** A paid pack checkout (`checkout.session.completed`) carrying our metadata. */
-export function packCheckoutEvent(input: {
+/**
+ * A completed small-pack transaction (`transaction.completed`) carrying our
+ * custom_data, as Paddle delivers it after checkout. The webhook grants the
+ * buyer's plan rate for the pack price, whatever custom_data says.
+ */
+export function packTransactionEvent(input: {
   userId: string
-  credits: number
   amountCents?: number
   discountCents?: number
   affiliateCode?: string
-  sessionId?: string
+  transactionId?: string
 }): Record<string, unknown> {
-  const sessionId =
-    input.sessionId ?? `cs_test_${Math.random().toString(36).slice(2)}`
+  const random = () => Math.random().toString(36).slice(2)
+  const transactionId = input.transactionId ?? `txn_e2e${random()}`
   const total = input.amountCents ?? 1000
   const discount = input.discountCents ?? 0
   return {
-    id: `evt_${Math.random().toString(36).slice(2)}`,
-    object: "event",
-    type: "checkout.session.completed",
-    created: Math.floor(Date.now() / 1000),
-    livemode: false,
+    event_id: `evt_e2e${random()}`,
+    event_type: "transaction.completed",
+    occurred_at: new Date().toISOString(),
+    notification_id: `ntf_e2e${random()}`,
     data: {
-      object: {
-        id: sessionId,
-        object: "checkout.session",
-        mode: "payment",
-        payment_status: "paid",
-        status: "complete",
-        currency: "usd",
-        amount_subtotal: total + discount,
-        amount_total: total,
-        total_details: {
-          amount_discount: discount,
-          amount_tax: 0,
-          amount_shipping: 0,
+      id: transactionId,
+      status: "completed",
+      origin: "web",
+      customer_id: null,
+      subscription_id: null,
+      currency_code: "USD",
+      billing_period: null,
+      items: [{ price: { id: E2E.paddlePackSmall }, quantity: 1 }],
+      details: {
+        totals: {
+          subtotal: String(total + discount),
+          discount: String(discount),
+          tax: "0",
+          total: String(total),
+          grand_total: String(total),
+          currency_code: "USD",
         },
-        client_reference_id: input.userId,
-        customer: null,
-        payment_intent: `pi_test_${Math.random().toString(36).slice(2)}`,
-        metadata: {
-          kind: "topup",
-          userId: input.userId,
-          pack: "small",
-          credits: String(input.credits),
-          ...(input.affiliateCode
-            ? { affiliateCode: input.affiliateCode }
-            : {}),
-        },
+      },
+      billed_at: new Date().toISOString(),
+      custom_data: {
+        kind: "topup",
+        userId: input.userId,
+        pack: "small",
+        ...(input.affiliateCode ? { affiliateCode: input.affiliateCode } : {}),
       },
     },
   }

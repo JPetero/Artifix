@@ -9,7 +9,7 @@ export const COLLECTION_NAMES = {
   projects: "projects",
   uploads: "uploads",
   creditLedger: "credit_ledger",
-  stripeEvents: "stripe_events",
+  billingEvents: "billing_events",
   hfWebhookEvents: "hf_webhook_events",
   presets: "presets",
   modelPricing: "model_pricing",

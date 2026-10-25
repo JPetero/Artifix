@@ -1,12 +1,11 @@
-// Shared setup for the affiliate and payout tests (decision 13.30): the
-// generation harness (a real MongoDB replica set, stubbed session), a
+// Shared setup for the affiliate and payout tests (decisions 13.30, 13.39):
+// the generation harness (a real MongoDB replica set, stubbed session), a
 // session stub that also answers getCurrentUser (role from the user
-// document, as in admin-actions.test.mjs), a fake network for Stripe,
-// PayPal and Xendit behind a stubbed fetch, and signed Stripe events.
+// document, as in admin-actions.test.mjs), a fake network for Paddle,
+// PayPal and Xendit behind a stubbed fetch, and signed Paddle events.
 import assert from "node:assert/strict"
+import { createHmac } from "node:crypto"
 import { registerHooks } from "node:module"
-
-import Stripe from "stripe"
 
 import { SLOW, as, newUser, startHarness } from "./generation-harness.mjs"
 
@@ -16,29 +15,44 @@ export const ADMIN = "64e000000000000000000001"
 export const ALICE = "64e000000000000000000002" // the affiliate
 export const BOB = "64e000000000000000000003" // a customer
 export const CAROL = "64e000000000000000000004" // another customer / affiliate
-export const WEBHOOK_SECRET = "whsec_test_affiliate_0123456789abcdefghij"
+export const API_KEY =
+  "pdl_sdbx_apikey_01affiliatekey00000000000_affiliatekey0000000000_abc"
+export const WEBHOOK_SECRET = "pdl_ntfset_01affiliate_0123456789abcdefghij"
+const pri = (name) => `pri_${name}${"0".repeat(26)}`.slice(0, 30)
+export const PRICE = {
+  starter_m: pri("starterm"),
+  starter_y: pri("startery"),
+  plus_m: pri("plusm"),
+  plus_y: pri("plusy"),
+  ultra_m: pri("ultram"),
+  ultra_y: pri("ultray"),
+  pack_s: pri("packs"),
+  pack_m: pri("packm"),
+  pack_l: pri("packl"),
+}
 export const PRICES = {
-  STRIPE_PRICE_STARTER_MONTHLY: "price_starter_m",
-  STRIPE_PRICE_STARTER_ANNUAL: "price_starter_y",
-  STRIPE_PRICE_PLUS_MONTHLY: "price_plus_m",
-  STRIPE_PRICE_PLUS_ANNUAL: "price_plus_y",
-  STRIPE_PRICE_ULTRA_MONTHLY: "price_ultra_m",
-  STRIPE_PRICE_ULTRA_ANNUAL: "price_ultra_y",
-  STRIPE_PRICE_TOPUP_SMALL: "price_pack_s",
-  STRIPE_PRICE_TOPUP_MEDIUM: "price_pack_m",
-  STRIPE_PRICE_TOPUP_LARGE: "price_pack_l",
+  PADDLE_PRICE_STARTER_MONTHLY: PRICE.starter_m,
+  PADDLE_PRICE_STARTER_ANNUAL: PRICE.starter_y,
+  PADDLE_PRICE_PLUS_MONTHLY: PRICE.plus_m,
+  PADDLE_PRICE_PLUS_ANNUAL: PRICE.plus_y,
+  PADDLE_PRICE_ULTRA_MONTHLY: PRICE.ultra_m,
+  PADDLE_PRICE_ULTRA_ANNUAL: PRICE.ultra_y,
+  PADDLE_PRICE_TOPUP_SMALL: PRICE.pack_s,
+  PADDLE_PRICE_TOPUP_MEDIUM: PRICE.pack_m,
+  PADDLE_PRICE_TOPUP_LARGE: PRICE.pack_l,
 }
 const AMOUNTS = {
-  price_starter_m: [1000, "month"],
-  price_starter_y: [9600, "year"],
-  price_plus_m: [3000, "month"],
-  price_plus_y: [28800, "year"],
-  price_ultra_m: [7500, "month"],
-  price_ultra_y: [72000, "year"],
-  price_pack_s: [1000, null],
-  price_pack_m: [2500, null],
-  price_pack_l: [5000, null],
+  [PRICE.starter_m]: [1000, "month"],
+  [PRICE.starter_y]: [9600, "year"],
+  [PRICE.plus_m]: [3000, "month"],
+  [PRICE.plus_y]: [28800, "year"],
+  [PRICE.ultra_m]: [7500, "month"],
+  [PRICE.ultra_y]: [72000, "year"],
+  [PRICE.pack_s]: [1000, null],
+  [PRICE.pack_m]: [2500, null],
+  [PRICE.pack_l]: [5000, null],
 }
+const PADDLE_HOST = "sandbox-api.paddle.com"
 
 const root = new URL("../", import.meta.url)
 const href = (path) => new URL(path, root).href
@@ -67,8 +81,10 @@ export async function getCurrentUser() {
 /** Starts everything; returns `{ skip }` when MongoDB is unavailable. */
 export async function startAffiliateHarness(dbName, env = {}) {
   const h = await startHarness(dbName, {
-    STRIPE_SECRET_KEY: "sk_test_fakeKey123",
-    STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    PADDLE_ENV: "sandbox",
+    PADDLE_API_KEY: API_KEY,
+    PADDLE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: "test_affiliatetoken0123",
     AFFILIATE_HOLD_DAYS: "14",
     AFFILIATE_MIN_WITHDRAWAL_USD: "20",
     ...PRICES,
@@ -91,7 +107,7 @@ export async function resetAffiliateData(h) {
   for (const name of [
     "users",
     "creditLedger",
-    "stripeEvents",
+    "billingEvents",
     "rateLimits",
     "affiliateCodes",
     "affiliateReferrals",
@@ -114,25 +130,26 @@ export async function resetAffiliateData(h) {
   await newUser(collections, ObjectId, BOB, undefined, {
     email: "bob@example.com",
     plan: "free",
-    stripeCustomerId: "cus_bob",
+    paddleCustomerId: "ctm_bob",
   })
   await newUser(collections, ObjectId, CAROL, undefined, {
     email: "carol@example.com",
     plan: "free",
-    stripeCustomerId: "cus_carol",
+    paddleCustomerId: "ctm_carol",
   })
   as(null)
   delete globalThis.__mockPayout
 }
 
 /**
- * Answers Stripe (and, when given, other hosts) from memory; records every
- * call as { host, method, path, form, json, headers }.
+ * Answers the Paddle API (and, when given, other hosts) from memory;
+ * records every call as { host, method, path, query, json, headers }.
+ * Discounts persist per call to fakeNetwork, listable by `code`.
  */
 export function fakeNetwork(t, handlers = {}) {
   const calls = []
-  let promos = 0
-  const coupons = new Set()
+  const discounts = []
+  let transactions = 0
   t.mock.method(globalThis, "fetch", async (input, init = {}) => {
     const url = new URL(String(input))
     const headers = new Headers(init.headers)
@@ -141,214 +158,165 @@ export function fakeNetwork(t, handlers = {}) {
       host: url.host,
       method: init.method ?? "GET",
       path: url.pathname,
+      query: url.searchParams,
       headers,
-      form:
-        url.host === "api.stripe.com" && text
-          ? Object.fromEntries(new URLSearchParams(text))
-          : {},
       json: text.startsWith("{") ? JSON.parse(text) : null,
     }
     calls.push(call)
     const json = (body, status = 200) =>
       new Response(JSON.stringify(body), {
         status,
-        headers: { "content-type": "application/json", "request-id": "req_1" },
+        headers: { "content-type": "application/json" },
       })
     if (handlers[url.host]) return handlers[url.host](call, json)
-    assert.equal(
-      url.host,
-      "api.stripe.com",
-      `unexpected request to ${url.host}`
-    )
+    assert.equal(url.host, PADDLE_HOST, `unexpected request to ${url.host}`)
+    assert.equal(headers.get("authorization"), `Bearer ${API_KEY}`)
+    const data = (value, status = 200) => json({ data: value, meta: {} }, status)
     let match
-    if ((match = url.pathname.match(/^\/v1\/prices\/(.+)$/))) {
+    if ((match = url.pathname.match(/^\/prices\/(.+)$/))) {
       const [cents, interval] = AMOUNTS[match[1]]
-      return json({
+      return data({
         id: match[1],
-        object: "price",
-        active: true,
-        currency: "usd",
-        unit_amount: cents,
-        type: interval ? "recurring" : "one_time",
-        recurring: interval ? { interval, interval_count: 1 } : null,
+        status: "active",
+        billing_cycle: interval ? { interval, frequency: 1 } : null,
+        unit_price: { amount: String(cents), currency_code: "USD" },
       })
     }
-    if ((match = url.pathname.match(/^\/v1\/coupons\/(.+)$/))) {
-      if (coupons.has(match[1])) return json({ id: match[1], object: "coupon" })
-      return json(
-        {
-          error: {
-            type: "invalid_request_error",
-            code: "resource_missing",
-            message: "No such coupon",
-          },
+    if (url.pathname === "/discounts" && call.method === "GET") {
+      const code = url.searchParams.get("code")
+      return data(discounts.filter((d) => d.code === code))
+    }
+    if (url.pathname === "/discounts" && call.method === "POST") {
+      const discount = {
+        id: `dsc_${String(discounts.length + 1).padStart(26, "0")}`,
+        status: "active",
+        ...call.json,
+      }
+      discounts.push(discount)
+      return data(discount, 201)
+    }
+    if (url.pathname === "/transactions" && call.method === "POST")
+      return data({ id: `txn_new_${++transactions}`, status: "draft" }, 201)
+    if (url.pathname.endsWith("/portal-sessions"))
+      return data({
+        urls: {
+          general: { overview: "https://customer-portal.paddle.com/cpl_1" },
+          subscriptions: [],
         },
-        404
-      )
-    }
-    if (url.pathname === "/v1/coupons") {
-      coupons.add(call.form.id)
-      return json({ id: call.form.id, object: "coupon" })
-    }
-    if (url.pathname === "/v1/promotion_codes")
-      return json({
-        id: `promo_${++promos}`,
-        object: "promotion_code",
-        code: call.form.code,
       })
-    if (url.pathname.startsWith("/v1/promotion_codes/"))
-      return json({
-        id: url.pathname.split("/").pop(),
-        object: "promotion_code",
-      })
-    if (url.pathname === "/v1/customers")
-      return json({ id: "cus_new", object: "customer" })
-    if (url.pathname === "/v1/checkout/sessions")
-      return json({
-        id: "cs_new",
-        object: "checkout.session",
-        url: "https://checkout.stripe.test/c/pay/cs_new",
-      })
-    if (url.pathname === "/v1/billing_portal/sessions")
-      return json({ id: "bps_1", url: "https://billing.stripe.test/p" })
-    if (url.pathname === "/v1/invoice_payments")
-      return json({
-        object: "list",
-        data: handlers.invoicePayments ? handlers.invoicePayments(call) : [],
-        has_more: false,
-      })
-    return json({ error: { message: "not found" } }, 404)
+    return json({ error: { code: "not_found" } }, 404)
   })
   return calls
 }
 
 let seq = 0
 
-/** A signed Stripe webhook request for `object` as event `type`. */
-export function signed(type, object, created = Math.floor(Date.now() / 1000)) {
+/** A Paddle webhook request for `data` as event `type`, signed with the test secret. */
+export function signed(type, data, occurredAt = new Date()) {
   const payload = JSON.stringify({
-    id: `evt_aff_${++seq}_${Date.now()}`,
-    object: "event",
-    type,
-    created,
-    api_version: Stripe.API_VERSION,
-    data: { object },
+    event_id: `evt_aff_${++seq}_${Date.now()}`,
+    event_type: type,
+    occurred_at: occurredAt.toISOString(),
+    notification_id: `ntf_aff_${seq}`,
+    data,
   })
-  const header = Stripe.webhooks.generateTestHeaderString({
-    payload,
-    secret: WEBHOOK_SECRET,
-  })
+  const ts = Math.floor(Date.now() / 1000)
+  const h1 = createHmac("sha256", WEBHOOK_SECRET)
+    .update(`${ts}:${payload}`)
+    .digest("hex")
   return () =>
-    new Request("https://app.test/api/webhooks/stripe", {
+    new Request("https://app.test/api/webhooks/paddle", {
       method: "POST",
       headers: {
-        "stripe-signature": header,
+        "paddle-signature": `ts=${ts};h1=${h1}`,
         "content-type": "application/json",
       },
       body: payload,
     })
 }
 
-/** A paid subscription invoice for BOB (or `customer`) on Plus monthly. */
+function totals({ paid, discount, tax }) {
+  return {
+    subtotal: String(paid - tax + discount),
+    discount: String(discount),
+    tax: String(tax),
+    total: String(paid),
+    grand_total: String(paid),
+    currency_code: "USD",
+  }
+}
+
+/** A completed Plus monthly renewal for BOB (or `customer`). */
 export function invoice(
   id,
   {
-    customer = "cus_bob",
+    customer = "ctm_bob",
     userId = BOB,
     amountPaid = 2700,
     discount = 300,
     tax = 0,
     code,
     paidAt = new Date(),
-    reason = "subscription_cycle",
-    paymentIntent,
+    origin = "subscription_recurring",
   } = {}
 ) {
   return {
     id,
-    object: "invoice",
-    billing_reason: reason,
-    customer,
-    currency: "usd",
-    amount_paid: amountPaid,
-    total: amountPaid,
-    total_discount_amounts: discount ? [{ amount: discount }] : [],
-    total_taxes: tax ? [{ amount: tax }] : [],
-    status_transitions: { paid_at: Math.floor(paidAt.getTime() / 1000) },
-    ...(paymentIntent
-      ? {
-          payments: {
-            object: "list",
-            data: [
-              {
-                payment: {
-                  type: "payment_intent",
-                  payment_intent: paymentIntent,
-                },
-              },
-            ],
-          },
-        }
-      : {}),
-    parent: {
-      type: "subscription_details",
-      subscription_details: {
-        subscription: `sub_${customer}`,
-        metadata: { userId, ...(code ? { affiliateCode: code } : {}) },
-      },
+    status: "completed",
+    origin,
+    customer_id: customer,
+    subscription_id: `sub_${customer}`,
+    currency_code: "USD",
+    custom_data: { userId, ...(code ? { affiliateCode: code } : {}) },
+    billing_period: {
+      starts_at: "2026-01-01T00:00:00.000Z",
+      ends_at: "2027-01-01T00:00:00.000Z",
     },
-    lines: {
-      object: "list",
-      data: [
-        {
-          id: `il_${id}`,
-          period: { start: 1_700_000_000, end: 1_800_000_000 },
-          pricing: {
-            type: "price_details",
-            price_details: { price: "price_plus_m", product: "prod_x" },
-          },
-        },
-      ],
-    },
+    items: [{ price: { id: PRICE.plus_m }, quantity: 1 }],
+    details: { totals: totals({ paid: amountPaid, discount, tax }) },
+    billed_at: paidAt.toISOString(),
   }
 }
 
-/** A paid top-up Checkout Session for `userId`. */
+/** A completed small-pack transaction for `userId`. */
 export function topupSession(
   id,
-  {
-    userId,
-    customer,
-    code,
-    total = 900,
-    discount = 100,
-    tax = 0,
-    paymentIntent = `pi_${id}`,
-  }
+  { userId, customer, code, total = 900, discount = 100, tax = 0 }
 ) {
   return {
     id,
-    object: "checkout.session",
-    mode: "payment",
-    payment_status: "paid",
-    amount_total: total,
-    amount_subtotal: total + discount,
-    total_details: {
-      amount_discount: discount,
-      amount_tax: tax,
-      amount_shipping: 0,
-    },
-    currency: "usd",
-    customer,
-    client_reference_id: userId,
-    payment_intent: paymentIntent,
-    metadata: {
+    status: "completed",
+    origin: "web",
+    customer_id: customer,
+    subscription_id: null,
+    currency_code: "USD",
+    custom_data: {
       userId,
       kind: "topup",
       pack: "small",
-      credits: "1000",
-      plan: "free",
       ...(code ? { affiliateCode: code } : {}),
+    },
+    billing_period: null,
+    items: [{ price: { id: PRICE.pack_s }, quantity: 1 }],
+    details: { totals: totals({ paid: total, discount, tax }) },
+    billed_at: new Date().toISOString(),
+  }
+}
+
+/** An approved refund (or chargeback) of `amount` cents on a transaction. */
+export function refund(id, transactionId, amount, action = "refund") {
+  return {
+    id,
+    action,
+    type: "partial",
+    status: "approved",
+    transaction_id: transactionId,
+    customer_id: "ctm_bob",
+    totals: {
+      subtotal: String(amount),
+      tax: "0",
+      total: String(amount),
+      currency_code: "USD",
     },
   }
 }

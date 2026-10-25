@@ -25,7 +25,7 @@ import {
  *
  * Built on top (decision 13.28): split generation debits and their refunds
  * (lib/generations/credits.ts), subscription resets, admin adjustments and
- * the paginated history below; Stripe grants and clawbacks
+ * the paginated history below; Paddle grants and clawbacks
  * (lib/billing/webhook.ts).
  */
 
@@ -51,12 +51,12 @@ export type LedgerEntryInput = {
   delta: number
   bucket: CreditBucket
   reason: LedgerReason
-  /** What refId points at, e.g. "user", "generation", "stripe_invoice". */
+  /** What refId points at, e.g. "user", "generation", "paddle_transaction". */
   refType: string
   refId: string
   note?: string
-  /** Top-up purchases: the PaymentIntent a refund will name. */
-  stripePaymentIntentId?: string
+  /** Top-up purchases and their clawbacks: the Paddle transaction id. */
+  paymentId?: string
   /** admin_adjust: who made the change. */
   adminId?: string
 }
@@ -163,9 +163,7 @@ async function applyInSession(
     refId: input.refId,
     balanceAfter,
     ...(input.note ? { note: input.note } : {}),
-    ...(input.stripePaymentIntentId
-      ? { stripePaymentIntentId: input.stripePaymentIntentId }
-      : {}),
+    ...(input.paymentId ? { paymentId: input.paymentId } : {}),
     ...(input.adminId ? { adminId: input.adminId } : {}),
     createdAt: new Date(),
   }

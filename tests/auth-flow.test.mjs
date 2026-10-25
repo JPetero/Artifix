@@ -202,7 +202,7 @@ test("a magic link signs a new user in, with the extension fields, bonus and a d
   assert.ok(user.createdAt instanceof Date);
   assert.ok(user.termsAcceptedAt instanceof Date);
   assert.ok(user.emailVerified instanceof Date);
-  assert.equal(user.stripeCustomerId, undefined, "Stripe customers are created lazily");
+  assert.equal(user.paddleCustomerId, undefined, "Paddle customers come from the first checkout");
 
   const db = (await import("../lib/db/mongo.ts")).getDb;
   const sessions = (await db()).collection("sessions");

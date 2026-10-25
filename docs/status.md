@@ -1,9 +1,9 @@
 # Artifix: build status and open work
 
-Last updated 2026-10-25. Decisions live in `docs/decisions.md` (§13 wins). This file tracks what is done and what is next.
+Last updated 2026-10-26. Decisions live in `docs/decisions.md` (§13 wins). This file tracks what is done and what is next.
 
 ## Done
-- **Phases 0–7.** Research; scaffold; magic-link auth; generation core (webhooks, reconciler, storage); full catalog incl. direct providers (Google Nano Banana, OpenAI GPT Image 2, BytePlus Seedream 5, ElevenLabs speech, sound effects and music); credits/billing (currently Stripe); admin; affiliates and payouts; studios; mature-content permission; pricing policy (30% under Higgsfield, never at a loss); accessibility at 100.
+- **Phases 0–7.** Research; scaffold; magic-link auth; generation core (webhooks, reconciler, storage); full catalog incl. direct providers (Google Nano Banana, OpenAI GPT Image 2, BytePlus Seedream 5, ElevenLabs speech, sound effects and music); credits/billing (Paddle Billing since 2026-10-26, decision 13.39); admin; affiliates and payouts; studios; mature-content permission; pricing policy (30% under Higgsfield, never at a loss); accessibility at 100.
 - **Git.** Private repo `github.com/JPetero/Artifix`, branch `main`.
 
 ## In progress
@@ -22,16 +22,12 @@ Last updated 2026-10-25. Decisions live in `docs/decisions.md` (§13 wins). This
 3. AI clipper.
 4. Local GPU mode with long-form (stitched clips).
 
+**Updated 2026-10-26 by the owner:** Paddle → WaveSpeed (mature provider, verify its terms first) → AI clipper → Local GPU.
+
 The movie generator is a future update. Anything that doesn't fit gets a full build spec.
 
 ## Next, in order
-1. **Replace Stripe with Paddle (launch blocker).** Stripe does not support businesses in the Philippines (stripe.com/global, checked 2026-10-25). Paddle accepts PH sellers and acts as merchant of record (tax, fraud, chargebacks).
-   - Swap checkout, subscriptions, customer portal and webhooks to Paddle Billing.
-   - Map plans and top-ups to Paddle prices.
-   - Use Paddle discount codes for affiliates (10% off, 10% commission, 12 months).
-   - Remove the Stripe Connect payout method. Affiliate payouts stay PayPal / Wise / GCash (Xendit).
-   - Keep the ledger and credit logic unchanged.
-   - Check Paddle's acceptable-use policy: the mature-content feature may need to stay off.
+1. **Done 2026-10-26: Paddle replaces Stripe** (decision 13.39). Checkout (server-made transactions opened with Paddle.js), plan switches, the customer portal, the signed webhook `/api/webhooks/paddle`, affiliate discounts and commissions, refunds and chargebacks are on Paddle Billing; Stripe and the Stripe Connect payout method are removed (payouts: PayPal / Wise / GCash via Xendit). Ledger, buckets and plans unchanged. Verified with unit tests and signed test events only: **the first sandbox run-through (docs/deploy.md "Paddle checklist" step 8) is still to do**, and the mature feature stays off (`MATURE_CONTENT_ENABLED` unset) for Paddle's review. Still open from the original item: ID and age verification (below).
 2. **Commit, push, launch.** The owner creates accounts and keys per `docs/deploy.md` and imports the repo into Vercel. We E2E-test a preview, then promote.
 3. **AI editor/clipper.**
    - Inputs: upload or a direct video-file link. Never download from YouTube, TikTok or Instagram.

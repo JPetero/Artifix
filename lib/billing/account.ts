@@ -11,7 +11,7 @@ import { ledgerEntryLabel } from "./ledger-labels"
 import { priceFor } from "./price"
 import { getPricingTable } from "./pricing-table"
 import { planFor, type BillingInterval, type PlanId } from "./plans"
-import { configuredOffers, isStripeConfigured } from "./stripe"
+import { configuredOffers, isPaddleConfigured } from "./paddle"
 
 /**
  * Server reads for /pricing, /account and /account/billing. Plain,
@@ -24,7 +24,7 @@ export type BillingAccount = {
   isAdmin: boolean
   plan: PlanId
   interval: BillingInterval | null
-  /** The Stripe subscription status, when there is one. */
+  /** The Paddle subscription status, when there is one. */
   status: string | null
   renewsAt: string | null
   cancelAtPeriodEnd: boolean
@@ -49,7 +49,7 @@ export async function getBillingAccount(
         planRenewsAt: 1,
         subscription: 1,
         credits: 1,
-        stripeCustomerId: 1,
+        paddleCustomerId: 1,
       },
     }
   )
@@ -71,7 +71,7 @@ export async function getBillingAccount(
       topup,
       total: subscriptionCredits + topup,
     },
-    hasBillingProfile: Boolean(user.stripeCustomerId),
+    hasBillingProfile: Boolean(user.paddleCustomerId),
   }
 }
 
@@ -164,7 +164,7 @@ export async function getCostExamples(): Promise<CostExample[]> {
 /** Which offers checkout can sell right now (price ids set, key present). */
 export function getOffers() {
   const offers = configuredOffers()
-  return { ...offers, billingEnabled: isStripeConfigured() }
+  return { ...offers, billingEnabled: isPaddleConfigured() }
 }
 
 export type Offers = ReturnType<typeof getOffers>

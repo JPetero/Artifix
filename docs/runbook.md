@@ -6,7 +6,7 @@ Short answers for the incidents we expect. Logs: Vercel → Project → Logs (fi
 | - | - |
 | `[higgsfield][alert]` | Higgsfield API errors (status, code, correlation id) |
 | `[generation][alert]` | lifecycle: lost runs, copies given up, late accepts, provider output problems |
-| `[billing][alert]` | Stripe events not applied, price mismatches, token usage above a reserve, settle failures |
+| `[billing][alert]` | Paddle events not applied, price mismatches, refund clawbacks short, key/environment mismatch, token usage above a reserve, settle failures |
 | `[payouts][alert]` | payouts held for review |
 | `[auth][audit]` | two-factor events (also emailed to `OWNER_RECOVERY_EMAIL`) |
 | `[reconcile]` | reconciler tick summaries and failures |
@@ -31,7 +31,16 @@ Trigger a tick by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://ar
 ## Webhook failures
 
 - **Higgsfield:** deliveries failing signature (400) after a secret change: set the new `HF_WEBHOOK_SIGNING_SECRET` and redeploy (deliveries refused meanwhile are covered by the reconciler). 404s mean the URL token does not match `HF_WEBHOOK_SECRET`.
-- **Stripe:** Dashboard → Developers → Webhooks shows failed deliveries; fix the cause, then "Resend". Events are deduplicated, so resending is safe. `stripe_events` with `status: "failed"` are retried; `error` names the cause.
+- **Paddle:** the notification destination's logs in the Paddle dashboard show failed deliveries (live retries up to 60 times over about 2 days, sandbox 3 times in about 2 minutes); fix the cause, then replay the notification. Events are deduplicated on `event_id`, so replaying is safe. `billing_events` with `status: "failed"` are retried; `error` names the cause. 400 on every delivery means `PADDLE_WEBHOOK_SECRET` is not this destination's secret key (or the server clock is off by more than 5 minutes).
+
+## Billing incidents (Paddle)
+
+- **"Billing isn't configured" for everyone:** `PADDLE_API_KEY` or `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` is unset, or the key's environment does not match `PADDLE_ENV` (`[billing][alert] PADDLE_API_KEY does not match PADDLE_ENV`).
+- **"This plan isn't available yet":** `[billing][alert] Paddle price does not match plans.ts`. Fix the price in Paddle (or the id in `PADDLE_PRICE_*`); the check is cached 10 minutes per instance.
+- **Paid but no credits:** find the transaction (`txn_…`) in Paddle, then `db.billing_events.find({ type: "transaction.completed" }).sort({ receivedAt: -1 }).limit(20)`. `error: "top-up for an unknown account"` means custom_data had no valid user and the Paddle customer is not linked: grant by hand with `pnpm db:grant-credits` (note the transaction id) and link `paddleCustomerId` on the user.
+- **Refunds and chargebacks:** live refunds wait for Paddle's approval; nothing changes until `adjustment.updated` arrives with `approved`. Approved refunds and chargebacks claw back the refunded share of a pack (never below 0) and set `billingReview` on the user (/admin/users?flagged=1). `refund clawback short` means the credits were already spent: decide case by case (the admin page shows the shortfall).
+- **Plan change refused:** the customer's payment failed (`on_payment_failure: prevent_change`), so the old plan stays; they update the card in the portal and try again. A `past_due` subscription can't be changed until it is paid.
+- **Paddle account under review or paused:** checkout answers with an error; nothing to fix in the app. Keep `MATURE_CONTENT_ENABLED` unset (decision 13.39).
 
 ## Payout failures
 
@@ -50,7 +59,7 @@ db.payout_requests.updateOne({ _id: ObjectId("<id>") }, { $set: { status: "faile
 1. Create the new key at the provider; set it in Vercel (Production, then Preview); redeploy; revoke the old key.
 2. `HF_WEBHOOK_SIGNING_SECRET` (Higgsfield's): reveal or roll it in the Higgsfield console, set it, redeploy; unsigned or old-signature deliveries are refused meanwhile and the reconciler finishes those runs.
 3. `HF_WEBHOOK_SECRET` (our URL token): changing it invalidates the URLs of runs already in flight; they finish through the reconciler.
-4. `STRIPE_WEBHOOK_SECRET`: roll the endpoint's secret in Stripe (it offers an overlap), set it, redeploy.
+4. `PADDLE_WEBHOOK_SECRET`: rotate the notification destination's secret key in Paddle, set it, redeploy (the check accepts any matching `h1`, so an overlap while Paddle sends both signatures is fine). `PADDLE_API_KEY`: create the new key, set it, redeploy, revoke the old one.
 5. `AUTH_SECRET`: signs everyone out on next request and, unless `PAYOUT_SEAL_SECRET` is set, makes sealed TOTP secrets and payout details unreadable (admins re-enroll, affiliates re-link). Prefer setting `PAYOUT_SEAL_SECRET` first.
 6. `CRON_SECRET`: set it in Vercel; crons pick it up on the next deploy.
 
