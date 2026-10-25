@@ -31,6 +31,8 @@ import {
 const codeInput = z.object({ code: z.string().trim().min(6).max(40) })
 
 const REVOKED = "Too many wrong codes. Request a new sign-in link."
+const EXPIRED =
+  "This setup timed out (15 minutes). Request a new sign-in link and a new setup code, then scan the new QR code."
 
 async function pending() {
   const user = await pendingUserFor(await getSessionToken())
@@ -42,6 +44,7 @@ async function pending() {
 function answer(result: AttemptResult, wrong: string): void {
   if (result.ok) return
   if (result.reason === "revoked") throw new UserError(REVOKED)
+  if (result.reason === "expired") throw new UserError(EXPIRED)
   throw new UserError(
     `${wrong} ${result.left} ${result.left === 1 ? "try" : "tries"} left.`
   )

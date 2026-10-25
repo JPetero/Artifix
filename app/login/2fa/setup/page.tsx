@@ -74,7 +74,8 @@ export default async function TwoFactorSetupPage({
           <>
             <p className="text-q-body-sm-regular text-q-text-secondary">
               Scan this code with Google Authenticator or another authenticator
-              app, then enter the 6-digit code it shows.
+              app, then enter the 6-digit code it shows. Finish within 15
+              minutes of opening your sign-in link.
             </p>
             {/* A data URL: no third-party request (img-src allows data:). */}
             {/* eslint-disable-next-line @next/next/no-img-element -- a data URL QR code */}

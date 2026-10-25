@@ -155,6 +155,20 @@ test("enrollment needs the single-use bootstrap code; then the session is verifi
   assert.equal(await gate(admin, s, new Date(now.getTime() + 12 * 3600_000 + 1000)), "pending")
 })
 
+test("a right code after the enrollment window closed says expired, not wrong, and ends the sign-in", SLOW, async (t) => {
+  if (!needsMongo(t)) return
+  const now = new Date("2026-10-25T10:00:00Z")
+  const admin = await account("admin@artifix.test", { role: "admin" })
+  const s = await session(admin, now)
+  const code = await tf.issueBootstrapCode(admin.id, now)
+  assert.deepEqual(await tf.redeemBootstrap(await pendingUser(s, now), code, now), { ok: true })
+  const secret = await tf.enrollmentSecret(await pendingUser(s, now), now)
+  const late = new Date(now.getTime() + 16 * 60_000)
+  const result = await tf.confirmEnrollment(await pendingUser(s, late), totp.totp(secret, late.getTime()), late)
+  assert.deepEqual(result, { ok: false, reason: "expired" })
+  assert.equal(await sessionExists(s), false)
+})
+
 test("a code is accepted once (replay refused); a recovery code works once", SLOW, async (t) => {
   if (!needsMongo(t)) return
   const now = new Date("2026-10-25T10:00:00Z")

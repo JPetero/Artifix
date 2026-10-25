@@ -333,6 +333,8 @@ export type AttemptResult =
   | { ok: true }
   | { ok: false; reason: "wrong"; left: number }
   | { ok: false; reason: "revoked" }
+  /** The enrollment window closed: the session is revoked, not counted as a wrong code. */
+  | { ok: false; reason: "expired" }
 
 /** One failed attempt: 5 on the session or 5 in 10 minutes for the user revoke it. */
 async function fail(user: PendingUser, now: Date): Promise<AttemptResult> {
@@ -505,8 +507,12 @@ export async function confirmEnrollment(
   { ok: true; recoveryCodes: string[] } | Exclude<AttemptResult, { ok: true }>
 > {
   const secret = await enrollmentSecret(user, now)
-  if (!secret)
-    return fail(user, now) as Promise<Exclude<AttemptResult, { ok: true }>>
+  if (!secret) {
+    // The QR code on screen belongs to a window that closed (or never
+    // opened for this session): say so instead of "wrong code".
+    await revokeSession(user.sessionToken)
+    return { ok: false, reason: "expired" }
+  }
   const step = matchTotp(secret, code, now.getTime())
   if (step === null)
     return fail(user, now) as Promise<Exclude<AttemptResult, { ok: true }>>
