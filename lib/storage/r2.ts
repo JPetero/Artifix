@@ -5,6 +5,7 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web"
 
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -242,6 +243,18 @@ export function createR2Storage(options: R2StorageOptions): MediaStorage {
       if (!url.startsWith(prefix)) return null
       const key = url.slice(prefix.length).split(/[?#]/)[0] ?? ""
       return isValidKey(key) ? key : null
+    },
+
+    async presignDownload(
+      key: string,
+      expiresInSeconds: number
+    ): Promise<string> {
+      if (!isValidKey(key)) throw new StorageCopyError("invalid key")
+      return getSignedUrl(
+        client,
+        new GetObjectCommand({ Bucket: bucket, Key: key }),
+        { expiresIn: expiresInSeconds }
+      )
     },
 
     async statObject(key: string): Promise<ObjectInfo | null> {

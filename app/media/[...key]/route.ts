@@ -1,8 +1,8 @@
 import { createReadStream } from "node:fs"
 import { Readable } from "node:stream"
 
-import { isProduction } from "@/lib/env"
-import { getLocalStorage } from "@/lib/storage"
+import { getEnv, isProduction } from "@/lib/env"
+import { getLocalStorage, getStorage, storageDriver } from "@/lib/storage"
 import { isValidKey, normalizeContentType } from "@/lib/storage/keys"
 
 export const runtime = "nodejs"
@@ -17,7 +17,17 @@ export const dynamic = "force-dynamic"
  * - PUT `/media/{key}?exp=&sig=`: a presigned upload. The signature covers
  *   the key, the exact Content-Type, the exact Content-Length and the
  *   expiry, the same conditions an R2 presigned PUT enforces.
+ *
+ * With a private S3-compatible bucket (Backblaze B2 without a payment
+ * history, decision 13.49), R2_PUBLIC_BASE_URL is `{APP_URL}/media` and
+ * GET / HEAD answer a redirect to a signed GET URL: the bytes come straight
+ * from the bucket, and range requests go there too. Keys carry random ids,
+ * so this is as public as a public bucket would be.
  */
+
+/** The signed URL lives longer than the browser may cache the redirect. */
+const SIGNED_GET_SECONDS = 60 * 60
+const REDIRECT_CACHE_SECONDS = 50 * 60
 
 type Context = { params: Promise<{ key: string[] }> }
 
@@ -59,6 +69,7 @@ export async function PUT(request: Request, context: Context) {
 }
 
 async function serve(request: Request, context: Context, withBody: boolean) {
+  if (storageDriver() === "r2") return redirectToBucket(context)
   const storage = isProduction() ? null : getLocalStorage()
   const key = await keyOf(context)
   if (!storage || !key) return status(404)
@@ -87,6 +98,25 @@ async function serve(request: Request, context: Context, withBody: boolean) {
         ) as ReadableStream<Uint8Array>)
       : null
   return new Response(body, { status: range ? 206 : 200, headers })
+}
+
+async function redirectToBucket(context: Context): Promise<Response> {
+  const key = await keyOf(context)
+  if (!key) return status(404)
+  const storage = getStorage()
+  const base = `${getEnv().APP_URL.replace(/\/+$/, "")}/media/`
+  // Only when the bucket is served through this route; a public bucket's
+  // URLs point at the bucket itself.
+  if (!storage.presignDownload || storage.publicUrl(key) !== base + key)
+    return status(404)
+  const url = await storage.presignDownload(key, SIGNED_GET_SECONDS)
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: url,
+      "Cache-Control": `public, max-age=${REDIRECT_CACHE_SECONDS}`,
+    },
+  })
 }
 
 async function keyOf(context: Context): Promise<string | null> {

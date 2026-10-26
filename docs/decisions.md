@@ -2612,3 +2612,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Sign-in:** "Continue with Google" (Auth.js Google provider) when `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are set; it stands in for `AUTH_RESEND_KEY`, so production boots without an email domain. The magic-link provider is only registered when email can be sent. Google needs the same 18+ / Terms / Privacy consent: `signInWithGoogle` sets a 10-minute httpOnly cookie that `callbacks.signIn` requires. Accounts link by verified email. The forms read `NEXT_PUBLIC_AUTH_GOOGLE=1` and `NEXT_PUBLIC_AUTH_EMAIL=0`.
 - **Admin 2FA is unchanged:** any sign-in method still waits for the authenticator code.
 - **Status:** Decided and built.
+
+### 13.49 Private bucket served through `/media`
+
+- **Why:** Backblaze B2 only allows public buckets after a payment history or a $1 fee; the owner chose a free private bucket.
+- **How:** set `R2_PUBLIC_BASE_URL={APP_URL}/media`. Stored URLs then point at our `/media/{key}` route, which (with the S3 driver active) answers a 302 to a signed GET URL valid for 1 hour; the redirect is cacheable for 50 minutes. Bytes and range requests go straight to the bucket, so Vercel bandwidth stays small. Keys carry random ids, so this is as public as a public bucket; ownership checks (`isOwnedUrl`) work unchanged because they compare against `R2_PUBLIC_BASE_URL`.
+- **Status:** Decided and built.

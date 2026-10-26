@@ -73,6 +73,11 @@ export interface MediaStorage {
   publicUrl(key: string): string
   /** The key behind one of our public URLs, or null for any other URL. */
   keyFromUrl(url: string): string | null
+  /**
+   * A short-lived signed GET URL, for a private bucket served through
+   * `/media/{key}` (decision 13.49). Only the S3 driver has one.
+   */
+  presignDownload?(key: string, expiresInSeconds: number): Promise<string>
   /** Size and type of a stored object, or null when it does not exist. */
   statObject(key: string): Promise<ObjectInfo | null>
   /** Idempotent: deleting a missing object succeeds. */
