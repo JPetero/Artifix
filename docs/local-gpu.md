@@ -320,3 +320,22 @@ Suggested setup for a LoRA character such as Maya:
 The plan shows the clip count before you queue: 5 minutes is about 62 clips, 20 minutes about 246. Once this PC has finished a clip of the chosen model, the plan also shows how long the whole video will take here, from your own measured times. On the RTX 4060 8 GB with 16 GB RAM (13.59), plan on days for 5 minutes and weeks for 20; 64 GB of RAM shortens this a lot.
 
 What it cannot do: no open video model turns a prompt into an exact 1:1 scene. Each clip follows its prompt loosely, so for important moments render a few variations (Batch production) and keep the best. The minor filter and the face attestation apply to every scene line, motion line and reference photo.
+
+## Train a character LoRA from photos (decision 13.68)
+
+The **Train a character LoRA from photos** panel turns uploaded photos into a LoRA without hand-editing files.
+
+Setup, once (in `.env.local`):
+- `LOCAL_TRAIN_DIR`: the AI Toolkit folder, e.g. `C:\Users\josia\AI\ai-toolkit`.
+- `LOCAL_LORA_DIR`: ComfyUI's `models\loras` folder.
+- Optional: `LOCAL_TRAIN_PYTHON` (default `<toolkit>\venv\Scripts\python.exe`), `LOCAL_TRAIN_TEMPLATE` (default `<toolkit>\config\maya_zimage.yaml`) and `LOCAL_TRAIN_DATASETS` (default `<toolkit>\..\datasets`).
+
+Then:
+1. Enter the character name (`lena`), a made-up trigger word (`lenaxr`) and woman, man or person.
+2. Upload 10–60 photos (15–25 varied photos work best: same face, different outfits, places, light and angles), tick the attestation, and press **Train LoRA**.
+3. Artifix writes `datasets\lena_zimage_v1\01.png … 01.txt …`. Each caption is the trigger word and class word, then what changes in the photo (clothes, pose, place, light), written by the local AI when Ollama runs. Without it, the caption is the trigger word alone. Captions never describe the face, so the LoRA ties the face to the trigger word, not to an outfit.
+4. It copies your working training config to `config\lena_zimage_v1.yaml`, changing only the run name, trigger word, dataset folder, sample prompts and the step count (about 100 per photo, 1,500 to 3,000). Rank, learning rate, resolution, optimizer and quantization stay exactly as in your tested config.
+5. It frees ComfyUI's memory and runs AI Toolkit on this GPU. The image and video queue starts nothing new until training ends. The panel shows the step counter, the log, and every checkpoint AI Toolkit saves.
+6. Look at the sample photos in AI Toolkit's output folder, then press **Install** on the best checkpoint. It is copied into ComfyUI's LoRA folder as `lena_zimage_v1.safetensors` (or `lena_zimage_v1_s1500.safetensors` for an earlier one) and read by the LoRA library at once. Nothing is ever overwritten: the next training of the same character becomes `lena_zimage_v2`.
+
+Failures: an out-of-memory stop says what to change, and **Retry** runs the same dataset again. A training that was running when Artifix restarted shows as interrupted and can be retried. One training at a time, and never while a job is running in ComfyUI.

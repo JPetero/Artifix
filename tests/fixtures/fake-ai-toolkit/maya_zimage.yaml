@@ -1,0 +1,37 @@
+---
+job: extension
+config:
+  # this name will be the folder and filename name
+  name: "maya_zimage_v1"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "mayaxr"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 10
+      datasets:
+        - folder_path: "C:/Users/josia/AI/datasets/maya"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          resolution: [ 768, 1024 ]
+      train:
+        batch_size: 1
+        steps: 2500
+        lr: 1e-4
+        optimizer: "adamw8bit"
+      sample:
+        sample_every: 250
+        sample_steps: 25
+        prompts:
+          - "mayaxr woman, sitting in a cafe, natural light"
+          - "mayaxr woman, walking on a beach at sunset"
+meta:
+  name: "[name]"
+  version: '1.0'

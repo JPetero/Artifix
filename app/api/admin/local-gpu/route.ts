@@ -39,6 +39,7 @@ import { parseScenePreset } from "@/lib/local-gpu/presets"
 import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
 import {
   ATTESTATION_REQUIRED,
+  ATTESTATION_STATEMENT,
   attestationRecord,
   validateSubmission,
   type Attestation,
@@ -57,6 +58,11 @@ import {
 } from "@/lib/local-gpu/workflows"
 import { consumeRateLimit } from "@/lib/rate-limit"
 import { planScenes, SCENE_LENGTHS } from "@/lib/local-gpu/scenes"
+import {
+  CLASS_WORDS,
+  type ClassWord,
+  type PhotoUpload,
+} from "@/lib/local-gpu/training"
 
 /**
  * /api/admin/local-gpu (decision 13.41): the Local GPU studio's API. Admin
@@ -66,7 +72,9 @@ import { planScenes, SCENE_LENGTHS } from "@/lib/local-gpu/scenes"
  * POST (multipart): action submit | batch (prompt lines × variations,
  * 13.60) | longform | scenes (long videos from keyframes, 13.66) | cancel |
  * retry | export | character-save | character-default | character-delete |
- * preset-save | preset-delete | lora-inspect | lora-update (13.65).
+ * preset-save | preset-delete | lora-inspect | lora-update (13.65) |
+ * train-start | train-cancel | train-retry | train-install | train-log
+ * (LoRA training from photos, 13.68).
  * Admin runs cost 0 credits: nothing here touches the ledger.
  */
 
@@ -96,6 +104,8 @@ export async function GET(request: Request) {
     presets: await runtime.presets.list(),
     loraLibrary: await runtime.loras.list(),
     exportDir: access.config.exportDir,
+    trainings: runtime.trainer ? await runtime.trainer.list() : [],
+    trainingOff: runtime.trainerOff ?? null,
     ffmpeg: ffmpeg?.source ?? null,
     hardware: await hardwareSummary(),
   }
@@ -234,6 +244,8 @@ export async function POST(request: Request) {
     return ok ? NextResponse.json({ ok }) : fail(404, "Unknown preset.")
   }
   if (action === "lora-inspect") return inspectLoras(runtime, form)
+  if (action.startsWith("train-"))
+    return trainingAction(runtime, form, action, access.admin.id)
   if (action === "lora-update") {
     const name = text(form, "name")
     if (!LORA_FILE.test(name) || name.includes(".."))
@@ -904,4 +916,82 @@ async function submitScenes(
     },
     warnings: job.warnings,
   })
+}
+
+/**
+ * LoRA training from photos (13.68): start (photos + names + attestation),
+ * cancel, retry, install a checkpoint into ComfyUI's LoRA folder, log tail.
+ */
+async function trainingAction(
+  runtime: ReturnType<typeof localGpuRuntime>,
+  form: FormData,
+  action: string,
+  adminId: string
+) {
+  const trainer = runtime.trainer
+  if (!trainer) return fail(503, runtime.trainerOff ?? "Training is off.")
+  const id = text(form, "id")
+  try {
+    if (action === "train-start") {
+      if (text(form, "attest") !== "yes") return fail(400, ATTESTATION_REQUIRED)
+      const classWord = text(form, "classWord") || "woman"
+      if (!(CLASS_WORDS as readonly string[]).includes(classWord))
+        return fail(400, "Pick woman, man or person.")
+      const files = form
+        .getAll("photos")
+        .filter((f): f is File => f instanceof File && f.size > 0)
+      const photos: PhotoUpload[] = []
+      for (const file of files) {
+        const ext = IMAGE_TYPES[file.type]
+        if (!ext) return fail(400, `${file.name}: upload PNG, JPEG or WebP.`)
+        if (file.size > MAX_UPLOAD)
+          return fail(400, `${file.name}: images up to 15 MB.`)
+        photos.push({
+          bytes: new Uint8Array(await file.arrayBuffer()),
+          ext: ext as PhotoUpload["ext"],
+        })
+      }
+      // Training needs the whole GPU: never while a job is in ComfyUI.
+      const busy = (await runtime.store.list()).some((j) =>
+        j.steps.some((s) => s.status === "submitted")
+      )
+      if (busy)
+        return fail(
+          409,
+          "A job is running in ComfyUI. Let it finish (or cancel it), then start the training."
+        )
+      await runtime.client.free().catch(() => {})
+      const training = await trainer.start({
+        name: text(form, "name").toLowerCase(),
+        trigger: text(form, "trigger").toLowerCase(),
+        classWord: classWord as ClassWord,
+        photos,
+        adminId,
+        attestation: ATTESTATION_STATEMENT,
+        autoCaption: text(form, "autoCaption") !== "off",
+      })
+      return NextResponse.json({ training })
+    }
+    if (action === "train-cancel")
+      return (await trainer.cancel(id))
+        ? NextResponse.json({ ok: true })
+        : fail(409, "That training is not running.")
+    if (action === "train-retry") {
+      await runtime.client.free().catch(() => {})
+      return (await trainer.retry(id))
+        ? NextResponse.json({ ok: true })
+        : fail(409, "Only failed, canceled or interrupted trainings retry.")
+    }
+    if (action === "train-install") {
+      const installed = await trainer.install(id, text(form, "checkpoint"))
+      // The new LoRA is read at once, so the pickers know its architecture.
+      await runtime.loras.inspect(runtime.client, installed).catch(() => null)
+      return NextResponse.json({ installed })
+    }
+    if (action === "train-log")
+      return NextResponse.json({ log: await trainer.logTail(id) })
+  } catch (error) {
+    return fail(400, (error as Error).message)
+  }
+  return fail(400, "Unknown action.")
 }

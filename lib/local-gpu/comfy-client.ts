@@ -174,6 +174,10 @@ export function createComfyClient(options: ComfyClientOptions) {
       > | null
       return metadata ? { name, metadata, source: "metadata" } : null
     },
+    /** Unloads ComfyUI's models and frees its memory (before LoRA training). */
+    async free(): Promise<void> {
+      await post("/free", { unload_models: true, free_memory: true })
+    },
     /** Removes a pending prompt; interrupts it when it is the running one. */
     async cancel(promptId: string): Promise<void> {
       const queue = await json<{ queue_running?: unknown[][] }>("/queue")
