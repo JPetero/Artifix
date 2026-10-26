@@ -65,11 +65,34 @@ export async function POST(request: Request) {
     }
   }
 
+  await freeIdleComfyUi(access.config.url)
   try {
     return NextResponse.json(await askAssistant({ messages, character }))
   } catch (error) {
     if (error instanceof LocalAiError) return fail(503, error.message)
     throw error
+  }
+}
+
+/**
+ * ComfyUI keeps its last model in VRAM; with both on one 8 GB card the
+ * assistant spills to the processor (a 40 s answer took 222 s). When the
+ * queue is empty, ask ComfyUI to unload; its next job reloads the model.
+ */
+async function freeIdleComfyUi(url: string): Promise<void> {
+  try {
+    const queue = (await (
+      await fetch(`${url}/queue`, { signal: AbortSignal.timeout(2000) })
+    ).json()) as { queue_running?: unknown[]; queue_pending?: unknown[] }
+    if (queue.queue_running?.length || queue.queue_pending?.length) return
+    await fetch(`${url}/free`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ unload_models: true, free_memory: true }),
+      signal: AbortSignal.timeout(5000),
+    })
+  } catch {
+    // ComfyUI not running: nothing to free.
   }
 }
 

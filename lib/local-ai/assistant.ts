@@ -133,7 +133,8 @@ export async function askAssistant(
         stream: false,
         think: false,
         keep_alive: "2m",
-        options: { temperature: 0.6, num_ctx: 8192 },
+        // 4096 keeps the 8B model and its cache inside 8 GB of VRAM (8192 spilled).
+        options: { temperature: 0.6, num_ctx: 4096 },
       }),
       signal: AbortSignal.timeout(300_000),
     })
