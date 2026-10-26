@@ -32,7 +32,7 @@ export type PlanOptions = {
 }
 
 export const PLAN_DEFAULTS: PlanOptions = {
-  count: 8,
+  count: 10,
   minSeconds: 15,
   maxSeconds: 90,
 }
@@ -48,7 +48,7 @@ export function clampPlanOptions(input: Partial<PlanOptions>): PlanOptions {
     90,
     Math.max(minSeconds, Math.round(num(input.maxSeconds, 90)))
   )
-  const count = Math.min(30, Math.max(1, Math.round(num(input.count, 8))))
+  const count = Math.min(30, Math.max(1, Math.round(num(input.count, 10))))
   return { count, minSeconds, maxSeconds }
 }
 

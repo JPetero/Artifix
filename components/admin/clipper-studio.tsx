@@ -87,7 +87,7 @@ export function ClipperStudio({
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState("")
   const [attested, setAttested] = useState(false)
-  const [count, setCount] = useState(8)
+  const [count, setCount] = useState(10)
   const [minSeconds, setMinSeconds] = useState(20)
   const [maxSeconds, setMaxSeconds] = useState(60)
 
