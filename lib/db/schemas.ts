@@ -1,5 +1,15 @@
 import { z } from "zod"
 
+import {
+  BIO_MAX,
+  BUTTON_LABEL_MAX,
+  BUTTON_URL_MAX,
+  checkButtonUrl,
+  DISPLAY_NAME_MAX,
+  isValidSlug,
+  MAX_BUTTONS,
+} from "../link-pages/validate"
+
 /**
  * Document shapes for every collection in build brief §6. Validate with these
  * at the boundaries (inserts, admin edits, seed scripts); the inferred types
@@ -586,6 +596,47 @@ export const siteMediaSchema = z.object({
 })
 
 export type SiteMediaDocument = z.infer<typeof siteMediaSchema>
+
+// link_pages (decision 13.64) ------------------------------------------------
+
+export const linkPageButtonSchema = z.object({
+  label: z.string().trim().min(1).max(BUTTON_LABEL_MAX),
+  /** An https:// URL in its normalized form (checkButtonUrl). */
+  url: z
+    .string()
+    .max(BUTTON_URL_MAX)
+    .refine((value) => {
+      const check = checkButtonUrl(value)
+      return check.ok && check.url === value
+    }, "must be an https URL"),
+})
+
+/**
+ * A link-in-bio page, public at /l/[slug]. `slug` is unique across all
+ * users (lower-case). `avatarUrl` is one of the owner's own image outputs
+ * or uploads, checked when it is set. `adult` puts an 18+ gate in front of
+ * the page; `aiCharacter` shows the "AI-generated character" label.
+ * `disabled` is set by staff only (/admin/link-pages): the page answers 404.
+ */
+export const linkPageSchema = z.object({
+  _id: uuidV4,
+  userId: id,
+  slug: z.string().refine(isValidSlug, "must be a valid slug"),
+  displayName: z.string().trim().min(1).max(DISPLAY_NAME_MAX),
+  bio: z.string().max(BIO_MAX),
+  avatarUrl: mediaUrlSchema.optional(),
+  buttons: z.array(linkPageButtonSchema).max(MAX_BUTTONS),
+  adult: z.boolean(),
+  aiCharacter: z.boolean(),
+  disabled: z.boolean().optional(),
+  disabledAt: z.date().optional(),
+  /** The staff member who disabled it. */
+  disabledBy: id.optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+
+export type LinkPageDocument = z.infer<typeof linkPageSchema>
 
 // model_pricing (decision 13.13) ---------------------------------------------
 

@@ -28,7 +28,7 @@ const ORIGIN = "http://localhost:3000";
 const request = (path, cookie) => new NextRequest(new URL(path, ORIGIN), { headers: cookie ? { cookie } : {} });
 
 test("signed-out visitors of /assets, /account and /admin go to /login with a callbackUrl", () => {
-  for (const path of ["/assets", "/assets/videos?page=2", "/account", "/account/billing", "/admin", "/admin/users"]) {
+  for (const path of ["/assets", "/assets/videos?page=2", "/account", "/account/billing", "/admin", "/admin/users", "/link-pages", "/link-pages/abc"]) {
     const response = proxy(request(path));
     assert.equal(response.status, 307, path);
     const location = new URL(response.headers.get("location"));
@@ -49,7 +49,7 @@ test("a session cookie (http or https name) lets the request through; pages stil
 });
 
 test("other paths pass; the matcher covers every page but static build output", () => {
-  for (const path of ["/", "/login", "/assetsfoo", "/pricing", "/api/auth/session"]) {
+  for (const path of ["/", "/login", "/assetsfoo", "/pricing", "/api/auth/session", "/l/maya"]) {
     assert.equal(proxy(request(path)).status, 200, path);
   }
   const [matcher] = config.matcher;

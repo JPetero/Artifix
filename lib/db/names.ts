@@ -25,6 +25,8 @@ export const COLLECTION_NAMES = {
   payoutRequests: "payout_requests",
   // Showcase media (decision 13.34): slot key → media made with the app.
   siteMedia: "site_media",
+  // Link-in-bio pages (decision 13.64), public at /l/[slug].
+  linkPages: "link_pages",
   // Admin two-factor sign-in (decision 13.37): enrollment per user, and the
   // verification state per session (keyed by the session token's hash).
   twoFactor: "two_factor",

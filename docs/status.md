@@ -22,6 +22,7 @@ The site is live in **test mode**: sign-in, admin 2FA, storage and the Paddle sa
 1. **Paddle live account (owner only):** sign up at vendors.paddle.com and pass business verification (identity, business details, website review of the pricing, terms, privacy and refund pages). Then `pnpm paddle:catalog --live`, a live notification destination, and swap `PADDLE_ENV=production`, `PADDLE_API_KEY`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET` and the nine `PADDLE_PRICE_*` in Vercel Production.
 2. **Generation provider balance:** the site's /image, /video and /audio call Higgsfield (`HF_CREDENTIALS`, balance 0 today). Without a balance every generation fails, so paying customers would get nothing.
 3. **Sandbox test purchase:** done 2026-10-26; checkout, webhooks and credits work on the live site.
+3a. **Pricing:** approved and final (decision 13.63): Paddle's 5% + 50¢ modelled, 15% minimum margin, purchasing-power country prices pushed to the sandbox. `pnpm paddle:catalog --live` copies the same prices and country prices to the live account in one run.
 4. **Optional:** the domain artifixstudio.com (APP_URL, Google redirect URI, Paddle domain, B2 CORS), email sign-in (Resend), the Discord icon upload.
 
 ## MiniMax H3 (owner request, keep on the list)

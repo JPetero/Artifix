@@ -19,6 +19,7 @@ import { isDuplicateKeyError, runAction } from "@/lib/studio/server-db"
 import { requireAdminWrite, requireSupportWrite } from "./guard"
 import {
   adjustCreditsInput,
+  linkPageDisableInput,
   matureGrantInput,
   moderationInput,
   modelIdInput,
@@ -329,5 +330,39 @@ export async function moderateGeneration(
     }
     audit(`report ${input.action}`, admin.id, input.generationId)
     return { resolved: open }
+  })
+}
+
+// link pages -------------------------------------------------------------------
+
+/**
+ * Disables or re-enables a link page (decision 13.64). A disabled page
+ * answers 404 at /l/[slug]; its owner can still edit it but cannot lift
+ * the block. Support may do this too, like moderation (decision 13.37).
+ */
+export async function setLinkPageDisabled(
+  data: unknown
+): Result<{ disabled: boolean }> {
+  return runAction("admin", async () => {
+    const staff = await requireSupportWrite()
+    const input = parse(linkPageDisableInput, data)
+    const { linkPages } = await getCollections()
+    const now = new Date()
+    const result = await linkPages.updateOne(
+      { _id: input.id },
+      input.disabled
+        ? {
+            $set: { disabled: true, disabledAt: now, disabledBy: staff.id },
+          }
+        : { $unset: { disabled: "", disabledAt: "", disabledBy: "" } }
+    )
+    if (result.matchedCount === 0)
+      throw new UserError("That link page no longer exists.")
+    audit(
+      input.disabled ? "link page disabled" : "link page enabled",
+      staff.id,
+      input.id
+    )
+    return { disabled: input.disabled }
   })
 }

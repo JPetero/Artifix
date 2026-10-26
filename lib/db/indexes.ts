@@ -337,6 +337,25 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     name: "status_queue",
     key: { status: 1, updatedAt: 1 },
   },
+  // Link pages (decision 13.64): a slug is one page across all users (stored
+  // lower-case), the editor lists a user's pages, and /admin/link-pages
+  // walks every page newest first.
+  {
+    collection: COLLECTION_NAMES.linkPages,
+    name: "slug_unique",
+    key: { slug: 1 },
+    unique: true,
+  },
+  {
+    collection: COLLECTION_NAMES.linkPages,
+    name: "user_updated",
+    key: { userId: 1, updatedAt: -1 },
+  },
+  {
+    collection: COLLECTION_NAMES.linkPages,
+    name: "admin_recent",
+    key: { createdAt: -1, _id: -1 },
+  },
 ]
 
 /** Thrown when an index with our name or key exists with different options. */

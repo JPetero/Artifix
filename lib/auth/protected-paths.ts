@@ -7,7 +7,12 @@ import { SESSION_COOKIE_NAMES } from "./constants"
  */
 
 /** The account areas a signed-out visitor is redirected away from. */
-export const PROTECTED_PREFIXES = ["/assets", "/account", "/admin"] as const
+export const PROTECTED_PREFIXES = [
+  "/assets",
+  "/account",
+  "/admin",
+  "/link-pages",
+] as const
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

@@ -202,6 +202,7 @@ test("every admin action refuses signed-out callers and members, before reading 
     deletePreset: { slug: "gentle-push-in" },
     moderateGeneration: { generationId: generation._id, action: "unpublish" },
     setUserMatureGrant: { userId: MEMBER, grant: "granted" },
+    setLinkPageDisabled: { id: crypto.randomUUID(), disabled: true },
   }
   // A new action must be added here (and so be tested for access).
   assert.deepEqual(Object.keys(actions).sort(), Object.keys(calls).sort())
@@ -401,6 +402,38 @@ test("moderation: unpublish removes the item from public reads; dismiss keeps it
   assert.equal((await collections.reports.findOne({ generationId: other._id })).resolution, "dismissed")
   assert.deepEqual(await reads.listReportGroups(), [])
   assert.match((await actions.moderateGeneration({ generationId: "nope", action: "dismiss" })).error, /^Invalid generationId/)
+})
+
+test("link pages: staff disable a page (a 404 at /l/[slug]) and enable it again", SLOW, async (t) => {
+  if (!needsMongo(t)) return
+  const linkRead = await import("../lib/link-pages/read.ts")
+  const now = new Date()
+  const id = crypto.randomUUID()
+  await collections.linkPages.deleteMany({})
+  await collections.linkPages.insertOne({
+    _id: id, userId: OWNER, slug: "owner-page", displayName: "Owner", bio: "", adult: true, aiCharacter: true,
+    buttons: [{ label: "Chat me", url: "https://www.fanvue.com/owner" }], createdAt: now, updatedAt: now,
+  })
+  as(ADMIN)
+  const [row] = await reads.listAdminLinkPages()
+  assert.equal(row.id, id)
+  assert.deepEqual(row.domains, ["fanvue.com"])
+  assert.equal(row.ownerEmail, `${OWNER}@example.com`)
+  assert.ok(await linkRead.getPublicLinkPage("owner-page"))
+
+  assert.deepEqual(await actions.setLinkPageDisabled({ id, disabled: true }), { ok: true, data: { disabled: true } })
+  const disabled = await collections.linkPages.findOne({ _id: id })
+  assert.equal(disabled.disabled, true)
+  assert.equal(disabled.disabledBy, ADMIN)
+  assert.equal(await linkRead.getPublicLinkPage("owner-page"), null)
+  assert.deepEqual((await reads.listAdminLinkPages({ disabledOnly: true })).map((r) => r.id), [id])
+
+  assert.deepEqual(await actions.setLinkPageDisabled({ id, disabled: false }), { ok: true, data: { disabled: false } })
+  const enabled = await collections.linkPages.findOne({ _id: id })
+  assert.equal(enabled.disabled, undefined)
+  assert.equal(enabled.disabledBy, undefined)
+  assert.ok(await linkRead.getPublicLinkPage("owner-page"))
+  assert.match((await actions.setLinkPageDisabled({ id: crypto.randomUUID(), disabled: true })).error, /no longer exists/)
 })
 
 test("admin reads: user search by email prefix or id, overview counts", SLOW, async (t) => {

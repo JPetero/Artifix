@@ -14,8 +14,8 @@ import { createNonce, cspFromEnv } from "@/lib/security/csp"
  * 1. The Content-Security-Policy (brief §10, decision 13.35): a fresh nonce
  *    per request, put on the request (Next.js reads it from there and adds
  *    it to its own scripts) and on the response.
- * 2. Sending signed-out visitors of /assets, /account and /admin to /login
- *    with a callbackUrl, judging by the presence of a session cookie. Pages,
+ * 2. Sending signed-out visitors of /assets, /account, /admin and
+ *    /link-pages to /login with a callbackUrl, judging by the presence of a session cookie. Pages,
  *    server actions and route handlers call auth() and check ownership
  *    themselves (brief §5): never rely on this for security.
  */

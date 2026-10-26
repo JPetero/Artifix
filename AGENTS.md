@@ -95,8 +95,11 @@ footer or app shell inside a page.
   (generators) render a `flex-1 min-h-0` / `h-full` root; scrolling pages just
   render content. Hosts `/image`, `/video`, `/audio`, `/effects`,
   `/effects/[slug]`, `/community`, `/g/[id]`, `/assets`, `/projects/[id]`,
-  `/account` (+ `/account/billing`) and `/admin`.
+  `/account` (+ `/account/billing`), `/link-pages` (+ `/link-pages/[id]`) and
+  `/admin`.
 - **`/login`** (`app/login/**`) keeps its own auth shell, outside both groups.
+- **`/l/[slug]`** (`app/l/**`), the public link-in-bio pages (decision
+  13.64), keeps its own standalone shell too: no site header or footer.
 - Nav items, account links, legal links and footer columns come from
   `lib/site/nav.ts`; the active item is matched by path prefix (`/g/*` counts
   as Community). Generator links use `generatorHref(surface, modelId)` →

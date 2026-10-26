@@ -18,6 +18,7 @@ import {
   type PresetDocument,
   type PricingRuleInput,
 } from "@/lib/db/schemas"
+import { displayDomain } from "@/lib/link-pages/validate"
 import { validatePreset } from "@/lib/presets/validate"
 
 import { promptPreview, summarizeRule } from "./format"
@@ -757,4 +758,72 @@ export async function listReportGroups(): Promise<AdminReportGroup[]> {
         : null,
     }
   })
+}
+
+// link pages -------------------------------------------------------------------
+
+export type AdminLinkPageRow = {
+  id: string
+  slug: string
+  displayName: string
+  buttonCount: number
+  /** The buttons' domains, so staff see where a page sends people. */
+  domains: string[]
+  adult: boolean
+  aiCharacter: boolean
+  disabled: boolean
+  ownerId: string
+  ownerEmail: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+const LINK_PAGE_ROWS = 100
+
+/**
+ * Link pages newest first (decision 13.64), optionally only disabled ones
+ * or one address (exact slug).
+ */
+export async function listAdminLinkPages(
+  filter: { disabledOnly?: boolean; slug?: string } = {}
+): Promise<AdminLinkPageRow[]> {
+  const { linkPages, users } = await getCollections()
+  const docs = await linkPages
+    .find({
+      ...(filter.disabledOnly ? { disabled: true } : {}),
+      ...(filter.slug ? { slug: filter.slug } : {}),
+    })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(LINK_PAGE_ROWS)
+    .toArray()
+  const ownerIds = [
+    ...new Set(docs.map((doc) => doc.userId).filter((id) => HEX_ID.test(id))),
+  ]
+  const owners = await users
+    .find(
+      { _id: { $in: ownerIds.map((id) => new ObjectId(id)) } },
+      { projection: { email: 1 } }
+    )
+    .toArray()
+  const emails = new Map(owners.map((u) => [u._id.toHexString(), u.email]))
+  return docs.map((doc) => ({
+    id: doc._id,
+    slug: doc.slug,
+    displayName: doc.displayName,
+    buttonCount: doc.buttons.length,
+    domains: [
+      ...new Set(
+        doc.buttons
+          .map((button) => displayDomain(button.url))
+          .filter((domain): domain is string => Boolean(domain))
+      ),
+    ],
+    adult: doc.adult,
+    aiCharacter: doc.aiCharacter,
+    disabled: doc.disabled === true,
+    ownerId: doc.userId,
+    ownerEmail: emails.get(doc.userId) ?? null,
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  }))
 }

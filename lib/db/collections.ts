@@ -13,6 +13,7 @@ import type {
   CreditLedgerEntry,
   GenerationDocument,
   HfWebhookEventDocument,
+  LinkPageDocument,
   ModelPricingDocument,
   PayoutMethodDocument,
   PayoutRequestDocument,
@@ -52,6 +53,7 @@ export type Collections = {
   payoutMethods: Collection<PayoutMethodDocument>
   payoutRequests: Collection<PayoutRequestDocument>
   siteMedia: Collection<SiteMediaDocument>
+  linkPages: Collection<LinkPageDocument>
 }
 
 /** Typed handles on the shared client; connects on first use. */
@@ -101,5 +103,6 @@ export async function getCollections(): Promise<Collections> {
       COLLECTION_NAMES.payoutRequests
     ),
     siteMedia: db.collection<SiteMediaDocument>(COLLECTION_NAMES.siteMedia),
+    linkPages: db.collection<LinkPageDocument>(COLLECTION_NAMES.linkPages),
   }
 }

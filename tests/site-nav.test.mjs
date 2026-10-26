@@ -112,7 +112,7 @@ test("footer: Product, Company and Legal columns with our links only", () => {
   )
   assert.deepEqual(
     nav.ACCOUNT_LINKS.map((l) => l.href),
-    ["/assets", "/account", "/account/billing"]
+    ["/assets", "/link-pages", "/account", "/account/billing"]
   )
 })
 

@@ -14,6 +14,7 @@ const SECTIONS = [
   { href: "/admin/models", label: "Models", support: false },
   { href: "/admin/presets", label: "Presets", support: false },
   { href: "/admin/moderation", label: "Moderation", support: true },
+  { href: "/admin/link-pages", label: "Link pages", support: true },
   { href: "/admin/affiliates", label: "Affiliates", support: false },
   { href: "/admin/payouts", label: "Payouts", support: false },
   { href: "/admin/revenue", label: "Revenue", support: false },

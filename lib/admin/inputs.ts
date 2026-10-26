@@ -101,6 +101,12 @@ export const moderationInput = z.object({
   action: z.enum(["unpublish", "dismiss"]),
 })
 
+/** /admin/link-pages (decision 13.64): take a page down, or put it back. */
+export const linkPageDisableInput = z.object({
+  id: uuidV4,
+  disabled: z.boolean(),
+})
+
 /** /admin/generations filters (search params, so every field is optional). */
 export const generationFilterInput = z.object({
   status: z.enum(GENERATION_STATUSES).optional().catch(undefined),

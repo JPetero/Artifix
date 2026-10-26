@@ -5,6 +5,7 @@ import Link from "next/link"
 import {
   CreditCard,
   FolderOpen,
+  Link2,
   LogOut,
   ShieldCheck,
   Sparkle,
@@ -58,6 +59,7 @@ const FOCUS =
 
 export const ACCOUNT_LINK_ICONS: Record<AccountLinkId, typeof FolderOpen> = {
   assets: FolderOpen,
+  "link-pages": Link2,
   account: UserRound,
   billing: CreditCard,
 }

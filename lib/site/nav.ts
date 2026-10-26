@@ -125,6 +125,8 @@ export function activeNavItem(
 /** Avatar menu and mobile sheet account links (decision 6.8). Sign out is an action, not a link. */
 export const ACCOUNT_LINKS = [
   { id: "assets", label: "Assets", href: "/assets" },
+  // Link-in-bio pages (decision 13.64).
+  { id: "link-pages", label: "Link pages", href: "/link-pages" },
   { id: "account", label: "Account", href: "/account" },
   { id: "billing", label: "Billing", href: "/account/billing" },
 ] as const
