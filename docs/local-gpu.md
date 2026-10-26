@@ -32,6 +32,7 @@ No ComfyUI yet? Run `pnpm comfy:mock` (port 8189) and set `LOCAL_GPU_URL=http://
 | Wan 2.1 text/image to video | **ComfyUI-VideoHelperSuite** (Kosinkadink) for MP4 output; Wan nodes are built in (update ComfyUI) | UNETLoader, CLIPLoader (type wan), WanFunInpaintToVideo, CLIPVisionEncode, VHS_VideoCombine |
 | Face detail pass (optional, SDXL) | **ComfyUI-Impact-Pack** + **ComfyUI-Impact-Subpack** (ltdrdata) | FaceDetailer, UltralyticsDetectorProvider |
 | Tiled upscale | **ComfyUI_UltimateSDUpscale** (ssitu) | UltimateSDUpscale, UpscaleModelLoader |
+| Smooth motion (optional, video) | **ComfyUI-Frame-Interpolation** (Fannovel16) | RIFE VFI |
 | LoRA (any) | none | LoraLoader / LoraLoaderModelOnly |
 
 ## 3. Models for 8 GB (RTX 4060), with license notes
@@ -214,6 +215,15 @@ The clipper's transcription helper uses the GPU and falls back to the CPU and sy
 ## 1080p video (decision 13.52)
 
 Wan 2.2 clips are upscaled to 1920x1056 with Real-ESRGAN, one frame at a time, by Artifix's own ComfyUI node. Install it once: copy the folder `comfyui/artifix_nodes` from this repository into `ComfyUI/custom_nodes/`, then restart ComfyUI. It needs `RealESRGAN_x4plus.pth` in `ComfyUI/models/upscale_models/`. It adds about 9 s per frame on an RTX 4060 (a 5-second clip: 121 frames in 17.5 minutes, measured 2026-10-26); slower cards take longer with the same result.
+
+## Smooth motion (decision 13.69)
+
+Every video form has a **Smooth motion** box. When it is ticked, RIFE draws one new frame between every two before the video is encoded. The clip keeps its length and plays at twice the frame rate: Wan 2.2 14B goes from 16 to 32 fps, Wan 2.2 5B from 24 to 48. It runs after the 1080p upscale, so Real-ESRGAN still only processes the real frames, and the new frames are drawn from the sharp ones. Long videos stitch at the doubled rate.
+
+- **Install once:** in ComfyUI-Manager, install **ComfyUI-Frame-Interpolation** (github.com/Fannovel16/ComfyUI-Frame-Interpolation), or clone it into `ComfyUI\custom_nodes` and run its `install.bat`. Then restart ComfyUI. The first smoothed video downloads `rife49.pth` (about 20 MB) by itself.
+- **Settings (quality first, 13.50):** rife49, fast mode off, ensemble on, full scale. Any other input keeps the node's default. Artifix reads the node's inputs from ComfyUI each time, so a newer or older version of the pack still works.
+- The box is ticked by default once the pack is installed, and greyed out ("install ComfyUI-Frame-Interpolation") until then.
+- **Cost:** RIFE takes a fraction of a second per frame, much less than the upscale. The doubled 1080p frames take about 4 GB of RAM before encoding. If ComfyUI runs out of RAM on a 16 GB PC, untick the box.
 
 ## MiniMax H3 (decision 13.53)
 

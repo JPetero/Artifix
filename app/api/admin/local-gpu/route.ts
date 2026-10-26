@@ -51,8 +51,10 @@ import {
   missingFiles,
   missingNodes,
   resolveParams,
+  smoothInputs,
   WORKFLOW_IDS,
   WORKFLOWS,
+  type SmoothInputs,
   type WorkflowId,
   type WorkflowParams,
 } from "@/lib/local-gpu/workflows"
@@ -127,6 +129,7 @@ export async function GET(request: Request) {
       }
       body.models = modelLists(info)
       body.faceDetailer = FACE_DETAIL_NODES.every((n) => available.has(n))
+      body.smoother = smoothInputs(info) !== null
       body.missing = Object.fromEntries(
         WORKFLOW_IDS.map((id) => [
           id,
@@ -454,6 +457,11 @@ export async function POST(request: Request) {
     const info = await runtime.client.objectInfo().catch(() => ({}))
     input.faceDetail = FACE_DETAIL_NODES.every((n) => n in info)
   }
+  if (video) {
+    const smooth = await smoothFor(runtime, form)
+    if (typeof smooth === "string") return fail(400, smooth)
+    input.smooth = smooth
+  }
   let params: WorkflowParams
   try {
     params = resolveParams(longform ? chain.t2v : checkWorkflow, input)
@@ -595,6 +603,24 @@ function uploadedFile(form: FormData): File | null {
 }
 
 /** Keeps a local copy, uploads to ComfyUI, and records the attestation. */
+/**
+ * Smooth motion (13.69) when the form asks for it: the "RIFE VFI" inputs of
+ * this ComfyUI, or the reason it cannot run.
+ */
+async function smoothFor(
+  runtime: ReturnType<typeof localGpuRuntime>,
+  form: FormData
+): Promise<SmoothInputs | undefined | string> {
+  if (text(form, "smooth") !== "on") return undefined
+  const info = await runtime.client.objectInfo().catch(() => null)
+  if (!info)
+    return "Cannot reach ComfyUI to set up Smooth motion. Start ComfyUI, or untick Smooth motion."
+  return (
+    smoothInputs(info) ??
+    "Smooth motion needs ComfyUI-Frame-Interpolation (https://github.com/Fannovel16/ComfyUI-Frame-Interpolation) in ComfyUI/custom_nodes. Install it and restart ComfyUI, or untick Smooth motion."
+  )
+}
+
 async function saveUpload(
   runtime: ReturnType<typeof localGpuRuntime>,
   file: File,
@@ -782,6 +808,9 @@ async function submitScenes(
     seed: num(form, "seed") ?? randomInt(0, 2 ** 47),
   }
   if (character) input = applyCharacter(character, video, input).params
+  const smooth = await smoothFor(runtime, form)
+  if (typeof smooth === "string") return fail(400, smooth)
+  input.smooth = smooth
   let params: WorkflowParams
   try {
     // A placeholder start image: each clip gets its keyframe or last frame.

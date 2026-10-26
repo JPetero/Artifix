@@ -104,6 +104,7 @@ type Status = {
   ffmpeg?: string | null
   hardware?: HardwareInfo
   faceDetailer?: boolean
+  smoother?: boolean
   characters?: CharacterSummary[]
   presets?: ScenePreset[]
   loraLibrary?: LoraEntry[]
@@ -486,6 +487,8 @@ function LoraAndLabel({
   wan22,
   characters,
   faceDetailer,
+  video,
+  smoother,
 }: {
   loras: string[] | undefined
   library: LoraEntry[]
@@ -493,6 +496,8 @@ function LoraAndLabel({
   wan22: boolean
   characters: CharacterSummary[]
   faceDetailer: boolean | undefined
+  video: boolean
+  smoother: boolean | undefined
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -544,6 +549,21 @@ function LoraAndLabel({
         Face detail pass (Impact Pack FaceDetailer, SDXL)
         {faceDetailer ? "" : ": not installed"}
       </label>
+      {video ? (
+        <label className="col-span-2 flex items-center gap-2 text-sm">
+          {/* On by default when installed (13.69, quality first). */}
+          <input
+            key={String(smoother)}
+            type="checkbox"
+            name="smooth"
+            value="on"
+            defaultChecked={Boolean(smoother)}
+            disabled={!smoother}
+          />
+          Smooth motion: twice the frames, 16 → 32 fps (RIFE)
+          {smoother ? "" : ": install ComfyUI-Frame-Interpolation"}
+        </label>
+      ) : null}
     </div>
   )
 }
@@ -915,6 +935,7 @@ function ScenesPanel({
   library,
   characters,
   faceDetailer,
+  smoother,
   attestation,
   jobs,
   busy,
@@ -925,6 +946,7 @@ function ScenesPanel({
   library: LoraEntry[]
   characters: CharacterSummary[]
   faceDetailer: boolean | undefined
+  smoother: boolean | undefined
   attestation: string
   jobs: Job[]
   busy: boolean
@@ -1066,6 +1088,8 @@ function ScenesPanel({
           wan22={video.id.startsWith("wan22")}
           characters={characters}
           faceDetailer={faceDetailer}
+          video
+          smoother={smoother}
         />
         {keyframe?.needsImage ? (
           <ImageUpload attestation={attestation} />
@@ -1476,6 +1500,8 @@ export function LocalGpuStudio({
             wan22={workflow.id.startsWith("wan22")}
             characters={characters}
             faceDetailer={status.faceDetailer}
+            video={workflow.output === "video"}
+            smoother={status.smoother}
           />
           {workflow.needsImage && source ? (
             <div className="flex flex-wrap items-center gap-3">
@@ -1516,6 +1542,7 @@ export function LocalGpuStudio({
         library={library}
         characters={characters}
         faceDetailer={status.faceDetailer}
+        smoother={status.smoother}
         attestation={attestation}
         jobs={jobs}
         busy={busy}
@@ -1592,6 +1619,8 @@ export function LocalGpuStudio({
             wan22={batchWorkflow.id.startsWith("wan22")}
             characters={characters}
             faceDetailer={status.faceDetailer}
+            video={batchWorkflow.output === "video"}
+            smoother={status.smoother}
           />
           {batchWorkflow.needsImage ? (
             <ImageUpload attestation={attestation} />
@@ -1667,6 +1696,8 @@ export function LocalGpuStudio({
             wan22={chainWorkflow.id.startsWith("wan22")}
             characters={characters}
             faceDetailer={status.faceDetailer}
+            video
+            smoother={status.smoother}
           />
           <ImageUpload attestation={attestation} />
           <Settings key={chainWorkflow.id} workflow={chainWorkflow} />

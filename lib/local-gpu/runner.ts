@@ -19,7 +19,7 @@ import {
   stitchSequenceArgs,
 } from "./longform"
 import type { ProgressState } from "./progress"
-import { buildWorkflow, resolveParams } from "./workflows"
+import { buildWorkflow, outputFps, resolveParams } from "./workflows"
 
 /**
  * Advances Local GPU jobs one step per tick: submit to ComfyUI, poll
@@ -404,8 +404,9 @@ export function createRunner(deps: {
     const dir = store.jobDir(job.id)
     const clips = job.steps.filter((s) => s.role !== "keyframe")
     const files = clips.map((s) => join(dir, s.outputs[0]!))
-    const fps = job.params.fps
-    const seconds = job.scenes?.clipSeconds ?? job.params.frames / fps
+    // Smoothed clips (13.69) play at twice the generated frame rate.
+    const fps = outputFps(job.params)
+    const seconds = job.scenes?.clipSeconds ?? job.params.frames / job.params.fps
     // Measured, not assumed: crossfade offsets must fit the real files.
     const length = async (file: string) =>
       (await probeDuration(ff.path, file)) ?? seconds
