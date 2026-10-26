@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artifix AI OFM Playbook</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #0d0f14; --paper: #ffffff; --muted: #5b6070; --line: #e6e8ee;
+    --cyan: #19c3e6; --violet: #7b5cff; --pink: #ff3d7f; --lime: #b7f34a; --amber: #ffb02e;
+    --soft-cyan: #e8f9fd; --soft-violet: #f0ecff; --soft-pink: #fff0f5; --soft-lime: #f4fde4; --soft-amber: #fff6e5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", Arial, sans-serif; font-size: 10.6pt; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; min-height: 297mm; padding: 16mm 17mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3 { font-family: "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif; letter-spacing: -0.02em; margin: 0; }
+  h2 { font-size: 24pt; line-height: 1.05; margin-bottom: 4mm; }
+  h3 { font-size: 12.5pt; margin: 4mm 0 1.5mm; }
+  p { margin: 0 0 2.6mm; }
+  .kicker { font-size: 8.5pt; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet); margin-bottom: 2mm; }
+  .lead { font-size: 12pt; color: #2a2e3a; margin-bottom: 5mm; }
+  .foot { position: absolute; bottom: 9mm; left: 17mm; right: 17mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 2.5mm; }
+  .step-badge { display: inline-flex; align-items: center; justify-content: center; width: 13mm; height: 13mm; border-radius: 4mm; font: 900 15pt "Segoe UI Black", sans-serif; color: #fff; margin-right: 4mm; flex: none; }
+  .step-head { display: flex; align-items: center; margin-bottom: 4mm; }
+  .step-head h2 { margin: 0; }
+  .card { border: 1px solid var(--line); border-radius: 4mm; padding: 4mm 5mm; margin-bottom: 4mm; }
+  .tip { background: var(--soft-lime); border-left: 4px solid #7cc61a; border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .warn { background: var(--soft-amber); border-left: 4px solid var(--amber); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .note { background: var(--soft-cyan); border-left: 4px solid var(--cyan); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .rule { background: var(--soft-pink); border-left: 4px solid var(--pink); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .tip b:first-child, .warn b:first-child, .note b:first-child, .rule b:first-child { display: block; font-size: 8.5pt; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1mm; }
+  .prompt { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; background: #11141c; color: #e9edf7; border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 2mm 0 3.5mm; white-space: pre-wrap; line-height: 1.45; }
+  .prompt .hl { color: var(--lime); font-weight: 700; }
+  .prompt .c { color: #8b93a8; }
+  code { font-family: Consolas, monospace; font-size: 9.2pt; background: #f1f2f6; border-radius: 1.2mm; padding: 0.3mm 1.4mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.4mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; }
+  th { text-align: left; font-size: 8.3pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--ink); padding: 1.8mm 2mm; }
+  td { border-bottom: 1px solid var(--line); padding: 2mm; vertical-align: top; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .pill { display: inline-block; border-radius: 10mm; padding: 0.6mm 3mm; font-size: 8.3pt; font-weight: 700; margin: 0 1.5mm 1.5mm 0; }
+  figure { margin: 0; }
+  figure img { width: 100%; border-radius: 3mm; display: block; }
+  figcaption { font-size: 8.3pt; color: var(--muted); margin-top: 1.5mm; }
+
+  /* Cover */
+  .cover { background: radial-gradient(120% 80% at 85% 10%, #3b1f8f 0%, #12121c 55%), #0b0b12; color: #fff; padding: 22mm 20mm; }
+  .cover .brand { display: flex; align-items: center; gap: 4mm; font: 900 13pt "Segoe UI Black", sans-serif; letter-spacing: 0.02em; }
+  .cover .logo { width: 12mm; height: 12mm; border-radius: 3.5mm; background: linear-gradient(135deg, var(--cyan), var(--violet) 60%, var(--pink)); display: flex; align-items: center; justify-content: center; font: 900 17pt "Segoe UI Black", sans-serif; }
+  .cover h1 { font-size: 46pt; line-height: 0.98; margin: 30mm 0 6mm; }
+  .cover h1 span { background: linear-gradient(90deg, var(--cyan), var(--lime)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cover .sub { font-size: 14pt; color: #c9cbe0; max-width: 140mm; }
+  .cover .faces { position: absolute; right: 20mm; bottom: 34mm; display: flex; gap: 4mm; }
+  .cover .faces img { width: 38mm; height: 52mm; object-fit: cover; border-radius: 4mm; border: 1.5mm solid rgba(255,255,255,0.08); }
+  .cover .faces img:nth-child(2) { transform: translateY(-10mm); }
+  .cover .meta { position: absolute; left: 20mm; bottom: 20mm; font-size: 9pt; color: #9a9db8; }
+  .cover .chips { margin-top: 10mm; }
+  .cover .chips span { display: inline-block; border: 1px solid rgba(255,255,255,0.18); border-radius: 10mm; padding: 1mm 3.5mm; font-size: 9pt; margin: 0 2mm 2mm 0; color: #e0e2f2; }
+
+  /* Pipeline */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0 6mm; }
+  .flow div { border-radius: 3mm; padding: 3.5mm; min-height: 30mm; position: relative; }
+  .flow div b { display: block; font: 900 9.5pt "Segoe UI Black", sans-serif; margin-bottom: 1mm; }
+  .flow div small { font-size: 8.5pt; color: #3a3f4f; line-height: 1.35; display: block; }
+  .flow div i { position: absolute; top: 2.5mm; right: 3mm; font: 900 15pt "Segoe UI Black", sans-serif; font-style: normal; opacity: 0.25; }
+  .toc a { color: inherit; text-decoration: none; }
+  .toc li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 1.6mm 0; margin: 0; list-style: none; }
+  .toc { padding: 0; }
+  .big-num { font: 900 26pt "Segoe UI Black", sans-serif; line-height: 1; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="page cover">
+  <div class="brand"><div class="logo">A</div> ARTIFIX STUDIO</div>
+  <h1>The AI OFM<br><span>Playbook</span></h1>
+  <p class="sub">Create a fictional AI character, keep her face the same in every photo and video, train her own LoRA on your PC, and publish her with a link page.</p>
+  <div class="chips">
+    <span>Character design</span><span>Z-Image photos</span><span>Qwen Image Edit</span><span>LoRA training</span><span>Overnight batches</span><span>Wan 2.2 video</span><span>Link pages</span>
+  </div>
+  <div class="faces">
+    <img src="img/maya-hero.jpg" alt="Maya, hero photo">
+    <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
+    <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
+  </div>
+  <div class="meta">Owner edition · October 2026 · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+</section>
+
+<!-- BIG PICTURE -->
+<section class="page">
+  <div class="kicker">Start here</div>
+  <h2>The whole pipeline on one page</h2>
+  <p class="lead">Consistency comes from one rule: <b>decide the face once, then never generate it from text alone again.</b> Every photo comes from the first good photo, or from a LoRA trained on those photos.</p>
+  <div class="flow">
+    <div style="background:var(--soft-violet)"><i>1</i><b>Character sheet</b><small>Face, eyes, hair, skin, age 21+, build, one distinguishing mark. Saved as a Character.</small></div>
+    <div style="background:var(--soft-cyan)"><i>2</i><b>Hero photo</b><small>Z-Image makes the first photoreal photo from the sheet.</small></div>
+    <div style="background:var(--soft-cyan)"><i>3</i><b>Same person, new scenes</b><small>Qwen Image Edit puts the hero into new outfits, places and poses.</small></div>
+    <div style="background:var(--soft-lime)"><i>4</i><b>Training set</b><small>15-25 varied photos with short captions and one trigger word.</small></div>
+    <div style="background:var(--soft-lime)"><i>5</i><b>Train the LoRA</b><small>AI Toolkit on your GPU learns the face. One file, about 100-300 MB.</small></div>
+    <div style="background:var(--soft-amber)"><i>6</i><b>Daily content</b><small>Z-Image + LoRA: short prompts, same face. Batches run overnight.</small></div>
+    <div style="background:var(--soft-amber)"><i>7</i><b>Video</b><small>Wan 2.2 14B animates a photo: Lightning in hours, full quality overnight.</small></div>
+    <div style="background:var(--soft-pink)"><i>8</i><b>Publish</b><small>Instagram post + Story "Chat me" → bio link → your link page → Fanvue.</small></div>
+  </div>
+  <h3>Contents</h3>
+  <ul class="toc">
+    <li><span>Before you start: open the studio, the rules</span><span>3</span></li>
+    <li><span>Step 1 · Design the character</span><span>4</span></li>
+    <li><span>Step 2 · The hero photo (Z-Image)</span><span>5</span></li>
+    <li><span>Step 3 · Same person, new scenes (Qwen Image Edit)</span><span>6</span></li>
+    <li><span>Step 4 · Build the training set</span><span>7</span></li>
+    <li><span>Step 5 · Train the LoRA on your PC</span><span>8</span></li>
+    <li><span>Step 6 · Use the LoRA every day</span><span>9</span></li>
+    <li><span>Step 7 · Overnight batch production</span><span>10</span></li>
+    <li><span>Step 8 · Turn photos into video</span><span>11</span></li>
+    <li><span>Step 9 · The local prompt assistant</span><span>12</span></li>
+    <li><span>Step 10 · The link page and the posting routine</span><span>13</span></li>
+    <li><span>Fix it fast: troubleshooting</span><span>14</span></li>
+  </ul>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>2</span></div>
+</section>
+
+<!-- BEFORE YOU START -->
+<section class="page">
+  <div class="kicker">Before you start</div>
+  <h2>Open the studio</h2>
+  <ol>
+    <li><b>Start ComfyUI</b> (the image and video engine) and <b>Ollama</b> (the local assistant, in the system tray).</li>
+    <li>Start Artifix on your PC and sign in with your admin account (two-factor code included).</li>
+    <li>Open <b>Admin → Local GPU studio</b>. Everything in this guide happens there: workflows, Character presets, Batch production, the long-form builder and the prompt assistant.</li>
+  </ol>
+  <div class="note"><b>How long things take on your PC (RTX 4060, 16 GB RAM)</b>
+    A Z-Image photo takes a few minutes; a Qwen edit about 10 minutes; a Lightning video clip a few hours; a full-quality video clip more than a day. Quality is never reduced to save time: a faster PC only finishes sooner. More RAM (32-64 GB) is the biggest speed-up.</div>
+  <div class="warn"><b>One heavy job at a time</b>
+    On 16 GB of RAM, never run the clipper, a Qwen edit and a LoRA training at the same time: Windows runs out of memory (error 1450) and the job fails. Queue them, or run them overnight one after another.</div>
+
+  <h3>The rules that keep the account and the business safe</h3>
+  <div class="rule"><b>Non-negotiable</b>
+    <ul style="margin:0">
+      <li><b>Fictional adults only</b>, who clearly look 21 or older. Nothing that could look underage, ever.</li>
+      <li><b>No real people</b> and no look-alikes of real people or celebrities. Never use photos of a real person as a reference without their written consent.</li>
+      <li><b>Say it is AI.</b> Keep the "AI-generated" label on the link page, and turn on the AI disclosure that Instagram and Fanvue ask for.</li>
+      <li><b>Safe-for-work engine.</b> The Artifix engine is built for SFW content: fashion, fitness, swimwear, lifestyle, travel. It does not make nude or sexually explicit images, and this guide does not cover them.</li>
+      <li><b>Visible links only.</b> The link page shows exactly where each button goes. No hidden redirects or cloaked links: platforms ban those accounts.</li>
+    </ul>
+  </div>
+  <div class="tip"><b>Why the rules help you earn</b>
+    Accounts that disclose AI and stay inside platform rules keep their reach. Banned accounts lose every follower overnight, and a new account starts from zero.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>3</span></div>
+</section>
+
+<!-- STEP 1 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--violet)">1</span><h2>Design the character</h2></div>
+  <p class="lead">Write the identity once, in plain words, and reuse it <b>word for word</b> in every photo prompt until the LoRA is trained.</p>
+  <div class="grid2">
+    <div>
+      <h3>The character sheet: fill every line</h3>
+      <table>
+        <tr><th>Trait</th><th>Example (Maya)</th></tr>
+        <tr><td>Age and vibe</td><td>a 24-year-old woman, warm and playful</td></tr>
+        <tr><td>Face shape</td><td>soft oval face, full cheeks</td></tr>
+        <tr><td>Eyes</td><td>dark brown almond eyes, thick defined brows</td></tr>
+        <tr><td>Skin</td><td>warm tan skin with visible texture</td></tr>
+        <tr><td>Hair</td><td>long dark brown hair, loose waves</td></tr>
+        <tr><td>Mark</td><td>a small mole on her left cheek</td></tr>
+        <tr><td>Build</td><td>slim, natural proportions</td></tr>
+        <tr><td>Style</td><td>gold hoop earrings, casual chic</td></tr>
+      </table>
+    </div>
+    <figure><img src="img/maya-studio-front.jpg" alt="Maya, studio reference"><figcaption>The studio reference: plain light, front view. One clear distinguishing mark (the mole) helps you and the model spot drift.</figcaption></figure>
+  </div>
+  <h3>Save it as a Character</h3>
+  <ol>
+    <li>In the studio, open <b>Character presets</b> and create one: name, the identity description, and the things to avoid (for example "blue eyes, freckles, short hair").</li>
+    <li>Pick the Character in the prompt assistant and in the <b>Character preset</b> menu of any workflow: its description and LoRAs fill in for you.</li>
+  </ol>
+  <div class="tip"><b>Make her unique</b>
+    Combine traits that do not belong to one real person, and avoid celebrity names in prompts. A distinctive but natural mark (a mole, a small scar on the eyebrow) makes the character recognisable and makes drift easy to see.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>4</span></div>
+</section>
+
+<!-- STEP 2 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--cyan)">2</span><h2>The hero photo (Z-Image)</h2></div>
+  <p class="lead">One great photo becomes the anchor for everything else. Make several, keep the best one.</p>
+  <div class="grid2">
+    <div>
+      <h3>The photo prompt formula</h3>
+      <p><b>identity</b> + outfit + pose + place + light + camera + realism words.</p>
+      <div class="prompt"><span class="hl">A 24-year-old woman with a soft oval face, dark brown almond eyes, thick defined brows, warm tan skin, long dark brown wavy hair and a small mole on her left cheek,</span> wearing a black halter top and gold hoop earrings, amateur front camera selfie in a parked car, natural overcast daylight, slight smile, unedited smartphone photo, visible skin texture and pores, matching eye color.</div>
+      <h3>Settings</h3>
+      <ul>
+        <li>Workflow: <b>Z-Image photo</b>, defaults (25 steps, CFG 4).</li>
+        <li><b>Refine</b> runs by itself on Z-Image: a second, sharper pass.</li>
+        <li>Make 4-8 variations (different seeds), keep one.</li>
+      </ul>
+    </div>
+    <figure><img src="img/maya-hero.jpg" alt="Maya hero photo"><figcaption>Maya's hero photo. Check: both eyes the same colour and size, natural teeth, hands, earrings symmetric.</figcaption></figure>
+  </div>
+  <div class="tip"><b>Realism words that work</b>
+    amateur smartphone photo · front camera selfie · natural daylight · slight motion blur · unedited · visible skin texture and pores · matching eye color. Avoid "8k, masterpiece, ultra detailed": they make skin look plastic.</div>
+  <div class="note"><b>The tuned negative prompt</b>
+    Each workflow comes with its own negative prompt (plastic skin, mismatched eyes, extra fingers and more). Leave it as it is and add to it only when you see a specific problem.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>5</span></div>
+</section>
+
+<!-- STEP 3 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--cyan)">3</span><h2>Same person, new scenes</h2></div>
+  <p class="lead"><b>Qwen Image Edit</b> takes the hero photo as image 1 and changes only what you ask. This is how the face stays the same before you have a LoRA.</p>
+  <h3>The edit instruction template</h3>
+  <div class="prompt"><span class="hl">Keep the same person from image 1: same face, eyes, hair and skin.</span> Put her at a cafe window table in a cream knit sweater, holding a latte, soft morning light, smartphone photo. Keep her mole and earrings.</div>
+  <div class="grid3">
+    <figure><img src="img/maya-edit-1-cafe.jpg" alt="Cafe"><figcaption>Cafe: new outfit, new light.</figcaption></figure>
+    <figure><img src="img/maya-edit-2-beach.jpg" alt="Beach"><figcaption>Beach: new place, same face.</figcaption></figure>
+    <figure><img src="img/maya-edit-3-gym.jpg" alt="Gym"><figcaption>Gym: new pose and mood.</figcaption></figure>
+  </div>
+  <ul style="margin-top:4mm">
+    <li>Change <b>one or two things</b> per edit (outfit and place, or pose and light). Big changes at once let the face drift.</li>
+    <li>Always edit <b>from the hero</b>, not from an edit of an edit: copies of copies lose detail.</li>
+    <li>Each edit takes about 10 minutes at 40 steps. Run a list of them as a batch (Step 7).</li>
+  </ul>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>6</span></div>
+</section>
+
+<!-- STEP 4 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:#6fb81c">4</span><h2>Build the training set</h2></div>
+  <p class="lead">A LoRA learns what is the <b>same</b> in every photo (the face) and ignores what <b>changes</b>. So the photos must vary in everything except the face.</p>
+  <table>
+    <tr><th>Vary this</th><th>How many</th><th>Examples</th></tr>
+    <tr><td>Framing</td><td>about 40% close-ups, 40% chest-up, 20% full body</td><td>selfie, portrait, standing outfit shot</td></tr>
+    <tr><td>Angle</td><td>front, three-quarter left and right, slight profile</td><td>looking at camera, looking away</td></tr>
+    <tr><td>Light</td><td>daylight, indoor warm, golden hour, flash</td><td>window light, night street</td></tr>
+    <tr><td>Outfits and places</td><td>a different one in nearly every photo</td><td>cafe, beach, gym, car, studio, street</td></tr>
+    <tr><td>Expression</td><td>neutral, smile, laugh, serious</td><td>teeth showing in a few</td></tr>
+  </table>
+  <h3>The numbers</h3>
+  <div class="grid3">
+    <div class="card"><div class="big-num" style="color:#6fb81c">15-25</div>photos, all sharp, all clearly her</div>
+    <div class="card"><div class="big-num" style="color:#6fb81c">1</div>trigger word in every caption, e.g. <code>mayaxr woman</code></div>
+    <div class="card"><div class="big-num" style="color:#6fb81c">0</div>bad photos: one wrong face teaches the wrong face</div>
+  </div>
+  <h3>Captions: one .txt file next to each photo</h3>
+  <p>Same file name, <code>.txt</code> extension. Start with the trigger word, then describe only what <b>changes</b> (clothes, place, light, pose). Do not describe the face: the trigger word stands for it.</p>
+  <div class="prompt"><span class="c">edit-1-cafe.txt</span>
+<span class="hl">mayaxr woman</span>, sitting by a cafe window in a cream knit sweater holding a latte</div>
+  <div class="note"><b>Maya's set</b>
+    Maya's 18 photos (hero, studio reference and 16 edits) are being made in <code>C:\Users\josia\AI\datasets\maya</code>, captions included. For a new character, make a folder like <code>datasets\lena</code> the same way.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>7</span></div>
+</section>
+
+<!-- STEP 5 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:#6fb81c">5</span><h2>Train the LoRA on your PC</h2></div>
+  <p class="lead">AI Toolkit trains the LoRA on your own GPU. It runs for a few hours; overnight is safest. RunPod (a rented cloud GPU) stays an option for when you choose it.</p>
+  <h3>First time only</h3>
+  <p>The trainer needs the Z-Image text encoder and decoder in training format, a one-time download of about 8.2 GB from Hugging Face (Tongyi-MAI/Z-Image, Apache-2.0). It starts by itself the first time you train.</p>
+  <h3>Train</h3>
+  <ol>
+    <li>Close the clipper and let running ComfyUI jobs finish: training needs the whole GPU.</li>
+    <li>Open a terminal in <code>C:\Users\josia\AI</code> and run <code>Train-Character.cmd maya</code>.</li>
+    <li>It reads <code>ai-toolkit\config\maya_zimage.yaml</code>: 2,500 steps, rank 32, learning rate 0.0001, 768-1024 px, 8-bit model to fit 8 GB of VRAM.</li>
+    <li>Every 250 steps it saves a checkpoint and three sample photos in <code>ai-toolkit\output\maya_zimage_v1</code>.</li>
+  </ol>
+  <h3>Pick the best checkpoint</h3>
+  <div class="grid2">
+    <div class="card" style="background:var(--soft-lime);border:none"><b>Too early</b> (500-1000 steps): the face is only roughly hers. <br><b>Just right</b> (often 1500-2500): her face in new outfits and places, prompts still obeyed.</div>
+    <div class="card" style="background:var(--soft-pink);border:none"><b>Overcooked</b>: every photo has the same background, pose or outfit as the training set, or the skin looks waxy. Use an earlier checkpoint or a lower strength.</div>
+  </div>
+  <h3>Install it</h3>
+  <ol>
+    <li>Copy the chosen <code>.safetensors</code> into <code>ComfyUI_windows_portable\ComfyUI\models\loras</code>.</li>
+    <li>Keep the name pattern <code>&lt;character&gt;_zimage_v&lt;n&gt;</code> (for example <code>maya_zimage_v1.safetensors</code>): the studio reads it to know the LoRA belongs to Z-Image and warns you if you pick it with another model.</li>
+  </ol>
+  <div class="tip"><b>A new character</b>
+    Copy <code>maya_zimage.yaml</code> to <code>lena_zimage.yaml</code>, change the three lines with the name, the dataset folder and the trigger word, then run <code>Train-Character.cmd lena</code>. Train v2 later with your best new photos added: the LoRA keeps getting better.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>8</span></div>
+</section>
+
+<!-- STEP 6 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--amber)">6</span><h2>Use the LoRA every day</h2></div>
+  <p class="lead">With the LoRA, prompts get short: the trigger word brings the face, you describe the moment.</p>
+  <ol>
+    <li>Workflow <b>Z-Image photo</b>.</li>
+    <li><b>LoRA (character consistency)</b>: <code>maya_zimage_v1.safetensors</code>. <b>Strength</b> 0.8 to start; 0.9-1.0 if the face drifts, 0.7 if photos copy the training set.</li>
+    <li>Start the prompt with the trigger word.</li>
+  </ol>
+  <div class="prompt"><span class="hl">mayaxr woman</span>, mirror selfie in a bright apartment, oversized white shirt, morning light, amateur smartphone photo, visible skin texture</div>
+  <div class="prompt"><span class="hl">mayaxr woman</span>, walking on a rainy Tokyo street at night, clear umbrella, neon reflections, candid photo by a friend</div>
+  <div class="prompt"><span class="hl">mayaxr woman</span>, laughing at a beach bar at sunset, white sundress, golden hour, slight motion blur</div>
+  <h3>Save it in the Character</h3>
+  <p>Add the LoRA to Maya's Character (<code>maya_zimage_v1.safetensors:0.8</code>). From then on, picking the Character fills it in everywhere, and the assistant writes prompts that start with the trigger word.</p>
+  <div class="note"><b>LoRAs work with their own model</b>
+    A Z-Image LoRA only works with Z-Image. For video, make the photo with Z-Image + LoRA, then animate that photo (Step 8). The studio refuses a LoRA from another model family and tells you what to do instead.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>9</span></div>
+</section>
+
+<!-- STEP 7 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--amber)">7</span><h2>Overnight batch production</h2></div>
+  <p class="lead">A week of posts in one night: one prompt per line, a few variations each, run one after another while you sleep.</p>
+  <ol>
+    <li>Open <b>Batch production (overnight)</b>.</li>
+    <li>Pick the workflow (Z-Image photo with Maya's LoRA, or Qwen Image Edit with her hero photo).</li>
+    <li>Paste one prompt per line (the assistant can write them), choose 2-4 variations per line. Up to 50 images per batch.</li>
+    <li>Start it before bed. In the morning, keep the best variation of each line.</li>
+  </ol>
+  <div class="prompt"><span class="c">7 lines × 3 variations = 21 photos</span>
+mayaxr woman, coffee selfie at a sunny window, oversized hoodie
+mayaxr woman, gym mirror selfie, black sports set, flash photo
+mayaxr woman, beach walk at golden hour, linen shirt, wind in her hair
+mayaxr woman, cooking pasta in a small kitchen, laughing, candid
+mayaxr woman, night out, satin dress, city lights, flash photo
+mayaxr woman, reading on a train, window light, cozy sweater
+mayaxr woman, sunday market, holding flowers, film photo look</div>
+  <div class="tip"><b>Failures cost nothing</b>
+    If a variation fails, the batch skips it and keeps going. Press retry and only the failed ones run again; finished photos are kept. The batch needs 5 GB free on the drive.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>10</span></div>
+</section>
+
+<!-- STEP 8 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--pink)">8</span><h2>Turn photos into video</h2></div>
+  <p class="lead"><b>Wan 2.2 14B photo to video</b> animates one photo into a ~5 s clip, then upscales it to 1080p. The face comes from the photo, so it stays hers.</p>
+  <table>
+    <tr><th>Version</th><th>Time on your PC</th><th>Use it for</th></tr>
+    <tr><td><b>Lightning (4 steps)</b></td><td>a few hours per clip</td><td>everyday Reels and Stories</td></tr>
+    <tr><td><b>Full quality (40 steps)</b></td><td>more than a day per clip on 16 GB RAM</td><td>hero videos; run it over a weekend</td></tr>
+  </table>
+  <h3>Video prompts: describe only motion and camera</h3>
+  <div class="prompt">She smiles, tilts her head and brushes her hair behind her ear; handheld phone camera with subtle shake; soft daylight.</div>
+  <div class="prompt">She turns from the window toward the camera and laughs; slow push-in; warm morning light.</div>
+  <ul>
+    <li>One or two simple actions at natural speed. No scene changes, no new people.</li>
+    <li>Always photo to video, never text to video: text to video invents a new face.</li>
+    <li>Longer videos: the long-form builder chains 5 s clips into a longer story.</li>
+  </ul>
+  <div class="note"><b>Coming later</b>
+    MiniMax H3 (video with sound) is installed but needs a stronger PC to be practical. It is not allowed for users in the EU, UK, US or South Korea under its license.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>11</span></div>
+</section>
+
+<!-- STEP 9 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--violet)">9</span><h2>The local prompt assistant</h2></div>
+  <p class="lead">An AI that knows the tools and writes your prompts, running on your own GPU through Ollama (Qwen3-VL 8B): no credits, no tokens.</p>
+  <ol>
+    <li>Make sure Ollama is running (system tray). The panel says "Ready: qwen3-vl:8b".</li>
+    <li>Pick the Character, so every prompt keeps her identity or trigger word.</li>
+    <li>Ask in plain words. Prompts come back in boxes with a <b>Copy</b> button: photo, edit, video, or a whole batch.</li>
+  </ol>
+  <h3>Good things to ask</h3>
+  <div class="grid2">
+    <div class="card">"Plan a 10-photo overnight batch for Maya: a week of Instagram posts, cozy autumn theme."</div>
+    <div class="card">"Give me 3 edit prompts to put Maya in new outfits at a ski resort."</div>
+    <div class="card">"Write a video prompt to animate this photo naturally." (attach the photo)</div>
+    <div class="card">"Help me design a new character: 26, Brazilian-Japanese, athletic, tattoo artist."</div>
+  </div>
+  <div class="tip"><b>Attach a photo</b>
+    The assistant can read a photo and turn it into a character sheet or check it for drift ("Do the eyes match the sheet?"). Photos of real people are not allowed as references.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>12</span></div>
+</section>
+
+<!-- STEP 10 -->
+<section class="page">
+  <div class="step-head"><span class="step-badge" style="background:var(--pink)">10</span><h2>The link page and the routine</h2></div>
+  <p class="lead">Instagram limits outside links, so the Story says "Chat me" and your bio links to a page you make with Artifix.</p>
+  <h3>Make the page</h3>
+  <ol>
+    <li>On the Artifix site, open your avatar menu → <b>Link pages</b>. Type an <b>Address</b> (for example <code>maya</code>, giving <code>/l/maya</code>) and a <b>Display name</b>, then <b>Create page</b>.</li>
+    <li>In the editor, write a one-line <b>Bio</b> and pick a <b>Picture</b> from your own generations.</li>
+    <li>Under <b>Buttons</b>, add for example "Chat with me on Fanvue" with her Fanvue address (https only). Each button shows its domain, like "fanvue.com", so visitors see where it goes. Up to 8 buttons; reorder with the arrows.</li>
+    <li>Keep the <b>18+ age gate</b> on for adult platforms, and the <b>"AI-generated character" label</b> on. The <b>Preview</b> shows exactly what visitors see.</li>
+    <li><b>Save</b>, then <b>Copy link</b> and put it in her Instagram bio.</li>
+  </ol>
+  <h3>A simple daily routine</h3>
+  <table>
+    <tr><th>When</th><th>What</th></tr>
+    <tr><td>Night</td><td>Start tomorrow's batch (photos) or a Lightning video.</td></tr>
+    <tr><td>Morning</td><td>Pick the best results; write captions with the assistant.</td></tr>
+    <tr><td>Daytime</td><td>1 feed post or Reel, 3-5 Stories; one Story with "Chat me" pointing to the bio.</td></tr>
+    <tr><td>Weekly</td><td>Add the best new photos to her dataset; retrain v2 when you have 10+ new good ones.</td></tr>
+  </table>
+  <div class="rule"><b>Disclosure</b>
+    Use Instagram's "AI info" label on posts and Fanvue's AI creator setting. Being upfront protects the account; followers of AI creators expect it.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>13</span></div>
+</section>
+
+<!-- TROUBLESHOOTING -->
+<section class="page">
+  <div class="kicker">Fix it fast</div>
+  <h2>Troubleshooting</h2>
+  <table>
+    <tr><th style="width:32%">What you see</th><th>Why</th><th style="width:38%">Fix</th></tr>
+    <tr><td>The face slowly changes between photos</td><td>Prompts from text alone, or edits of edits</td><td>Edit from the hero photo only; after training, raise LoRA strength to 0.9-1.0.</td></tr>
+    <tr><td>Eyes of different colour or size</td><td>A common model error</td><td>Keep "matching eye color" in the prompt and the tuned negative; regenerate that one; never train on such a photo.</td></tr>
+    <tr><td>Every LoRA photo looks like a training photo</td><td>Overcooked LoRA</td><td>Use an earlier checkpoint (for example step 1500) or strength 0.7.</td></tr>
+    <tr><td>The studio refuses the LoRA</td><td>LoRA from another model family</td><td>Z-Image LoRA → Z-Image photo; then animate the photo with Wan 2.2.</td></tr>
+    <tr><td>Error 1450 or "out of memory"</td><td>Two heavy jobs at once on 16 GB RAM</td><td>Run one job at a time; close the clipper during training.</td></tr>
+    <tr><td>Plastic, airbrushed skin</td><td>"8k, masterpiece" style words</td><td>Use the realism words from Step 2 and make the photo with Z-Image (it refines by itself).</td></tr>
+    <tr><td>The assistant does not answer</td><td>Ollama is not running</td><td>Start Ollama from the Start menu; the panel turns "Ready".</td></tr>
+    <tr><td>Training stops early</td><td>Not enough VRAM or disk</td><td>Close other GPU apps; keep 30 GB free; the config already uses 8-bit and low-VRAM mode.</td></tr>
+  </table>
+  <div class="card" style="background:linear-gradient(135deg,var(--soft-violet),var(--soft-cyan));border:none;margin-top:6mm">
+    <h3 style="margin-top:0">The three habits that make an AI model look real</h3>
+    <ol style="margin:0">
+      <li><b>Imperfect camera:</b> phone selfies, flash, slight blur, real places.</li>
+      <li><b>One face, forever:</b> hero photo → edits → LoRA; never text-only faces.</li>
+      <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
+    </ol>
+  </div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>14</span></div>
+</section>
+
+</body>
+</html>
