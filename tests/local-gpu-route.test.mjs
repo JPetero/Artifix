@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { registerHooks } from "node:module"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { spawnSync } from "node:child_process"
 import { after, before, test } from "node:test"
 
@@ -76,7 +77,7 @@ before(async () => {
     saved[key] = process.env[key]
   // LoRA training (13.68) against the stand-in AI Toolkit; the local AI is off.
   const toolkit = join(dir, "ai-toolkit")
-  await cp(new URL("./fixtures/fake-ai-toolkit/", import.meta.url).pathname, toolkit, { recursive: true })
+  await cp(fileURLToPath(new URL("./fixtures/fake-ai-toolkit/", import.meta.url)), toolkit, { recursive: true })
   await mkdir(join(toolkit, "config"), { recursive: true })
   await cp(join(toolkit, "maya_zimage.yaml"), join(toolkit, "config", "maya_zimage.yaml"))
   process.env.LOCAL_TRAIN_DIR = toolkit

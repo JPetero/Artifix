@@ -9,7 +9,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { join, posix, resolve, win32 } from "node:path"
 
 import { createJsonFile } from "./jobs"
 import { checkPromptForMinors } from "./prompt-filter"
@@ -55,24 +55,26 @@ export function trainingConfig(
       reason:
         "Set LOCAL_TRAIN_DIR to your AI Toolkit folder (e.g. C:\\Users\\you\\AI\\ai-toolkit) in .env.local to train from photos.",
     }
-  const toolkitDir = resolve(dir)
+  // Paths follow the target platform, not the machine running this.
+  const path = platform === "win32" ? win32 : posix
+  const toolkitDir = path.resolve(dir)
   return {
     ok: true,
     config: {
       toolkitDir,
       python:
         source.LOCAL_TRAIN_PYTHON?.trim() ||
-        join(
+        path.join(
           toolkitDir,
           "venv",
           platform === "win32" ? "Scripts\\python.exe" : "bin/python"
         ),
       template:
         source.LOCAL_TRAIN_TEMPLATE?.trim() ||
-        join(toolkitDir, "config", "maya_zimage.yaml"),
+        path.join(toolkitDir, "config", "maya_zimage.yaml"),
       datasetsDir:
         source.LOCAL_TRAIN_DATASETS?.trim() ||
-        join(toolkitDir, "..", "datasets"),
+        path.join(toolkitDir, "..", "datasets"),
       loraDir: source.LOCAL_LORA_DIR?.trim() || undefined,
     },
   }

@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process"
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { after, before, test } from "node:test"
 
 import { PNG_1x1 } from "../scripts/mock-comfyui/mock.mjs"
@@ -20,7 +21,7 @@ const runnerModule = await import("../lib/local-gpu/runner.ts")
 const { createJobStore } = await import("../lib/local-gpu/jobs.ts")
 const wf = await import("../lib/local-gpu/workflows.ts")
 
-const FIXTURE = new URL("./fixtures/fake-ai-toolkit/", import.meta.url).pathname
+const FIXTURE = fileURLToPath(new URL("./fixtures/fake-ai-toolkit/", import.meta.url))
 const hasPython = spawnSync("python3", ["--version"]).status === 0
 
 let dir
