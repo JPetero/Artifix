@@ -268,6 +268,12 @@ if (-not $VerifyOnly) {
       if ($p.id -eq "vhs") {
         & (Join-Path $Comfy "python_embeded\python.exe") -m pip install --disable-pip-version-check opencv-python imageio-ffmpeg
       }
+      # Smooth motion (decision 13.69): RIFE's packages. torch, numpy, Pillow
+      # and torchvision come with ComfyUI; opencv-python comes with VHS above
+      # (the pack's opencv-contrib-python would clash with it).
+      if ($p.id -eq "frame-interpolation") {
+        Pip (Join-Path $Comfy "python_embeded\python.exe") @("einops", "kornia", "scipy", "tqdm")
+      }
     } catch {
       Say "  FAILED: $($_.Exception.Message)" "Red"
       Say "  Re-run the installer to continue where it stopped." "Red"
@@ -326,7 +332,7 @@ Check "Image/video engine (ComfyUI, nodes, models)" {
     $info = $null
     for ($t = 0; $t -lt 120 -and -not $info; $t++) { Start-Sleep 3; try { $info = Invoke-RestMethod -Uri "http://127.0.0.1:8189/object_info" -TimeoutSec 20 } catch {} }
     if (-not $info) { throw "ComfyUI did not start (see $Comfy)" }
-    $need = @("VHS_VideoCombine", "ArtifixUpscaleFrames", "UNETLoader", "WanImageToVideo", "KSamplerAdvanced", "TextEncodeQwenImageEditPlus", "TextEncodeAceStepAudio1.5")
+    $need = @("VHS_VideoCombine", "ArtifixUpscaleFrames", "UNETLoader", "WanImageToVideo", "KSamplerAdvanced", "TextEncodeQwenImageEditPlus", "TextEncodeAceStepAudio1.5", "RIFE VFI")
     if ($WithH3) { $need += "MiniMaxH3ImageToVideo" }
     $missing = @($need | Where-Object { -not $info.PSObject.Properties[$_] })
     if ($missing.Count) { throw "missing nodes: $($missing -join ', ')" }

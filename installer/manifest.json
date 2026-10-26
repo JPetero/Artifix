@@ -34,6 +34,17 @@
       "renameTo": "ComfyUI-VideoHelperSuite"
     },
     {
+      "id": "frame-interpolation",
+      "group": "engine",
+      "name": "ComfyUI-Frame-Interpolation (Smooth motion, RIFE)",
+      "kind": "zip",
+      "url": "https://github.com/Fannovel16/ComfyUI-Frame-Interpolation/archive/refs/heads/main.zip",
+      "bytes": 0,
+      "extractTo": "ComfyUI_windows_portable/ComfyUI/custom_nodes",
+      "renameFrom": "ComfyUI-Frame-Interpolation-main",
+      "renameTo": "ComfyUI-Frame-Interpolation"
+    },
+    {
       "id": "ffmpeg",
       "group": "engine",
       "name": "FFmpeg (essentials build)",
