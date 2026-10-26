@@ -20,9 +20,10 @@ import { totalSeconds, type Scene } from "./plan"
  * Rough wall-clock minutes per shot (queue + render), for the estimate.
  * Local figures were measured on an RTX 4060 8 GB (2026-10-26): Wan 2.1
  * 1.3B ≈ 10 min per 5 s shot; Wan 2.2 5B at 720p ≈ 20 min at 30 steps,
- * so ≈ 35 min at the 50-step quality default (decision 13.50).
+ * so ≈ 35 min at the 50-step quality default (decision 13.50), plus the
+ * 1080p frame upscale: 121 frames in 1047 s measured (13.52), so ≈ 55 min.
  */
-export const SHOT_MINUTES = { cloud: 2, local: 10, localHq: 35 } as const
+export const SHOT_MINUTES = { cloud: 2, local: 10, localHq: 55 } as const
 export const ASSEMBLY_MINUTES_PER_MOVIE_MINUTE = 0.5
 /** ElevenLabs music is capped at 300 s; longer movies loop it. */
 export const MUSIC_MAX_SECONDS = 300

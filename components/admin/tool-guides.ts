@@ -100,7 +100,7 @@ export const MOVIE_GUIDE: GuideContent = {
   id: "movies",
   title: "How to make a movie (start here)",
   intro:
-    "The movie creator turns an idea into short scenes, renders each on your graphics card, then adds narration, music and captions. Quality comes first: every shot uses Wan 2.2 at 720p with 50 steps, about 35 minutes per 5-second shot on an RTX 4060. Slower PCs give the same result, just later, so long movies are overnight jobs.",
+    "The movie creator turns an idea into short scenes, renders each on your graphics card, then adds narration, music and captions. Quality comes first: every shot uses Wan 2.2 with 50 steps and is upscaled to 1080p, about 55 minutes per 5-second shot on an RTX 4060. Slower PCs give the same result, just later, so long movies are overnight jobs.",
   steps: [
     {
       title: "Write the idea",

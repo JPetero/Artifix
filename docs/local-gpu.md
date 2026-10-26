@@ -213,4 +213,4 @@ The clipper's transcription helper uses the GPU and falls back to the CPU and sy
 
 ## 1080p video (decision 13.52)
 
-Wan 2.2 clips are upscaled to 1920x1056 with Real-ESRGAN, one frame at a time, by Artifix's own ComfyUI node. Install it once: copy the folder `comfyui/artifix_nodes` from this repository into `ComfyUI/custom_nodes/`, then restart ComfyUI. It needs `RealESRGAN_x4plus.pth` in `ComfyUI/models/upscale_models/`. It adds a few seconds per frame; slower cards take longer with the same result.
+Wan 2.2 clips are upscaled to 1920x1056 with Real-ESRGAN, one frame at a time, by Artifix's own ComfyUI node. Install it once: copy the folder `comfyui/artifix_nodes` from this repository into `ComfyUI/custom_nodes/`, then restart ComfyUI. It needs `RealESRGAN_x4plus.pth` in `ComfyUI/models/upscale_models/`. It adds about 9 s per frame on an RTX 4060 (a 5-second clip: 121 frames in 17.5 minutes, measured 2026-10-26); slower cards take longer with the same result.
