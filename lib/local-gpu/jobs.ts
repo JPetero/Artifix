@@ -25,14 +25,14 @@ export type JobStep = {
   image?: string
   /** Overrides the job model (long-form: clip 1 text to video). */
   model?: string
-  /** Scenes (13.63): a keyframe image, or a video clip that is stitched. */
+  /** Scenes (13.64): a keyframe image, or a video clip that is stitched. */
   role?: "keyframe" | "clip"
   /** The start image: another step's PNG, or the last frame of its clip. */
   from?: { step: number; frame: "image" | "last" }
   /** Per-step parameters over the job's (keyframes use image settings). */
   overrides?: Partial<WorkflowParams>
   finishedAt?: string
-  /** Automatic retries used (long jobs retry a failed step twice, 13.63). */
+  /** Automatic retries used (long jobs retry a failed step twice, 13.64). */
   attempts?: number
   /** Batch variations: this step's own seed (13.60). */
   seed?: number
@@ -62,7 +62,7 @@ export type LocalGpuJob = {
   /** The character preset applied, if any. */
   character?: { id: string; name: string }
   longform?: { clips: number; crossfade: number; clipSeconds: number }
-  /** Scenes (13.63): seconds of each transition between clips (0 = cut). */
+  /** Scenes (13.64): seconds of each transition between clips (0 = cut). */
   scenes?: {
     scenes: number
     clips: number

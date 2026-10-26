@@ -4,7 +4,7 @@ import { join } from "node:path"
 import type { LocalGpuJob } from "./jobs"
 
 /**
- * Output housekeeping (decision 13.62): a disk-space check before
+ * Output housekeeping (decision 13.63): a disk-space check before
  * queueing, and export under unique names that never overwrite.
  */
 

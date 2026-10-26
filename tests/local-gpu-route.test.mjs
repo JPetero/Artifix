@@ -9,7 +9,7 @@ import { createMockComfy, PNG_1x1 } from "../scripts/mock-comfyui/mock.mjs"
 import { registerTsResolver } from "./catalog-harness.mjs"
 
 // The /api/admin/local-gpu route end to end against the mock ComfyUI
-// (decision 13.62): LoRA refusal, batches, motion prompts, animating a
+// (decision 13.63): LoRA refusal, batches, motion prompts, animating a
 // generated image, presets, the LoRA library, export and downloads. The
 // signed-in admin and the rate limiter are test seams; the route, stores,
 // runner and ComfyUI client are the real ones.

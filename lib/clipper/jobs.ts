@@ -38,7 +38,7 @@ export type RenderSettings = {
   fade: boolean
   /** "plain" cuts the clip as is; "short" edits it (decision 13.56). */
   style?: "plain" | "short"
-  /** Short layout: the whole frame over a blur, or a centre crop. */
+  /** Short layout: a centre square over a blur, the whole frame over a blur, or a 9:16 crop. */
   layout?: ShortLayout
   /** Background music for shorts: a mood, matched ("auto") or none (13.57). */
   music?: MusicChoice

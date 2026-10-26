@@ -97,10 +97,10 @@ type WorkflowSpec = {
   lora: { node: string; clip: boolean }
   /**
    * More model loaders that take the same LoRAs (Wan 2.2 14B: the low-noise
-   * expert, which draws the fine detail and identity, decision 13.62).
+   * expert, which draws the fine detail and identity, decision 13.63).
    */
   loraAlso?: string[]
-  /** The model architecture, for LoRA compatibility (decision 13.62). */
+  /** The model architecture, for LoRA compatibility (decision 13.63). */
   architecture: {
     family: "sdxl" | "flux" | "wan" | "z-image" | "qwen-image" | "minimax-h3"
     default: Architecture
@@ -252,7 +252,7 @@ export const LIGHTNING_LORAS = {
   low: "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
 }
 
-/** The text-to-video pair from the video_wan2_2_14B_t2v template (13.62). */
+/** The text-to-video pair from the video_wan2_2_14B_t2v template (13.63). */
 export const T2V_LIGHTNING_LORAS = {
   high: "wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors",
   low: "wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors",
@@ -1254,7 +1254,7 @@ export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
     WAN_TEXT,
     WAN21_VAE,
   ],
-  // The full 14B set plus the two Lightning LoRAs (13.59, 13.62).
+  // The full 14B set plus the two Lightning LoRAs (13.59, 13.63).
   get "wan22-14b-i2v-lightning"() {
     return withLightning("wan22-14b-i2v", LIGHTNING_LORAS)
   },

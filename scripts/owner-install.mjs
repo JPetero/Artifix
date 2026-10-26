@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Artifix owner package installer (decisions 13.63, 13.64). Standalone:
+ * Artifix owner package installer (decisions 13.64, 13.65). Standalone:
  * copy it with ArtifixOwner.pkg anywhere and run
  *
  *   node install.mjs ArtifixOwner.pkg [--dir C:\ArtifixStudio\app] [--update]

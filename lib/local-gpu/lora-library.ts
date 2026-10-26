@@ -11,7 +11,7 @@ import { checkPromptForMinors } from "./prompt-filter"
 import { isWan22, workflowArchitecture, type WorkflowId } from "./workflows"
 
 /**
- * The LoRA library (decision 13.62). The LoRA files in ComfyUI/models/loras
+ * The LoRA library (decision 13.63). The LoRA files in ComfyUI/models/loras
  * stay the source of truth and are never written: this sidecar
  * (`<dataDir>/lora-library.json`) only records what Artifix detected about
  * each file and what the operator added (an architecture override, trigger

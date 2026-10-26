@@ -1,5 +1,5 @@
 /**
- * Camera and subject motion for the video workflows (decision 13.62). Wan
+ * Camera and subject motion for the video workflows (decision 13.63). Wan
  * and MiniMax H3 take motion only from the prompt (no camera-control
  * conditioning in these workflows), so the controls compose plain prompt
  * language the models were captioned with. Pure and client-safe.

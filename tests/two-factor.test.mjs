@@ -319,7 +319,7 @@ test("SMS limits: 3 sends an hour, 5 wrong codes revoke the session", SLOW, asyn
   assert.equal(await sessionExists(s), false)
 })
 
-test("owner package unlock code (13.64): enrolled only, TOTP once (shared with sign-in), recovery once", SLOW, async (t) => {
+test("owner package unlock code (13.65): enrolled only, TOTP once (shared with sign-in), recovery once", SLOW, async (t) => {
   if (!needsMongo(t)) return
   const now = new Date("2026-10-26T12:00:00Z")
   const admin = await account("owner-pkg@artifix.test", { role: "admin" })

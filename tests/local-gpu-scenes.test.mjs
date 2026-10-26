@@ -9,7 +9,7 @@ import { createMockComfy } from "../scripts/mock-comfyui/mock.mjs"
 import * as pkg from "../scripts/owner-install.mjs"
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// Long videos and the owner package (decision 13.63): the scene planner,
+// Long videos and the owner package (decision 13.64): the scene planner,
 // seamless/crossfade stitching with real ffmpeg (chunked), scene jobs
 // through the runner, automatic retries, the owner lock and the encrypted
 // owner package.

@@ -7,29 +7,37 @@ import { toSentences } from "./transcript"
  * edited short for clipping campaigns, at $0 on the owner's PC. The editing
  * recipe lives here instead of in an AI agent:
  * - hook first: the most gripping line of the clip plays first (a cold open),
- * - jump cuts: pauses longer than `maxGap` are removed,
+ * - jump cuts: pauses longer than `maxGap` are removed, as hard cuts
+ *   (dissolves leave a double image, decision 13.62),
  * - punch-ins: every other cut zooms in a little, so the picture keeps moving,
- * - layout: the whole frame over a blurred copy ("blur", the usual gaming
- *   short look, nobody gets cut off) or a centre 9:16 crop ("crop"),
- * - a title at the top, word captions retimed to the edit, a progress bar,
- *   and loudness at -14 LUFS (what TikTok, Reels and Shorts expect).
+ * - layout: a centre square over a blurred copy ("focus", the default: the
+ *   picture is 1080 px tall instead of 608), the whole frame over the blur
+ *   ("blur", nobody gets cut off) or a centre 9:16 crop ("crop"),
+ * - a headline for the first seconds, word captions retimed to the edit, a
+ *   progress bar, and loudness at -14 LUFS (what TikTok, Reels and Shorts
+ *   expect).
  * Pure functions, so plans and ffmpeg arguments are testable without ffmpeg.
  */
 
-export type ShortLayout = "blur" | "crop"
+export type ShortLayout = "focus" | "blur" | "crop"
+
+/** Seconds the headline stays on screen before it fades out. */
+export const TITLE_SECONDS = 3
 
 /** The planned clip that stands for the whole-video "best moments" short. */
 export const BEST_CLIP_ID = "best"
 
 /**
  * Editing tones (13.57): transitions, effects, colour grade, zoom strength
- * and the music mood that fit together. FFmpeg filters only.
+ * and the music mood that fit together. FFmpeg filters only. Since 13.62
+ * only the cinematic tone has a transition, a dip to black: crossfades
+ * showed two frames at once, and white flashes on every cut looked cheap.
  */
 export const TONES = {
   hype: {
-    transition: { kind: "smoothleft", seconds: 0.25 },
-    flash: true,
-    grade: "eq=saturation=1.3:contrast=1.08",
+    transition: null,
+    flash: false,
+    grade: "eq=saturation=1.15:contrast=1.05",
     punch: 1.12,
     music: "hype",
   },
@@ -41,14 +49,14 @@ export const TONES = {
     music: "funny",
   },
   emotional: {
-    transition: { kind: "fade", seconds: 0.5 },
+    transition: null,
     flash: false,
     grade: "eq=saturation=0.75:contrast=1.04,vignette=PI/4",
     punch: 1.04,
     music: "emotional",
   },
   cinematic: {
-    transition: { kind: "fadeblack", seconds: 0.4 },
+    transition: { kind: "fadeblack", seconds: 0.3 },
     flash: false,
     grade: "eq=contrast=1.08:saturation=0.95,vignette=PI/5",
     punch: 1.08,
@@ -105,6 +113,12 @@ export type ShortOptions = {
   /** Kept around each spoken run (s), so words are not clipped. */
   pad: number
   hook: boolean
+  /**
+   * A cold-open hook must start at least this many seconds after the first
+   * word: an earlier line plays within seconds anyway, and replaying it
+   * wastes a 15 s short (13.62).
+   */
+  hookAfter: number
   /** The shortest edit (s): sparse talk keeps the action between lines. */
   minSeconds?: number
 }
@@ -113,6 +127,7 @@ export const SHORT_DEFAULTS: ShortOptions = {
   maxGap: 0.45,
   pad: 0.12,
   hook: true,
+  hookAfter: 6,
 }
 
 const HOOK_WORDS =
@@ -212,10 +227,15 @@ export function planShort(
   let hookText: string | null = null
   if (options.hook) {
     const sentences = toSentences(inside)
-    let best = -Infinity
+    // A cold open must beat the clip's own opening line (13.62).
+    const opening = sentences[0]
+    let best = opening
+      ? hookScore(opening.text, opening.end - opening.start)
+      : -Infinity
     for (const [index, s] of sentences.entries()) {
       // The opening line already opens the clip; a hook must come later.
-      if (index === 0) continue
+      if (index === 0 || s.start - inside[0]!.start < options.hookAfter)
+        continue
       const score = hookScore(s.text, s.end - s.start)
       if (score > best && score >= 4) {
         best = score
@@ -264,6 +284,11 @@ export function planShort(
   }
 }
 
+/** The best-of length: the job's longest clip, 15 to 60 s (13.62). */
+export function bestOfSeconds(maxSeconds: number): number {
+  return Math.min(60, Math.max(15, Math.round(maxSeconds || 60)))
+}
+
 /**
  * The "best moments" short (13.57): for videos without one clear highlight.
  * Scores every sentence (hook score, loudness, density) and every loud
@@ -277,8 +302,8 @@ export function planBestOf(
   duration: number,
   target = 60,
   pad = 0.15,
-  /** Seconds a transition takes off each cut (the hype overlap). */
-  perCut = 0.25
+  /** Seconds a transition takes off each cut (0 for hard cuts). */
+  perCut = 0
 ): ShortPlan {
   const loudness = (start: number, end: number) => {
     const from = Math.max(0, Math.floor(start))
@@ -319,11 +344,21 @@ export function planBestOf(
         text: null,
       })
 
+  // Short targets (30 s or less): about one moment per 4 s, each at least
+  // 2 s, so a 20 s short is 5 beats, not 11 flashes (13.62).
+  const brief = target <= 30
+  const most = brief ? Math.max(3, Math.round(target / 4)) : Infinity
+  const shortest = brief ? 2 : 0
   const chosen: Moment[] = []
   let total = 0
   for (const m of moments.sort((a, b) => b.score - a.score)) {
-    if (total >= target) break
+    if (total >= target || chosen.length >= most) break
+    if (m.end - m.start < shortest) continue
     if (chosen.some((c) => m.start < c.end + 0.3 && m.end > c.start - 0.3))
+      continue
+    // Short targets (15-20 s) skip a moment that would overshoot by more
+    // than 15 %, and try the next one.
+    if (chosen.length && total + m.end - m.start - perCut > target * 1.15)
       continue
     chosen.push(m)
     total += m.end - m.start - perCut
@@ -333,7 +368,7 @@ export function planBestOf(
   if (total < target * 0.9) {
     const byLoudness = [...energy.entries()].sort((a, b) => b[1] - a[1])
     for (const [t, e] of byLoudness) {
-      if (total >= target * 0.95 || e <= 0) break
+      if (total >= target * 0.95 || e <= 0 || chosen.length >= most) break
       const m: Moment = {
         start: Math.max(0, t - 1),
         end: Math.min(duration, t + 2),
@@ -495,21 +530,23 @@ export function zoomFor(
 const sec = (n: number) => n.toFixed(3)
 
 /**
- * The whoosh track (13.61): band-passed noise shaped into a 0.4 s whoosh,
- * placed 0.15 s before each cut, as one 48 kHz stereo 16-bit WAV the length
- * of the short. Synthesized here rather than by FFmpeg: inside the edit graph
- * it deadlocked, and as a separate filter graph it ran at 0.15x speed.
- * The noise is seeded, so the same cuts always give the same track.
+ * The whoosh track (13.61): band-passed noise shaped into a 0.45 s whoosh
+ * that swells into the cut, placed 0.2 s before each scene change, as one
+ * 48 kHz stereo 16-bit WAV the length of the short. Synthesized here rather
+ * than by FFmpeg: inside the edit graph it deadlocked, and as a separate
+ * filter graph it ran at 0.15x speed. The noise is seeded, so the same cuts
+ * always give the same track. Since 13.62 it sits about 12 dB lower, under
+ * the voice, and only on scene changes (`sceneCuts`).
  */
 export function sfxTrackWav(cuts: number[], duration: number): Buffer {
   const rate = 48000
   const frames = Math.max(1, Math.round(duration * rate))
   const mix = new Float32Array(frames)
-  const length = Math.round(0.4 * rate)
-  const fadeIn = 0.12 * rate
-  // One-pole filters: high-pass at 500 Hz, low-pass at 5 kHz.
-  const hp = Math.exp((-2 * Math.PI * 500) / rate)
-  const lp = 1 - Math.exp((-2 * Math.PI * 5000) / rate)
+  const length = Math.round(0.45 * rate)
+  const fadeIn = 0.25 * rate
+  // One-pole filters: high-pass at 400 Hz, low-pass at 3.5 kHz (soft, airy).
+  const hp = Math.exp((-2 * Math.PI * 400) / rate)
+  const lp = 1 - Math.exp((-2 * Math.PI * 3500) / rate)
   let seed = 0x9e3779b9
   const noise = () => {
     seed ^= seed << 13
@@ -527,12 +564,15 @@ export function sfxTrackWav(cuts: number[], duration: number): Buffer {
     prevIn = x
     prevHigh = high
     low += lp * (high - low)
+    // Eased swell into the cut, quicker tail after it.
     const envelope =
-      i < fadeIn ? i / fadeIn : 1 - (i - fadeIn) / (length - fadeIn)
-    whoosh[i] = low * envelope * 0.55
+      i < fadeIn
+        ? (i / fadeIn) ** 2
+        : (1 - (i - fadeIn) / (length - fadeIn)) ** 1.5
+    whoosh[i] = low * envelope * 0.16
   }
   for (const t of cuts) {
-    const at = Math.max(0, Math.round((t - 0.15) * rate))
+    const at = Math.max(0, Math.round((t - 0.2) * rate))
     for (let i = 0; i < length && at + i < frames; i++)
       mix[at + i] = mix[at + i]! + whoosh[i]!
   }
@@ -565,6 +605,29 @@ export function cutTimes(segments: Segment[], overlap: number): number[] {
   for (const [i, s] of segments.entries()) {
     if (i > 0) out.push(r2(t))
     t += s.end - s.start - overlap
+  }
+  return out
+}
+
+/**
+ * The cuts that change scene (13.62): the edit jumps more than `jump`
+ * seconds in the source (or goes back, like a cold-open hook). Jump cuts
+ * that only drop a pause or a filler stay silent, as an editor keeps them.
+ * At most one every `spacing` seconds, none in the first second.
+ */
+export function sceneCuts(
+  segments: Segment[],
+  overlap: number,
+  jump = 3,
+  spacing = 4
+): number[] {
+  const times = cutTimes(segments, overlap)
+  const out: number[] = []
+  for (const [i, t] of times.entries()) {
+    const gap = segments[i + 1]!.start - segments[i]!.end
+    if (Math.abs(gap) <= jump || t < 1) continue
+    if (out.length && t - out[out.length - 1]! < spacing) continue
+    out.push(t)
   }
   return out
 }
@@ -662,23 +725,39 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
     )
   if (tone) parts.push(`[vc]${tone.grade}[vg]`)
   const graded = tone ? "vg" : "vc"
-  if (o.layout === "blur")
-    parts.push(
-      `[${graded}]split[bgs][fgs]`,
-      "[bgs]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2,eq=brightness=-0.1[bg]",
-      "[fgs]scale=1080:-2:flags=lanczos[fg]",
-      "[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[lay]"
-    )
-  else
+  // Height of the picture over the blur: the square (focus) or the whole
+  // frame scaled to 1080 wide (blur); the full 1920 for the crop layout.
+  const picture =
+    o.layout === "focus"
+      ? 1080
+      : o.layout === "blur"
+        ? Math.round((1080 * frame.h) / frame.w / 2) * 2
+        : 1920
+  if (o.layout === "crop")
     parts.push(
       `[${graded}]crop=w=min(iw\\,ih*9/16):h=min(ih\\,iw*16/9),scale=1080:1920:flags=lanczos,setsar=1[lay]`
     )
+  else
+    parts.push(
+      `[${graded}]split[bgs][fgs]`,
+      "[bgs]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2,eq=brightness=-0.1[bg]",
+      o.layout === "focus"
+        ? "[fgs]crop=w=min(iw\\,ih):h=min(iw\\,ih),scale=1080:1080:flags=lanczos,unsharp=5:5:0.35[fg]"
+        : "[fgs]scale=1080:-2:flags=lanczos[fg]",
+      "[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[lay]"
+    )
   let last = "lay"
   if (o.title) {
+    // The headline (13.62): centred in the band above the picture, in for
+    // the first TITLE_SECONDS, fading in over 0.15 s and out over 0.3 s.
+    const y =
+      picture < 1920 ? `${(1920 - picture) / 4}-text_h/2` : "h*0.12"
+    const out = TITLE_SECONDS - 0.3
     parts.push(
-      `[${last}]drawtext=fontfile=${o.title.fontFile}:textfile=${o.title.textFile}:` +
-        "fontcolor=white:fontsize=62:line_spacing=12:box=1:boxcolor=black@0.6:boxborderw=26:" +
-        "x=(w-text_w)/2:y=h*0.16[ttl]"
+      `[${last}]drawtext=fontfile=${o.title.fontFile}:textfile=${o.title.textFile}:text_align=C:` +
+        "fontcolor=white:fontsize=72:line_spacing=12:box=1:boxcolor=black@0.6:boxborderw=26:" +
+        `x=(w-text_w)/2:y=${y}:enable='lt(t,${TITLE_SECONDS})':` +
+        `alpha='if(lt(t,0.15),t/0.15,if(lt(t,${out}),1,(${TITLE_SECONDS}-t)/0.3))'[ttl]`
     )
     last = "ttl"
   }

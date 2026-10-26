@@ -4,7 +4,7 @@
  * uses: GET /system_stats, GET /object_info, POST /prompt,
  * GET /history/{id}, GET /view, POST /upload/image, GET|POST /queue,
  * POST /interrupt, plus the Artifix node's GET /artifix/lora_info and
- * ComfyUI's GET /view_metadata/loras (decision 13.62). A prompt finishes on
+ * ComfyUI's GET /view_metadata/loras (decision 13.63). A prompt finishes on
  * the second /history poll with a 1x1 PNG (SaveImage) or a small MP4
  * (VHS_VideoCombine). Prompt text markers: [mock:error] fails a node,
  * [mock:oom] runs out of GPU memory, [mock:corrupt] returns broken files.
@@ -60,7 +60,7 @@ export function mockObjectInfo({ missing = [] } = {}) {
     "EmptySD3LatentImage", "CLIPLoader", "ModelSamplingSD3", "EmptyHunyuanLatentVideo", "VHS_VideoCombine", "CLIPVisionLoader",
     "CLIPVisionEncode", "WanFunInpaintToVideo", "UltimateSDUpscale", "VAEDecode", "KSamplerAdvanced", "WanImageToVideo",
     "Wan22ImageToVideoLatent", "ArtifixUpscaleFrames",
-    // Z-Image, Qwen Image Edit and MiniMax H3 templates (13.63: scene keyframes).
+    // Z-Image, Qwen Image Edit and MiniMax H3 templates (13.64: scene keyframes).
     "BasicGuider", "BasicScheduler", "CFGNorm", "FluxKontextImageScale", "FluxKontextMultiReferenceLatentMethod",
     "KSamplerSelect", "MiniMaxH3ImageToVideo", "ModelSamplingAuraFlow", "RandomNoise", "SamplerCustomAdvanced",
     "TextEncodeQwenImageEditPlus", "VAEDecodeAudio", "VAEEncode",

@@ -1,4 +1,4 @@
-"""Tests for comfyui/artifix_nodes/lora_info.py (decision 13.62).
+"""Tests for comfyui/artifix_nodes/lora_info.py (decision 13.63).
 
 Run: python3 -I tests/python/test_lora_info.py (tests/local-gpu-video.test.mjs
 runs it when python3 is installed). Plain unittest, no ComfyUI or torch.

@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto"
 
 /**
- * Owner package keys (decision 13.64). Each package has a random id; its
+ * Owner package keys (decision 13.65). Each package has a random id; its
  * AES-256 key is HMAC-SHA256(OWNER_PACKAGE_SECRET, id + owner email), so
  * the site can rebuild it without storing anything, and only for the
  * package's own owner. scripts/owner-install.mjs computes the same.

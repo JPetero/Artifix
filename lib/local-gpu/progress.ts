@@ -1,5 +1,5 @@
 /**
- * Live progress from ComfyUI's WebSocket (/ws?clientId=…, decision 13.62):
+ * Live progress from ComfyUI's WebSocket (/ws?clientId=…, decision 13.63):
  * `execution_start`, `executing` (the node now running), `progress` (sampler
  * step value/max) and `execution_cached`. ComfyUI reports progress only
  * there; /history has nothing until a prompt ends. Kept in memory per

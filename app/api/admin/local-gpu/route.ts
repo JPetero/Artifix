@@ -64,9 +64,9 @@ import { planScenes, SCENE_LENGTHS } from "@/lib/local-gpu/scenes"
  * GET: jobs with live progress, characters, scene presets, the LoRA
  * library (+ connection, models and missing nodes with ?status=1).
  * POST (multipart): action submit | batch (prompt lines × variations,
- * 13.60) | longform | scenes (long videos from keyframes, 13.63) | cancel |
+ * 13.60) | longform | scenes (long videos from keyframes, 13.64) | cancel |
  * retry | export | character-save | character-default | character-delete |
- * preset-save | preset-delete | lora-inspect | lora-update (13.62).
+ * preset-save | preset-delete | lora-inspect | lora-update (13.63).
  * Admin runs cost 0 credits: nothing here touches the ledger.
  */
 
@@ -448,7 +448,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return fail(400, (error as Error).message)
   }
-  // LoRA ↔ model architecture (13.62): refuse what cannot apply, record what
+  // LoRA ↔ model architecture (13.63): refuse what cannot apply, record what
   // cannot be verified. Long-form LoRAs ride the continuation model.
   const loraCheck = params.loras?.length
     ? await checkLoras({
@@ -667,7 +667,7 @@ async function saveCharacter(
   return NextResponse.json({ character })
 }
 
-/** Image workflows a scene keyframe can come from (13.63). */
+/** Image workflows a scene keyframe can come from (13.64). */
 const KEYFRAME_WORKFLOWS: WorkflowId[] = [
   "qwen-edit",
   "z-image",
@@ -685,7 +685,7 @@ const SCENE_VIDEO_WORKFLOWS: WorkflowId[] = [
 ]
 
 /**
- * scenes (13.63): one long video from scene lines. Every segment starts from
+ * scenes (13.64): one long video from scene lines. Every segment starts from
  * a fresh keyframe of the character: her image LoRA (z-image, SDXL, Flux),
  * or the same person edited into the scene from a reference photo (Qwen
  * Image Edit), then up to `chain` clips continue from last frames.

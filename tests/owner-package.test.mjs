@@ -9,7 +9,7 @@ import { after, before, beforeEach, test } from "node:test"
 import * as pkg from "../scripts/owner-install.mjs"
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// The owner package unlocked with Google Authenticator (decision 13.64): the
+// The owner package unlocked with Google Authenticator (decision 13.65): the
 // real /api/owner-package/unlock route and the real installer over HTTP.
 // Seams: the env, the users collection, the code check (tested against
 // MongoDB in two-factor.test.mjs), the rate limiter and the security

@@ -8,7 +8,7 @@ import { after, before, test } from "node:test"
 import { createMockComfy } from "../scripts/mock-comfyui/mock.mjs"
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// Local GPU video production (decision 13.62): LoRA ↔ model architecture,
+// Local GPU video production (decision 13.63): LoRA ↔ model architecture,
 // LoRAs on both Wan 14B experts, Wan 2.2 14B text to video, motion prompts,
 // scene presets, batches, the one-prompt-at-a-time queue, lost prompts,
 // readable GPU errors, output integrity, live progress and export.

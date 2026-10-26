@@ -7,7 +7,7 @@ time and scales each result straight down to the target long side (1920 for
 only the finished 1080p frames. Same tiled_scale call as the built-in node,
 so the per-frame result is identical.
 
-GET /artifix/lora_info (decision 13.62, lora_info.py): reads a LoRA's
+GET /artifix/lora_info (decision 13.63, lora_info.py): reads a LoRA's
 safetensors header (tensor shapes + training metadata) so Artifix can check
 which model architecture it belongs to. Read-only; weights are never loaded.
 

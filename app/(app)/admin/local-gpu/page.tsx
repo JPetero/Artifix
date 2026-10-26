@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Local GPU · Admin" }
  */
 export default async function LocalGpuPage() {
   await requireAdminPage()
-  // Admin + 2FA, LOCAL_GPU_URL, and the owner lock when installed (13.63).
+  // Admin + 2FA, LOCAL_GPU_URL, and the owner lock when installed (13.64).
   const access = await localGpuAccess()
   const workflows: StudioWorkflow[] = WORKFLOW_IDS.map((id) => {
     const spec = WORKFLOWS[id]

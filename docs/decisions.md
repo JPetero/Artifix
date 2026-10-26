@@ -2720,7 +2720,18 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **4K sources:** each segment is first cut to a 1080p CRF 12 proxy, one at a time, then the edit runs on the proxies. Decoding a 4K source once per transition ran out of memory.
 - **Whoosh track:** synthesized in Node (`sfxTrackWav`: seeded band-passed noise, 0.4 s, 0.15 s before each cut) and mixed in as one WAV input. Built inside the edit graph it deadlocked FFmpeg (found by bisecting the graph); as a separate FFmpeg graph it ran at 0.15x speed.
 - **Status:** Built and tested; a 2-clip real render (c1 + best) is the owner's quality check.
-### 13.62 Local video production: LoRA architecture, Wan 14B text to video, live progress
+
+### 13.62 Shorts the owner would post: headline, hard cuts, focus layout, quiet whooshes
+
+- **Owner's review of the 13.61 render:** a line of dialogue stayed at the top for the whole short (cut off mid-sentence), whooshes were too loud and on every cut, and it did not look like a paid editor's work. Target length for now: 10-20 s.
+- **Headline:** written by the local AI (Ollama, `lib/clipper/headline.ts`): 3-6 words that tease the moment and never repeat dialogue. Shown for the first 3 s (fade in 0.15 s, out 0.3 s), centred in the band above the picture, lines centred. Without the local AI the short has no headline (an AI planner's title is used when there is one).
+- **Cuts:** hard jump cuts for every tone except cinematic (a 0.3 s dip to black). The crossfade showed two frames at once; white flashes on every cut looked cheap.
+- **Cold open:** only when the line starts 6 s or more after the first word and scores higher than the clip's own opening line. A 15 s short no longer replays its second sentence.
+- **Whooshes:** about 12 dB quieter, softer (400 Hz-3.5 kHz, eased swell), only on scene changes (a jump of more than 3 s in the source, at most one per 4 s, none in the first second). Jump cuts that drop a pause stay silent.
+- **Layout:** new default "focus": a centre square at 1080×1080 over the blurred frame (the old "blur" layout showed the game at 1080×608). "blur" and "crop" remain.
+- **Best of:** its length follows the job's longest clip (15-60 s). Up to 30 s it uses about one moment per 4 s, each at least 2 s. A 10-20 s best-of of unrelated lines still reads choppy; single-moment clips are the better 10-20 s product.
+- **Status:** Built and tested; a 16 s render of the Call of Duty test clip went to the owner for review.
+### 13.63 Local video production: LoRA architecture, Wan 14B text to video, live progress
 
 - **Brief:** the owner's video extension brief (2026-10-26). Extend the Local GPU studio for text and image to video with the existing LoRA library, batches and real progress, without replacing anything.
 - **Found:** LoRAs were matched only by loader type. Wan 1.3B, 5B and 14B, Z-Image, Qwen and H3 all load through UNETLoader, so a wrong-size LoRA silently did nothing. Wan 2.2 14B took character LoRAs on the high-noise expert only. The runner sent every queued job to ComfyUI at once, and a prompt lost in a ComfyUI restart stayed "running" forever. There was no progress, no batch, no Wan 14B text to video, and no way to animate an output.
@@ -2729,7 +2740,7 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Not done:** no model downloads (the brief needs the owner's approval; Wan 2.2 14B T2V is about 31 GB with Lightning). No real-inference run: this session had no GPU, its network blocked the CUDA/CPU torch install, and it had no model files.
 - **Status:** Built; tested in code (mock ComfyUI with WebSocket, real ffmpeg, the Python node) and statically against ComfyUI source and templates 0.11.96. Real inference waits for the owner's PC.
 
-### 13.63 Owner package, default character and long scene videos
+### 13.64 Owner package, default character and long scene videos
 
 - **Owner's ask (2026-10-26):** an installable, encrypted package only the owner can install and use. Every generation should carry the character's LoRA. Videos of 5, 10 or 20 minutes should keep one consistent face, on the owner's own hardware, with quality before speed.
 - **What:**
@@ -2742,7 +2753,7 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Not done:** no test on the owner's PC or with Maya's files (the owner is away and this session cannot reach the PC). The package was built and installed in this container only; Windows `reg` MachineGuid reading is untested. No promise of 1:1 prompt following: open video models do not do that.
 - **Status:** Built; tested in code (planner, real ffmpeg stitching including chunks, scene jobs against the mock ComfyUI, auto-retry, lock, package encryption, tamper and owner checks) and in Chromium against the studio UI with a stubbed API.
 
-### 13.64 Owner package unlocked with Google Authenticator
+### 13.65 Owner package unlocked with Google Authenticator
 
 - **Owner's ask (2026-10-26):** install with Google Authenticator instead of a password; reset through the owner email (peterojosh@gmail.com).
 - **Why online:** a 6-digit code cannot protect a file offline; anyone with the file could try all million codes. So the site checks the code, as it does at sign-in, and releases the key.
@@ -2751,6 +2762,6 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `POST /api/owner-package/unlock` answers `{ key }` for an admin with an enrolled authenticator and a valid code (TOTP accepted once, shared with sign-in, or a recovery code once; `verifyAuthenticatorCode`).
   - Limits: 5 attempts per package per 15 minutes, 20 per IP per hour. Refusals all read the same, and each unlock and wrong code is a security event emailed to `OWNER_RECOVERY_EMAIL`.
   - The route is 404 without the secret. It is the one route handler without a session: the authenticator code is the credential.
-  - `pnpm owner:package` defaults to v2 (secret + `APP_URL` from `.env.local`); `--password` keeps 13.63's offline password mode, and the installer opens both.
+  - `pnpm owner:package` defaults to v2 (secret + `APP_URL` from `.env.local`); `--password` keeps 13.64's offline password mode, and the installer opens both.
 - **Reset:** a lost authenticator is reset through the existing admin 2FA recovery (recovery codes, SMS reset, operator reset; all reported to the owner email). The new authenticator unlocks existing packages, since the site checks whichever is enrolled.
 - **Status:** Built. The route and installer are tested together over HTTP with stubbed storage. The database-backed code check is in `tests/two-factor.test.mjs`; it skips in this sandbox because the MongoDB binary download is blocked. Live use needs `OWNER_PACKAGE_SECRET` on Vercel and a redeploy.

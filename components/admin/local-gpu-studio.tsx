@@ -144,7 +144,7 @@ type Job = {
   scenes?: { clips: number; targetSeconds: number }
   source?: { job: string; file: string }
   warnings?: string[]
-  /** ComfyUI's live progress for the running step (decision 13.62). */
+  /** ComfyUI's live progress for the running step (decision 13.63). */
   live?: {
     node: string | null
     value?: number
@@ -494,7 +494,7 @@ function LoraAndLabel({
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Field label="Character preset">
-        {/* The default character is preselected (13.63); None opts out. */}
+        {/* The default character is preselected (13.64); None opts out. */}
         <select
           key={characters.find((c) => c.isDefault)?.id ?? "none"}
           name="character"
@@ -902,7 +902,7 @@ const KEYFRAME_SOURCES: { id: string; label: string }[] = [
 ]
 
 /**
- * Long videos (decision 13.63): scene lines → keyframes of the character →
+ * Long videos (decision 13.64): scene lines → keyframes of the character →
  * clips → one seamless file. Shows the plan and, once this PC has finished
  * clips of the chosen model, how long it will take here.
  */

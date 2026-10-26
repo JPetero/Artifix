@@ -44,7 +44,7 @@ end. Rendering the shipped examples is not completion.
   `webhooks/higgsfield`, `cron/reconcile`, and `webhooks/paddle` (Phase 5,
   Paddle since decision 13.39), and `owner-package/unlock`, which the owner
   package installer calls with an authenticator code instead of a session
-  (decision 13.64)).
+  (decision 13.65)).
 - `layouts/generator.tsx` — the generator page (`/image`, `/video`,
   `/audio`, decision 13.7). Read `layouts/AGENTS.md` before changing its
   structure. Its parts and pure rules live in `components/generator/`.

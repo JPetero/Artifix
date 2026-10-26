@@ -150,7 +150,7 @@ export function createComfyClient(options: ComfyClientOptions) {
         "/queue"
       ),
     /**
-     * A LoRA's safetensors header, read-only (decision 13.62): tensor shapes
+     * A LoRA's safetensors header, read-only (decision 13.63): tensor shapes
      * and metadata from the Artifix node route, else the training metadata
      * alone from ComfyUI's built-in /view_metadata. Null when neither has it.
      */

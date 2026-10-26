@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
 /**
- * Owner lock (decision 13.63). The owner package's installer writes
+ * Owner lock (decision 13.64). The owner package's installer writes
  * `<dataDir>/owner.lock`: the owner's email and a hash of this PC's machine
  * id. While it exists, Local GPU mode answers only that account, on that
  * PC; anyone else gets "not found", another PC gets a refusal. No lock file

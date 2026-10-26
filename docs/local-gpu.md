@@ -228,7 +228,7 @@ Artifix's studio has MiniMax H3 text-to-video and image-to-video (with sound, 10
 
 Restart ComfyUI after downloading. On an 8 GB GPU with 16 GB RAM the weights stream from disk: it works, but slowly (hours per clip). 64 GB RAM or a 24–32 GB GPU makes it practical. License: the MiniMax H3 Community License does not allow use in the EU, UK, US or South Korea, and products must show "MiniMax H3".
 
-## Video production: LoRAs, progress, export (decision 13.62)
+## Video production: LoRAs, progress, export (decision 13.63)
 
 The Generate panel has three modes: **Text to video**, **Image to video** and **Image**. Video modes add a subject-motion field and a camera move (static, push in, pull out, pan, tilt, orbit, handheld, tracking, crane). Wan and MiniMax H3 take motion only from the prompt, so these become plain prompt sentences; they are not a camera-control model.
 
@@ -246,7 +246,7 @@ Wan 2.2 14B text to video (`wan22-14b-t2v`, `wan22-14b-t2v-lightning`) follows C
 **LoRA compatibility.** A LoRA only works on the architecture it was trained for. ComfyUI quietly skips keys that do not match, so an SDXL, Z-Image or Wan 1.3B LoRA "loads" into Wan 14B and changes nothing. The studio therefore:
 - reads each LoRA's safetensors header (tensor names and shapes, plus training metadata) through `GET /artifix/lora_info`, a read-only route in the Artifix ComfyUI node (`comfyui/artifix_nodes`; update your copy). Without the node it falls back to ComfyUI's own `/view_metadata` (metadata only), then to the file name;
 - refuses a submission whose LoRA is known to be another architecture (shapes, metadata or your override), and accepts unverified ones with a warning on the job;
-- puts character LoRAs on **both** Wan 2.2 14B experts (high and low noise). Before 13.62 only the high-noise expert got them;
+- puts character LoRAs on **both** Wan 2.2 14B experts (high and low noise). Before 13.63 only the high-noise expert got them;
 - applies a character preset's model and LoRAs only to workflows of the same architecture (set it in the preset's Architecture field; older presets fall back to their model file name).
 
 The **LoRA library** panel lists every LoRA, what was detected and how, and lets you set an architecture override, trigger words, a default strength and notes. These live in `.data/local-gpu/lora-library.json`; the LoRA files are never opened for writing. To use a character trained for images in video, train a Wan LoRA of the target size (musubi-tuner or AI Toolkit on 15–40 clips or images of the same fictional adult character), or generate the character's image with its image LoRA and animate it with **Animate** (image to video keeps the face from the start frame).
@@ -261,11 +261,11 @@ The **LoRA library** panel lists every LoRA, what was detected and how, and lets
 
 **Content scope.** Fictional adults, non-explicit content (decision 13.60). Every prompt, motion line, preset, trigger word and LoRA file name passes the minor filter, and images to animate keep their attestation. Check each model's and LoRA's licence and the rules of the platform you publish on.
 
-**Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.62 workflow.
+**Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.63 workflow.
 
-## Owner package, default character and long videos (decision 13.63)
+## Owner package, default character and long videos (decision 13.64)
 
-**Owner package (install it on your own PC).** The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots, encrypted with AES-256-GCM. By default it is unlocked with **Google Authenticator**, the same authenticator as your admin sign-in (decision 13.64).
+**Owner package (install it on your own PC).** The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots, encrypted with AES-256-GCM. By default it is unlocked with **Google Authenticator**, the same authenticator as your admin sign-in (decision 13.65).
 
 One-time setup:
 1. Put the same random `OWNER_PACKAGE_SECRET` (32+ characters) in `.env.local` and in the site's Vercel settings, then redeploy.

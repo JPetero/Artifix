@@ -194,7 +194,8 @@ export async function POST(request: Request) {
         reframe: body.reframe === "original" ? "original" : "vertical",
         fade: body.fade === true,
         style: body.style === "short" ? "short" : "plain",
-        layout: body.layout === "crop" ? "crop" : "blur",
+        layout:
+          body.layout === "crop" || body.layout === "blur" ? body.layout : "focus",
         tone: TONE_IDS.includes(body.tone as Tone)
           ? (body.tone as Tone)
           : "auto",

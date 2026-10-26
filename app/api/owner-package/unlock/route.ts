@@ -8,7 +8,7 @@ import { PACKAGE_ID, packageKey } from "@/lib/owner-package/key"
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit"
 
 /**
- * POST /api/owner-package/unlock (decision 13.64): the owner package
+ * POST /api/owner-package/unlock (decision 13.65): the owner package
  * installer sends { packageId, email, code }; the key comes back only for
  * an admin account with an enrolled authenticator, a valid code (TOTP once,
  * or a recovery code) and the package's own owner email (it is part of the

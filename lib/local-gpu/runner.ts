@@ -28,7 +28,7 @@ import { buildWorkflow, resolveParams } from "./workflows"
  * An unreachable ComfyUI leaves jobs as they are (overnight runs survive a
  * restart of ComfyUI); any other error fails the job, which can be retried.
  *
- * Decision 13.62: at most `maxInFlight` prompts sit in ComfyUI at a time
+ * Decision 13.63: at most `maxInFlight` prompts sit in ComfyUI at a time
  * (default 1: one GPU, one job), so "queued" means queued here and cancel or
  * retry never races ComfyUI's own queue; a prompt ComfyUI lost (restart,
  * cleared queue) fails instead of running forever; every output is checked
@@ -37,7 +37,7 @@ import { buildWorkflow, resolveParams } from "./workflows"
 
 export const CLIENT_ID = "artifix-local-gpu"
 
-/** Automatic retries per step of a long-form or scenes job (13.63). */
+/** Automatic retries per step of a long-form or scenes job (13.64). */
 export const AUTO_RETRIES = 2
 
 /** Polls without a history entry or queue slot before a prompt counts as lost. */
@@ -389,7 +389,7 @@ export function createRunner(deps: {
   }
 
   /**
-   * Scenes (13.63): seamless cuts inside a segment, crossfades between
+   * Scenes (13.64): seamless cuts inside a segment, crossfades between
    * segments, in chunks of 24 clips (near-lossless), then one final pass
    * with the label and metadata. Finished chunks are reused on a retry.
    */
