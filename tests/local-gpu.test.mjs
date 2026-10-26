@@ -180,6 +180,47 @@ test("Wan 2.2 upscales every frame to 1080p before encoding (13.52)", () => {
   assert.ok(!wf.requiredNodes("wan-t2v").includes("ArtifixUpscaleFrames"))
 })
 
+test("MiniMax H3: its frame grid, sizes, sound and 1080p (13.53)", () => {
+  const p = wf.resolveParams("minimax-h3-t2v", { prompt: "x" })
+  assert.deepEqual([p.width, p.height, p.frames, p.fps, p.steps], [1344, 768, 124, 24, 20])
+  assert.equal(p.sampler, "res_multistep")
+  // Frames snap to the model's 17k+5 grid, up to 362 (~15 s).
+  assert.equal(wf.resolveParams("minimax-h3-t2v", { prompt: "x", frames: 130 }).frames, 124)
+  assert.equal(wf.resolveParams("minimax-h3-t2v", { prompt: "x", frames: 999 }).frames, 362)
+  // Wan keeps its own 4n+1 rule.
+  assert.equal(wf.resolveParams("wan22-t2v", { prompt: "x", frames: 120 }).frames, 121)
+  const g = wf.buildWorkflow("minimax-h3-i2v", wf.resolveParams("minimax-h3-i2v", { prompt: "x", image: "start.png" }), "j")
+  const h3 = Object.values(g).find((n) => n.class_type === "MiniMaxH3ImageToVideo")
+  assert.equal(h3.inputs.length, 124)
+  assert.deepEqual(h3.inputs.first_frame, ["14", 0])
+  const combine = Object.values(g).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.deepEqual(combine.inputs.audio, ["12", 0])
+  assert.deepEqual(combine.inputs.images, ["up_frames", 0])
+  assert.ok(wf.WORKFLOWS["minimax-h3-t2v"].label.includes("MiniMax H3"))
+  // Missing model files give a download message; listed files clear it.
+  assert.equal(wf.missingFiles("minimax-h3-t2v", {}).missing.length, 4)
+  assert.match(wf.missingFiles("minimax-h3-t2v", {}).message, /huggingface\.co\/Comfy-Org\/MiniMax-H3/)
+  const listed = (input, files) => ({ input: { required: { [input]: [files] } } })
+  const info = {
+    UNETLoader: listed("unet_name", ["minimax_h3_fl2va_pruned_int8_convrot.safetensors"]),
+    CLIPLoader: listed("clip_name", ["qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"]),
+    VAELoader: listed("vae_name", ["minimax_h3_video_vae_int8_convrot.safetensors", "minimax_h3_audio_vae_fp32.safetensors"]),
+  }
+  assert.equal(wf.missingFiles("minimax-h3-t2v", info).message, undefined)
+  assert.equal(wf.missingFiles("wan22-t2v", {}).message, undefined)
+})
+
+test("long-form plans per family: Wan 2.2, H3 or Wan 2.1", async () => {
+  const lf = await import("../lib/local-gpu/longform.ts")
+  const plan = (family) => lf.planLongForm({ clips: 3, prompts: ["a"], frames: 124, fps: 24, crossfade: 0, startImage: false, family }).clips.map((c) => c.workflow)
+  assert.deepEqual(plan("h3"), ["minimax-h3-t2v", "minimax-h3-i2v", "minimax-h3-i2v"])
+  assert.deepEqual(plan("wan22"), ["wan22-t2v", "wan22-i2v", "wan22-i2v"])
+  assert.deepEqual(plan(undefined), ["wan-t2v", "wan-i2v", "wan-i2v"])
+  assert.equal(lf.isLongFormFamily("h3"), true)
+  assert.equal(lf.isLongFormFamily("sora"), false)
+  assert.equal(lf.planLongForm({ clips: 999, prompts: ["a"], frames: 121, fps: 24, crossfade: 0, startImage: false }).clips.length, 240)
+})
+
 test("missing custom nodes produce a setup message", () => {
   const available = new Set(
     Object.keys(mockObjectInfo({ missing: ["UnetLoaderGGUF"] }))

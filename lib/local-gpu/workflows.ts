@@ -1,4 +1,6 @@
 import fluxGguf from "./templates/flux-gguf.json" with { type: "json" }
+import h3I2v from "./templates/minimax-h3-i2v.json" with { type: "json" }
+import h3T2v from "./templates/minimax-h3-t2v.json" with { type: "json" }
 import sdxlFaceId from "./templates/sdxl-faceid.json" with { type: "json" }
 import sdxlI2i from "./templates/sdxl-i2i.json" with { type: "json" }
 import sdxlT2i from "./templates/sdxl-t2i.json" with { type: "json" }
@@ -30,6 +32,8 @@ export type WorkflowId =
   | "wan-i2v"
   | "wan22-t2v"
   | "wan22-i2v"
+  | "minimax-h3-t2v"
+  | "minimax-h3-i2v"
   | "upscale"
 
 /** Which object_info list feeds the main model selector. */
@@ -83,6 +87,10 @@ type WorkflowSpec = {
   faceDetail: boolean
   /** True when the 1080p frame upscale can run (Wan 2.2 video). */
   upscale1080?: boolean
+  /** Frame grid when not Wan's 4n+1 (offset + step·k, up to max). */
+  frameGrid?: { offset: number; step: number; max: number }
+  /** Size step and largest side when not the defaults (16 and 1280 for video). */
+  size?: { step: number; max: number }
   defaults: Partial<WorkflowParams>
 }
 
@@ -136,6 +144,33 @@ const WAN22_DEFAULTS: Partial<WorkflowParams> = {
     "cartoon, cgi, 3d render, plastic, waxy skin, oversaturated, overexposed, static frame, blurry details, morphing, warping, flicker, subtitles, text, watermark, low quality, jpeg artifacts, deformed hands, extra fingers, distorted face",
   model: "wan2.2_ti2v_5B_fp16.safetensors",
 }
+
+/**
+ * MiniMax H3 (decision 13.53), the official ComfyUI local workflow
+ * (comfyui_workflow_templates video_minimax_h3_t2v / i2v, Comfy-Org/MiniMax-H3
+ * files): 1344×768, 124 frames at 24 fps (~5 s, the model's 17k+5 grid),
+ * res_multistep / simple, 20 steps without the turbo LoRA, with sound. The
+ * pruned int8 model (21 GB) and the NVFP4 Qwen3-VL-32B encoder (15.7 GB) do
+ * not fit an 8 GB GPU with 16 GB RAM, so ComfyUI streams them from disk:
+ * same result, far slower; more RAM/VRAM makes it faster (13.50). License:
+ * MiniMax H3 Community License (not for the EU, UK, US or South Korea;
+ * show "MiniMax H3").
+ */
+const H3_DEFAULTS: Partial<WorkflowParams> = {
+  width: 1344,
+  height: 768,
+  frames: 124,
+  fps: 24,
+  steps: 20,
+  cfg: 1,
+  sampler: "res_multistep",
+  scheduler: "simple",
+  negative: "",
+  model: "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+}
+
+const H3_FRAMES = { offset: 5, step: 17, max: 362 }
+const H3_SIZE = { step: 32, max: 1344 }
 
 export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
   "sdxl-t2i": {
@@ -252,6 +287,37 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     upscale1080: true,
     defaults: WAN22_DEFAULTS,
   },
+  "minimax-h3-t2v": {
+    id: "minimax-h3-t2v",
+    label: "MiniMax H3 text to video (768p, ~5 s, with sound)",
+    output: "video",
+    template: h3T2v as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    faceReference: false,
+    lora: { node: "1", clip: false },
+    faceDetail: false,
+    upscale1080: true,
+    frameGrid: H3_FRAMES,
+    size: H3_SIZE,
+    defaults: H3_DEFAULTS,
+  },
+  "minimax-h3-i2v": {
+    id: "minimax-h3-i2v",
+    label: "MiniMax H3 image to video (768p, ~5 s, with sound)",
+    output: "video",
+    template: h3I2v as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    imageKey: "startImage",
+    faceReference: true,
+    lora: { node: "1", clip: false },
+    faceDetail: false,
+    upscale1080: true,
+    frameGrid: H3_FRAMES,
+    size: H3_SIZE,
+    defaults: H3_DEFAULTS,
+  },
   upscale: {
     id: "upscale",
     label: "Tiled upscale to 2K/4K (Ultimate SD Upscale)",
@@ -330,11 +396,20 @@ export function resolveParams(
     ...stripUndefined(input),
   }
   const video = spec.output === "video"
-  const step = video ? 16 : 8
+  const step = spec.size?.step ?? (video ? 16 : 8)
+  const maxSide = spec.size?.max ?? (video ? 1280 : 2048)
   const size = (v: unknown, fallback: number) =>
-    Math.round(clamp(v, 256, video ? 1280 : 2048, fallback) / step) * step
-  // Wan latents need 4n+1 frames.
-  const frames = Math.round((clamp(merged.frames, 5, 129, 81) - 1) / 4) * 4 + 1
+    Math.round(clamp(v, 256, maxSide, fallback) / step) * step
+  // Wan latents need 4n+1 frames; H3 uses its own grid (17k+5).
+  const grid = spec.frameGrid ?? { offset: 1, step: 4, max: 129 }
+  const frames =
+    Math.round(
+      (clamp(merged.frames, Math.max(5, grid.offset), grid.max, 81) -
+        grid.offset) /
+        grid.step
+    ) *
+      grid.step +
+    grid.offset
   const params: WorkflowParams = {
     prompt: String(merged.prompt ?? "").slice(0, 4000),
     negative: String(merged.negative ?? "").slice(0, 2000),
@@ -690,6 +765,78 @@ export const CUSTOM_NODE_PACKS: Record<string, { pack: string; url: string }> =
       url: "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite",
     },
   }
+
+/** A model file a workflow needs, with where it goes and where to get it. */
+export type RequiredFile = {
+  loader: string
+  input: string
+  file: string
+  folder: string
+  url: string
+  gb: number
+}
+
+const H3_HF = "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main"
+const H3_FILES: RequiredFile[] = [
+  {
+    loader: "UNETLoader",
+    input: "unet_name",
+    file: "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+    folder: "models/diffusion_models",
+    url: `${H3_HF}/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors`,
+    gb: 21,
+  },
+  {
+    loader: "CLIPLoader",
+    input: "clip_name",
+    file: "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    folder: "models/text_encoders",
+    url: `${H3_HF}/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`,
+    gb: 15.7,
+  },
+  {
+    loader: "VAELoader",
+    input: "vae_name",
+    file: "minimax_h3_video_vae_int8_convrot.safetensors",
+    folder: "models/vae",
+    url: `${H3_HF}/vae/minimax_h3_video_vae_int8_convrot.safetensors`,
+    gb: 2.8,
+  },
+  {
+    loader: "VAELoader",
+    input: "vae_name",
+    file: "minimax_h3_audio_vae_fp32.safetensors",
+    folder: "models/vae",
+    url: `${H3_HF}/vae/minimax_h3_audio_vae_fp32.safetensors`,
+    gb: 0.6,
+  },
+]
+
+/** Model files beyond the picked model (decision 13.53: MiniMax H3). */
+export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
+  "minimax-h3-t2v": H3_FILES,
+  "minimax-h3-i2v": H3_FILES,
+}
+
+/** Files ComfyUI does not list yet, with a download message. */
+export function missingFiles(
+  id: WorkflowId,
+  info: Record<string, { input?: { required?: Record<string, unknown> } }>
+): { missing: RequiredFile[]; message?: string } {
+  const missing = (REQUIRED_FILES[id] ?? []).filter((f) => {
+    const spec = info[f.loader]?.input?.required?.[f.input]
+    const options = Array.isArray(spec) && Array.isArray(spec[0]) ? spec[0] : []
+    return !options.includes(f.file)
+  })
+  if (!missing.length) return { missing }
+  const total = missing.reduce((sum, f) => sum + f.gb, 0)
+  return {
+    missing,
+    message: `Download ${missing.length} model file(s), about ${Math.round(total)} GB, into ComfyUI: ${missing
+      .map((f) => `${f.file} → ${f.folder} (${f.url})`)
+      .join("; ")}. Then restart ComfyUI. See docs/local-gpu.md.`,
+  }
+}
 
 /** Missing node classes, with a setup message naming the pack to install. */
 export function missingNodes(

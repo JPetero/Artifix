@@ -2643,3 +2643,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `comfyui/artifix_nodes` adds `ArtifixUpscaleFrames`: Real-ESRGAN x4 on one frame at a time (the same `tiled_scale` call as the built-in node, smaller tiles when VRAM runs out), then Lanczos straight to a 1920 px long side (1920x1056). Both Wan 2.2 workflows insert it before `VHS_VideoCombine` by default (`upscale1080`, off with `upscale1080: false`); `requiredNodes` lists it, so a ComfyUI without the folder gets a setup message. Long-form allows 240 clips (about 20 minutes).
 - **Install:** copy `comfyui/artifix_nodes` into `ComfyUI/custom_nodes/` and restart ComfyUI (docs/local-gpu.md).
 - **Status:** Decided and built.
+
+### 13.53 MiniMax H3 in the local engine, ready before the hardware is
+
+- **Owner's ask:** build MiniMax H3 now, so it works (and gets faster) once the PC is upgraded; quality first (13.50).
+- **Source:** ComfyUI 0.42.1 ships MiniMax H3 nodes (`MiniMaxH3ImageToVideo` and others) and the official local templates `video_minimax_h3_t2v` / `video_minimax_h3_i2v` (comfyui_workflow_templates 0.11.89). Model files from huggingface.co/Comfy-Org/MiniMax-H3. Our API templates (`lib/local-gpu/templates/minimax-h3-*.json`) follow the official graph: UNETLoader (pruned int8, 21 GB), CLIPLoader type `minimax` (Qwen3-VL-32B NVFP4, 15.7 GB), video and audio VAEs, `res_multistep` / `simple`, 20 steps without the turbo LoRA, BasicGuider; sound is kept (VAEDecodeAudio into VHS_VideoCombine) and frames get the 1080p upscale (13.52). ComfyUI validated both graphs; only the not-yet-downloaded files were reported.
+- **Rules:** 1344×768 default (32 px steps, max 1344), 124 frames at 24 fps (~5 s) on the model's 17k+5 grid up to 362 (~15 s). Long-form can chain H3 clips (family `h3`; the studio's long-form now defaults to Wan 2.2 and offers H3 and Wan 2.1).
+- **Setup message:** `missingFiles` lists the four files with folders, URLs and sizes (about 40 GB) until ComfyUI sees them.
+- **Hardware:** the files exceed 8 GB VRAM + 16 GB RAM, so ComfyUI streams weights from disk: very slow, same result. More RAM (64 GB) or a 24–32 GB GPU makes it practical.
+- **License:** MiniMax H3 Community License: not for use in the EU, UK, US or South Korea; show "MiniMax H3" (the workflow labels do). The customer installer must keep H3 off for those regions.
+- **Status:** Built; not run end to end (model files not downloaded).

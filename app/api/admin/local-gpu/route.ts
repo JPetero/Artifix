@@ -15,7 +15,11 @@ import {
 import { modelLists } from "@/lib/local-gpu/comfy-client"
 import { detectFfmpeg } from "@/lib/local-gpu/ffmpeg"
 import { JOB_ID, type JobStep } from "@/lib/local-gpu/jobs"
-import { planLongForm } from "@/lib/local-gpu/longform"
+import {
+  isLongFormFamily,
+  LONGFORM_WORKFLOWS,
+  planLongForm,
+} from "@/lib/local-gpu/longform"
 import {
   ensureLocalGpuWorker,
   localGpuAccess,
@@ -31,6 +35,7 @@ import {
 import {
   FACE_DETAIL_NODES,
   isWorkflowId,
+  missingFiles,
   missingNodes,
   resolveParams,
   WORKFLOW_IDS,
@@ -97,7 +102,9 @@ export async function GET(request: Request) {
       body.missing = Object.fromEntries(
         WORKFLOW_IDS.map((id) => [
           id,
-          missingNodes(id, available).message ?? null,
+          missingNodes(id, available).message ??
+            missingFiles(id, info).message ??
+            null,
         ])
       )
     } catch (error) {
@@ -157,7 +164,13 @@ export async function POST(request: Request) {
     return fail(400, "Unknown action.")
 
   const longform = action === "longform"
-  const workflowValue = longform ? "wan-i2v" : text(form, "workflow")
+  // Long-form family: Wan 2.2 by default (quality first, 13.50), or H3.
+  const familyValue = text(form, "videoFamily") || "wan22"
+  if (longform && !isLongFormFamily(familyValue))
+    return fail(400, "Pick the video model.")
+  const family = isLongFormFamily(familyValue) ? familyValue : "wan22"
+  const chain = LONGFORM_WORKFLOWS[family]
+  const workflowValue = longform ? chain.i2v : text(form, "workflow")
   if (!isWorkflowId(workflowValue)) return fail(400, "Pick a workflow.")
   const file = uploadedFile(form)
   const characterId = text(form, "character")
@@ -176,10 +189,10 @@ export async function POST(request: Request) {
     )
   // Long-form without a start image begins with text to video.
   const checkWorkflow: WorkflowId =
-    longform && !file ? "wan-t2v" : workflowValue
+    longform && !file ? chain.t2v : workflowValue
   // Long-form: the model picker sets the image-to-video (continuation) model.
   const modelDefault = longform
-    ? WORKFLOWS["wan-i2v"].defaults.model
+    ? WORKFLOWS[chain.i2v].defaults.model
     : undefined
   // A character face reference stands in for an upload (attested at save).
   const characterFace =
@@ -196,7 +209,7 @@ export async function POST(request: Request) {
   })
   if (invalid) return fail(400, invalid)
   const ffmpeg = await detectFfmpeg()
-  const video = longform || workflowValue.startsWith("wan-")
+  const video = longform || WORKFLOWS[workflowValue].output === "video"
   if (video && !ffmpeg)
     return fail(
       400,
@@ -236,7 +249,7 @@ export async function POST(request: Request) {
   if (character)
     input = applyCharacter(
       character,
-      longform ? "wan-i2v" : checkWorkflow,
+      longform ? chain.i2v : checkWorkflow,
       input
     ).params
   input.prompt = prompts[0]
@@ -247,7 +260,7 @@ export async function POST(request: Request) {
   }
   let params: WorkflowParams
   try {
-    params = resolveParams(longform ? "wan-t2v" : checkWorkflow, input)
+    params = resolveParams(longform ? chain.t2v : checkWorkflow, input)
   } catch (error) {
     return fail(400, (error as Error).message)
   }
@@ -262,6 +275,7 @@ export async function POST(request: Request) {
       fps: params.fps,
       crossfade: num(form, "crossfade") ?? 0,
       startImage: Boolean(file),
+      family,
     })
     steps = plan.clips.map((clip) => ({
       index: clip.index,
@@ -270,8 +284,8 @@ export async function POST(request: Request) {
       status: "pending",
       image: clip.start === "upload" ? comfyImage : undefined,
       model:
-        clip.workflow === "wan-t2v"
-          ? WORKFLOWS["wan-t2v"].defaults.model
+        clip.workflow === chain.t2v
+          ? WORKFLOWS[chain.t2v].defaults.model
           : undefined,
       outputs: [],
     }))

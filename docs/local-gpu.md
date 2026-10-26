@@ -214,3 +214,16 @@ The clipper's transcription helper uses the GPU and falls back to the CPU and sy
 ## 1080p video (decision 13.52)
 
 Wan 2.2 clips are upscaled to 1920x1056 with Real-ESRGAN, one frame at a time, by Artifix's own ComfyUI node. Install it once: copy the folder `comfyui/artifix_nodes` from this repository into `ComfyUI/custom_nodes/`, then restart ComfyUI. It needs `RealESRGAN_x4plus.pth` in `ComfyUI/models/upscale_models/`. It adds about 9 s per frame on an RTX 4060 (a 5-second clip: 121 frames in 17.5 minutes, measured 2026-10-26); slower cards take longer with the same result.
+
+## MiniMax H3 (decision 13.53)
+
+Artifix's studio has MiniMax H3 text-to-video and image-to-video (with sound, 1080p after upscaling), and long-form can chain H3 clips. It needs four files (about 40 GB) from https://huggingface.co/Comfy-Org/MiniMax-H3:
+
+| File | ComfyUI folder | Size |
+|---|---|---|
+| `diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors` | `models/diffusion_models` | 21 GB |
+| `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | `models/text_encoders` | 15.7 GB |
+| `vae/minimax_h3_video_vae_int8_convrot.safetensors` | `models/vae` | 2.8 GB |
+| `vae/minimax_h3_audio_vae_fp32.safetensors` | `models/vae` | 0.6 GB |
+
+Restart ComfyUI after downloading. On an 8 GB GPU with 16 GB RAM the weights stream from disk: it works, but slowly (hours per clip). 64 GB RAM or a 24–32 GB GPU makes it practical. License: the MiniMax H3 Community License does not allow use in the EU, UK, US or South Korea, and products must show "MiniMax H3".

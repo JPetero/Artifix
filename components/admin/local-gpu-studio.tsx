@@ -497,7 +497,18 @@ export function LocalGpuStudio({
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const workflow = workflows.find((w) => w.id === workflowId) ?? workflows[0]!
-  const wanI2v = workflows.find((w) => w.id === "wan-i2v")!
+  const [videoFamily, setVideoFamily] = useState<"wan22" | "h3" | "wan21">(
+    "wan22"
+  )
+  // The long-form settings show the chosen family's continuation defaults.
+  const chainId = {
+    wan22: "wan22-i2v",
+    h3: "minimax-h3-i2v",
+    wan21: "wan-i2v",
+  }[videoFamily]
+  const chainWorkflow =
+    workflows.find((w) => w.id === chainId) ??
+    workflows.find((w) => w.id === "wan-i2v")!
 
   const loadStatus = useCallback(async () => {
     const response = await fetch(`${API}?status=1`, { cache: "no-store" })
@@ -658,9 +669,10 @@ export function LocalGpuStudio({
           onSubmit={(e) => void submit(e, "longform")}
         >
           <p className="text-sm text-muted-foreground">
-            Wan clips of ~5 s at 480p: clip 1 from the prompt (or the start
-            image), each next clip continues from the previous clip&apos;s last
-            frame, then ffmpeg stitches them here. Can run overnight; finished
+            Clips of ~5 s: clip 1 from the prompt (or the start image), each
+            next clip continues from the previous clip&apos;s last frame, then
+            ffmpeg stitches them here (up to 240 clips, about 20 minutes).
+            Quality comes first: long videos run for hours or days; finished
             clips are kept on cancel and retry.
           </p>
           <Field label="Prompts (one per clip; the last line repeats)">
@@ -672,7 +684,7 @@ export function LocalGpuStudio({
                 name="clips"
                 type="number"
                 min={1}
-                max={120}
+                max={240}
                 defaultValue="6"
                 className={FIELD}
               />
@@ -688,12 +700,21 @@ export function LocalGpuStudio({
                 className={FIELD}
               />
             </Field>
-            <Field label="Continuation model">
-              <ModelSelect
-                name="model"
-                options={models?.unets}
-                fallback={String(wanI2v.defaults.model ?? "")}
-              />
+            <Field label="Video model">
+              <select
+                name="videoFamily"
+                value={videoFamily}
+                onChange={(e) =>
+                  setVideoFamily(e.target.value as "wan22" | "h3" | "wan21")
+                }
+                className={FIELD}
+              >
+                <option value="wan22">Wan 2.2 (1080p, best tested)</option>
+                <option value="h3">
+                  MiniMax H3 (1080p, with sound; needs its model files)
+                </option>
+                <option value="wan21">Wan 2.1 (480p, fastest)</option>
+              </select>
             </Field>
           </div>
           <LoraAndLabel
@@ -702,7 +723,7 @@ export function LocalGpuStudio({
             faceDetailer={status.faceDetailer}
           />
           <ImageUpload attestation={attestation} />
-          <Settings workflow={wanI2v} />
+          <Settings key={chainWorkflow.id} workflow={chainWorkflow} />
           <div>
             <button type="submit" disabled={busy} className={PRIMARY}>
               Queue long-form

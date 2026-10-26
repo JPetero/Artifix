@@ -26,7 +26,8 @@ The site is live in **test mode**: sign-in, admin 2FA, storage and the Paddle sa
 
 ## MiniMax H3 (owner request, keep on the list)
 
-- **What:** MiniMax H3 video (the owner rates it near Seedance 2.5). Open weights: a 33B dense model plus a Qwen3-VL-32B encoder; 4–15 s at 24 fps, 768 px short side. Too large for the RTX 4060 (8 GB) and most customer PCs, so local use is out for now.
+- **What:** MiniMax H3 video (the owner rates it near Seedance 2.5). Open weights: a 33B dense model plus a Qwen3-VL-32B encoder; 4–15 s at 24 fps, 768 px short side.
+- **Local (built, decision 13.53):** the studio has H3 text-to-video, image-to-video and H3 long-form, using ComfyUI's official local workflow, with sound and the 1080p upscale. Not run yet: the four model files (about 40 GB, docs/local-gpu.md) are not downloaded. On the RTX 4060 + 16 GB RAM the weights stream from disk (hours per clip); 64 GB RAM or a 24–32 GB GPU makes it practical.
 - **License (MiniMax H3 Community License):** commercial use is allowed **except in the EU, UK, US and South Korea**; products must show "MiniMax H3" prominently; companies over $20M yearly revenue need permission; hosted services must bind users to its acceptable-use terms.
 - **Plan:** a paid "MiniMax H3" video option on the site through fal.ai (`minimax/h3/image-to-video`, `minimax/h3-max/text-to-video`; about $0.05–0.16 per second by resolution), priced in credits with margin, hidden for visitors from the excluded countries (Vercel's IP-country header) and labelled "MiniMax H3". Needs a funded fal.ai account and its key (`FAL_KEY`), plus fal's request schema verified from its docs before any code (AGENTS.md: never invent parameters).
 
