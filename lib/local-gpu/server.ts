@@ -14,6 +14,12 @@ import {
 import { detectFfmpeg } from "./ffmpeg"
 import { createJobStore, type JobStore } from "./jobs"
 import { createLoraLibrary, type LoraLibrary } from "./lora-library"
+import {
+  checkOwnerLock,
+  machineHash,
+  readOwnerLock,
+  type OwnerLockState,
+} from "./owner-lock"
 import { createPresetStore, type PresetStore } from "./presets"
 import {
   connectProgress,
@@ -33,10 +39,17 @@ export type LocalGpuAccess =
   | { ok: true; admin: CurrentUser; config: LocalGpuConfig }
   | { ok: false; status: 404 | 503; message: string }
 
-/** Pure decision, for tests. */
+/**
+ * Pure decision, for tests. With an owner lock (13.61) only the owner's
+ * account on the owner's PC gets through.
+ */
 export function decideLocalGpuAccess(
   user: CurrentUser | null,
-  availability: LocalGpuAvailability
+  availability: LocalGpuAvailability,
+  owner: { state: OwnerLockState; machine: string | null } = {
+    state: { kind: "none" },
+    machine: null,
+  }
 ): LocalGpuAccess {
   if (!user || user.role !== "admin")
     return { ok: false, status: 404, message: ADMIN_NOT_FOUND }
@@ -46,11 +59,23 @@ export function decideLocalGpuAccess(
       status: 503,
       message: UNAVAILABLE_MESSAGES[availability.reason],
     }
+  const lock = checkOwnerLock(
+    owner.state,
+    user.email,
+    owner.machine,
+    ADMIN_NOT_FOUND
+  )
+  if (!lock.ok) return lock
   return { ok: true, admin: user, config: availability.config }
 }
 
 export async function localGpuAccess(): Promise<LocalGpuAccess> {
-  return decideLocalGpuAccess(await getAdmin(), localGpuAvailability())
+  const availability = localGpuAvailability()
+  const user = await getAdmin()
+  if (!user || !availability.ok) return decideLocalGpuAccess(user, availability)
+  const state = await readOwnerLock(availability.config.dataDir)
+  const machine = state.kind === "locked" ? await machineHash() : null
+  return decideLocalGpuAccess(user, availability, { state, machine })
 }
 
 type Runtime = {

@@ -371,3 +371,78 @@ test("presets and the LoRA library through the route", async () => {
   assert.equal(status.exportDir, join(dir, "exports"))
   assert.equal(typeof status.missing["wan22-14b-t2v"], "string")
 })
+
+test("scenes: a long video from scene lines, keyframes from the character, one file", async () => {
+  const noRef = await post({
+    action: "scenes",
+    scenes: "an adult woman in a parked car at night",
+    keyframeWorkflow: "qwen-edit",
+    targetSeconds: "60",
+  })
+  assert.equal(noRef.status, 400)
+  assert.match(noRef.body.error, /reference photo/)
+  assert.equal(
+    (await post({ action: "scenes", scenes: "x", targetSeconds: "77" })).status,
+    400
+  )
+  assert.match(
+    (await post({ action: "scenes", scenes: "a schoolgirl", targetSeconds: "60" })).body.error,
+    /minor/
+  )
+  const sdxlOnWan = await post({
+    action: "scenes",
+    scenes: "x",
+    targetSeconds: "60",
+    videoWorkflow: "wan22-14b-i2v-lightning",
+    lora: "mia_sdxl.safetensors",
+  })
+  assert.match(sdxlOnWan.body.error, /SDXL LoRA and cannot apply/)
+
+  const res = await post({
+    action: "scenes",
+    scenes: "an adult woman in a parked car at night\nclose-up by the window",
+    motion: "she turns her head slowly",
+    camera: "static",
+    targetSeconds: "60",
+    chain: "3",
+    crossfade: "0.5",
+    videoWorkflow: "wan22-i2v",
+    keyframeWorkflow: "z-image",
+    labelVisible: "off",
+  })
+  assert.equal(res.status, 200, res.body.error)
+  const job = res.body.job
+  assert.equal(job.kind, "scenes")
+  assert.ok(res.body.plan.totalSeconds >= 60)
+  const keys = job.steps.filter((s) => s.role === "keyframe")
+  const clips = job.steps.filter((s) => s.role === "clip")
+  assert.equal(clips.length, res.body.plan.clips)
+  assert.equal(keys[0].workflow, "z-image")
+  assert.equal(keys[0].overrides.model, "z_image_bf16.safetensors")
+  assert.equal(keys[0].overrides.steps, 25)
+  assert.equal(keys[0].overrides.width, job.params.width)
+  assert.match(clips[0].prompt, /she turns her head slowly\. static camera/)
+  assert.doesNotMatch(keys[0].prompt, /static camera/)
+  const [done] = await finish([job.id], 400)
+  assert.equal(done.status, "done", done.error)
+  assert.deepEqual(done.outputs, ["scenes.mp4"])
+})
+
+test("default character is stored and listed", async () => {
+  const saved = await post({
+    action: "character-save",
+    name: "Maya",
+    family: "unets",
+    architecture: "wan-14b",
+    prompt: "maya_person, adult woman",
+  })
+  assert.equal(saved.status, 200, saved.body.error)
+  assert.equal(saved.body.character.architecture, "wan-14b")
+  assert.equal(
+    (await post({ action: "character-default", id: saved.body.character.id })).status,
+    200
+  )
+  const listed = (await get()).characters.find((c) => c.name === "Maya")
+  assert.equal(listed.isDefault, true)
+  assert.equal((await post({ action: "character-default", id: "nope" })).status, 404)
+})

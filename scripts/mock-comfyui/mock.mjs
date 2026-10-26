@@ -60,6 +60,10 @@ export function mockObjectInfo({ missing = [] } = {}) {
     "EmptySD3LatentImage", "CLIPLoader", "ModelSamplingSD3", "EmptyHunyuanLatentVideo", "VHS_VideoCombine", "CLIPVisionLoader",
     "CLIPVisionEncode", "WanFunInpaintToVideo", "UltimateSDUpscale", "VAEDecode", "KSamplerAdvanced", "WanImageToVideo",
     "Wan22ImageToVideoLatent", "ArtifixUpscaleFrames",
+    // Z-Image, Qwen Image Edit and MiniMax H3 templates (13.61: scene keyframes).
+    "BasicGuider", "BasicScheduler", "CFGNorm", "FluxKontextImageScale", "FluxKontextMultiReferenceLatentMethod",
+    "KSamplerSelect", "MiniMaxH3ImageToVideo", "ModelSamplingAuraFlow", "RandomNoise", "SamplerCustomAdvanced",
+    "TextEncodeQwenImageEditPlus", "VAEDecodeAudio", "VAEEncode",
   ])
     info[name] ??= { input: { required: {} } }
   for (const name of missing) delete info[name]

@@ -222,3 +222,102 @@ export function labelImageArgs(
 function round(n: number): string {
   return String(Math.round(n * 1000) / 1000)
 }
+
+/**
+ * Stitches clips with a transition per boundary (decision 13.61): 0 is a
+ * seamless cut for a clip that continues from the previous clip's last
+ * frame (its first frame repeats that frame, so it is dropped), more is a
+ * crossfade of that many seconds. Inputs are normalized to one frame rate
+ * and time base so concat and xfade can mix. `intermediate` encodes near-
+ * lossless for a chunk that is stitched again.
+ */
+export function stitchSequenceArgs(options: {
+  files: string[]
+  durations: number[]
+  transitions: number[]
+  fps: number
+  out: string
+  label: boolean
+  fontFile?: string
+  intermediate?: boolean
+  /** Inputs whose first frame duplicates the previous clip's last frame. */
+  dropFirstFrame?: boolean[]
+}): string[] {
+  const { files, durations, transitions, fps } = options
+  if (!files.length) throw new Error("Nothing to stitch.")
+  if (durations.length !== files.length)
+    throw new Error("One duration per file.")
+  if (transitions.length !== files.length - 1)
+    throw new Error("One transition per boundary.")
+  const parts: string[] = []
+  const lengths = durations.map((d, i) =>
+    options.dropFirstFrame?.[i] ? d - 1 / fps : d
+  )
+  for (const [i] of files.entries()) {
+    const trim = options.dropFirstFrame?.[i] ? "trim=start_frame=1," : ""
+    parts.push(
+      `[${i}:v]${trim}fps=${fps},settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[n${i}]`
+    )
+  }
+  let last = "[n0]"
+  let length = lengths[0]!
+  for (let i = 1; i < files.length; i++) {
+    const t = Math.min(transitions[i - 1]!, length / 2, lengths[i]! / 2)
+    const out = `[j${i}]`
+    if (t > 0) {
+      parts.push(
+        `${last}[n${i}]xfade=transition=fade:duration=${round(t)}:offset=${round(length - t)}${out}`
+      )
+      length += lengths[i]! - t
+    } else {
+      parts.push(`${last}[n${i}]concat=n=2:v=1:a=0${out}`)
+      length += lengths[i]!
+    }
+    last = out
+  }
+  parts.push(
+    options.label
+      ? `${last}${labelFilter(options.fontFile)}[v]`
+      : `${last}null[v]`
+  )
+  const encode = options.intermediate
+    ? [
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        "12",
+        "-preset",
+        "medium",
+      ]
+    : ENCODE
+  return [
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    ...files.flatMap((file) => ["-i", file]),
+    "-filter_complex",
+    parts.join(";"),
+    "-map",
+    "[v]",
+    ...encode,
+    ...MP4_METADATA,
+    options.out,
+  ]
+}
+
+export type StitchChunk = { start: number; end: number }
+
+/**
+ * Splits a long clip list into chunks of at most `size` (so ffmpeg never
+ * opens hundreds of decoders at once); each chunk is stitched near-lossless,
+ * then the chunks are joined with the transitions at their boundaries.
+ */
+export function planStitchChunks(count: number, size = 24): StitchChunk[] {
+  const chunks: StitchChunk[] = []
+  for (let start = 0; start < count; start += size)
+    chunks.push({ start, end: Math.min(count, start + size) })
+  return chunks
+}

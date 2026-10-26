@@ -42,6 +42,8 @@ export type Character = {
   scheduler?: string
   steps?: number
   cfg?: number
+  /** Preselected in every form (decision 13.61): one character at most. */
+  isDefault?: boolean
   createdAt: string
 }
 
@@ -160,6 +162,13 @@ export function createCharacterStore(dataDir: string) {
         }
         all.push(full)
         return full
+      }),
+    /** Makes `id` the default character (or none with null). */
+    setDefault: (id: string | null) =>
+      mutate((all) => {
+        if (id && !all.some((c) => c.id === id)) return false
+        for (const c of all) c.isDefault = c.id === id
+        return true
       }),
     remove: (id: string) =>
       mutate((all) => {

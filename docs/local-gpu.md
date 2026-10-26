@@ -262,3 +262,41 @@ The **LoRA library** panel lists every LoRA, what was detected and how, and lets
 **Adult content.** Allowed only for fictional adults, under the rules at the top of this page. Every prompt, motion line, variation, preset, trigger word and LoRA file name passes the minor filter, and images to animate keep their attestation. The base models were not trained for explicit material: results vary by model and often need a community LoRA of the exact architecture, which Artifix does not supply. Check each model's and LoRA's licence and the rules of the platform you publish on.
 
 **Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.60 workflow.
+
+## Owner package, default character and long videos (decision 13.61)
+
+**Owner package (install it on your own PC).** On any computer with this repository, run `pnpm owner:package --owner <your admin email>`. It asks for a password twice (12+ characters; there is no recovery, so keep it safe) and writes `dist/owner/ArtifixOwner.pkg` and `dist/owner/install.mjs`. The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots. It is encrypted with AES-256-GCM using a key derived from the password with scrypt, so it can be copied over USB or cloud storage. A wrong password or any changed byte refuses to open.
+
+On your PC (Node is already installed for Artifix):
+
+```
+node install.mjs ArtifixOwner.pkg            # asks the password and the owner email
+cd C:\ArtifixStudio\app && pnpm install
+installer\ArtifixSetup.cmd                    # first time: ComfyUI, nodes, models
+copy .env.example .env.local                  # set LOCAL_GPU_URL=http://127.0.0.1:8188
+pnpm dev                                      # sign in with the owner account, open /admin/local-gpu
+```
+
+The installer writes `.data/local-gpu/owner.lock`, which holds the owner email and a hash of this PC's machine id (Windows MachineGuid). With that file present, Local GPU mode opens only for the owner's admin account (with 2FA) on this PC. Another account gets "not found", another PC is refused, and an unreadable lock keeps the studio closed. For a newer version, build a new package and run `node install.mjs ArtifixOwner.pkg --update`; it keeps `.env.local`, `.data` and the lock.
+
+The limit, plainly: the encryption protects the package file. Once installed, the protection is your PC account, the owner sign-in with 2FA, and the lock. Someone with full control of the installed files can edit any local program, so keep the PC itself locked.
+
+**Default character.** In Character presets, **Use by default** preselects that character in every form (Generate, Long video, Long-form). Her base prompt and seed policy always apply. Her model and LoRAs apply wherever the architecture matches, and **None** opts out for one job.
+
+Suggested setup for a LoRA character such as Maya:
+1. Copy her `.safetensors` into `ComfyUI/models/loras`, press Refresh, then Inspect in the LoRA library. It shows what her LoRA was trained for.
+2. Save a character preset with her trigger word first in the base prompt, set its Architecture to what the library shows, and add a clear front-facing reference photo (attested).
+3. Press **Use by default**.
+
+**Long video (scenes).** For 1, 2, 5, 10 or 20 minutes. Write the scenes one per line, in order; each gets an equal share of the length. Then:
+- The plan splits each scene into segments of "clips per keyframe" (default 3).
+- Each segment starts from a fresh **keyframe** image of the character, so the face is renewed every few clips instead of drifting through hundreds of last-frame hand-offs. The keyframe comes either from her reference photo (Qwen Image Edit places the same person in the scene; works with any AI model photo, no LoRA needed) or from her image LoRA (Z-Image, SDXL or Flux).
+- The first clip animates the keyframe (Wan 2.2 14B Lightning by default) and the next clips continue from the previous clip's last frame.
+- Clips inside a segment join as seamless cuts (the repeated hand-off frame is dropped). Segments join with a short crossfade (default 0.5 s).
+- The file is stitched in chunks of 24 clips (near-lossless), then in one final pass. The real clip lengths are measured first, and the result is fully decoded before it counts.
+- A failed clip retries by itself twice (lost prompt, a one-off out of memory) before the job stops. **Retry** continues from the first unfinished clip.
+- A Wan 14B character LoRA, if she has one, goes on every clip. An image LoRA goes on the keyframes.
+
+The plan shows the clip count before you queue: 5 minutes is about 62 clips, 20 minutes about 246. Once this PC has finished a clip of the chosen model, the plan also shows how long the whole video will take here, from your own measured times. On the RTX 4060 8 GB with 16 GB RAM (13.59), plan on days for 5 minutes and weeks for 20; 64 GB of RAM shortens this a lot.
+
+What it cannot do: no open video model turns a prompt into an exact 1:1 scene. Each clip follows its prompt loosely, so for important moments render a few variations (Generate → batch) and keep the best. Explicit actions depend on community LoRAs made for the exact video architecture. The minor filter and the face attestation apply to every scene line, motion line and reference photo.

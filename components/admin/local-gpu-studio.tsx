@@ -23,6 +23,12 @@ import {
   CAMERA_MOVES,
   type CameraMove,
 } from "@/lib/local-gpu/motion"
+import {
+  estimateSeconds,
+  planScenes,
+  SCENE_LENGTHS,
+  type ScenePlan,
+} from "@/lib/local-gpu/scenes"
 
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
 import { LoraLibrary, type LoraEntry } from "./lora-library"
@@ -116,7 +122,7 @@ type ScenePreset = {
 
 type Job = {
   id: string
-  kind: "single" | "longform"
+  kind: "single" | "longform" | "scenes"
   workflow: string
   status: string
   error?: string
@@ -126,7 +132,16 @@ type Job = {
   attestation?: { acceptedAt: string }
   character?: { name: string }
   params: { prompt: string; seed: number }
-  steps: { index: number; status: string; outputs: string[] }[]
+  steps: {
+    index: number
+    status: string
+    outputs: string[]
+    workflow?: string
+    role?: "keyframe" | "clip"
+    submittedAt?: string
+    finishedAt?: string
+  }[]
+  scenes?: { clips: number; targetSeconds: number }
   batch?: { id: string; index: number; total: number }
   source?: { job: string; file: string }
   warnings?: string[]
@@ -362,6 +377,7 @@ type CharacterSummary = {
   face?: { attestation: { acceptedAt: string } }
   prompt: string
   seed: { mode: string; seed: number; count?: number }
+  isDefault?: boolean
 }
 
 /**
@@ -479,7 +495,13 @@ function LoraAndLabel({
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Field label="Character preset">
-        <select name="character" defaultValue="" className={FIELD}>
+        {/* The default character is preselected (13.61); None opts out. */}
+        <select
+          key={characters.find((c) => c.isDefault)?.id ?? "none"}
+          name="character"
+          defaultValue={characters.find((c) => c.isDefault)?.id ?? ""}
+          className={FIELD}
+        >
           <option value="">None</option>
           {characters.map((c) => (
             <option key={c.id} value={c.id}>
@@ -544,6 +566,12 @@ function Characters({
     if (!error) target.reset()
     onChange(error ?? "Character saved.")
   }
+  async function makeDefault(id: string | null) {
+    const form = new FormData()
+    form.set("action", "character-default")
+    form.set("id", id ?? "")
+    onChange((await post(form)) ?? (id ? "Default character set." : null))
+  }
   async function remove(id: string) {
     const form = new FormData()
     form.set("action", "character-delete")
@@ -565,6 +593,14 @@ function Characters({
                 {c.seed.count ? ` ×${c.seed.count}` : ""}
               </span>
               {c.face ? <Badge>face attested</Badge> : null}
+              {c.isDefault ? <Badge tone="good">default</Badge> : null}
+              <button
+                type="button"
+                className={PILL}
+                onClick={() => void makeDefault(c.isDefault ? null : c.id)}
+              >
+                {c.isDefault ? "Stop using by default" : "Use by default"}
+              </button>
               <button
                 type="button"
                 className={PILL}
@@ -858,6 +894,253 @@ function isVideo(name: string) {
   return /\.(mp4|webm)$/i.test(name)
 }
 
+/** Average seconds this PC took per step of `workflow`, from history. */
+function measuredSeconds(jobs: Job[], workflow: string): number | undefined {
+  const times = jobs
+    .flatMap((j) => j.steps)
+    .filter((s) => s.workflow === workflow && s.submittedAt && s.finishedAt)
+    .map((s) => (Date.parse(s.finishedAt!) - Date.parse(s.submittedAt!)) / 1000)
+    .filter((t) => t > 0)
+  return times.length
+    ? times.reduce((a, b) => a + b, 0) / times.length
+    : undefined
+}
+
+function formatDuration(seconds: number): string {
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min`
+  if (seconds < 86400) return `${(seconds / 3600).toFixed(1)} hours`
+  return `${(seconds / 86400).toFixed(1)} days`
+}
+
+const SCENE_VIDEO = [
+  "wan22-14b-i2v-lightning",
+  "wan22-14b-i2v",
+  "wan22-i2v",
+  "wan-i2v",
+  "minimax-h3-i2v",
+]
+
+const KEYFRAME_SOURCES: { id: string; label: string }[] = [
+  {
+    id: "qwen-edit",
+    label:
+      "Reference photo: the same person placed in each scene (Qwen Image Edit, any AI model photo)",
+  },
+  { id: "z-image", label: "Z-Image with the character's Z-Image LoRA" },
+  { id: "sdxl-faceid", label: "SDXL face reference (IP-Adapter FaceID)" },
+  { id: "sdxl-t2i", label: "SDXL with the character's SDXL LoRA" },
+  { id: "flux-gguf", label: "Flux with the character's Flux LoRA" },
+]
+
+/**
+ * Long videos (decision 13.61): scene lines → keyframes of the character →
+ * clips → one seamless file. Shows the plan and, once this PC has finished
+ * clips of the chosen model, how long it will take here.
+ */
+function ScenesPanel({
+  workflows,
+  models,
+  library,
+  characters,
+  faceDetailer,
+  attestation,
+  jobs,
+  busy,
+  onSubmit,
+}: {
+  workflows: StudioWorkflow[]
+  models: Models | undefined
+  library: LoraEntry[]
+  characters: CharacterSummary[]
+  faceDetailer: boolean | undefined
+  attestation: string
+  jobs: Job[]
+  busy: boolean
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void
+}) {
+  const [videoId, setVideoId] = useState(SCENE_VIDEO[0]!)
+  const [keyId, setKeyId] = useState(KEYFRAME_SOURCES[0]!.id)
+  const [plan, setPlan] = useState<ScenePlan | string | null>(null)
+  const video =
+    workflows.find((w) => w.id === videoId) ??
+    workflows.find((w) => SCENE_VIDEO.includes(w.id))!
+  const keyframe = workflows.find((w) => w.id === keyId)
+
+  function recompute(form: HTMLFormElement) {
+    const data = new FormData(form)
+    const n = (key: string, fallback: number) => {
+      const v = Number(data.get(key))
+      return Number.isFinite(v) && v > 0 ? v : fallback
+    }
+    const frames = n("frames", Number(video.defaults.frames ?? 81))
+    const fps = n("fps", Number(video.defaults.fps ?? 16))
+    try {
+      setPlan(
+        planScenes({
+          scenes: String(data.get("scenes") ?? "").split(/\r?\n/),
+          targetSeconds: n("targetSeconds", 300),
+          clipSeconds: frames / fps,
+          chain: n("chain", 3),
+          crossfade: Number(data.get("crossfade") ?? 0.5),
+        })
+      )
+    } catch (error) {
+      setPlan((error as Error).message)
+    }
+  }
+
+  const perClip = measuredSeconds(jobs, video.id)
+  const perKey = keyframe ? measuredSeconds(jobs, keyframe.id) : undefined
+  const estimate =
+    plan && typeof plan !== "string"
+      ? estimateSeconds(plan, { clip: perClip, keyframe: perKey })
+      : null
+
+  return (
+    <Panel title="Long video (scenes)">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={onSubmit}
+        onInput={(e) => recompute(e.currentTarget)}
+        onChange={(e) => recompute(e.currentTarget)}
+      >
+        <p className="text-sm text-muted-foreground">
+          For 1 to 20 minute videos with one consistent face. Each scene line
+          becomes keyframes of your character (from her reference photo or her
+          image LoRA). Each keyframe starts a few clips that continue
+          seamlessly, and keyframes join with a short crossfade, so the face is
+          renewed every few clips instead of drifting. Failed clips retry by
+          themselves; finished clips are kept.
+        </p>
+        <Field label="Scenes (one per line, in order; each gets an equal share of the length)">
+          <textarea
+            name="scenes"
+            required
+            className={`${TEXTAREA} min-h-32`}
+            placeholder={
+              "an adult woman sits in the back seat of a parked car at night, city lights\nclose-up, she looks out of the window and smiles"
+            }
+          />
+        </Field>
+        <MotionFields />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Field label="Length">
+            <select name="targetSeconds" defaultValue="300" className={FIELD}>
+              {SCENE_LENGTHS.map((s) => (
+                <option key={s} value={s}>
+                  {s / 60} min
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Clips per keyframe (1 renews the face every clip)">
+            <input
+              name="chain"
+              type="number"
+              min={1}
+              max={6}
+              defaultValue="3"
+              className={FIELD}
+            />
+          </Field>
+          <Field label="Crossfade between keyframes (s)">
+            <input
+              name="crossfade"
+              type="number"
+              step="0.25"
+              min={0}
+              max={2}
+              defaultValue="0.5"
+              className={FIELD}
+            />
+          </Field>
+          <Field label="Video model">
+            <select
+              name="videoWorkflow"
+              value={video.id}
+              onChange={(e) => setVideoId(e.target.value)}
+              className={FIELD}
+            >
+              {workflows
+                .filter((w) => SCENE_VIDEO.includes(w.id))
+                .map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.label}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        </div>
+        <Field label="Keyframes (the face)">
+          <select
+            name="keyframeWorkflow"
+            value={keyId}
+            onChange={(e) => setKeyId(e.target.value)}
+            className={FIELD}
+          >
+            {KEYFRAME_SOURCES.filter((k) =>
+              workflows.some((w) => w.id === k.id)
+            ).map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <LoraAndLabel
+          loras={models?.loras}
+          library={library}
+          target={targetArchitecture(video, String(video.defaults.model ?? ""))}
+          wan22={video.id.startsWith("wan22")}
+          characters={characters}
+          faceDetailer={faceDetailer}
+        />
+        {keyframe?.needsImage ? (
+          <ImageUpload attestation={attestation} />
+        ) : null}
+        <Settings key={video.id} workflow={video} />
+        <div className="rounded-[10px] bg-white/5 p-3 text-sm" role="status">
+          {plan === null ? (
+            <span className="text-muted-foreground">
+              Write the scenes to see the plan.
+            </span>
+          ) : typeof plan === "string" ? (
+            <span className="text-[#f5b94a]">{plan}</span>
+          ) : (
+            <>
+              {plan.clips} clips in {plan.segments} keyframe segments over{" "}
+              {plan.scenes} scene{plan.scenes === 1 ? "" : "s"}: about{" "}
+              {formatDuration(plan.totalSeconds)} of video.{" "}
+              {plan.capped ? (
+                <span className="text-[#f5b94a]">
+                  That is the {plan.clips}-clip limit: fewer crossfades or
+                  longer clips reach more.{" "}
+                </span>
+              ) : null}
+              {estimate !== null ? (
+                <>
+                  This PC took about {formatDuration(perClip!)} per clip of this
+                  model, so expect about {formatDuration(estimate)}.
+                </>
+              ) : (
+                <span className="text-muted-foreground">
+                  The time estimate appears once this PC has finished a clip of
+                  this model.
+                </span>
+              )}
+            </>
+          )}
+        </div>
+        <div>
+          <button type="submit" disabled={busy} className={PRIMARY}>
+            Queue long video
+          </button>
+        </div>
+      </form>
+    </Panel>
+  )
+}
+
 function Progress({ job }: { job: Job }) {
   if (job.live) {
     const { value, max, nodesSeen, nodeCount, node } = job.live
@@ -876,7 +1159,9 @@ function Progress({ job }: { job: Job }) {
           </div>
         ) : null}
         <span>
-          {job.kind === "longform" ? `Clip ${job.live.step + 1}: ` : ""}
+          {job.kind === "single"
+            ? ""
+            : `${job.steps[job.live.step]?.role === "keyframe" ? "Keyframe" : "Clip"} at step ${job.live.step + 1}: `}
           {node ? `node ${node}` : "starting"}
           {max ? ` · step ${value ?? 0}/${max}` : ""}
           {nodeCount ? ` · ${nodesSeen}/${nodeCount} nodes` : ""}
@@ -1289,6 +1574,18 @@ export function LocalGpuStudio({
         </form>
       </Panel>
 
+      <ScenesPanel
+        workflows={workflows}
+        models={models}
+        library={library}
+        characters={characters}
+        faceDetailer={status.faceDetailer}
+        attestation={attestation}
+        jobs={jobs}
+        busy={busy}
+        onSubmit={(e) => void submit(e, "scenes")}
+      />
+
       <Panel title="Long-form builder">
         <form
           className="flex flex-col gap-3"
@@ -1460,10 +1757,11 @@ export function LocalGpuStudio({
               const active = ["queued", "running", "stitching"].includes(
                 job.status
               )
+              // A long job shows its latest few outputs while it runs.
               const files =
                 job.status === "done"
                   ? job.outputs
-                  : job.steps.flatMap((s) => s.outputs)
+                  : job.steps.flatMap((s) => s.outputs).slice(-6)
               return (
                 <li
                   key={job.id}
@@ -1473,9 +1771,11 @@ export function LocalGpuStudio({
                     <Badge tone={tone(job.status)}>{job.status}</Badge>
                     <span className="font-medium">{job.workflow}</span>
                     <span className="text-muted-foreground">
-                      {job.kind === "longform"
-                        ? `clip ${done}/${job.steps.length}`
-                        : `${done}/${job.steps.length}`}
+                      {job.kind === "scenes"
+                        ? `${job.steps.filter((s) => s.role !== "keyframe" && s.status === "done").length}/${job.scenes?.clips ?? 0} clips, ${job.steps.filter((s) => s.role === "keyframe" && s.status === "done").length}/${job.steps.filter((s) => s.role === "keyframe").length} keyframes`
+                        : job.kind === "longform"
+                          ? `clip ${done}/${job.steps.length}`
+                          : `${done}/${job.steps.length}`}
                     </span>
                     <span className="text-muted-foreground">
                       seed {job.params.seed}

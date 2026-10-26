@@ -61,6 +61,7 @@ import {
   type WorkflowParams,
 } from "@/lib/local-gpu/workflows"
 import { consumeRateLimit } from "@/lib/rate-limit"
+import { planScenes, SCENE_LENGTHS } from "@/lib/local-gpu/scenes"
 
 /**
  * /api/admin/local-gpu (decision 13.41): the Local GPU studio's API. Admin
@@ -68,8 +69,8 @@ import { consumeRateLimit } from "@/lib/rate-limit"
  * GET: jobs with live progress, characters, scene presets, the LoRA
  * library (+ connection, models and missing nodes with ?status=1).
  * POST (multipart): action submit (one job or a batch of variations) |
- * longform | cancel | retry | export | batch-cancel | batch-retry |
- * batch-export | character-save | character-delete | preset-save |
+ * longform | scenes (long videos from keyframes, 13.61) | cancel | retry | export | batch-cancel | batch-retry |
+ * batch-export | character-save | character-default | character-delete | preset-save |
  * preset-delete | lora-inspect | lora-update (decision 13.60).
  * Admin runs cost 0 credits: nothing here touches the ledger.
  */
@@ -261,8 +262,14 @@ export async function POST(request: Request) {
     })
     return NextResponse.json({ entry })
   }
+  if (action === "scenes") return submitScenes(runtime, form, access.admin.id)
   if (action === "character-save")
     return saveCharacter(runtime, form, access.admin.id)
+  if (action === "character-default") {
+    const id = text(form, "id")
+    const ok = await runtime.characters.setDefault(id || null)
+    return ok ? NextResponse.json({ ok }) : fail(404, "Unknown character.")
+  }
   if (action === "character-delete") {
     const ok = await runtime.characters.remove(text(form, "id"))
     return ok ? NextResponse.json({ ok }) : fail(404, "Unknown character.")
@@ -695,4 +702,243 @@ async function saveCharacter(
     cfg: num(form, "cfg"),
   })
   return NextResponse.json({ character })
+}
+
+/** Image workflows a scene keyframe can come from (13.61). */
+const KEYFRAME_WORKFLOWS: WorkflowId[] = [
+  "qwen-edit",
+  "z-image",
+  "sdxl-faceid",
+  "sdxl-t2i",
+  "flux-gguf",
+]
+/** Image-to-video workflows that animate the keyframes. */
+const SCENE_VIDEO_WORKFLOWS: WorkflowId[] = [
+  "wan22-14b-i2v-lightning",
+  "wan22-14b-i2v",
+  "wan22-i2v",
+  "wan-i2v",
+  "minimax-h3-i2v",
+]
+
+/**
+ * scenes (13.61): one long video from scene lines. Every segment starts from
+ * a fresh keyframe of the character: her image LoRA (z-image, SDXL, Flux),
+ * or the same person edited into the scene from a reference photo (Qwen
+ * Image Edit), then up to `chain` clips continue from last frames.
+ */
+async function submitScenes(
+  runtime: ReturnType<typeof localGpuRuntime>,
+  form: FormData,
+  adminId: string
+) {
+  const video = text(form, "videoWorkflow") || "wan22-14b-i2v-lightning"
+  const keyframe = text(form, "keyframeWorkflow") || "z-image"
+  if (!isWorkflowId(video) || !SCENE_VIDEO_WORKFLOWS.includes(video))
+    return fail(400, "Pick an image-to-video model.")
+  if (!isWorkflowId(keyframe) || !KEYFRAME_WORKFLOWS.includes(keyframe))
+    return fail(400, "Pick how keyframes are made.")
+  const target = Number(text(form, "targetSeconds") || 300)
+  if (!SCENE_LENGTHS.includes(target as (typeof SCENE_LENGTHS)[number]))
+    return fail(400, "Pick a length.")
+  const camera = text(form, "camera") || "none"
+  if (!isCameraMove(camera)) return fail(400, "Unknown camera move.")
+  const characterId = text(form, "character")
+  const character = characterId
+    ? await runtime.characters.get(characterId)
+    : undefined
+  if (characterId && !character) return fail(400, "Unknown character.")
+  const lines = text(form, "scenes")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const withCharacter = (line: string) =>
+    [character?.prompt, line].filter(Boolean).join(", ")
+  const clipPrompt = (line: string) =>
+    composeVideoPrompt({
+      prompt: withCharacter(line),
+      motion: text(form, "motion"),
+      camera,
+    })
+  const file = uploadedFile(form)
+  const keyframeNeedsImage = Boolean(WORKFLOWS[keyframe].imageKey)
+  const face = !file && keyframeNeedsImage ? character?.face : undefined
+  const invalid =
+    validateSubmission({
+      workflow: video,
+      prompts: [...lines.map(clipPrompt), text(form, "motion")],
+      hasImage: true,
+      attested: true,
+    }) ??
+    validateSubmission({
+      workflow: keyframe,
+      prompts: lines.map(withCharacter),
+      hasImage: Boolean(file || face),
+      attested: Boolean(face) || text(form, "attest") === "yes",
+    })
+  if (invalid)
+    return fail(
+      400,
+      invalid === "This workflow needs an image upload."
+        ? "This keyframe source needs a reference photo of the character (upload one, or use a character preset with a face)."
+        : invalid
+    )
+  if (!(await detectFfmpeg()))
+    return fail(400, "Long videos need ffmpeg (docs/local-gpu.md).")
+
+  // The clips: video settings, the character's model and LoRAs when they
+  // are this architecture, and the form's LoRAs.
+  const loras = (["lora", "lora2"] as const)
+    .map((key) => ({
+      name: text(form, key),
+      strength: num(form, `${key}Strength`) ?? 0.8,
+    }))
+    .filter((l) => l.name)
+  let input: Partial<WorkflowParams> = {
+    negative: text(form, "negative") || undefined,
+    model: text(form, "model") || undefined,
+    loras: loras.length ? loras : undefined,
+    width: num(form, "width"),
+    height: num(form, "height"),
+    steps: num(form, "steps"),
+    cfg: num(form, "cfg"),
+    frames: num(form, "frames"),
+    fps: num(form, "fps"),
+    seed: num(form, "seed") ?? randomInt(0, 2 ** 47),
+  }
+  if (character) input = applyCharacter(character, video, input).params
+  let params: WorkflowParams
+  try {
+    // A placeholder start image: each clip gets its keyframe or last frame.
+    params = resolveParams(video, { ...input, image: "artifix/pending.png" })
+  } catch (error) {
+    return fail(400, (error as Error).message)
+  }
+  params.image = undefined
+  params.prompt = clipPrompt(lines[0] ?? "")
+
+  // The keyframes: the image workflow's own settings at the video's size.
+  const keyDefaults = WORKFLOWS[keyframe].defaults
+  let keyInput: Partial<WorkflowParams> = {
+    ...keyDefaults,
+    negative: keyDefaults.negative ?? "",
+    width: params.width,
+    height: params.height,
+    loras: [],
+    seed: params.seed,
+  }
+  if (character)
+    keyInput = applyCharacter(character, keyframe, keyInput, () => 0).params
+  const { prompt: _p, image: _i, ...keyOverrides } = keyInput
+  void _p
+  void _i
+
+  const checks = await Promise.all([
+    params.loras?.length
+      ? checkLoras({
+          library: runtime.loras,
+          client: runtime.client,
+          workflow: video,
+          model: params.model,
+          loras: params.loras,
+        })
+      : { errors: [], warnings: [] },
+    keyOverrides.loras?.length
+      ? checkLoras({
+          library: runtime.loras,
+          client: runtime.client,
+          workflow: keyframe,
+          model: keyOverrides.model,
+          loras: keyOverrides.loras,
+        })
+      : { errors: [], warnings: [] },
+  ])
+  const errors = checks.flatMap((c) => c.errors)
+  if (errors.length) return fail(400, errors.join(" "))
+  const warnings = checks.flatMap((c) => c.warnings)
+
+  let plan
+  try {
+    plan = planScenes({
+      scenes: lines,
+      targetSeconds: target,
+      clipSeconds: params.frames / params.fps,
+      chain: num(form, "chain") ?? 3,
+      crossfade: num(form, "crossfade") ?? 0.5,
+    })
+  } catch (error) {
+    return fail(400, (error as Error).message)
+  }
+  const short = diskShortfall(
+    await freeBytes(runtime.store.dataDir),
+    plan.clips,
+    "video"
+  )
+  if (short) return fail(507, short)
+
+  let reference = face?.comfyImage
+  let attestation = face?.attestation
+  if (file) {
+    const saved = await saveUpload(runtime, file, adminId)
+    if ("error" in saved) return fail(saved.status, saved.error)
+    reference = saved.comfyImage
+    attestation = saved.attestation
+  }
+
+  const steps: JobStep[] = plan.steps.map((planned, index) =>
+    planned.role === "keyframe"
+      ? {
+          index,
+          workflow: keyframe,
+          role: "keyframe",
+          prompt: withCharacter(planned.prompt),
+          status: "pending",
+          image: keyframeNeedsImage ? reference : undefined,
+          overrides: {
+            ...keyOverrides,
+            seed: params.seed + 1009 * (planned.segment + 1),
+          },
+          outputs: [],
+        }
+      : {
+          index,
+          workflow: video,
+          role: "clip",
+          prompt: clipPrompt(planned.prompt),
+          status: "pending",
+          from: planned.from,
+          outputs: [],
+        }
+  )
+  const job = await runtime.store.add({
+    kind: "scenes",
+    workflow: video,
+    params,
+    steps,
+    outputs: [],
+    labelVisible: text(form, "labelVisible") !== "off",
+    attestation,
+    character: character
+      ? { id: character.id, name: character.name }
+      : undefined,
+    scenes: {
+      scenes: plan.scenes,
+      clips: plan.clips,
+      clipSeconds: params.frames / params.fps,
+      transitions: plan.transitions,
+      targetSeconds: target,
+    },
+    warnings: warnings.length ? warnings : undefined,
+  })
+  ensureLocalGpuWorker(runtime)
+  return NextResponse.json({
+    job,
+    plan: {
+      clips: plan.clips,
+      segments: plan.segments,
+      scenes: plan.scenes,
+      totalSeconds: plan.totalSeconds,
+    },
+    warnings: job.warnings,
+  })
 }
