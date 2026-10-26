@@ -1,6 +1,7 @@
 import fluxGguf from "./templates/flux-gguf.json" with { type: "json" }
 import h3I2v from "./templates/minimax-h3-i2v.json" with { type: "json" }
 import h3T2v from "./templates/minimax-h3-t2v.json" with { type: "json" }
+import qwenEdit from "./templates/qwen-edit.json" with { type: "json" }
 import sdxlFaceId from "./templates/sdxl-faceid.json" with { type: "json" }
 import sdxlI2i from "./templates/sdxl-i2i.json" with { type: "json" }
 import sdxlT2i from "./templates/sdxl-t2i.json" with { type: "json" }
@@ -9,6 +10,8 @@ import wanI2v from "./templates/wan-i2v.json" with { type: "json" }
 import wanT2v from "./templates/wan-t2v.json" with { type: "json" }
 import wan22I2v from "./templates/wan22-i2v.json" with { type: "json" }
 import wan22T2v from "./templates/wan22-t2v.json" with { type: "json" }
+import wan22I2v14b from "./templates/wan22-14b-i2v.json" with { type: "json" }
+import zImage from "./templates/z-image-t2i.json" with { type: "json" }
 
 /**
  * Bundled ComfyUI workflows in API format (the JSON "Save (API)" exports),
@@ -32,6 +35,9 @@ export type WorkflowId =
   | "wan-i2v"
   | "wan22-t2v"
   | "wan22-i2v"
+  | "z-image"
+  | "qwen-edit"
+  | "wan22-14b-i2v"
   | "minimax-h3-t2v"
   | "minimax-h3-i2v"
   | "upscale"
@@ -83,6 +89,8 @@ type WorkflowSpec = {
   faceReference: boolean
   /** Where a LoRA attaches: the model output and (SDXL) the CLIP output. */
   lora: { node: string; clip: boolean }
+  /** The hires pass (applyRefine); defaults to the FaceDetailer flag. */
+  refine?: boolean
   /** True when the FaceDetailer pass can run (SDXL image workflows). */
   faceDetail: boolean
   /** True when the 1080p frame upscale can run (Wan 2.2 video). */
@@ -171,6 +179,54 @@ const H3_DEFAULTS: Partial<WorkflowParams> = {
 
 const H3_FRAMES = { offset: 5, step: 17, max: 362 }
 const H3_SIZE = { step: 32, max: 1344 }
+
+/**
+ * AI OFM pipeline (decision 13.54), all Apache-2.0, from ComfyUI's official
+ * local templates (comfyui_workflow_templates 0.11.89):
+ * - Z-Image (base, image_z_image): the hero photo. 25 steps, CFG 4,
+ *   res_multistep / simple, AuraFlow shift 3; 896×1152 portrait plus our
+ *   hires pass (applyRefine) for skin and eyes.
+ * - Qwen-Image-Edit-2511 (image_qwen_image_edit_2511, without the 4-step
+ *   Lightning LoRA): the same person in a new scene from the hero photo.
+ *   40 steps, CFG 4, euler / simple, shift 3.1, CFGNorm.
+ * - Wan 2.2 14B image to video (video_wan2_2_14B_i2v, without lightx2v):
+ *   the high-noise expert for the first half of the steps, the low-noise
+ *   expert for the rest; shift 5, CFG 3.5, euler / simple. 40 steps (the
+ *   Wan 2.2 reference; the template uses 20), 81 frames at 16 fps (~5 s),
+ *   720×1280 portrait, then the 1080p upscale (13.52).
+ */
+const Z_IMAGE_DEFAULTS: Partial<WorkflowParams> = {
+  width: 896,
+  height: 1152,
+  steps: 25,
+  cfg: 4,
+  sampler: "res_multistep",
+  scheduler: "simple",
+  negative: REALISM_NEGATIVE,
+  model: "z_image_bf16.safetensors",
+}
+
+const QWEN_EDIT_DEFAULTS: Partial<WorkflowParams> = {
+  steps: 40,
+  cfg: 4,
+  sampler: "euler",
+  scheduler: "simple",
+  negative: "",
+  model: "qwen_image_edit_2511_fp8mixed.safetensors",
+}
+
+const WAN22_14B_DEFAULTS: Partial<WorkflowParams> = {
+  width: 720,
+  height: 1280,
+  frames: 81,
+  fps: 16,
+  steps: 40,
+  cfg: 3.5,
+  sampler: "euler",
+  scheduler: "simple",
+  negative: WAN22_DEFAULTS.negative,
+  model: "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+}
 
 export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
   "sdxl-t2i": {
@@ -286,6 +342,48 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     faceDetail: false,
     upscale1080: true,
     defaults: WAN22_DEFAULTS,
+  },
+  "z-image": {
+    id: "z-image",
+    label: "Z-Image photo (photoreal people, start here)",
+    output: "image",
+    template: zImage as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "unet",
+    faceReference: false,
+    lora: { node: "66", clip: false },
+    faceDetail: false,
+    refine: true,
+    size: { step: 16, max: 2048 },
+    defaults: Z_IMAGE_DEFAULTS,
+  },
+  "qwen-edit": {
+    id: "qwen-edit",
+    label: "Qwen Image Edit (same person, new scene or outfit)",
+    output: "image",
+    template: qwenEdit as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "unet",
+    imageKey: "referenceImage",
+    faceReference: true,
+    lora: { node: "161", clip: false },
+    faceDetail: false,
+    refine: false,
+    defaults: QWEN_EDIT_DEFAULTS,
+  },
+  "wan22-14b-i2v": {
+    id: "wan22-14b-i2v",
+    label: "Wan 2.2 14B photo to video (best realism, ~5 s)",
+    output: "video",
+    template: wan22I2v14b as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    imageKey: "startImage",
+    faceReference: true,
+    lora: { node: "95", clip: false },
+    faceDetail: false,
+    upscale1080: true,
+    defaults: WAN22_14B_DEFAULTS,
   },
   "minimax-h3-t2v": {
     id: "minimax-h3-t2v",
@@ -438,7 +536,7 @@ export function resolveParams(
     }))
   params.faceDetail = Boolean(merged.faceDetail && spec.faceDetail)
   // The hires pass runs on the same SDXL image workflows as FaceDetailer.
-  params.refine = merged.refine !== false && spec.faceDetail
+  params.refine = merged.refine !== false && (spec.refine ?? spec.faceDetail)
   params.upscale1080 = merged.upscale1080 !== false && spec.upscale1080 === true
   if (spec.imageKey) {
     if (!merged.image) throw new Error("This workflow needs an image.")
@@ -546,6 +644,8 @@ export function buildWorkflow(
     fps: params.fps,
     upscaleBy: params.upscaleBy,
     upscaleModel: params.upscaleModel,
+    // Wan 2.2 14B hands over from the high- to the low-noise expert here.
+    halfSteps: Math.floor(params.steps / 2),
     jobId: jobId.replace(/[^\w-]/g, ""),
     [spec.modelKey]: params.model,
   }
@@ -812,8 +912,113 @@ const H3_FILES: RequiredFile[] = [
   },
 ]
 
-/** Model files beyond the picked model (decision 13.53: MiniMax H3). */
+const CO = "https://huggingface.co/Comfy-Org"
+const file = (
+  loader: string,
+  input: string,
+  name: string,
+  folder: string,
+  path: string,
+  gb: number
+): RequiredFile => ({
+  loader,
+  input,
+  file: name,
+  folder: `models/${folder}`,
+  url: `${CO}/${path}/${name}`,
+  gb,
+})
+const WAN_TEXT = file(
+  "CLIPLoader",
+  "clip_name",
+  "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+  "text_encoders",
+  "Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders",
+  6.7
+)
+const WAN21_VAE = file(
+  "VAELoader",
+  "vae_name",
+  "wan_2.1_vae.safetensors",
+  "vae",
+  "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae",
+  0.3
+)
+
+/** Model files beyond the picked model (13.53 MiniMax H3, 13.54 AI OFM). */
 export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
+  "z-image": [
+    file(
+      "UNETLoader",
+      "unet_name",
+      "z_image_bf16.safetensors",
+      "diffusion_models",
+      "z_image/resolve/main/split_files/diffusion_models",
+      12.3
+    ),
+    file(
+      "CLIPLoader",
+      "clip_name",
+      "qwen_3_4b.safetensors",
+      "text_encoders",
+      "z_image_turbo/resolve/main/split_files/text_encoders",
+      8
+    ),
+    file(
+      "VAELoader",
+      "vae_name",
+      "ae.safetensors",
+      "vae",
+      "z_image_turbo/resolve/main/split_files/vae",
+      0.3
+    ),
+  ],
+  "qwen-edit": [
+    file(
+      "UNETLoader",
+      "unet_name",
+      "qwen_image_edit_2511_fp8mixed.safetensors",
+      "diffusion_models",
+      "Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models",
+      20.5
+    ),
+    file(
+      "CLIPLoader",
+      "clip_name",
+      "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "text_encoders",
+      "HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders",
+      9.4
+    ),
+    file(
+      "VAELoader",
+      "vae_name",
+      "qwen_image_vae.safetensors",
+      "vae",
+      "Qwen-Image_ComfyUI/resolve/main/split_files/vae",
+      0.3
+    ),
+  ],
+  "wan22-14b-i2v": [
+    file(
+      "UNETLoader",
+      "unet_name",
+      "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+      "diffusion_models",
+      "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models",
+      14.3
+    ),
+    file(
+      "UNETLoader",
+      "unet_name",
+      "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+      "diffusion_models",
+      "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models",
+      14.3
+    ),
+    WAN_TEXT,
+    WAN21_VAE,
+  ],
   "minimax-h3-t2v": H3_FILES,
   "minimax-h3-i2v": H3_FILES,
 }

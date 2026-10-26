@@ -2653,3 +2653,20 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Hardware:** the files exceed 8 GB VRAM + 16 GB RAM, so ComfyUI streams weights from disk: very slow, same result. More RAM (64 GB) or a 24–32 GB GPU makes it practical.
 - **License:** MiniMax H3 Community License: not for use in the EU, UK, US or South Korea; show "MiniMax H3" (the workflow labels do). The customer installer must keep H3 off for those regions.
 - **Status:** Built; not run end to end (model files not downloaded).
+
+### 13.54 AI OFM pipeline: photo → same person → video
+
+- **Why:** text-to-video with the 5B model looked bad (owner review). Platforms lock a character's identity once, make stills from it, then animate the stills (research notes in docs/status.md).
+- **What (all Apache-2.0, ComfyUI official local templates, comfyui_workflow_templates 0.11.89):**
+  - `z-image`: Z-Image base for the hero photo (25 steps, CFG 4, res_multistep, shift 3, 896×1152) plus our hires pass.
+  - `qwen-edit`: Qwen-Image-Edit-2511 puts the same person from the hero photo into new scenes and outfits (40 steps, CFG 4, euler, shift 3.1, CFGNorm; no Lightning LoRA).
+  - `wan22-14b-i2v`: Wan 2.2 14B image to video, high-noise expert for the first half of 40 steps and low-noise for the rest (shift 5, CFG 3.5, 720×1280, 81 frames at 16 fps), then the 1080p upscale.
+- `missingFiles` names each model file to download. All three graphs passed ComfyUI's validation except for files still downloading.
+- **Status:** Built; end-to-end runs wait for the downloads.
+
+### 13.55 Local prompt assistant
+
+- **What:** a chat panel in the Local GPU studio that explains the tools and writes `photo`, `edit` and `video` prompts, reusing the chosen Character's identity description word for word. It runs in Ollama on the owner's PC (no API tokens), default `qwen3-vl:8b` (Apache-2.0, sees attached photos to draft a character sheet); `LOCAL_AI_URL` / `LOCAL_AI_MODEL` override. `keep_alive` 2 minutes frees VRAM for ComfyUI.
+- **Access:** the Local GPU gate (admin with 2FA, never in production); same-origin POST, admin rate limit.
+- **Rules in its instructions:** fictional adults who look 21+, no real people without written consent, no explicit content.
+- **Status:** Built.

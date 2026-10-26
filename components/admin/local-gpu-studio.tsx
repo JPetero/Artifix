@@ -11,6 +11,7 @@ import {
   TEXTAREA,
 } from "@/components/admin/admin-ui"
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
+import { PromptAssistant } from "./prompt-assistant"
 import { ToolGuide } from "./tool-guide"
 import { IMAGE_GUIDE } from "./tool-guides"
 
@@ -568,6 +569,7 @@ export function LocalGpuStudio({
   return (
     <div className="flex flex-col gap-5">
       <ToolGuide guide={IMAGE_GUIDE} />
+      <PromptAssistant characters={characters} />
       <Panel
         title="Connection"
         action={
