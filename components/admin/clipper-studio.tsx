@@ -321,6 +321,8 @@ function JobCard({
   const [platform, setPlatform] = useState("tiktok")
   // "short-*": edited shorts (13.56); "plain-*": the clip as cut.
   const [look, setLook] = useState("short-blur")
+  const [editTone, setEditTone] = useState("auto")
+  const [music, setMusic] = useState("auto")
   const [fade, setFade] = useState(true)
   const canRender = job.status === "ready" || job.status === "done"
   const progress =
@@ -497,6 +499,40 @@ function JobCard({
             <option value="plain-vertical">Plain cut, 9:16 crop</option>
             <option value="plain-original">Plain cut, original aspect</option>
           </select>
+          {look.startsWith("short") ? (
+            <>
+              <select
+                className={FIELD}
+                value={editTone}
+                onChange={(e) => setEditTone(e.target.value)}
+                aria-label="Tone: transitions, effects and color"
+              >
+                <option value="auto">Tone: match each moment</option>
+                <option value="hype">
+                  Hype: slides, flashes, punchy color
+                </option>
+                <option value="funny">Funny: hard cuts, big zooms</option>
+                <option value="emotional">
+                  Emotional: dissolves, soft color
+                </option>
+                <option value="cinematic">Cinematic: fades, contrast</option>
+              </select>
+              <select
+                className={FIELD}
+                value={music}
+                onChange={(e) => setMusic(e.target.value)}
+                aria-label="Music"
+              >
+                <option value="auto">Music: match the tone</option>
+                <option value="hype">Music: hype</option>
+                <option value="chill">Music: chill</option>
+                <option value="emotional">Music: emotional</option>
+                <option value="cinematic">Music: cinematic</option>
+                <option value="funny">Music: funny</option>
+                <option value="none">No music</option>
+              </select>
+            </>
+          ) : null}
           <label className="flex items-center gap-1">
             <input
               type="checkbox"
@@ -519,6 +555,8 @@ function JobCard({
                 reframe: look === "plain-original" ? "original" : "vertical",
                 style: look.startsWith("short") ? "short" : "plain",
                 layout: look === "short-crop" ? "crop" : "blur",
+                tone: editTone,
+                music,
                 fade,
                 edits,
               })

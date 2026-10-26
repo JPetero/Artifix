@@ -22,7 +22,20 @@ import {
   type PlannedClip,
   type PlanOptions,
 } from "./planner"
-import { buildShortArgs, planShort, retimeWords, shortTitle } from "./shorts"
+import { listMusic, pickTrack, type MusicMood } from "./music"
+import {
+  BEST_CLIP_ID,
+  buildShortArgs,
+  editedDuration,
+  overlapFor,
+  planBestOf,
+  planShort,
+  retimeWords,
+  shortTitle,
+  toneFor,
+  TONES,
+  type Tone,
+} from "./shorts"
 import { normalizeSourceUrl } from "./source"
 import { parseWhisperOutput, type Transcript } from "./transcript"
 import { writeZip } from "./zip"
@@ -239,9 +252,26 @@ export function createClipperWorker(
     await store.update(id, (j) => void (j.status = "planning"))
     const planned = await plan(job.transcript!, job.options)
     await ensureActive(id)
+    // A "best moments" short over the whole video (13.57), offered first.
+    const duration = job.probe?.duration ?? job.transcript!.duration
+    const best: PlannedClip[] =
+      duration >= 40
+        ? [
+            {
+              id: BEST_CLIP_ID,
+              start: 0,
+              end: Math.round(duration * 100) / 100,
+              score: 100,
+              reason:
+                "Best moments of the whole video, edited into one short of about 60 s.",
+              title: "Best moments",
+              hashtags: [],
+            },
+          ]
+        : []
     await store.update(id, (j) => {
       j.planner = planned.planner
-      j.clips = planned.clips
+      j.clips = [...best, ...planned.clips]
       j.status = "ready"
     })
   }
@@ -256,16 +286,51 @@ export function createClipperWorker(
   ): Promise<void> {
     const settings = job.render!
     const base = `clip-${clip.id}`
-    const plan = planShort(job.transcript!.words, clip)
+    const transcript = job.transcript!
+    const plan =
+      clip.id === BEST_CLIP_ID
+        ? planBestOf(transcript.words, transcript.energy, job.probe!.duration)
+        : planShort(transcript.words, clip)
+    const titleText =
+      clip.id === BEST_CLIP_ID ? (plan.hook ?? clip.title) : clip.title
+
+    // Tone (13.57): the one picked, or matched to the moment.
+    const spokenWords = transcript.words.filter((w) =>
+      plan.segments.some((s) => w.start >= s.start && w.end <= s.end)
+    )
+    const span = plan.segments.flatMap((s) =>
+      transcript.energy.slice(Math.floor(s.start), Math.ceil(s.end))
+    )
+    const tone: Tone =
+      !settings.tone || settings.tone === "auto"
+        ? toneFor(spokenWords, span, plan.duration)
+        : settings.tone
+    const overlap = overlapFor(plan.segments, tone)
+    const duration = editedDuration(plan.segments, overlap)
+
+    // Music: the tone's mood unless a mood was picked; none if the library
+    // has no track yet.
+    let music: { file: string; volume: number } | null = null
+    const choice = settings.music ?? "auto"
+    if (choice !== "none") {
+      const musicDir = join(config.dataDir, "music")
+      const mood: MusicMood = choice === "auto" ? TONES[tone].music : choice
+      const track = pickTrack(
+        await listMusic(musicDir),
+        mood,
+        Math.round(clip.start * 10)
+      )
+      if (track) music = { file: join(musicDir, track), volume: 0.22 }
+    }
     let subtitles: string | null = null
     if (settings.captions !== "none") {
       subtitles = `${base}.ass`
       await writeFile(
         join(dir, subtitles),
         buildAss({
-          words: retimeWords(job.transcript!.words, plan.segments),
+          words: retimeWords(transcript.words, plan.segments, overlap),
           start: 0,
-          end: plan.duration,
+          end: duration,
           preset: settings.captions,
           platform: settings.platform,
           width: 1080,
@@ -276,9 +341,9 @@ export function createClipperWorker(
     // Title and font sit in the job folder: no drive colons to escape.
     let title: { textFile: string; fontFile: string } | null = null
     const font = TITLE_FONTS.find((f) => existsSync(f))
-    if (font && clip.title.trim()) {
+    if (font && titleText.trim()) {
       await copyFile(font, join(dir, "title-font.ttf"))
-      await writeFile(join(dir, `${base}.title.txt`), shortTitle(clip.title))
+      await writeFile(join(dir, `${base}.title.txt`), shortTitle(titleText))
       title = { textFile: `${base}.title.txt`, fontFile: "title-font.ttf" }
     }
     const args = (use: "libx264" | "h264_nvenc") =>
@@ -286,13 +351,15 @@ export function createClipperWorker(
         input: job.input!,
         output: `${base}.mp4`,
         segments: plan.segments,
-        duration: plan.duration,
+        duration,
+        tone,
         layout: settings.layout ?? "blur",
         subtitles,
         title,
         hasAudio: job.probe!.hasAudio,
         fps: job.probe!.fps ?? 30,
         source: { width: job.probe!.width, height: job.probe!.height },
+        music,
         encoder: use,
       })
     let out = await run(ffmpeg, args(encoder), { cwd: dir, jobId: job.id })

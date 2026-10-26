@@ -2677,3 +2677,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What (`lib/clipper/shorts.ts`, render style `short`):** the most gripping later line plays first as a hook; pauses over 0.45 s are cut; the hook and every other cut punch in (1.15× / 1.1×); layout `blur` (whole frame over a blurred copy, the default) or `crop` (centre 9:16); an Impact title at the top; word captions retimed to the edit; a progress bar; loudness at -14 LUFS. Every segment is scaled to one exact frame size so concat never fails on rounding.
 - **Measured:** the 1:44 4K60 MW4 clip → 3 shorts (15, 28 and 13 s, 1080×1920 at 60 fps) in 2 min 40 s including transcription.
 - **Status:** Built and verified end to end.
+
+### 13.57 Shorts with tones, transitions, music and a best-moments cut
+
+- **Owner's ask:** music, effects and transitions, and a smart ~1-minute short when a video has no single highlight; built into our own tool (not a CapCut workaround, which would break CapCut's terms).
+- **Tones** (`TONES`, auto-matched per moment by `toneFor`): hype (smoothleft slides, white flash on cuts, saturated grade, phonk), funny (hard cuts, 1.22× punch-ins), emotional (dissolves, soft desaturated grade with vignette, piano), cinematic (fades through black, contrast and vignette). Transitions are chained `xfade` / `acrossfade`; captions and the progress bar use the shortened timeline (`overlapFor`, `editedDuration`).
+- **Best moments** (`planBestOf`, offered as clip `best` on every video of 40 s or more): every sentence is scored (hook words, loudness, density), loud stretches without speech count as action beats, the best non-overlapping moments fill about 60 s (counting transition overlap), the strongest line opens, the rest plays in story order; quiet videos are filled with the next loudest 3 s stretches.
+- **Music** (`lib/clipper/music.ts`): tracks in `<dataDir>/music`, named by mood; the tone picks the mood unless one is chosen; the bed loops at 22 %, fades in and out, ducks under the voice (sidechaincompress), and the mix is normalized to -14 LUFS. The library is filled at $0 by ACE-Step 1.5 XL (MIT) through `buildMusicWorkflow` (ComfyUI's official template, instrumental).
+- **Memory:** each segment is its own `-ss`/`-t` input; splitting one 4K60 decode ran out of RAM once transitions were added.
+- **Measured (MW4 Convenience Store, 1:44 4K60):** best-moments short 58.6 s plus three shorts in about 5 minutes; loudness -13.9 LUFS.
+- **Status:** Built and verified; music generation waits for the ACE-Step files (about 20 GB).

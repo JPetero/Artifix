@@ -17,7 +17,9 @@ import {
   type ClipperJob,
 } from "@/lib/clipper/jobs"
 import { clampPlanOptions } from "@/lib/clipper/planner"
+import { MUSIC_MOOD_IDS, type MusicMood } from "@/lib/clipper/music"
 import { clipperAccess, clipperRuntime } from "@/lib/clipper/server"
+import { TONE_IDS, type Tone } from "@/lib/clipper/shorts"
 import { normalizeSourceUrl } from "@/lib/clipper/source"
 import { detectFfmpeg } from "@/lib/local-gpu/ffmpeg"
 import { consumeRateLimit } from "@/lib/rate-limit"
@@ -193,6 +195,14 @@ export async function POST(request: Request) {
         fade: body.fade === true,
         style: body.style === "short" ? "short" : "plain",
         layout: body.layout === "crop" ? "crop" : "blur",
+        tone: TONE_IDS.includes(body.tone as Tone)
+          ? (body.tone as Tone)
+          : "auto",
+        music:
+          body.music === "none" ||
+          MUSIC_MOOD_IDS.includes(body.music as MusicMood)
+            ? (body.music as MusicMood | "none")
+            : "auto",
         done: [],
       }
       j.outputs = []

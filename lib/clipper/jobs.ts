@@ -5,8 +5,9 @@ import { createJsonFile } from "@/lib/local-gpu/jobs"
 
 import type { CaptionPreset, Platform } from "./captions"
 import type { ProbeInfo, Reframe } from "./ffmpeg-args"
+import type { MusicChoice } from "./music"
 import type { PlannedClip, PlanOptions } from "./planner"
-import type { ShortLayout } from "./shorts"
+import type { ShortLayout, Tone } from "./shorts"
 import type { Transcript } from "./transcript"
 
 /**
@@ -39,6 +40,10 @@ export type RenderSettings = {
   style?: "plain" | "short"
   /** Short layout: the whole frame over a blur, or a centre crop. */
   layout?: ShortLayout
+  /** Background music for shorts: a mood, matched ("auto") or none (13.57). */
+  music?: MusicChoice
+  /** Transitions, effects and grade: a tone, or matched ("auto"). */
+  tone?: Tone | "auto"
   /** Clip ids rendered so far. */
   done: string[]
 }

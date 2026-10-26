@@ -52,8 +52,12 @@ test("ffmpeg graph: one frame size, hook punch-in, blur layout, title, captions,
   })
   const graph = args[args.indexOf("-filter_complex") + 1]
   assert.equal((graph.match(/scale=1920:1080:flags=lanczos/g) ?? []).length, 4 + 3)
-  assert.match(graph, /\[vs0\]trim=start=11\.880:end=13\.020,setpts=PTS-STARTPTS,scale=1920:1080:flags=lanczos,crop=trunc\(iw\/1\.15/)
+  // Each segment is its own seeked input: no whole-source decode in RAM.
+  assert.deepEqual(args.slice(2, 8), ["-ss", "11.880", "-t", "1.140", "-i", "source.mp4"])
+  assert.equal(args.filter((a) => a === "source.mp4").length, 4)
+  assert.match(graph, /\[0:v\]setpts=PTS-STARTPTS,scale=1920:1080:flags=lanczos,crop=trunc\(iw\/1\.15/)
   assert.match(graph, /concat=n=4:v=1:a=1\[vc\]\[ac\]/)
+  assert.match(graph, /\[4:v\]overlay/, "the progress bar is input 4")
   assert.match(graph, /boxblur=24:2/)
   assert.match(graph, /drawtext=fontfile=f\.ttf:textfile=t\.txt/)
   assert.match(graph, /subtitles=c\.ass/)
@@ -74,4 +78,53 @@ test("work frame keeps the source shape with even sides; titles wrap to two line
   assert.deepEqual(s.workFrame({ width: 1366, height: 768 }), { w: 1920, h: 1080 })
   assert.equal(s.shortTitle("you guys eat this shit? seriously this is the worst thing ever"), "YOU GUYS EAT THIS\nSHIT? SERIOUSLY THIS")
   assert.ok(s.hookScore("Wait, what is this?", 2) > s.hookScore("we walked in", 2))
+})
+
+test("tones add transitions, flashes and grade; captions follow the overlap (13.57)", () => {
+  const segs = [
+    { start: 0, end: 2, role: "hook" },
+    { start: 5, end: 9, role: "body" },
+    { start: 12, end: 15, role: "body" },
+  ]
+  assert.equal(s.overlapFor(segs, "hype"), 0.25)
+  assert.equal(s.overlapFor(segs, "funny"), 0)
+  assert.equal(s.editedDuration(segs, 0.25), 8.5)
+  const args = s.buildShortArgs({
+    input: "src.mp4", output: "o.mp4", segments: segs, duration: 8.5, layout: "blur", subtitles: null, title: null,
+    hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "hype",
+    music: { file: "C:/m/hype-a.mp3", volume: 0.22 },
+  })
+  const g = args[args.indexOf("-filter_complex") + 1]
+  assert.match(g, /\[v0\]\[v1\]xfade=transition=smoothleft:duration=0\.250:offset=1\.750\[x1\]/)
+  assert.match(g, /\[x1\]\[v2\]xfade=transition=smoothleft:duration=0\.250:offset=5\.500\[vc\]/)
+  assert.match(g, /\[a0\]\[a1\]acrossfade=d=0\.250\[y1\]/)
+  assert.match(g, /fade=t=in:st=0:d=0\.12:color=white\[v1\]/)
+  assert.doesNotMatch(g, /color=white\[v0\]/)
+  assert.match(g, /\[vc\]eq=saturation=1\.3:contrast=1\.08\[vg\]/)
+  // Music is input 4 (3 segments + the bar), looped, ducked under the voice.
+  assert.deepEqual(args.slice(args.indexOf("-stream_loop"), args.indexOf("-stream_loop") + 4), ["-stream_loop", "-1", "-i", "C:/m/hype-a.mp3"])
+  assert.match(g, /\[4:a\]aformat/)
+  assert.match(g, /sidechaincompress/)
+  assert.match(g, /\[mix\]loudnorm=I=-14/)
+  const words = [{ word: "a", start: 5.5, end: 5.8 }, { word: "b", start: 12.2, end: 12.5 }]
+  assert.deepEqual(s.retimeWords(words, segs, 0.25).map((w) => w.start), [2.25, 5.7])
+  assert.equal(s.toneFor([{ word: "haha", start: 0, end: 1 }], [0.1], 5), "funny")
+  assert.equal(s.toneFor([], [0.5, 0.6], 2), "hype")
+  assert.equal(s.toneFor([], [0.05], 10), "emotional")
+})
+
+test("best moments: strong lines and loud action, story order, about a minute", () => {
+  const words = []
+  for (let i = 0; i < 40; i++) {
+    const t = i * 5
+    words.push({ word: i % 7 === 0 ? "Wait," : "We", start: t, end: t + 0.4 }, { word: i % 7 === 0 ? "what?" : "go.", start: t + 0.5, end: t + 1.6 })
+  }
+  const energy = Array.from({ length: 200 }, (_, t) => (t % 23 === 11 ? 0.9 : 0.1))
+  const plan = s.planBestOf(words, energy, 200)
+  assert.equal(plan.segments[0].role, "hook")
+  assert.equal(plan.hook, "Wait, what?")
+  const body = plan.segments.slice(1)
+  assert.ok(body.every((x, i) => i === 0 || x.start >= body[i - 1].start), "story order")
+  const edited = s.editedDuration(plan.segments, 0.25)
+  assert.ok(edited >= 50 && edited <= 66, `about a minute, got ${edited}`)
 })
