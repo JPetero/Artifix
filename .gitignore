@@ -49,3 +49,7 @@ yarn-error.log*
 
 .vercel
 .env*
+
+# installer build copies (from comfyui/)
+/installer/artifix_nodes/
+/dist/

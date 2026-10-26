@@ -1,0 +1,393 @@
+{
+  "version": "2026.10.26",
+  "comment": "Artifix local tools installer (decision 13.58). Every part a tool needs, with its exact size so the installer can verify it. Sources are the official free distributions; sizes measured 2026-10-26.",
+  "groups": {
+    "engine": "Core engine: ComfyUI (runs every image, video and music model), its video and 1080p nodes, FFmpeg and Python",
+    "assistant": "AI assistant: helps you plan characters and writes photo, edit and video prompts (runs on your PC, no tokens)",
+    "aiofm": "AI OFM: photorealistic people (Z-Image), the same person in new scenes (Qwen Image Edit), photo to video (Wan 2.2 14B)",
+    "clipper": "Clipper: speech-to-text for captions and the short-form editor",
+    "movie": "Movie creator: Wan 2.2 5B shots, narration voices, upscaling",
+    "music": "Music: original, copyright-safe background music for your shorts (ACE-Step 1.5 XL)",
+    "lora": "Character training: AI Toolkit, to train a LoRA so one character keeps the same face everywhere",
+    "h3": "MiniMax H3 video with sound (optional; not licensed for use in the EU, UK, US or South Korea; needs 64 GB RAM or a 24 GB+ GPU to be practical)"
+  },
+  "parts": [
+    {
+      "id": "comfyui",
+      "group": "engine",
+      "name": "ComfyUI portable 0.42.1 (with Python and PyTorch)",
+      "kind": "7z",
+      "url": "https://github.com/comfyanonymous/ComfyUI/releases/download/v0.42.1/ComfyUI_windows_portable_nvidia.7z",
+      "bytes": 2018444114,
+      "extractTo": "",
+      "check": "ComfyUI_windows_portable/python_embeded/python.exe"
+    },
+    {
+      "id": "vhs",
+      "group": "engine",
+      "name": "ComfyUI-VideoHelperSuite (video output node)",
+      "kind": "zip",
+      "url": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite/archive/refs/heads/main.zip",
+      "bytes": 0,
+      "extractTo": "ComfyUI_windows_portable/ComfyUI/custom_nodes",
+      "renameFrom": "ComfyUI-VideoHelperSuite-main",
+      "renameTo": "ComfyUI-VideoHelperSuite"
+    },
+    {
+      "id": "ffmpeg",
+      "group": "engine",
+      "name": "FFmpeg (essentials build)",
+      "kind": "zip",
+      "url": "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+      "bytes": 114768076,
+      "extractTo": "tools",
+      "renameGlob": "ffmpeg-*-essentials_build",
+      "renameTo": "ffmpeg"
+    },
+    {
+      "id": "python312",
+      "group": "engine",
+      "name": "Python 3.12.10 (official NuGet package: for the clipper, voices and LoRA training)",
+      "kind": "nupkg",
+      "url": "https://api.nuget.org/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg",
+      "bytes": 14515433,
+      "check": "tools/python312/python.exe"
+    },
+    {
+      "id": "ollama",
+      "group": "assistant",
+      "name": "Ollama (runs the assistant on your GPU)",
+      "kind": "exe",
+      "url": "https://ollama.com/download/OllamaSetup.exe",
+      "bytes": 1662012016,
+      "args": "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES",
+      "check": "%LOCALAPPDATA%/Programs/Ollama/ollama.exe"
+    },
+    {
+      "id": "assistant-model",
+      "group": "assistant",
+      "name": "Qwen3-VL 8B assistant model (via Ollama)",
+      "kind": "ollama",
+      "model": "qwen3-vl:8b",
+      "bytes": 6200000000
+    },
+    {
+      "id": "z-image",
+      "group": "aiofm",
+      "name": "Z-Image (photoreal people)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/z_image/resolve/main/split_files/diffusion_models/z_image_bf16.safetensors",
+      "bytes": 12309866400,
+      "dest": "models/diffusion_models/z_image_bf16.safetensors"
+    },
+    {
+      "id": "z-image-te",
+      "group": "aiofm",
+      "name": "Z-Image text encoder (Qwen3 4B)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors",
+      "bytes": 8044982048,
+      "dest": "models/text_encoders/qwen_3_4b.safetensors"
+    },
+    {
+      "id": "z-image-vae",
+      "group": "aiofm",
+      "name": "Z-Image decoder",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors",
+      "bytes": 335304388,
+      "dest": "models/vae/ae.safetensors"
+    },
+    {
+      "id": "qwen-edit",
+      "group": "aiofm",
+      "name": "Qwen Image Edit 2511 (same person, new scene)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors",
+      "bytes": 20533762817,
+      "dest": "models/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors"
+    },
+    {
+      "id": "qwen-edit-te",
+      "group": "aiofm",
+      "name": "Qwen Image Edit text encoder (Qwen2.5-VL 7B)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "bytes": 9384670680,
+      "dest": "models/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+    },
+    {
+      "id": "qwen-edit-vae",
+      "group": "aiofm",
+      "name": "Qwen Image decoder",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+      "bytes": 253806246,
+      "dest": "models/vae/qwen_image_vae.safetensors"
+    },
+    {
+      "id": "wan14b-high",
+      "group": "aiofm",
+      "name": "Wan 2.2 14B photo-to-video (high-noise expert)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+      "bytes": 14294742832,
+      "dest": "models/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+    },
+    {
+      "id": "wan14b-low",
+      "group": "aiofm",
+      "name": "Wan 2.2 14B photo-to-video (low-noise expert)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+      "bytes": 14294742832,
+      "dest": "models/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+    },
+    {
+      "id": "wan-te",
+      "group": "aiofm",
+      "name": "Wan text encoder (umT5 XXL)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "bytes": 6735906897,
+      "dest": "models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+    },
+    {
+      "id": "wan21-vae",
+      "group": "aiofm",
+      "name": "Wan 2.1 decoder (used by Wan 2.2 14B)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors",
+      "bytes": 253815318,
+      "dest": "models/vae/wan_2.1_vae.safetensors"
+    },
+    {
+      "id": "esrgan",
+      "group": "aiofm",
+      "name": "Real-ESRGAN x4 (1080p video upscale)",
+      "kind": "file",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+      "bytes": 67040989,
+      "dest": "models/upscale_models/RealESRGAN_x4plus.pth"
+    },
+    {
+      "id": "realvis",
+      "group": "aiofm",
+      "name": "RealVisXL V5 (fast photoreal model, character face references)",
+      "kind": "file",
+      "url": "https://huggingface.co/SG161222/RealVisXL_V5.0/resolve/main/RealVisXL_V5.0_fp16.safetensors",
+      "bytes": 6938065488,
+      "dest": "models/checkpoints/RealVisXL_V5.0_fp16.safetensors"
+    },
+    {
+      "id": "clipper-env",
+      "group": "clipper",
+      "name": "Clipper Python environment (faster-whisper, CUDA libraries, PyAV)",
+      "kind": "venv",
+      "venv": "venvs/clipper",
+      "packages": [
+        "faster-whisper==1.2.1",
+        "ctranslate2==4.8.4",
+        "nvidia-cublas-cu12",
+        "nvidia-cudnn-cu12==9.*",
+        "piper-tts==1.8.0"
+      ],
+      "binaryOnly": [
+        "av==14.2.0"
+      ],
+      "bytes": 2600000000
+    },
+    {
+      "id": "whisper-model",
+      "group": "clipper",
+      "name": "Speech model (faster-whisper large-v3)",
+      "kind": "whisper",
+      "model": "large-v3",
+      "bytes": 3090000000
+    },
+    {
+      "id": "wan5b",
+      "group": "movie",
+      "name": "Wan 2.2 5B (movie shots)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors",
+      "bytes": 9999658848,
+      "dest": "models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
+    },
+    {
+      "id": "wan22-vae",
+      "group": "movie",
+      "name": "Wan 2.2 decoder",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors",
+      "bytes": 1409400960,
+      "dest": "models/vae/wan2.2_vae.safetensors"
+    },
+    {
+      "id": "voice-kristin",
+      "group": "movie",
+      "name": "Narration voice: Kristin (US)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/en_US-kristin-medium.onnx",
+      "bytes": 63531379,
+      "dest": "data/voices/en_US-kristin-medium.onnx"
+    },
+    {
+      "id": "voice-kristin-json",
+      "group": "movie",
+      "name": "Narration voice: Kristin (US) (settings)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/kristin/medium/en_US-kristin-medium.onnx.json",
+      "bytes": 0,
+      "dest": "data/voices/en_US-kristin-medium.onnx.json"
+    },
+    {
+      "id": "voice-john",
+      "group": "movie",
+      "name": "Narration voice: John (US)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/john/medium/en_US-john-medium.onnx",
+      "bytes": 63531379,
+      "dest": "data/voices/en_US-john-medium.onnx"
+    },
+    {
+      "id": "voice-john-json",
+      "group": "movie",
+      "name": "Narration voice: John (US) (settings)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/john/medium/en_US-john-medium.onnx.json",
+      "bytes": 0,
+      "dest": "data/voices/en_US-john-medium.onnx.json"
+    },
+    {
+      "id": "voice-joe",
+      "group": "movie",
+      "name": "Narration voice: Joe (US)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx",
+      "bytes": 63201294,
+      "dest": "data/voices/en_US-joe-medium.onnx"
+    },
+    {
+      "id": "voice-joe-json",
+      "group": "movie",
+      "name": "Narration voice: Joe (US) (settings)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json",
+      "bytes": 0,
+      "dest": "data/voices/en_US-joe-medium.onnx.json"
+    },
+    {
+      "id": "voice-cori",
+      "group": "movie",
+      "name": "Narration voice: Cori (UK)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/cori/high/en_GB-cori-high.onnx",
+      "bytes": 114219352,
+      "dest": "data/voices/en_GB-cori-high.onnx"
+    },
+    {
+      "id": "voice-cori-json",
+      "group": "movie",
+      "name": "Narration voice: Cori (UK) (settings)",
+      "kind": "voice",
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/cori/high/en_GB-cori-high.onnx.json",
+      "bytes": 0,
+      "dest": "data/voices/en_GB-cori-high.onnx.json"
+    },
+    {
+      "id": "ace-dit",
+      "group": "music",
+      "name": "ACE-Step 1.5 XL music model",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/diffusion_models/acestep_v1.5_xl_base_bf16.safetensors",
+      "bytes": 9974719930,
+      "dest": "models/diffusion_models/acestep_v1.5_xl_base_bf16.safetensors"
+    },
+    {
+      "id": "ace-te-small",
+      "group": "music",
+      "name": "ACE-Step text encoder (0.6B)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/text_encoders/qwen_0.6b_ace15.safetensors",
+      "bytes": 1191588248,
+      "dest": "models/text_encoders/qwen_0.6b_ace15.safetensors"
+    },
+    {
+      "id": "ace-te-large",
+      "group": "music",
+      "name": "ACE-Step text encoder (4B)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/text_encoders/qwen_4b_ace15.safetensors",
+      "bytes": 8379154232,
+      "dest": "models/text_encoders/qwen_4b_ace15.safetensors"
+    },
+    {
+      "id": "ace-vae",
+      "group": "music",
+      "name": "ACE-Step decoder",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/split_files/vae/ace_1.5_vae.safetensors",
+      "bytes": 337431732,
+      "dest": "models/vae/ace_1.5_vae.safetensors"
+    },
+    {
+      "id": "ai-toolkit",
+      "group": "lora",
+      "name": "AI Toolkit (LoRA training)",
+      "kind": "zip",
+      "url": "https://codeload.github.com/ostris/ai-toolkit/zip/refs/heads/main",
+      "bytes": 0,
+      "extractTo": "",
+      "renameFrom": "ai-toolkit-main",
+      "renameTo": "ai-toolkit"
+    },
+    {
+      "id": "ai-toolkit-env",
+      "group": "lora",
+      "name": "AI Toolkit Python environment (PyTorch 2.13 CUDA 13 and requirements)",
+      "kind": "aitk-venv",
+      "bytes": 6000000000
+    },
+    {
+      "id": "h3-dit",
+      "group": "h3",
+      "optional": true,
+      "name": "MiniMax H3 video model (pruned int8)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+      "bytes": 20970379616,
+      "dest": "models/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+    },
+    {
+      "id": "h3-te",
+      "group": "h3",
+      "optional": true,
+      "name": "MiniMax H3 text encoder (Qwen3-VL 32B NVFP4)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "bytes": 15687142551,
+      "dest": "models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+    },
+    {
+      "id": "h3-vae",
+      "group": "h3",
+      "optional": true,
+      "name": "MiniMax H3 video decoder",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+      "bytes": 2811065184,
+      "dest": "models/vae/minimax_h3_video_vae_int8_convrot.safetensors"
+    },
+    {
+      "id": "h3-audio-vae",
+      "group": "h3",
+      "optional": true,
+      "name": "MiniMax H3 audio decoder",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors",
+      "bytes": 605254808,
+      "dest": "models/vae/minimax_h3_audio_vae_fp32.safetensors"
+    }
+  ]
+}

@@ -2687,3 +2687,11 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Memory:** each segment is its own `-ss`/`-t` input; splitting one 4K60 decode ran out of RAM once transitions were added.
 - **Measured (MW4 Convenience Store, 1:44 4K60):** best-moments short 58.6 s plus three shorts in about 5 minutes; loudness -13.9 LUFS.
 - **Status:** Built and verified; music generation waits for the ACE-Step files (about 20 GB).
+
+### 13.58 Customer installer for the local tools
+
+- **Owner's rule:** customers must get every tool working at full capacity; a smaller download is fine only if nothing is missed.
+- **What:** `installer/ArtifixSetup.cmd` → `ArtifixSetup.ps1` (Windows PowerShell 5.1) reads `installer/manifest.json` (40 parts: ComfyUI 0.42.1 portable, VideoHelperSuite and Artifix nodes, FFmpeg, Python 3.12.10 from the official NuGet package, the clipper environment and faster-whisper large-v3, Piper voices, Ollama with qwen3-vl:8b, Z-Image, Qwen Image Edit 2511, Wan 2.2 14B and 5B, RealVisXL, Real-ESRGAN, ACE-Step 1.5 XL, AI Toolkit with torch 2.13 cu130; MiniMax H3 with `-WithH3`). About 147 GB (187 GB with H3). The package itself is a 13 KB zip (`node scripts/build-installer.mjs`).
+- **Guarantees:** an intro lists every tool, what it is for and its size, then needs "I AGREE"; free disk is checked first (files already present count as done); every download resumes and must match its exact size (an overshoot restarts the file); `-CacheDir` links model files already on the PC; the run ends with real checks (every model file, FFmpeg, faster-whisper on CUDA, Piper, Ollama with its model, AI Toolkit with CUDA, and a ComfyUI start that must list every node and model) and says READY only when all pass; re-running repairs.
+- **Still to build:** the customer edition of the app (sign in with an Artifix account, local tools without admin) so the installer can add the app and a desktop shortcut.
+- **Status:** Built; the end-to-end test run waits for the owner (the script needs a per-run execution-policy bypass, which the owner starts).

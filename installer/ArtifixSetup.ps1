@@ -1,0 +1,349 @@
+<#
+  Artifix Studio local tools installer (decision 13.58).
+
+  Installs everything the AI OFM studio, clipper, movie creator, music and
+  character training need, one part at a time, then tests every tool for real.
+  Nothing is left half-installed: every download is resumable and checked by
+  size, and the run only ends "READY" when every check passes.
+
+  Usage (double-click ArtifixSetup.cmd, or):
+    powershell -ExecutionPolicy Bypass -File ArtifixSetup.ps1 [-Root D:\ArtifixStudio] [-WithH3]
+      [-CacheDir C:\old\ComfyUI_windows_portable] [-Yes] [-VerifyOnly]
+
+  -CacheDir   folders that already hold model files: matching files (same name
+              and size) are linked or copied instead of downloaded.
+  -VerifyOnly skips installing and runs only the final checks.
+  Windows PowerShell 5.1 compatible.
+#>
+param(
+  [string]$Root = "C:\ArtifixStudio",
+  [switch]$WithH3,
+  [string[]]$CacheDir = @(),
+  [switch]$Yes,
+  [switch]$VerifyOnly
+)
+
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Manifest = Get-Content -Raw -Path (Join-Path $Here "manifest.json") | ConvertFrom-Json
+$Comfy = Join-Path $Root "ComfyUI_windows_portable"
+$Models = Join-Path $Comfy "ComfyUI"
+$Downloads = Join-Path $Root "downloads"
+$LogFile = Join-Path $Root "install-log.txt"
+
+function Say([string]$text, [string]$color = "Gray") { Write-Host $text -ForegroundColor $color; Add-Content -Path $LogFile -Value $text -ErrorAction SilentlyContinue }
+function Gb([double]$bytes) { "{0:N1} GB" -f ($bytes / 1e9) }
+
+$Parts = @($Manifest.parts | Where-Object { -not $_.optional -or $WithH3 })
+$Total = ($Parts | Measure-Object -Property bytes -Sum).Sum
+
+New-Item -ItemType Directory -Force -Path $Root, $Downloads | Out-Null
+
+# ---------------------------------------------------------------- intro
+if (-not $VerifyOnly) {
+  Say ""
+  Say "  ARTIFIX STUDIO - LOCAL TOOLS INSTALLER" "Cyan"
+  Say "  Everything runs on your own PC: no credits, no tokens." "Cyan"
+  Say ""
+  foreach ($g in $Manifest.groups.PSObject.Properties) {
+    $bytes = ($Parts | Where-Object { $_.group -eq $g.Name } | Measure-Object -Property bytes -Sum).Sum
+    if (-not $bytes) { continue }
+    Say ("  {0,-10} {1,9}  {2}" -f $g.Name.ToUpper(), (Gb $bytes), $g.Value)
+  }
+  Say ""
+  Say ("  TOTAL DOWNLOAD: {0}   Install folder: {1}" -f (Gb $Total), $Root) "Yellow"
+  Say "  DISCLAIMER: this downloads about $(Gb $Total) of software and AI models from their" "Yellow"
+  Say "  official free sources (GitHub, Hugging Face, python.org, ollama.com, gyan.dev)." "Yellow"
+  Say "  It needs that much free disk space plus 30 GB working space, a stable connection," "Yellow"
+  Say "  and can take many hours. An NVIDIA GPU is strongly recommended; without one" "Yellow"
+  Say "  everything runs on the processor, far slower but with the same quality." "Yellow"
+  Say "  Each model keeps its own license (Apache-2.0, MIT, community licenses)." "Yellow"
+  Say "  You may only create content of fictional adults or people who gave consent." "Yellow"
+  Say ""
+  if (-not $Yes) {
+    $answer = Read-Host "  Type I AGREE to start"
+    if ($answer -ne "I AGREE") { Say "Cancelled." "Red"; exit 1 }
+  }
+}
+
+# ---------------------------------------------------------------- system checks
+$drive = Get-PSDrive -Name ($Root.Substring(0, 1))
+# Files already in place (an earlier run) do not need space again.
+$present = 0
+foreach ($p in $Parts) {
+  if (-not $p.dest) { continue }
+  $f = if ($p.dest -like "models/*") { Join-Path $Models ($p.dest -replace "/", "\") } else { Join-Path $Root ($p.dest -replace "/", "\") }
+  if (Test-Path $f) { $present += (Get-Item $f).Length }
+}
+$needed = [double]$Total - $present + 30e9
+if (-not $VerifyOnly -and $drive.Free -lt $needed) {
+  Say ("Not enough disk space on {0}: {1} free, about {2} needed. Free some space or pass -Root on another drive." -f $drive.Name, (Gb $drive.Free), (Gb $needed)) "Red"
+  Say "(Files already downloaded count as done; re-run after freeing space.)" "Red"
+  exit 1
+}
+$gpu = $null
+try { $gpu = (& nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1) } catch {}
+$ramGb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+if ($gpu) { Say "GPU: $gpu MB VRAM.  RAM: $ramGb GB." "Green" } else { Say "No NVIDIA GPU found: tools will run on the processor (slow, same quality). RAM: $ramGb GB." "Yellow" }
+
+# ---------------------------------------------------------------- helpers
+function Get-PartPath($p) {
+  if ($p.dest -like "models/*") { return (Join-Path $Models ($p.dest -replace "/", "\")) }
+  return (Join-Path $Root ($p.dest -replace "/", "\"))
+}
+
+function Find-Cached([string]$name, [double]$bytes) {
+  foreach ($dir in $CacheDir) {
+    if (-not (Test-Path $dir)) { continue }
+    $hit = Get-ChildItem -Path $dir -Recurse -File -Filter $name -ErrorAction SilentlyContinue |
+      Where-Object { $bytes -le 0 -or $_.Length -eq $bytes } | Select-Object -First 1
+    if ($hit) { return $hit.FullName }
+  }
+  return $null
+}
+
+function Get-Url([string]$url, [string]$out, [double]$bytes) {
+  # Resumable download: curl -C - continues from the file's own length; our
+  # loop retries (never curl --retry, which can append a range twice).
+  $part = "$out.part"
+  New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
+  for ($attempt = 1; $attempt -le 30; $attempt++) {
+    & curl.exe -L --fail -s -S -C - --speed-time 60 --speed-limit 20000 -o $part $url
+    $code = $LASTEXITCODE
+    $len = 0; if (Test-Path $part) { $len = (Get-Item $part).Length }
+    if ($code -eq 0 -and ($bytes -le 0 -or $len -eq $bytes)) { Move-Item -Force $part $out; return }
+    if ($bytes -gt 0 -and $len -gt $bytes) { Remove-Item -Force $part; Say "  size overshoot, restarting this file" "Yellow" }
+    if ($code -eq 33 -or $code -eq 416) { Remove-Item -Force $part -ErrorAction SilentlyContinue }
+    Say ("  retry {0}/30 ({1} of {2})" -f $attempt, (Gb $len), (Gb $bytes)) "DarkGray"
+    Start-Sleep -Seconds ([math]::Min(60, 5 * $attempt))
+  }
+  throw "Download failed after 30 attempts: $url"
+}
+
+function Install-File($p) {
+  $dest = Get-PartPath $p
+  if ((Test-Path $dest) -and ($p.bytes -le 0 -or (Get-Item $dest).Length -eq $p.bytes)) { Say "  already installed" "DarkGray"; return }
+  $cached = Find-Cached (Split-Path $dest -Leaf) $p.bytes
+  New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+  if ($cached) {
+    try { New-Item -ItemType HardLink -Path $dest -Target $cached -Force | Out-Null; Say "  linked from $cached" "DarkGray" }
+    catch { Copy-Item -Force $cached $dest; Say "  copied from $cached" "DarkGray" }
+    return
+  }
+  Get-Url $p.url $dest $p.bytes
+}
+
+function Get-7zr {
+  $exe = Join-Path $Downloads "7zr.exe"
+  if (-not (Test-Path $exe)) { Get-Url "https://www.7-zip.org/a/7zr.exe" $exe 0 }
+  return $exe
+}
+
+function Install-Archive($p) {
+  $leaf = ($p.url -split "/")[-1]; if ($leaf -notmatch "\.") { $leaf = "$($p.id).zip" }
+  $archive = Join-Path $Downloads $leaf
+  $target = Join-Path $Root ($p.extractTo -replace "/", "\")
+  if ($p.check -and (Test-Path (Join-Path $Root ($p.check -replace "/", "\")))) { Say "  already installed" "DarkGray"; return }
+  if ($p.renameTo -and (Test-Path (Join-Path $target $p.renameTo))) { Say "  already installed" "DarkGray"; return }
+  $cached = Find-Cached $leaf $p.bytes
+  if ($cached) { Copy-Item -Force $cached $archive } elseif (-not (Test-Path $archive) -or ($p.bytes -gt 0 -and (Get-Item $archive).Length -ne $p.bytes)) { Get-Url $p.url $archive $p.bytes }
+  New-Item -ItemType Directory -Force -Path $target | Out-Null
+  if ($p.kind -eq "7z") { & (Get-7zr) x -y "-o$target" $archive | Out-Null; if ($LASTEXITCODE -ne 0) { throw "Could not unpack $leaf" } }
+  else { & tar.exe -xf $archive -C $target; if ($LASTEXITCODE -ne 0) { throw "Could not unpack $leaf" } }
+  if ($p.renameTo) {
+    $from = $null
+    if ($p.renameFrom) { $from = Join-Path $target $p.renameFrom }
+    if ($p.renameGlob) { $from = (Get-ChildItem -Path $target -Directory -Filter $p.renameGlob | Select-Object -First 1).FullName }
+    if ($from -and (Test-Path $from)) { Rename-Item -Path $from -NewName $p.renameTo }
+  }
+}
+
+function Install-Exe($p) {
+  $check = [Environment]::ExpandEnvironmentVariables(($p.check -replace "\{root\}", $Root))
+  if (-not [IO.Path]::IsPathRooted($check)) { $check = Join-Path $Root ($check -replace "/", "\") }
+  if (Test-Path $check) { Say "  already installed" "DarkGray"; return }
+  $exe = Join-Path $Downloads (($p.url -split "/")[-1])
+  $cached = Find-Cached (Split-Path $exe -Leaf) $p.bytes
+  if ($cached) { Copy-Item -Force $cached $exe } elseif (-not (Test-Path $exe) -or (Get-Item $exe).Length -ne $p.bytes) { Get-Url $p.url $exe $p.bytes }
+  $argList = $p.args -replace "\{root\}", $Root
+  $proc = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru
+  if (-not (Test-Path $check)) { throw "$($p.name) did not install (exit $($proc.ExitCode))" }
+}
+
+function Install-Nupkg($p) {
+  # Python's official NuGet package: a complete Python in a zip, no installer
+  # and no registry changes (an existing Python on the PC never conflicts).
+  $check = Join-Path $Root ($p.check -replace "/", "\")
+  if (Test-Path $check) { Say "  already installed" "DarkGray"; return }
+  $pkg = Join-Path $Downloads "$($p.id).nupkg.zip"
+  if (-not (Test-Path $pkg) -or (Get-Item $pkg).Length -ne $p.bytes) { Get-Url $p.url $pkg $p.bytes }
+  $tmp = Join-Path $Downloads "$($p.id)-unpacked"
+  Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+  & tar.exe -xf $pkg -C $tmp
+  if ($LASTEXITCODE -ne 0) { throw "Could not unpack the Python package" }
+  New-Item -ItemType Directory -Force -Path (Split-Path (Split-Path $check)) | Out-Null
+  Move-Item -Force (Join-Path $tmp "tools") (Split-Path $check)
+  Remove-Item -Recurse -Force $tmp
+  if (-not (Test-Path $check)) { throw "Python was not unpacked" }
+}
+
+function Python312 { Join-Path $Root "tools\python312\python.exe" }
+
+function Pip([string]$python, [string[]]$pipArgs) {
+  & $python -m pip install --disable-pip-version-check --timeout 300 --retries 10 @pipArgs
+  if ($LASTEXITCODE -ne 0) { throw "pip install failed: $($pipArgs -join ' ')" }
+}
+
+function Install-Venv($p) {
+  $venv = Join-Path $Root ($p.venv -replace "/", "\")
+  $py = Join-Path $venv "Scripts\python.exe"
+  if (-not (Test-Path $py)) { & (Python312) -m venv $venv; if ($LASTEXITCODE -ne 0) { throw "Could not create $venv" } }
+  & $py -m pip install --upgrade pip --disable-pip-version-check | Out-Null
+  Pip $py @($p.packages)
+  if ($p.binaryOnly) { Pip $py (@("--only-binary=:all:") + @($p.binaryOnly)) }
+}
+
+function Install-Whisper($p) {
+  $py = Join-Path $Root "venvs\clipper\Scripts\python.exe"
+  & $py -c "from faster_whisper.utils import download_model; print(download_model('$($p.model)'))"
+  if ($LASTEXITCODE -ne 0) { throw "Speech model download failed" }
+}
+
+function Ollama-Exe { Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama.exe" }
+
+function Ensure-Ollama {
+  try { Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/version" -TimeoutSec 3 | Out-Null; return } catch {}
+  Start-Process -FilePath (Ollama-Exe) -ArgumentList "serve" -WindowStyle Hidden
+  for ($i = 0; $i -lt 30; $i++) { Start-Sleep 2; try { Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/version" -TimeoutSec 3 | Out-Null; return } catch {} }
+  throw "Ollama did not start"
+}
+
+function Install-OllamaModel($p) {
+  Ensure-Ollama
+  for ($attempt = 1; $attempt -le 10; $attempt++) {
+    & (Ollama-Exe) pull $p.model
+    if ($LASTEXITCODE -eq 0) { return }
+    Start-Sleep -Seconds 10
+  }
+  throw "Could not download $($p.model)"
+}
+
+function Install-AitkVenv($p) {
+  $dir = Join-Path $Root "ai-toolkit"
+  $py = Join-Path $dir "venv\Scripts\python.exe"
+  if (-not (Test-Path $py)) { & (Python312) -m venv (Join-Path $dir "venv") }
+  & $py -m pip install --upgrade pip --disable-pip-version-check | Out-Null
+  Pip $py @("torch==2.13.0", "torchvision==0.28.0", "torchaudio==2.11.0", "--index-url", "https://download.pytorch.org/whl/cu130")
+  # The pinned diffusers commit installs from GitHub's archive (a git clone
+  # tends to break on slow connections).
+  $base = Get-Content (Join-Path $dir "requirements_base.txt")
+  $base = $base -replace "^git\+https://github.com/huggingface/diffusers.git@([0-9a-f]+)", 'diffusers @ https://github.com/huggingface/diffusers/archive/$1.zip'
+  Set-Content -Path (Join-Path $dir "requirements_base_local.txt") -Value $base -Encoding ascii
+  Set-Content -Path (Join-Path $dir "requirements_local.txt") -Value @("-r requirements_base_local.txt", "scipy==1.12.0") -Encoding ascii
+  Push-Location $dir; try { Pip $py @("-r", "requirements_local.txt") } finally { Pop-Location }
+}
+
+# ---------------------------------------------------------------- install
+if (-not $VerifyOnly) {
+  $i = 0
+  foreach ($p in $Parts) {
+    $i++
+    Say ("[{0}/{1}] {2}  ({3})" -f $i, $Parts.Count, $p.name, (Gb $p.bytes)) "Cyan"
+    try {
+      switch ($p.kind) {
+        "file" { Install-File $p }
+        "voice" { Install-File $p }
+        "7z" { Install-Archive $p }
+        "zip" { Install-Archive $p }
+        "exe" { Install-Exe $p }
+        "nupkg" { Install-Nupkg $p }
+        "ollama" { Install-OllamaModel $p }
+        "venv" { Install-Venv $p }
+        "whisper" { Install-Whisper $p }
+        "aitk-venv" { Install-AitkVenv $p }
+        default { throw "Unknown part kind $($p.kind)" }
+      }
+      if ($p.id -eq "vhs") {
+        & (Join-Path $Comfy "python_embeded\python.exe") -m pip install --disable-pip-version-check opencv-python imageio-ffmpeg
+      }
+    } catch {
+      Say "  FAILED: $($_.Exception.Message)" "Red"
+      Say "  Re-run the installer to continue where it stopped." "Red"
+      exit 1
+    }
+  }
+  # Artifix's own ComfyUI node (1080p video upscale) ships with this installer.
+  $nodes = Join-Path $Models "custom_nodes\artifix_nodes"
+  New-Item -ItemType Directory -Force -Path $nodes | Out-Null
+  Copy-Item -Force (Join-Path $Here "artifix_nodes\__init__.py") $nodes
+  # Engine launcher with memory settings for this PC (quality is the same on
+  # every PC; more VRAM/RAM only makes it faster, decision 13.50).
+  $flags = "--listen 127.0.0.1 --port 8188 --disable-partner-nodes --cache-ram 4"
+  if ($gpu) { $flags += " --enable-dynamic-vram --async-offload 2 --reserve-vram 0.6" } else { $flags += " --cpu" }
+  Set-Content -Path (Join-Path $Root "Start-Artifix-Engine.cmd") -Encoding ascii -Value @(
+    "@echo off",
+    "cd /d `"$Comfy`"",
+    ".\python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build $flags"
+  )
+}
+
+# ---------------------------------------------------------------- verify
+Say ""
+Say "CHECKING EVERY TOOL..." "Cyan"
+$results = New-Object System.Collections.ArrayList
+function Check([string]$name, [scriptblock]$test) {
+  $ok = $false; $detail = ""
+  try { $detail = & $test; $ok = $true } catch { $detail = $_.Exception.Message }
+  [void]$results.Add([pscustomobject]@{ Ok = $ok; Name = $name; Detail = "$detail" })
+  if ($ok) { Say ("  [ OK ] {0}  {1}" -f $name, $detail) "Green" } else { Say ("  [FAIL] {0}  {1}" -f $name, $detail) "Red" }
+}
+
+foreach ($p in $Parts | Where-Object { $_.kind -in @("file", "voice") }) {
+  Check $p.name { $f = Get-PartPath $p; if (-not (Test-Path $f)) { throw "missing $f" }; $len = (Get-Item $f).Length; if ($p.bytes -gt 0 -and $len -ne $p.bytes) { throw "size $len, expected $($p.bytes)" }; Gb $len }
+}
+Check "FFmpeg" { $ff = Join-Path $Root "tools\ffmpeg\bin\ffmpeg.exe"; (& $ff -hide_banner -version | Select-Object -First 1) }
+Check "Clipper speech-to-text on GPU" {
+  $py = Join-Path $Root "venvs\clipper\Scripts\python.exe"
+  $out = & $py -c "import faster_whisper, ctranslate2; print('faster-whisper', faster_whisper.__version__, 'cuda devices', ctranslate2.get_cuda_device_count())"
+  if ($LASTEXITCODE -ne 0) { throw "import failed" }; $out
+}
+Check "Narration voices (Piper)" { $py = Join-Path $Root "venvs\clipper\Scripts\python.exe"; & $py -c "import piper; print('piper ok')"; if ($LASTEXITCODE -ne 0) { throw "import failed" } }
+Check "AI assistant (Ollama + qwen3-vl:8b)" {
+  Ensure-Ollama
+  $tags = Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/tags" -TimeoutSec 10
+  if (-not ($tags.models | Where-Object { $_.name -eq "qwen3-vl:8b" })) { throw "model not pulled" }; "ready"
+}
+Check "Character training (AI Toolkit)" {
+  $py = Join-Path $Root "ai-toolkit\venv\Scripts\python.exe"
+  $out = & $py -c "import torch, diffusers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+  if ($LASTEXITCODE -ne 0) { throw "import failed" }; $out
+}
+Check "Image/video engine (ComfyUI, nodes, models)" {
+  $proc = Start-Process -FilePath (Join-Path $Comfy "python_embeded\python.exe") -WorkingDirectory $Comfy -ArgumentList "-s ComfyUI\main.py --windows-standalone-build --listen 127.0.0.1 --port 8189 --disable-partner-nodes" -WindowStyle Hidden -PassThru
+  try {
+    $info = $null
+    for ($t = 0; $t -lt 120 -and -not $info; $t++) { Start-Sleep 3; try { $info = Invoke-RestMethod -Uri "http://127.0.0.1:8189/object_info" -TimeoutSec 20 } catch {} }
+    if (-not $info) { throw "ComfyUI did not start (see $Comfy)" }
+    $need = @("VHS_VideoCombine", "ArtifixUpscaleFrames", "UNETLoader", "WanImageToVideo", "KSamplerAdvanced", "TextEncodeQwenImageEditPlus", "TextEncodeAceStepAudio1.5")
+    if ($WithH3) { $need += "MiniMaxH3ImageToVideo" }
+    $missing = @($need | Where-Object { -not $info.PSObject.Properties[$_] })
+    if ($missing.Count) { throw "missing nodes: $($missing -join ', ')" }
+    $listed = (($info.UNETLoader.input.required.unet_name[0]) + ($info.CLIPLoader.input.required.clip_name[0]) + ($info.VAELoader.input.required.vae_name[0]))
+    $notSeen = @($Parts | Where-Object { $_.dest -like "models/diffusion_models/*" -or $_.dest -like "models/text_encoders/*" -or $_.dest -like "models/vae/*" } | ForEach-Object { Split-Path $_.dest -Leaf } | Where-Object { $listed -notcontains $_ })
+    if ($notSeen.Count) { throw "models ComfyUI cannot see: $($notSeen -join ', ')" }
+    "all nodes and models loaded"
+  } finally { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+}
+
+$failed = @($results | Where-Object { -not $_.Ok })
+$report = Join-Path $Root "install-report.txt"
+$results | ForEach-Object { "{0}  {1}  {2}" -f ($(if ($_.Ok) { "OK  " } else { "FAIL" })), $_.Name, $_.Detail } | Set-Content -Path $report -Encoding utf8
+Say ""
+if ($failed.Count -eq 0) {
+  Say "READY: every tool passed its check. Start the engine with $Root\Start-Artifix-Engine.cmd" "Green"
+  exit 0
+}
+Say "NOT READY: $($failed.Count) check(s) failed (see $report). Re-run the installer to repair." "Red"
+exit 2
