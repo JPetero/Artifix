@@ -2,7 +2,9 @@
 
 ## Free-tier launch (2026-10-26)
 
-**Live:** https://artifix-studio.vercel.app builds with full production validation (commit 654df18). Verified: pages 200, Google is the sign-in provider, `/media/u/…` answers 302 to a signed B2 URL, the Paddle webhook refuses unsigned posts (400), the cron refuses calls without its secret (401), `/admin` redirects signed-out visitors to /login. Still open: step 6 (admin 2FA) and the sandbox test purchase.
+**Live:** https://artifix-studio.vercel.app builds with full production validation (commit 654df18). Verified: pages 200, Google is the sign-in provider, `/media/u/…` answers 302 to a signed B2 URL, the Paddle webhook refuses unsigned posts (400), the cron refuses calls without its secret (401), `/admin` redirects signed-out visitors to /login. Database: the production build (048bbce) created 51 indexes, 50 model prices and 13 effects (decision 13.51). Still open: step 6 (admin 2FA: the owner signs in once with Google as the admin email, then a bootstrap code needs a database login on a trusted machine; creating that Atlas login needs the owner's approval) and the sandbox test purchase.
+
+**Local engine on the live site:** not possible as built. Local GPU mode is off in production and keeps jobs and outputs on local disk (13.41). Options: (a) private remote access to the PC's own Artifix (Tailscale, free) for the owner; (b) a PC worker that pulls jobs from the live database and uploads results to B2 (the same piece the customer installer needs).
 
 The owner created accounts for Vercel, Backblaze B2 and Google Cloud (signed in, in the browser pane); MongoDB Atlas is not added yet. Vercel project `artifix-studio` (team `artifix2`) deploys `main`; 20 non-secret settings are in, including `SKIP_ENV_VALIDATION=1` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check the latest deployment's build first (commit `571f9b8` fixed the Hobby cron limit).
 
