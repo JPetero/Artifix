@@ -96,6 +96,8 @@ export function createRunner(deps: {
   maxInFlight?: number
   /** Clips per stitch chunk for long videos (default 24). */
   stitchChunk?: number
+  /** True while something else needs the whole GPU (LoRA training, 13.68). */
+  paused?: () => boolean
 }) {
   const { store, client } = deps
   const maxInFlight = Math.max(1, Math.min(4, deps.maxInFlight ?? 1))
@@ -525,7 +527,8 @@ export function createRunner(deps: {
       for (const job of active) {
         try {
           const wasInFlight = job.steps.some((s) => s.status === "submitted")
-          if (await advance(job, inFlight < maxInFlight)) inFlight += 1
+          const mayStart = inFlight < maxInFlight && !deps.paused?.()
+          if (await advance(job, mayStart)) inFlight += 1
           else if (wasInFlight) {
             const now = await store.get(job.id)
             if (!now?.steps.some((s) => s.status === "submitted")) inFlight -= 1

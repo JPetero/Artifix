@@ -32,6 +32,7 @@ import {
 
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
 import { LoraLibrary, type LoraEntry } from "./lora-library"
+import { LoraTraining, type TrainingSummary } from "./lora-training"
 import { PromptAssistant } from "./prompt-assistant"
 import { ToolGuide } from "./tool-guide"
 import { IMAGE_GUIDE } from "./tool-guides"
@@ -106,6 +107,8 @@ type Status = {
   characters?: CharacterSummary[]
   presets?: ScenePreset[]
   loraLibrary?: LoraEntry[]
+  trainings?: TrainingSummary[]
+  trainingOff?: string | null
   exportDir?: string
 }
 
@@ -1213,12 +1216,14 @@ export function LocalGpuStudio({
       jobs: Job[]
       presets?: ScenePreset[]
       loraLibrary?: LoraEntry[]
+      trainings?: TrainingSummary[]
     }
     setJobs(body.jobs)
     setStatus((current) => ({
       ...current,
       presets: body.presets ?? current.presets,
       loraLibrary: body.loraLibrary ?? current.loraLibrary,
+      trainings: body.trainings ?? current.trainings,
     }))
   }, [])
 
@@ -1676,6 +1681,17 @@ export function LocalGpuStudio({
       <LoraLibrary
         loras={models?.loras}
         library={library}
+        post={post}
+        onChange={(m) => {
+          setMessage(m)
+          void loadJobs()
+        }}
+      />
+
+      <LoraTraining
+        trainings={status.trainings ?? []}
+        off={status.trainingOff}
+        attestation={attestation}
         post={post}
         onChange={(m) => {
           setMessage(m)

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
-import { mkdtemp, readdir, rm } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises"
 import { registerHooks } from "node:module"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { spawnSync } from "node:child_process"
 import { after, before, test } from "node:test"
 
 import { createMockComfy, PNG_1x1 } from "../scripts/mock-comfyui/mock.mjs"
@@ -62,8 +63,27 @@ before(async () => {
     },
   }).listen()
   dir = await mkdtemp(join(tmpdir(), "artifix-local-route-"))
-  for (const key of ["LOCAL_GPU_URL", "LOCAL_GPU_DATA_DIR", "LOCAL_GPU_EXPORT_DIR"])
+  for (const key of [
+    "LOCAL_GPU_URL",
+    "LOCAL_GPU_DATA_DIR",
+    "LOCAL_GPU_EXPORT_DIR",
+    "LOCAL_TRAIN_DIR",
+    "LOCAL_TRAIN_PYTHON",
+    "LOCAL_TRAIN_DATASETS",
+    "LOCAL_LORA_DIR",
+    "LOCAL_AI_URL",
+  ])
     saved[key] = process.env[key]
+  // LoRA training (13.68) against the stand-in AI Toolkit; the local AI is off.
+  const toolkit = join(dir, "ai-toolkit")
+  await cp(new URL("./fixtures/fake-ai-toolkit/", import.meta.url).pathname, toolkit, { recursive: true })
+  await mkdir(join(toolkit, "config"), { recursive: true })
+  await cp(join(toolkit, "maya_zimage.yaml"), join(toolkit, "config", "maya_zimage.yaml"))
+  process.env.LOCAL_TRAIN_DIR = toolkit
+  process.env.LOCAL_TRAIN_PYTHON = "python3"
+  process.env.LOCAL_TRAIN_DATASETS = join(dir, "datasets")
+  process.env.LOCAL_LORA_DIR = join(dir, "loras")
+  process.env.LOCAL_AI_URL = "http://127.0.0.1:9"
   process.env.LOCAL_GPU_URL = mock.url
   process.env.LOCAL_GPU_DATA_DIR = join(dir, "data")
   process.env.LOCAL_GPU_EXPORT_DIR = join(dir, "exports")
@@ -450,4 +470,36 @@ test("default character is stored and listed", async () => {
   const listed = (await get()).characters.find((c) => c.name === "Maya")
   assert.equal(listed.isDefault, true)
   assert.equal((await post({ action: "character-default", id: "nope" })).status, 404)
+})
+
+test("train a LoRA from photos through the route (13.68)", async (t) => {
+  if (spawnSync("python3", ["--version"]).status !== 0) return t.skip("python3 not installed")
+  const photo = () => new File([PNG_1x1], "p.png", { type: "image/png" })
+  const files = (n) => Array.from({ length: n }, photo)
+  const send = (fields, photos = []) => {
+    const form = new FormData()
+    for (const [k, v] of Object.entries(fields)) form.set(k, String(v))
+    for (const p of photos) form.append("photos", p)
+    return route
+      .POST(new Request(`${ORIGIN}/api/admin/local-gpu`, { method: "POST", headers: { origin: ORIGIN }, body: form }))
+      .then(async (r) => ({ status: r.status, body: await r.json() }))
+  }
+  const base = { action: "train-start", name: "lena", trigger: "lenaxr", classWord: "woman" }
+  assert.match((await send(base, files(12))).body.error, /attestation/i)
+  assert.equal((await send({ ...base, attest: "yes", classWord: "robot" }, files(12))).status, 400)
+  assert.match((await send({ ...base, attest: "yes" }, files(3))).body.error, /10–60 photos/)
+  const started = await send({ ...base, attest: "yes" }, files(12))
+  assert.equal(started.status, 200, started.body.error)
+  assert.equal(started.body.training.run, "lena_zimage_v1")
+  let listed
+  for (let i = 0; i < 200; i++) {
+    listed = (await get()).trainings.find((x) => x.id === started.body.training.id)
+    if (listed.status !== "running") break
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  assert.equal(listed.status, "done", listed.error)
+  const installed = await send({ action: "train-install", id: listed.id, checkpoint: "lena_zimage_v1.safetensors" })
+  assert.equal(installed.body.installed, "lena_zimage_v1.safetensors")
+  assert.match((await send({ action: "train-log", id: listed.id })).body.log, /Done/)
+  assert.equal((await send({ action: "train-retry", id: listed.id })).status, 409)
 })
