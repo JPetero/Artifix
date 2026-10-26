@@ -1,13 +1,15 @@
 # Artifix: build status and open work
 
-## NEXT SESSION: finish the free-tier launch (exact steps, 2026-10-26)
+## Free-tier launch (2026-10-26)
+
+**Live:** https://artifix-studio.vercel.app builds with full production validation (commit 654df18). Verified: pages 200, Google is the sign-in provider, `/media/u/…` answers 302 to a signed B2 URL, the Paddle webhook refuses unsigned posts (400), the cron refuses calls without its secret (401), `/admin` redirects signed-out visitors to /login. Still open: step 6 (admin 2FA) and the sandbox test purchase.
 
 The owner created accounts for Vercel, Backblaze B2 and Google Cloud (signed in, in the browser pane); MongoDB Atlas is not added yet. Vercel project `artifix-studio` (team `artifix2`) deploys `main`; 20 non-secret settings are in, including `SKIP_ENV_VALIDATION=1` and `ENABLE_EXPERIMENTAL_COREPACK=1`. Check the latest deployment's build first (commit `571f9b8` fixed the Hobby cron limit).
 
 1. **MongoDB:** done. Atlas `Artifix-Database` is connected to the project and `MONGODB_URI` is set.
 2. **Storage (Backblaze B2):** done. Private bucket `artifix-studio-media` (us-east-005), key `artifix-vercel` limited to it (read/write), CORS set by S3 PutBucketCors (GET/PUT/HEAD from artifix-studio.vercel.app and localhost:3000). Verified: preflight, presigned PUT, signed GET, unsigned GET refused (401). Values are in `.env.vercel`.
 3. **Google sign-in:** done. Project `artifix-studio`, consent screen published (In production, basic scopes, no logo so no verification), web client "Artifix web" with redirect URIs for artifix-studio.vercel.app and localhost:3000. ID and secret are in the gitignored `.env.vercel`.
-4. **Secrets file:** `.env.vercel` exists (gitignored) with AUTH_SECRET, CRON_SECRET, HF_CREDENTIALS, PADDLE_API_KEY and the Google values; storage and PADDLE_WEBHOOK_SECRET lines are commented until those exist. Contents: (`AUTH_SECRET`, `CRON_SECRET`, `HF_CREDENTIALS`, `PADDLE_API_KEY` (sandbox), `PADDLE_WEBHOOK_SECRET`, the storage and Google values) for the owner to import in Vercel → Environment Variables. Never type keys into web forms. Production requires the Paddle feature, so `SKIP_ENV_VALIDATION` can only go once `PADDLE_WEBHOOK_SECRET` exists (step 5); then redeploy.
+4. **Secrets:** done. All of `.env.vercel` is in Vercel Production (imported with the Vercel CLI; NEXT_PUBLIC_* and storage locations as config, the rest as secrets). `SKIP_ENV_VALIDATION` is removed from Production (Preview keeps it, without production secrets).
 5. **Paddle sandbox:** done except the test purchase. Domain `artifix-studio.vercel.app` is "Checkout approved" (Apple Pay file optional); default payment link is `https://artifix-studio.vercel.app/account/billing`; notification destination `ntfset_01m5tszqyp9n4mn3q6pmwc4zg3` (11 events, created via the API) with its secret in `.env.vercel`. After deploy: buy the small pack with a test card.
 6. **Admin:** `pnpm admin:2fa-bootstrap peterojosh@gmail.com` against the Atlas URI, then enroll Google Authenticator on the live site.
 
