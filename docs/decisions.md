@@ -2712,3 +2712,11 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Assistant:** knows Lightning, batches and character LoRAs, and returns a `batch` block (one prompt per line) to paste into the panel.
 - **Scope:** fictional adults, non-explicit content (owner request for explicit generation declined, decisions log 2026-10-26).
 - **Status:** Built and tested (mock ComfyUI); a real Lightning render follows the LoRA training.
+
+### 13.61 Pro edit: filler cuts, zoom punches, whooshes, 4K proxies
+
+- **Owner's ask:** shorts that match a professional editor for Whop clipping, up to 10 per video.
+- **What:** filler words ("um", "uh", "like", "you know") are cut out of each segment; key words (numbers, superlatives, exclamations) get a short zoom punch in the hype and funny tones; every cut gets a whoosh except in the emotional tone; a "best of" clip (`best`) splices the strongest lines into about a minute even when the video has no single highlight. The active caption word pops and key words are coloured.
+- **4K sources:** each segment is first cut to a 1080p CRF 12 proxy, one at a time, then the edit runs on the proxies. Decoding a 4K source once per transition ran out of memory.
+- **Whoosh track:** synthesized in Node (`sfxTrackWav`: seeded band-passed noise, 0.4 s, 0.15 s before each cut) and mixed in as one WAV input. Built inside the edit graph it deadlocked FFmpeg (found by bisecting the graph); as a separate FFmpeg graph it ran at 0.15x speed.
+- **Status:** Built and tested; a 2-clip real render (c1 + best) is the owner's quality check.

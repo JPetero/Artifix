@@ -29,6 +29,8 @@ import {
   editedDuration,
   needsProxies,
   segmentProxyArgs,
+  sfxTrackWav,
+  cutTimes,
   workFrame,
   emphasisTimes,
   overlapFor,
@@ -378,6 +380,13 @@ export function createClipperWorker(
         segmentInputs.push(proxy)
       }
     }
+    // Whooshes on every cut, except for the emotional tone (13.61).
+    let sfxFile: string | undefined
+    const cuts = cutTimes(plan.segments, overlap)
+    if (tone !== "emotional" && cuts.length) {
+      sfxFile = `${base}.sfx.wav`
+      await writeFile(join(dir, sfxFile), sfxTrackWav(cuts, duration))
+    }
     const args = (use: "libx264" | "h264_nvenc") =>
       buildShortArgs({
         input: job.input!,
@@ -390,7 +399,7 @@ export function createClipperWorker(
           tone === "hype" || tone === "funny"
             ? emphasisTimes(transcript.words, plan.segments)
             : undefined,
-        sfx: tone !== "emotional",
+        sfxFile,
         layout: settings.layout ?? "blur",
         subtitles,
         title,

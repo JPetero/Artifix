@@ -147,12 +147,19 @@ test("pro edit: fillers are cut, key words get zoom punches, cuts get whooshes",
   assert.deepEqual(s.cutTimes([{ start: 0, end: 2 }, { start: 5, end: 8 }, { start: 9, end: 10 }], 0.25), [1.75, 4.5])
   const args = s.buildShortArgs({
     input: "src.mp4", output: "o.mp4", segments: plan.segments, duration: 2.11, layout: "blur", subtitles: null, title: null,
-    hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "funny", emphasis: s.emphasisTimes(words, plan.segments), sfx: true,
+    hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "funny", emphasis: s.emphasisTimes(words, plan.segments), sfxFile: "o.sfx.wav",
   })
   const g = args[args.indexOf("-filter_complex") + 1]
-  assert.ok(args.includes("anoisesrc=d=0.4:c=pink:r=48000:a=0.6"))
-  assert.match(g, /\[3:a\]aformat=.*highpass=f=500.*\[w0\]/)
-  assert.match(g, /\[w0\]adelay=170\|170\[wd0\]/)
+  assert.ok(!g.includes("anoisesrc"))
+  assert.equal(args[args.lastIndexOf("-i") + 1], "o.sfx.wav")
+  const sfxInput = args.filter((a) => a === "-i").length - 1
+  assert.ok(g.includes(`[${sfxInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=0:2.110[sfx]`))
+  const wav = s.sfxTrackWav([1, 2], 3)
+  assert.equal(wav.toString("ascii", 0, 4), "RIFF")
+  assert.equal(wav.length, 44 + 3 * 48000 * 4)
+  assert.equal(wav.readInt16LE(44 + 1000 * 4), 0) // silence before the first whoosh
+  assert.notEqual(wav.readInt16LE(44 + Math.round(0.95 * 48000) * 4), 0) // whoosh 0.15 s before the cut
+  assert.deepEqual(s.sfxTrackWav([1, 2], 3), wav) // seeded: same cuts, same track
   assert.match(g, /\[pre\]\[sfx\]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14/)
   assert.match(g, /\[1:v\]setpts.*zoompan=z=/)
 })
