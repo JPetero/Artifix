@@ -34,6 +34,18 @@ test("the opening line is never reused as the hook; silence-only clips stay whol
   assert.deepEqual(s.planShort([], { start: 2, end: 7 }).segments, [{ start: 2, end: 7, role: "body" }])
 })
 
+test("sparse talk keeps the action between the closest lines up to the minimum", () => {
+  const lines = [w("Go.", 0, 1), w("Left.", 3, 4), w("Now.", 14, 15), w("Done.", 26, 27)]
+  const options = { ...s.SHORT_DEFAULTS, hook: false, minSeconds: 15 }
+  const plan = s.planShort(lines, { start: 0, end: 30 }, options)
+  assert.ok(plan.duration >= 15, `duration ${plan.duration}`)
+  // The 2 s gap closes first, then the 10 s one; the 11 s gap stays cut.
+  assert.deepEqual(plan.segments.map((g) => [g.start, g.end]), [[0, 15.12], [25.88, 27.12]])
+  const one = s.planShort([w("Hi.", 5, 6)], { start: 0, end: 30 }, options)
+  assert.equal(one.duration, 15)
+  assert.equal(s.planShort(lines, { start: 0, end: 30 }, { ...options, minSeconds: 0 }).segments.length, 4)
+})
+
 test("captions follow the edit: words are retimed onto the new timeline", () => {
   const plan = s.planShort(words, { start: 9.5, end: 15.5 })
   const retimed = s.retimeWords(words, plan.segments)

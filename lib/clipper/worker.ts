@@ -38,6 +38,7 @@ import {
   planShort,
   retimeWords,
   shortTitle,
+  SHORT_DEFAULTS,
   toneFor,
   TONES,
   type Tone,
@@ -296,7 +297,10 @@ export function createClipperWorker(
     const plan =
       clip.id === BEST_CLIP_ID
         ? planBestOf(transcript.words, transcript.energy, job.probe!.duration)
-        : planShort(transcript.words, clip)
+        : planShort(transcript.words, clip, {
+            ...SHORT_DEFAULTS,
+            minSeconds: job.options.minSeconds,
+          })
     const titleText =
       clip.id === BEST_CLIP_ID ? (plan.hook ?? clip.title) : clip.title
 

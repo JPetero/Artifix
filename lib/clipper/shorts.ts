@@ -105,6 +105,8 @@ export type ShortOptions = {
   /** Kept around each spoken run (s), so words are not clipped. */
   pad: number
   hook: boolean
+  /** The shortest edit (s): sparse talk keeps the action between lines. */
+  minSeconds?: number
 }
 
 export const SHORT_DEFAULTS: ShortOptions = {
@@ -226,6 +228,34 @@ export function planShort(
       }
     }
   }
+  // Sparse talk (gameplay between lines) would leave a too-short edit:
+  // keep the action between the closest lines, then widen the ends.
+  const min = Math.min(options.minSeconds ?? 0, clip.end - clip.start)
+  const length = () =>
+    [...(hook ? [hook] : []), ...body].reduce(
+      (sum, s) => sum + (s.end - s.start),
+      0
+    )
+  while (body.length > 1 && length() < min) {
+    let at = 0
+    for (let i = 1; i < body.length - 1; i++)
+      if (
+        body[i + 1]!.start - body[i]!.end <
+        body[at + 1]!.start - body[at]!.end
+      )
+        at = i
+    body.splice(at, 2, {
+      start: body[at]!.start,
+      end: body[at + 1]!.end,
+      role: "body",
+    })
+  }
+  if (length() < min) {
+    const last = body[body.length - 1]!
+    last.end = r2(Math.min(clip.end, last.end + (min - length())))
+    body[0]!.start = r2(Math.max(clip.start, body[0]!.start - (min - length())))
+  }
+
   const segments = hook ? [hook, ...body] : body
   return {
     segments,
