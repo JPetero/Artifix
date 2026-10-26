@@ -2720,3 +2720,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **4K sources:** each segment is first cut to a 1080p CRF 12 proxy, one at a time, then the edit runs on the proxies. Decoding a 4K source once per transition ran out of memory.
 - **Whoosh track:** synthesized in Node (`sfxTrackWav`: seeded band-passed noise, 0.4 s, 0.15 s before each cut) and mixed in as one WAV input. Built inside the edit graph it deadlocked FFmpeg (found by bisecting the graph); as a separate FFmpeg graph it ran at 0.15x speed.
 - **Status:** Built and tested; a 2-clip real render (c1 + best) is the owner's quality check.
+
+### 13.62 Shorts the owner would post: headline, hard cuts, focus layout, quiet whooshes
+
+- **Owner's review of the 13.61 render:** a line of dialogue stayed at the top for the whole short (cut off mid-sentence), whooshes were too loud and on every cut, and it did not look like a paid editor's work. Target length for now: 10-20 s.
+- **Headline:** written by the local AI (Ollama, `lib/clipper/headline.ts`): 3-6 words that tease the moment and never repeat dialogue. Shown for the first 3 s (fade in 0.15 s, out 0.3 s), centred in the band above the picture, lines centred. Without the local AI the short has no headline (an AI planner's title is used when there is one).
+- **Cuts:** hard jump cuts for every tone except cinematic (a 0.3 s dip to black). The crossfade showed two frames at once; white flashes on every cut looked cheap.
+- **Cold open:** only when the line starts 6 s or more after the first word and scores higher than the clip's own opening line. A 15 s short no longer replays its second sentence.
+- **Whooshes:** about 12 dB quieter, softer (400 Hz-3.5 kHz, eased swell), only on scene changes (a jump of more than 3 s in the source, at most one per 4 s, none in the first second). Jump cuts that drop a pause stay silent.
+- **Layout:** new default "focus": a centre square at 1080×1080 over the blurred frame (the old "blur" layout showed the game at 1080×608). "blur" and "crop" remain.
+- **Best of:** its length follows the job's longest clip (15-60 s). Up to 30 s it uses about one moment per 4 s, each at least 2 s. A 10-20 s best-of of unrelated lines still reads choppy; single-moment clips are the better 10-20 s product.
+- **Status:** Built and tested; a 16 s render of the Call of Duty test clip went to the owner for review.

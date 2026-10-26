@@ -14,9 +14,11 @@ const words = [
   w("What", 12, 12.2), w("is", 12.25, 12.4), w("this?", 12.45, 12.9),
   w("Okay", 14, 14.3), w("fine.", 14.35, 14.8),
 ]
+// The cold-open rules on a short window (the default waits 6 s, 13.62).
+const COLD = { ...s.SHORT_DEFAULTS, hookAfter: 0 }
 
 test("planShort cuts pauses and opens on the hook line (13.56)", () => {
-  const plan = s.planShort(words, { start: 9.5, end: 15.5 })
+  const plan = s.planShort(words, { start: 9.5, end: 15.5 }, COLD)
   assert.equal(plan.hook, "What is this?")
   assert.deepEqual(plan.segments.map((x) => x.role), ["hook", "body", "body", "body"])
   assert.deepEqual(plan.segments[0], { start: 11.88, end: 13.02, role: "hook" })
@@ -26,6 +28,10 @@ test("planShort cuts pauses and opens on the hook line (13.56)", () => {
   const noHook = s.planShort(words, { start: 9.5, end: 15.5 }, { ...s.SHORT_DEFAULTS, hook: false })
   assert.equal(noHook.hook, null)
   assert.equal(noHook.segments.length, 3)
+  // A strong line in the first 6 s is not replayed as a cold open.
+  assert.equal(s.planShort(words, { start: 9.5, end: 15.5 }).hook, null)
+  const late = [...words, w("Wait,", 20, 20.3), w("what?", 20.35, 20.9)]
+  assert.equal(s.planShort(late, { start: 9.5, end: 21 }).hook, "Wait, what?")
 })
 
 test("the opening line is never reused as the hook; silence-only clips stay whole", () => {
@@ -47,7 +53,7 @@ test("sparse talk keeps the action between the closest lines up to the minimum",
 })
 
 test("captions follow the edit: words are retimed onto the new timeline", () => {
-  const plan = s.planShort(words, { start: 9.5, end: 15.5 })
+  const plan = s.planShort(words, { start: 9.5, end: 15.5 }, COLD)
   const retimed = s.retimeWords(words, plan.segments)
   assert.equal(retimed[0].word, "What")
   assert.equal(retimed[0].start, 0.12)
@@ -56,7 +62,7 @@ test("captions follow the edit: words are retimed onto the new timeline", () => 
 })
 
 test("ffmpeg graph: one frame size, hook punch-in, blur layout, title, captions, bar, loudness", () => {
-  const plan = s.planShort(words, { start: 9.5, end: 15.5 })
+  const plan = s.planShort(words, { start: 9.5, end: 15.5 }, COLD)
   const args = s.buildShortArgs({
     input: "source.mp4", output: "out.mp4", segments: plan.segments, duration: plan.duration,
     layout: "blur", subtitles: "c.ass", title: { textFile: "t.txt", fontFile: "f.ttf" },
@@ -72,6 +78,8 @@ test("ffmpeg graph: one frame size, hook punch-in, blur layout, title, captions,
   assert.match(graph, /\[4:v\]overlay/, "the progress bar is input 4")
   assert.match(graph, /boxblur=24:2/)
   assert.match(graph, /drawtext=fontfile=f\.ttf:textfile=t\.txt/)
+  // The headline sits in the band above the 608 px picture, first 3 s only.
+  assert.match(graph, /y=328-text_h\/2:enable='lt\(t,3\)':alpha='if\(lt\(t,0\.15\),t\/0\.15,if\(lt\(t,2\.7\),1,\(3-t\)\/0\.3\)\)'/)
   assert.match(graph, /subtitles=c\.ass/)
   assert.match(graph, /overlay=x='-w\+w\*t\/4\.260'/)
   assert.match(graph, /loudnorm=I=-14/)
@@ -82,6 +90,11 @@ test("ffmpeg graph: one frame size, hook punch-in, blur layout, title, captions,
   assert.match(g2, /crop=w=min\(iw\\,ih\*9\/16\)/)
   assert.doesNotMatch(g2, /asplit|loudnorm|drawtext|subtitles/)
   assert.ok(crop.includes("-an"))
+  const focus = s.buildShortArgs({ input: "i", output: "o", segments: plan.segments, duration: 4, layout: "focus", subtitles: null, title: { textFile: "t.txt", fontFile: "f.ttf" }, hasAudio: false, fps: 30, source: { width: 1920, height: 1080 } })
+  const g3 = focus[focus.indexOf("-filter_complex") + 1]
+  assert.match(g3, /\[fgs\]crop=w=min\(iw\\,ih\):h=min\(iw\\,ih\),scale=1080:1080/)
+  assert.match(g3, /boxblur=24:2/)
+  assert.match(g3, /y=210-text_h\/2/, "headline centred in the 420 px band")
 })
 
 test("work frame keeps the source shape with even sides; titles wrap to two lines", () => {
@@ -92,27 +105,31 @@ test("work frame keeps the source shape with even sides; titles wrap to two line
   assert.ok(s.hookScore("Wait, what is this?", 2) > s.hookScore("we walked in", 2))
 })
 
-test("tones add transitions, flashes and grade; captions follow the overlap (13.57)", () => {
+test("tones: hard cuts and a grade; only cinematic dips to black (13.62)", () => {
   const segs = [
     { start: 0, end: 2, role: "hook" },
     { start: 5, end: 9, role: "body" },
     { start: 12, end: 15, role: "body" },
   ]
-  assert.equal(s.overlapFor(segs, "hype"), 0.25)
-  assert.equal(s.overlapFor(segs, "funny"), 0)
+  for (const tone of ["hype", "funny", "emotional"]) assert.equal(s.overlapFor(segs, tone), 0)
+  assert.equal(s.overlapFor(segs, "cinematic"), 0.3)
   assert.equal(s.editedDuration(segs, 0.25), 8.5)
   const args = s.buildShortArgs({
-    input: "src.mp4", output: "o.mp4", segments: segs, duration: 8.5, layout: "blur", subtitles: null, title: null,
+    input: "src.mp4", output: "o.mp4", segments: segs, duration: 9, layout: "blur", subtitles: null, title: null,
     hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "hype",
     music: { file: "C:/m/hype-a.mp3", volume: 0.22 },
   })
   const g = args[args.indexOf("-filter_complex") + 1]
-  assert.match(g, /\[v0\]\[v1\]xfade=transition=smoothleft:duration=0\.250:offset=1\.750\[x1\]/)
-  assert.match(g, /\[x1\]\[v2\]xfade=transition=smoothleft:duration=0\.250:offset=5\.500\[vc\]/)
-  assert.match(g, /\[a0\]\[a1\]acrossfade=d=0\.250\[y1\]/)
-  assert.match(g, /fade=t=in:st=0:d=0\.12:color=white\[v1\]/)
-  assert.doesNotMatch(g, /color=white\[v0\]/)
-  assert.match(g, /\[vc\]eq=saturation=1\.3:contrast=1\.08\[vg\]/)
+  assert.doesNotMatch(g, /xfade|acrossfade|color=white/)
+  assert.match(g, /concat=n=3:v=1:a=1\[vc\]\[ac\]/)
+  assert.match(g, /\[vc\]eq=saturation=1\.15:contrast=1\.05\[vg\]/)
+  const cine = s.buildShortArgs({
+    input: "src.mp4", output: "o.mp4", segments: segs, duration: 8.4, layout: "blur", subtitles: null, title: null,
+    hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "cinematic",
+  })
+  const gc = cine[cine.indexOf("-filter_complex") + 1]
+  assert.match(gc, /\[v0\]\[v1\]xfade=transition=fadeblack:duration=0\.300:offset=1\.700\[x1\]/)
+  assert.match(gc, /\[a0\]\[a1\]acrossfade=d=0\.300\[y1\]/)
   // Music is input 4 (3 segments + the bar), looped, ducked under the voice.
   assert.deepEqual(args.slice(args.indexOf("-stream_loop"), args.indexOf("-stream_loop") + 4), ["-stream_loop", "-1", "-i", "C:/m/hype-a.mp3"])
   assert.match(g, /\[4:a\]aformat/)
@@ -137,8 +154,14 @@ test("best moments: strong lines and loud action, story order, about a minute", 
   assert.equal(plan.hook, "Wait, what?")
   const body = plan.segments.slice(1)
   assert.ok(body.every((x, i) => i === 0 || x.start >= body[i - 1].start), "story order")
-  const edited = s.editedDuration(plan.segments, 0.25)
+  const edited = s.editedDuration(plan.segments, 0)
   assert.ok(edited >= 50 && edited <= 66, `about a minute, got ${edited}`)
+  // A 10-20 s job gets a best-of of about its longest clip (13.62).
+  assert.equal(s.bestOfSeconds(20), 20)
+  assert.equal(s.bestOfSeconds(90), 60)
+  assert.equal(s.bestOfSeconds(5), 15)
+  const short = s.editedDuration(s.planBestOf(words, energy, 200, 18).segments, 0)
+  assert.ok(short >= 14 && short <= 21, `about 18 s, got ${short}`)
 })
 
 test("pro edit: fillers are cut, key words get zoom punches, cuts get whooshes", () => {
@@ -157,6 +180,10 @@ test("pro edit: fillers are cut, key words get zoom punches, cuts get whooshes",
   assert.match(zp, /^,zoompan=z='1\+0\.1\*max\(max\(0,1-abs\(it-0\.42\)\/0\.2\),max\(0,1-abs\(it-3\.00\)\/0\.2\)\)':d=1/)
   assert.equal(s.zoomPunches([], { w: 1920, h: 1080 }, 60), "")
   assert.deepEqual(s.cutTimes([{ start: 0, end: 2 }, { start: 5, end: 8 }, { start: 9, end: 10 }], 0.25), [1.75, 4.5])
+  // Whooshes only where the scene changes: not on pause or filler jump cuts.
+  const cuts = [{ start: 40, end: 42 }, { start: 10, end: 13 }, { start: 13.5, end: 16 }, { start: 30, end: 33 }, { start: 50, end: 52 }]
+  assert.deepEqual(s.sceneCuts(cuts, 0), [2, 7.5])
+  assert.deepEqual(s.sceneCuts(cuts, 0, 3, 6), [2, 10.5])
   const args = s.buildShortArgs({
     input: "src.mp4", output: "o.mp4", segments: plan.segments, duration: 2.11, layout: "blur", subtitles: null, title: null,
     hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "funny", emphasis: s.emphasisTimes(words, plan.segments), sfxFile: "o.sfx.wav",

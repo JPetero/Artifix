@@ -22,15 +22,17 @@ import {
   type PlannedClip,
   type PlanOptions,
 } from "./planner"
+import { writeHeadline } from "./headline"
 import { listMusic, pickTrack, type MusicMood } from "./music"
 import {
   BEST_CLIP_ID,
+  bestOfSeconds,
   buildShortArgs,
   editedDuration,
   needsProxies,
   segmentProxyArgs,
   sfxTrackWav,
-  cutTimes,
+  sceneCuts,
   workFrame,
   emphasisTimes,
   overlapFor,
@@ -270,7 +272,7 @@ export function createClipperWorker(
               end: Math.round(duration * 100) / 100,
               score: 100,
               reason:
-                "Best moments of the whole video, edited into one short of about 60 s.",
+                `Best moments of the whole video, edited into one short of about ${bestOfSeconds(job.options.maxSeconds)} s.`,
               title: "Best moments",
               hashtags: [],
             },
@@ -296,13 +298,16 @@ export function createClipperWorker(
     const transcript = job.transcript!
     const plan =
       clip.id === BEST_CLIP_ID
-        ? planBestOf(transcript.words, transcript.energy, job.probe!.duration)
+        ? planBestOf(
+            transcript.words,
+            transcript.energy,
+            job.probe!.duration,
+            bestOfSeconds(job.options.maxSeconds)
+          )
         : planShort(transcript.words, clip, {
             ...SHORT_DEFAULTS,
             minSeconds: job.options.minSeconds,
           })
-    const titleText =
-      clip.id === BEST_CLIP_ID ? (plan.hook ?? clip.title) : clip.title
 
     // Tone (13.57): the one picked, or matched to the moment.
     const spokenWords = transcript.words.filter((w) =>
@@ -349,7 +354,14 @@ export function createClipperWorker(
         })
       )
     }
-    // Title and font sit in the job folder: no drive colons to escape.
+    // The headline (13.62): written by the local AI, never a line of
+    // dialogue; an AI planner's title otherwise; none for heuristic plans,
+    // whose titles are the clip's first line. Title and font sit in the job
+    // folder: no drive colons to escape.
+    const titleText =
+      (await writeHeadline(spokenWords.map((w) => w.word).join(" "))) ??
+      (job.planner === "openai" && clip.id !== BEST_CLIP_ID ? clip.title : "")
+    await ensureActive(job.id)
     let title: { textFile: string; fontFile: string } | null = null
     const font = TITLE_FONTS.find((f) => existsSync(f))
     if (font && titleText.trim()) {
@@ -384,9 +396,9 @@ export function createClipperWorker(
         segmentInputs.push(proxy)
       }
     }
-    // Whooshes on every cut, except for the emotional tone (13.61).
+    // Whooshes on scene changes, except for the emotional tone (13.62).
     let sfxFile: string | undefined
-    const cuts = cutTimes(plan.segments, overlap)
+    const cuts = sceneCuts(plan.segments, overlap)
     if (tone !== "emotional" && cuts.length) {
       sfxFile = `${base}.sfx.wav`
       await writeFile(join(dir, sfxFile), sfxTrackWav(cuts, duration))
@@ -404,7 +416,7 @@ export function createClipperWorker(
             ? emphasisTimes(transcript.words, plan.segments)
             : undefined,
         sfxFile,
-        layout: settings.layout ?? "blur",
+        layout: settings.layout ?? "focus",
         subtitles,
         title,
         hasAudio: job.probe!.hasAudio,

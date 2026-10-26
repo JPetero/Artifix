@@ -320,7 +320,7 @@ function JobCard({
   const [captions, setCaptions] = useState("bold")
   const [platform, setPlatform] = useState("tiktok")
   // "short-*": edited shorts (13.56); "plain-*": the clip as cut.
-  const [look, setLook] = useState("short-blur")
+  const [look, setLook] = useState("short-focus")
   const [editTone, setEditTone] = useState("auto")
   const [music, setMusic] = useState("auto")
   const [fade, setFade] = useState(true)
@@ -490,6 +490,9 @@ function JobCard({
             onChange={(e) => setLook(e.target.value)}
             aria-label="Edit style"
           >
+            <option value="short-focus">
+              Edited short: hook, jump cuts, big square over blur
+            </option>
             <option value="short-blur">
               Edited short: hook, jump cuts, full frame on blur
             </option>
@@ -554,7 +557,12 @@ function JobCard({
                 platform,
                 reframe: look === "plain-original" ? "original" : "vertical",
                 style: look.startsWith("short") ? "short" : "plain",
-                layout: look === "short-crop" ? "crop" : "blur",
+                layout:
+                  look === "short-crop"
+                    ? "crop"
+                    : look === "short-blur"
+                      ? "blur"
+                      : "focus",
                 tone: editTone,
                 music,
                 fade,

@@ -220,3 +220,23 @@ test("assistant knows batches and Lightning, and returns a batch block", () => {
     [{ kind: "batch", text: "mayaxr woman at a cafe\nmayaxr woman at the gym" }]
   )
 })
+
+test("clip headlines: short teasers, never a line of dialogue (13.62)", async () => {
+  const hl = await import("../lib/clipper/headline.ts")
+  const said = "You guys eat this shit? Oh, maybe the new guy might like it, huh?"
+  assert.equal(hl.cleanHeadline('"Soldier Rates Korean Store Snacks 🍩."', said), "Soldier Rates Korean Store Snacks")
+  assert.equal(hl.cleanHeadline("Headline: The New Guy Taste Test\nmore text", said), "The New Guy Taste Test")
+  assert.equal(hl.cleanHeadline("You guys eat this", said), null, "copies the dialogue")
+  assert.equal(hl.cleanHeadline("Wow", said), null)
+  assert.equal(hl.cleanHeadline("one two three four five six seven eight nine", said), null)
+  const calls = []
+  const fake = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body) })
+    return new Response(JSON.stringify({ message: { content: "Snack Run Goes Wrong" } }))
+  }
+  assert.equal(await hl.writeHeadline(said, { url: "http://ai", model: "m" }, fake), "Snack Run Goes Wrong")
+  assert.equal(calls[0].url, "http://ai/api/chat")
+  assert.equal(calls[0].body.keep_alive, "30s")
+  const down = async () => { throw new Error("ECONNREFUSED") }
+  assert.equal(await hl.writeHeadline(said, { url: "http://ai", model: "m" }, down), null)
+})
