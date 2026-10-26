@@ -273,6 +273,8 @@ The **LoRA library** panel lists every LoRA, what was detected and how, and lets
 
 **Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.65 workflow.
 
+**First real run (2026-10-27, RTX 4060 8 GB, 16 GB RAM):** `wan22-14b-i2v-lightning` from Maya's hero photo, no LoRA: 720×1280, 81 frames at 16 fps (5.06 s), 4 steps, CFG 1, seed 260627, 1080p upscale on, Smooth motion off (the RIFE pack was not installed, so 13.69 is still unmeasured). It took 82 minutes from queue to file. The face held through the whole clip (same mole, brows, eyes and earrings through a blink and a hand to the hair).
+
 ## Owner package, default character and long videos (decision 13.66)
 
 **Owner package (install it on your own PC).** The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots, encrypted with AES-256-GCM. By default it is unlocked with **Google Authenticator**, the same authenticator as your admin sign-in (decision 13.67).
