@@ -128,3 +128,31 @@ test("best moments: strong lines and loud action, story order, about a minute", 
   const edited = s.editedDuration(plan.segments, 0.25)
   assert.ok(edited >= 50 && edited <= 66, `about a minute, got ${edited}`)
 })
+
+test("pro edit: fillers are cut, key words get zoom punches, cuts get whooshes", () => {
+  const w = (word, start, end) => ({ word, start, end })
+  const words = [w("So", 0, 0.2), w("um,", 0.25, 0.6), w("this", 0.65, 0.9), w("weapon", 0.95, 1.4), w("is", 1.45, 1.6), w("INSANE!", 1.65, 2.2)]
+  const plan = s.planShort(words, { start: 0, end: 3 }, { ...s.SHORT_DEFAULTS, hook: false })
+  // "um," is removed: the run splits around it.
+  assert.deepEqual(plan.segments.map((x) => [x.start, x.end]), [[0, 0.32], [0.53, 2.32]])
+  assert.equal(s.isFiller("Uh..."), true)
+  assert.equal(s.isFiller("like"), false)
+  assert.equal(s.isKeyword("weapon"), true)
+  assert.equal(s.isKeyword("INSANE!"), true)
+  assert.equal(s.isKeyword("this"), false)
+  assert.deepEqual(s.emphasisTimes(words, plan.segments), [[], [0.42]])
+  const zp = s.zoomPunches([0.42, 3], { w: 1920, h: 1080 }, 60)
+  assert.match(zp, /^,zoompan=z='1\+0\.1\*max\(max\(0,1-abs\(it-0\.42\)\/0\.2\),max\(0,1-abs\(it-3\.00\)\/0\.2\)\)':d=1/)
+  assert.equal(s.zoomPunches([], { w: 1920, h: 1080 }, 60), "")
+  assert.deepEqual(s.cutTimes([{ start: 0, end: 2 }, { start: 5, end: 8 }, { start: 9, end: 10 }], 0.25), [1.75, 4.5])
+  const args = s.buildShortArgs({
+    input: "src.mp4", output: "o.mp4", segments: plan.segments, duration: 2.11, layout: "blur", subtitles: null, title: null,
+    hasAudio: true, fps: 30, source: { width: 1920, height: 1080 }, tone: "funny", emphasis: s.emphasisTimes(words, plan.segments), sfx: true,
+  })
+  const g = args[args.indexOf("-filter_complex") + 1]
+  assert.ok(args.includes("anoisesrc=d=0.4:c=pink:r=48000:a=0.6"))
+  assert.match(g, /\[3:a\]aformat=.*highpass=f=500.*\[w0\]/)
+  assert.match(g, /\[w0\]adelay=170\|170\[wd0\]/)
+  assert.match(g, /\[pre\]\[sfx\]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14/)
+  assert.match(g, /\[1:v\]setpts.*zoompan=z=/)
+})

@@ -162,6 +162,24 @@
       "dest": "models/vae/wan_2.1_vae.safetensors"
     },
     {
+      "id": "wan14b-lightning-high",
+      "group": "aiofm",
+      "name": "Wan 2.2 14B Lightning 4-step LoRA (high-noise; video in hours, not days)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+      "bytes": 1226977424,
+      "dest": "models/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors"
+    },
+    {
+      "id": "wan14b-lightning-low",
+      "group": "aiofm",
+      "name": "Wan 2.2 14B Lightning 4-step LoRA (low-noise; video in hours, not days)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+      "bytes": 1226977424,
+      "dest": "models/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors"
+    },
+    {
       "id": "esrgan",
       "group": "aiofm",
       "name": "Real-ESRGAN x4 (1080p video upscale)",

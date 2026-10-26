@@ -92,3 +92,18 @@ test("AI OFM workflows follow the official templates (13.54)", () => {
   assert.equal(wf.missingFiles("wan22-14b-i2v", {}).missing.length, 4)
   assert.equal(wf.missingFiles("z-image", {}).missing.length, 3)
 })
+
+test("Wan 2.2 14B Lightning: 4 steps, CFG 1, a speed LoRA on each expert (13.59)", () => {
+  const p = wf.resolveParams("wan22-14b-i2v-lightning", { prompt: "she smiles", image: "maya.png" })
+  assert.deepEqual([p.steps, p.cfg], [4, 1])
+  const g = wf.buildWorkflow("wan22-14b-i2v-lightning", p, "j")
+  assert.deepEqual(g["104"].inputs.model, ["lightning_high", 0])
+  assert.deepEqual(g["103"].inputs.model, ["lightning_low", 0])
+  assert.deepEqual(g.lightning_high.inputs.model, ["95", 0])
+  assert.equal(g.lightning_low.inputs.lora_name, "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors")
+  assert.equal(g["86"].inputs.end_at_step, 2)
+  assert.equal(g["85"].inputs.start_at_step, 2)
+  assert.equal(wf.missingFiles("wan22-14b-i2v-lightning", {}).missing.length, 6)
+  // The full-quality workflow keeps no speed LoRA.
+  assert.equal(wf.buildWorkflow("wan22-14b-i2v", wf.resolveParams("wan22-14b-i2v", { prompt: "x", image: "m.png" }), "j").lightning_high, undefined)
+})

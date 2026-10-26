@@ -27,6 +27,7 @@ import {
   BEST_CLIP_ID,
   buildShortArgs,
   editedDuration,
+  emphasisTimes,
   overlapFor,
   planBestOf,
   planShort,
@@ -335,6 +336,7 @@ export function createClipperWorker(
           platform: settings.platform,
           width: 1080,
           height: 1920,
+          pop: true,
         })
       )
     }
@@ -353,6 +355,12 @@ export function createClipperWorker(
         segments: plan.segments,
         duration,
         tone,
+        // Zoom punches suit hype and comedy; whooshes all but emotional.
+        emphasis:
+          tone === "hype" || tone === "funny"
+            ? emphasisTimes(transcript.words, plan.segments)
+            : undefined,
+        sfx: tone !== "emotional",
         layout: settings.layout ?? "blur",
         subtitles,
         title,

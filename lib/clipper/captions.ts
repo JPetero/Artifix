@@ -1,3 +1,4 @@
+import { isKeyword } from "./shorts"
 import type { Word } from "./transcript"
 
 /**
@@ -62,6 +63,8 @@ const ACCENT = "&H004DE1FF" // #FFE14D
 const BLACK = "&H00000000"
 /** The accent as an override tag value (&HBBGGRR&). */
 export const HIGHLIGHT = "&H4DE1FF&"
+/** Key words stay green in pop captions (ASS colours are &HBBGGRR&). */
+export const KEYWORD = "&H5AE07A&"
 
 const STYLES: Record<CaptionPreset, Style> = {
   bold: {
@@ -103,6 +106,8 @@ export type CaptionOptions = {
   platform: Platform | "none"
   width: number
   height: number
+  /** Edited shorts: the spoken word pops in, key words stay coloured. */
+  pop?: boolean
 }
 
 export function assTime(seconds: number): string {
@@ -215,8 +220,13 @@ export function buildAss(options: CaptionOptions): string {
           line
             .map((w) =>
               w === active
-                ? `{\\c${HIGHLIGHT}\\fscx112\\fscy112}${w.word}{\\r}`
-                : w.word
+                ? options.pop
+                  ? // The spoken word pops: 80 % → 115 % in 90 ms.
+                    `{\\c${HIGHLIGHT}\\fscx80\\fscy80\\t(0,90,\\fscx115\\fscy115)}${w.word}{\\r}`
+                  : `{\\c${HIGHLIGHT}\\fscx112\\fscy112}${w.word}{\\r}`
+                : options.pop && isKeyword(w.word)
+                  ? `{\\c${KEYWORD}}${w.word}{\\r}`
+                  : w.word
             )
             .join(" ")
         )

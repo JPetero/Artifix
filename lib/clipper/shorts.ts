@@ -116,6 +116,26 @@ export const SHORT_DEFAULTS: ShortOptions = {
 const HOOK_WORDS =
   /\b(wait|what|why|how|never|insane|crazy|unbelievable|best|worst|secret|truth|look|watch|oh|damn|shit|no way|seriously|really)\b/i
 
+const FILLERS = new Set(["um", "umm", "uh", "uhh", "uhm", "erm", "er", "ah", "hmm", "mm", "mhm"])
+
+/** "Um,", "Uh…": filler sounds an editor removes (not "like", which carries meaning). */
+export function isFiller(word: string): boolean {
+  return FILLERS.has(word.toLowerCase().replace(/[^a-z]/g, ""))
+}
+
+const STOP = new Set(
+  "the a an and or but so to of in on at for with is are was were be been it this that these those i you he she we they me my your his her our their its im youre dont cant just very really then than there here what when who how why where do does did have has had will would can could should not no yes oh ok okay".split(" ")
+)
+
+/** Words worth emphasis: numbers, exclamations, ALL CAPS, long content words. */
+export function isKeyword(word: string): boolean {
+  const bare = word.replace(/[^A-Za-z0-9$%]/g, "")
+  if (!bare) return false
+  if (/\d/.test(bare) || /!$/.test(word.trim())) return true
+  if (bare.length >= 3 && bare === bare.toUpperCase() && /[A-Z]/.test(bare)) return true
+  return bare.length >= 6 && !STOP.has(bare.toLowerCase())
+}
+
 /** Scores a sentence as an opening line: questions, punch words, 1.2–5 s. */
 export function hookScore(text: string, seconds: number): number {
   let score = 0
@@ -141,16 +161,30 @@ export function planShort(
       hook: null,
     }
 
-  // Spoken runs: split wherever the pause is longer than maxGap.
+  // Spoken runs: split wherever the pause is longer than maxGap, and cut
+  // filler words ("um", "uh") out entirely, as an editor would.
   const runs: { start: number; end: number }[] = []
-  let run = { start: inside[0]!.start, end: inside[0]!.end }
-  for (const word of inside.slice(1)) {
-    if (word.start - run.end > options.maxGap) {
+  let run: { start: number; end: number } | null = null
+  for (const word of inside) {
+    if (isFiller(word.word)) {
+      if (run) runs.push(run)
+      run = null
+      continue
+    }
+    if (run && word.start - run.end > options.maxGap) {
       runs.push(run)
-      run = { start: word.start, end: word.end }
-    } else run.end = word.end
+      run = null
+    }
+    if (run) run.end = word.end
+    else run = { start: word.start, end: word.end }
   }
-  runs.push(run)
+  if (run) runs.push(run)
+  if (!runs.length)
+    return {
+      segments: [{ start: clip.start, end: clip.end, role: "body" }],
+      duration: r2(clip.end - clip.start),
+      hook: null,
+    }
   const body: Segment[] = runs.map((r) => ({
     start: r2(Math.max(clip.start, r.start - options.pad)),
     end: r2(Math.min(clip.end, r.end + options.pad)),
@@ -333,6 +367,10 @@ export type ShortArgsInput = {
   source: { width: number; height: number }
   /** Transitions, effects and grade (13.57); none keeps plain cuts. */
   tone?: Tone
+  /** Per segment: seconds from its start where a word gets a zoom punch. */
+  emphasis?: number[][]
+  /** A generated whoosh on every cut. */
+  sfx?: boolean
   /** Background music file and its level (0..1), or none. */
   music?: { file: string; volume: number } | null
   encoder?: Encoder
@@ -361,6 +399,47 @@ export function zoomFor(
 
 const sec = (n: number) => n.toFixed(3)
 
+/** Where each cut lands on the finished timeline (transitions overlap). */
+export function cutTimes(segments: Segment[], overlap: number): number[] {
+  const out: number[] = []
+  let t = 0
+  for (const [i, s] of segments.entries()) {
+    if (i > 0) out.push(r2(t))
+    t += s.end - s.start - overlap
+  }
+  return out
+}
+
+/** A zoompan pushing in (+10 %) around each emphasis time, or "" for none. */
+export function zoomPunches(
+  times: number[],
+  frame: { w: number; h: number },
+  fps: number
+): string {
+  const peaks = times.slice(0, 4)
+  if (!peaks.length) return ""
+  // Inside the single quotes commas are literal (no escaping).
+  const bumps = peaks.map((t) => `max(0,1-abs(it-${t.toFixed(2)})/0.2)`)
+  const z = bumps.reduce((acc, b) => `max(${acc},${b})`)
+  return (
+    `,zoompan=z='1+0.1*${z}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'` +
+    `:s=${frame.w}x${frame.h}:fps=${fps}`
+  )
+}
+
+/** Emphasis times per segment: key words, at most one every 1.5 s. */
+export function emphasisTimes(words: Word[], segments: Segment[]): number[][] {
+  return segments.map((s) => {
+    const out: number[] = []
+    for (const w of words) {
+      if (w.start < s.start || w.end > s.end || !isKeyword(w.word)) continue
+      const t = w.start - s.start
+      if (!out.length || t - out[out.length - 1]! >= 1.5) out.push(r2(t))
+    }
+    return out
+  })
+}
+
 export function buildShortArgs(o: ShortArgsInput): string[] {
   const n = o.segments.length
   const fps = Math.min(60, Math.max(24, Math.round(o.fps || 30)))
@@ -384,6 +463,9 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
           ? `crop=trunc(iw/${z}/2)*2:trunc(ih/${z}/2)*2,scale=${frame.w}:${frame.h}:flags=lanczos,`
           : "") +
         `setsar=1,fps=${fps},format=yuv420p` +
+        // Zoom punches: a quick push-in (up to +10 %) peaking on each
+        // emphasised word, easing back over 0.2 s either side.
+        zoomPunches(o.emphasis?.[i] ?? [], frame, fps) +
         // Impact flash: each cut after the first opens on a white flash.
         (tone?.flash && i > 0 ? ",fade=t=in:st=0:d=0.12:color=white" : "") +
         `[v${i}]`
@@ -456,17 +538,37 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
     ? `[${musicInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:${sec(o.duration)},asetpts=PTS-STARTPTS,` +
       `volume=${o.music.volume},afade=t=in:d=0.8,afade=t=out:st=${sec(Math.max(0, o.duration - 1.5))}:d=1.5`
     : null
+  // Whooshes on the cuts (generated pink noise, so nothing to license).
+  const cuts = o.sfx ? cutTimes(o.segments, overlap) : []
+  const sfxInput = musicInput + (o.music ? 1 : 0)
+  const end = cuts.length ? "[pre]" : "[aout]"
+  const finish = (label: string) => (cuts.length ? `[${label}]anull${end}` : `[${label}]${loud}${end}`)
   if (o.hasAudio && music)
     parts.push(
       "[ac]aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[voice][key]",
       `${music}[bed]`,
       "[bed][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[duck]",
       "[voice][duck]amix=inputs=2:duration=first:normalize=0[mix]",
-      `[mix]${loud}[aout]`
+      finish("mix")
     )
-  else if (o.hasAudio) parts.push(`[ac]${loud}[aout]`)
-  else if (music) parts.push(`${music},${loud}[aout]`)
+  else if (o.hasAudio)
+    parts.push("[ac]aformat=sample_rates=48000:channel_layouts=stereo[mix]", finish("mix"))
+  else if (music) parts.push(`${music}[mix]`, finish("mix"))
   const withAudio = o.hasAudio || Boolean(music)
+  if (cuts.length && withAudio) {
+    const k = cuts.length
+    parts.push(
+      `[${sfxInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=500,lowpass=f=5000,` +
+        `afade=t=in:d=0.12,afade=t=out:st=0.12:d=0.28,volume=0.45` +
+        (k > 1 ? `,asplit=${k}${cuts.map((_, j) => `[w${j}]`).join("")}` : "[w0]"),
+      ...cuts.map((t, j) => {
+        const ms = Math.max(0, Math.round((t - 0.15) * 1000))
+        return `[w${j}]adelay=${ms}|${ms}[wd${j}]`
+      }),
+      `${cuts.map((_, j) => `[wd${j}]`).join("")}amix=inputs=${k}:normalize=0,apad,atrim=0:${sec(o.duration)}[sfx]`,
+      `[pre][sfx]amix=inputs=2:duration=first:normalize=0,${loud}[aout]`
+    )
+  }
 
   const encoder =
     o.encoder === "h264_nvenc"
@@ -488,6 +590,9 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
     "-i",
     `color=c=0xFFE14D:s=1080x12:r=${fps}`,
     ...(o.music ? ["-stream_loop", "-1", "-i", o.music.file] : []),
+    ...(o.sfx && o.segments.length > 1
+      ? ["-f", "lavfi", "-i", "anoisesrc=d=0.4:c=pink:r=48000:a=0.6"]
+      : []),
     "-filter_complex",
     parts.join(";"),
     "-map",

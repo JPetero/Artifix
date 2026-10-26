@@ -38,6 +38,7 @@ export type WorkflowId =
   | "z-image"
   | "qwen-edit"
   | "wan22-14b-i2v"
+  | "wan22-14b-i2v-lightning"
   | "minimax-h3-t2v"
   | "minimax-h3-i2v"
   | "upscale"
@@ -93,6 +94,8 @@ type WorkflowSpec = {
   refine?: boolean
   /** True when the FaceDetailer pass can run (SDXL image workflows). */
   faceDetail: boolean
+  /** Wan 2.2 14B: the lightx2v 4-step LoRA on both experts (decision 13.59). */
+  lightning?: boolean
   /** True when the 1080p frame upscale can run (Wan 2.2 video). */
   upscale1080?: boolean
   /** Frame grid when not Wan's 4n+1 (offset + step·k, up to max). */
@@ -385,6 +388,23 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     upscale1080: true,
     defaults: WAN22_14B_DEFAULTS,
   },
+  "wan22-14b-i2v-lightning": {
+    id: "wan22-14b-i2v-lightning",
+    label: "Wan 2.2 14B photo to video, Lightning 4-step (hours, not days)",
+    output: "video",
+    template: wan22I2v14b as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    imageKey: "startImage",
+    faceReference: true,
+    lora: { node: "95", clip: false },
+    faceDetail: false,
+    upscale1080: true,
+    lightning: true,
+    // The official template's Lightning settings: 4 steps, CFG 1, the
+    // experts swapping after step 2 (halfSteps).
+    defaults: { ...WAN22_14B_DEFAULTS, steps: 4, cfg: 1 },
+  },
   "minimax-h3-t2v": {
     id: "minimax-h3-t2v",
     label: "MiniMax H3 text to video (768p, ~5 s, with sound)",
@@ -659,6 +679,7 @@ export function buildWorkflow(
     target = { node, clip: spec.lora.clip }
   }
   if (params.refine) out = applyRefine(out, params)
+  if (spec.lightning) out = applyLightning(out)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
@@ -711,6 +732,38 @@ export function applyRefine(
     },
   }
   decode.inputs.samples = ["rf", 0]
+  return out
+}
+
+/** The Lightning LoRA files (Comfy-Org Wan 2.2 repackage, 1.2 GB each). */
+export const LIGHTNING_LORAS = {
+  high: "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+  low: "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+}
+
+/**
+ * Wan 2.2 14B Lightning (decision 13.59), as ComfyUI's official
+ * video_wan2_2_14B_i2v template wires it: a LoraLoaderModelOnly (strength 1)
+ * between each expert's loader and its ModelSamplingSD3.
+ */
+export function applyLightning(workflow: ApiWorkflow): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  // 104 / 103 are the high- and low-noise ModelSamplingSD3 nodes; anything
+  // already between them and the loaders (a character LoRA) stays in front.
+  const wire = (sampling: string, lora: string, id: string) => {
+    if (!out[sampling]) return
+    out[id] = {
+      class_type: "LoraLoaderModelOnly",
+      inputs: {
+        model: out[sampling]!.inputs.model,
+        lora_name: lora,
+        strength_model: 1,
+      },
+    }
+    out[sampling]!.inputs.model = [id, 0]
+  }
+  wire("104", LIGHTNING_LORAS.high, "lightning_high")
+  wire("103", LIGHTNING_LORAS.low, "lightning_low")
   return out
 }
 
@@ -1019,6 +1072,28 @@ export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
     WAN_TEXT,
     WAN21_VAE,
   ],
+  // The full 14B set plus the two Lightning LoRAs (13.59).
+  get "wan22-14b-i2v-lightning"() {
+    return [
+      ...(REQUIRED_FILES["wan22-14b-i2v"] ?? []),
+      file(
+        "LoraLoaderModelOnly",
+        "lora_name",
+        LIGHTNING_LORAS.high,
+        "loras",
+        "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras",
+        1.2
+      ),
+      file(
+        "LoraLoaderModelOnly",
+        "lora_name",
+        LIGHTNING_LORAS.low,
+        "loras",
+        "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras",
+        1.2
+      ),
+    ]
+  },
   "minimax-h3-t2v": H3_FILES,
   "minimax-h3-i2v": H3_FILES,
 }

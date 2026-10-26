@@ -2695,3 +2695,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Guarantees:** an intro lists every tool, what it is for and its size, then needs "I AGREE"; free disk is checked first (files already present count as done); every download resumes and must match its exact size (an overshoot restarts the file); `-CacheDir` links model files already on the PC; the run ends with real checks (every model file, FFmpeg, faster-whisper on CUDA, Piper, Ollama with its model, AI Toolkit with CUDA, and a ComfyUI start that must list every node and model) and says READY only when all pass; re-running repairs.
 - **Still to build:** the customer edition of the app (sign in with an Artifix account, local tools without admin) so the installer can add the app and a desktop shortcut.
 - **Status:** Built; the end-to-end test run waits for the owner (the script needs a per-run execution-policy bypass, which the owner starts).
+
+### 13.59 Wan 2.2 14B Lightning and memory limits on 16 GB machines
+
+- **Measured:** full-quality Wan 2.2 14B (40 steps, 720×1280) on an RTX 4060 8 GB with 16 GB RAM ran at about 52 minutes per step, about 1.5 days for a 5 s clip: each 14 GB expert streams from disk. Running Qwen Image Edit while the clipper decoded 4K video exhausted RAM (Windows error 1450, "insufficient system resources").
+- **What:** `wan22-14b-i2v-lightning`, the official template's lightx2v 4-step LoRA on both experts (strength 1, 4 steps, CFG 1, experts swap after step 2), next to the full 40-step workflow; both get the 1080p upscale. The installer manifest includes the two LoRAs (1.2 GB each).
+- **Owner's choice:** Lightning for everyday clips (hours), full quality overnight, and 32–64 GB of RAM when funds allow (the models then stay in memory). Heavy jobs should not run at the same time on a 16 GB PC.
+- **Status:** Built; tested in code and against ComfyUI's validation.
