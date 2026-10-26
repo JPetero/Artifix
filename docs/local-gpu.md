@@ -210,3 +210,7 @@ The clipper's transcription helper uses the GPU and falls back to the CPU and sy
 **Movie shots.** Wan 2.1 1.3B on this GPU (480p, ~5 s per shot, each continuing from the last frame). Needs, in `ComfyUI\models\` (Comfy-Org/Wan_2.1_ComfyUI_repackaged, Apache-2.0): `diffusion_models\wan2.1_t2v_1.3B_fp16.safetensors` (2.8 GB), `diffusion_models\wan2.1_fun_inp_1.3B_bf16.safetensors` (3.1 GB), `text_encoders\umt5_xxl_fp8_e4m3fn_scaled.safetensors` (6.7 GB), `vae\wan_2.1_vae.safetensors` (0.25 GB) and `clip_vision\clip_vision_h.safetensors` (1.3 GB).
 
 **Verified 2026-10-26 on the RTX 4060 (8 GB) with 16 GB RAM:** SDXL base text to image at 1024² in 39.5 s through dynamic VRAM, with the visible AI-generated label; faster-whisper `small` on CUDA (a 2-minute talk in 14 s); Piper narration (Kristin).
+
+## 1080p video (decision 13.52)
+
+Wan 2.2 clips are upscaled to 1920x1056 with Real-ESRGAN, one frame at a time, by Artifix's own ComfyUI node. Install it once: copy the folder `comfyui/artifix_nodes` from this repository into `ComfyUI/custom_nodes/`, then restart ComfyUI. It needs `RealESRGAN_x4plus.pth` in `ComfyUI/models/upscale_models/`. It adds a few seconds per frame; slower cards take longer with the same result.

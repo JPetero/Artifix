@@ -53,6 +53,8 @@ export type WorkflowParams = {
   faceDetail?: boolean
   /** Core-node hires pass: latent upscale + low-denoise resample (SDXL). */
   refine?: boolean
+  /** Real-ESRGAN every frame to a 1920 px long side (Wan 2.2, 13.52). */
+  upscale1080?: boolean
   /** An uploaded ComfyUI input image name (face, start frame or source). */
   image?: string
   denoise: number
@@ -79,6 +81,8 @@ type WorkflowSpec = {
   lora: { node: string; clip: boolean }
   /** True when the FaceDetailer pass can run (SDXL image workflows). */
   faceDetail: boolean
+  /** True when the 1080p frame upscale can run (Wan 2.2 video). */
+  upscale1080?: boolean
   defaults: Partial<WorkflowParams>
 }
 
@@ -231,6 +235,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     faceReference: false,
     lora: { node: "37", clip: false },
     faceDetail: false,
+    upscale1080: true,
     defaults: WAN22_DEFAULTS,
   },
   "wan22-i2v": {
@@ -244,6 +249,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     faceReference: true,
     lora: { node: "37", clip: false },
     faceDetail: false,
+    upscale1080: true,
     defaults: WAN22_DEFAULTS,
   },
   upscale: {
@@ -358,6 +364,7 @@ export function resolveParams(
   params.faceDetail = Boolean(merged.faceDetail && spec.faceDetail)
   // The hires pass runs on the same SDXL image workflows as FaceDetailer.
   params.refine = merged.refine !== false && spec.faceDetail
+  params.upscale1080 = merged.upscale1080 !== false && spec.upscale1080 === true
   if (spec.imageKey) {
     if (!merged.image) throw new Error("This workflow needs an image.")
     params.image = fileName(merged.image, "image")
@@ -477,6 +484,7 @@ export function buildWorkflow(
     target = { node, clip: spec.lora.clip }
   }
   if (params.refine) out = applyRefine(out, params)
+  if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
 
@@ -528,6 +536,40 @@ export function applyRefine(
     },
   }
   decode.inputs.samples = ["rf", 0]
+  return out
+}
+
+/** Our own node (comfyui/artifix_nodes, decision 13.52) for 1080p video. */
+export const UPSCALE_1080_NODES = ["ArtifixUpscaleFrames", "UpscaleModelLoader"]
+
+/**
+ * Upscales every decoded frame with Real-ESRGAN, one frame at a time, and
+ * scales it to a 1920 px long side (1280x704 → 1920x1056) before the video
+ * is encoded. About 1–2 s per frame on an RTX 4060; weaker cards use smaller
+ * tiles and take longer, with the same result.
+ */
+export function applyUpscale1080(
+  workflow: ApiWorkflow,
+  upscaleModel: string
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const combine = Object.values(out).find(
+    (n) => n.class_type === "VHS_VideoCombine"
+  )
+  if (!combine) return out
+  out.up_model = {
+    class_type: "UpscaleModelLoader",
+    inputs: { model_name: upscaleModel },
+  }
+  out.up_frames = {
+    class_type: "ArtifixUpscaleFrames",
+    inputs: {
+      upscale_model: ["up_model", 0],
+      image: combine.inputs.images,
+      long_side: 1920,
+    },
+  }
+  combine.inputs.images = ["up_frames", 0]
   return out
 }
 
@@ -608,6 +650,7 @@ export function requiredNodes(id: WorkflowId, withLora = false): string[] {
     Object.values(spec.template).map((node) => node.class_type)
   )
   if (withLora) nodes.add(spec.lora.clip ? "LoraLoader" : "LoraLoaderModelOnly")
+  if (spec.upscale1080) for (const n of UPSCALE_1080_NODES) nodes.add(n)
   return [...nodes].sort()
 }
 
@@ -637,6 +680,10 @@ export const CUSTOM_NODE_PACKS: Record<string, { pack: string; url: string }> =
     UltimateSDUpscale: {
       pack: "ComfyUI_UltimateSDUpscale",
       url: "https://github.com/ssitu/ComfyUI_UltimateSDUpscale",
+    },
+    ArtifixUpscaleFrames: {
+      pack: "Artifix nodes (copy comfyui/artifix_nodes from this repo into ComfyUI/custom_nodes)",
+      url: "docs/local-gpu.md",
     },
     VHS_VideoCombine: {
       pack: "ComfyUI-VideoHelperSuite",

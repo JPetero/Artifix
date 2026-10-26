@@ -15,6 +15,21 @@ The owner created accounts for Vercel, Backblaze B2 and Google Cloud (signed in,
 5. **Paddle sandbox:** done except the test purchase. Domain `artifix-studio.vercel.app` is "Checkout approved" (Apple Pay file optional); default payment link is `https://artifix-studio.vercel.app/account/billing`; notification destination `ntfset_01m5tszqyp9n4mn3q6pmwc4zg3` (11 events, created via the API) with its secret in `.env.vercel`. After deploy: buy the small pack with a test card.
 6. **Admin:** `pnpm admin:2fa-bootstrap peterojosh@gmail.com` against the Atlas URI, then enroll Google Authenticator on the live site.
 
+## Open for business: what is left (2026-10-26)
+
+The site is live in **test mode**: sign-in, admin 2FA, storage and the Paddle sandbox work; no real money moves, and generation needs a provider balance.
+
+1. **Paddle live account (owner only):** sign up at vendors.paddle.com and pass business verification (identity, business details, website review of the pricing, terms, privacy and refund pages). Then `pnpm paddle:catalog --live`, a live notification destination, and swap `PADDLE_ENV=production`, `PADDLE_API_KEY`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET` and the nine `PADDLE_PRICE_*` in Vercel Production.
+2. **Generation provider balance:** the site's /image, /video and /audio call Higgsfield (`HF_CREDENTIALS`, balance 0 today). Without a balance every generation fails, so paying customers would get nothing.
+3. **Sandbox test purchase** (before going live): buy the small pack with Paddle's test card 4242 4242 4242 4242 and confirm the credits arrive.
+4. **Optional:** the domain artifixstudio.com (APP_URL, Google redirect URI, Paddle domain, B2 CORS), email sign-in (Resend), the Discord icon upload.
+
+## MiniMax H3 (owner request, keep on the list)
+
+- **What:** MiniMax H3 video (the owner rates it near Seedance 2.5). Open weights: a 33B dense model plus a Qwen3-VL-32B encoder; 4–15 s at 24 fps, 768 px short side. Too large for the RTX 4060 (8 GB) and most customer PCs, so local use is out for now.
+- **License (MiniMax H3 Community License):** commercial use is allowed **except in the EU, UK, US and South Korea**; products must show "MiniMax H3" prominently; companies over $20M yearly revenue need permission; hosted services must bind users to its acceptable-use terms.
+- **Plan:** a paid "MiniMax H3" video option on the site through fal.ai (`minimax/h3/image-to-video`, `minimax/h3-max/text-to-video`; about $0.05–0.16 per second by resolution), priced in credits with margin, hidden for visitors from the excluded countries (Vercel's IP-country header) and labelled "MiniMax H3". Needs a funded fal.ai account and its key (`FAL_KEY`), plus fal's request schema verified from its docs before any code (AGENTS.md: never invent parameters).
+
 ## Local quality (2026-10-26)
 - RealVisXL V5 with the new defaults gives photographic portraits (32 s at 832×1216 on the RTX 4060). Wan 2.2 5B (720p) is installed and checksum-verified; the test clip is in Downloads ("video-WAN22-720p-after.mp4") once rendered.
 - **Owner ask still open:** "Doll Factory-level" consistent AI models and 1080p videos of 10–15+ minutes. Plan:

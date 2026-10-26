@@ -162,6 +162,24 @@ test("LoRA insertion rewires model (and CLIP) links", () => {
   assert.deepEqual(flux["4"].inputs.clip, ["2", 0])
 })
 
+test("Wan 2.2 upscales every frame to 1080p before encoding (13.52)", () => {
+  const params = wf.resolveParams("wan22-t2v", { prompt: "a lighthouse at dusk" })
+  assert.equal(params.upscale1080, true)
+  const graph = wf.buildWorkflow("wan22-t2v", params, "job-1")
+  const combine = Object.values(graph).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.deepEqual(combine.inputs.images, ["up_frames", 0])
+  assert.equal(graph.up_frames.class_type, "ArtifixUpscaleFrames")
+  assert.equal(graph.up_frames.inputs.long_side, 1920)
+  assert.deepEqual(graph.up_frames.inputs.upscale_model, ["up_model", 0])
+  assert.equal(graph.up_model.inputs.model_name, "RealESRGAN_x4plus.pth")
+  assert.ok(wf.requiredNodes("wan22-i2v").includes("ArtifixUpscaleFrames"))
+  const off = wf.resolveParams("wan22-t2v", { prompt: "x", upscale1080: false })
+  assert.equal(wf.buildWorkflow("wan22-t2v", off, "job-2").up_frames, undefined)
+  // Image and Wan 2.1 workflows are untouched.
+  assert.equal(wf.resolveParams("sdxl-t2i", { prompt: "x" }).upscale1080, false)
+  assert.ok(!wf.requiredNodes("wan-t2v").includes("ArtifixUpscaleFrames"))
+})
+
 test("missing custom nodes produce a setup message", () => {
   const available = new Set(
     Object.keys(mockObjectInfo({ missing: ["UnetLoaderGGUF"] }))

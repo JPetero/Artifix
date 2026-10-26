@@ -7,7 +7,7 @@ import { AI_LABEL, AI_LABEL_DETAIL } from "./labels"
  * arguments.
  */
 
-export const MAX_CLIPS = 120
+export const MAX_CLIPS = 240
 export const MAX_CROSSFADE = 2
 
 export type LongFormInput = {

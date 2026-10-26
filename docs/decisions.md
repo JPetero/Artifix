@@ -2636,3 +2636,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `vercel.json` runs `pnpm db:init && pnpm db:seed:pricing && pnpm db:seed:presets` before `pnpm build` only when `VERCEL_ENV=production`. All three are idempotent. Preview builds never touch the production database. Supersedes the manual step in docs/deploy.md step 4.
 - **Admin 2FA bootstrap stays manual** (decision 13.37): it needs a database login on a trusted machine, which the owner creates or approves.
 - **Status:** Decided and built.
+
+### 13.52 1080p video through an Artifix ComfyUI node
+
+- **Why:** the owner wants 1080p videos (quality first, 13.50). Wan 2.2 renders 1280x704; ComfyUI's built-in "Upscale Image (using Model)" would hold every 4x frame at once (about 21 GB of RAM for 121 frames).
+- **What:** `comfyui/artifix_nodes` adds `ArtifixUpscaleFrames`: Real-ESRGAN x4 on one frame at a time (the same `tiled_scale` call as the built-in node, smaller tiles when VRAM runs out), then Lanczos straight to a 1920 px long side (1920x1056). Both Wan 2.2 workflows insert it before `VHS_VideoCombine` by default (`upscale1080`, off with `upscale1080: false`); `requiredNodes` lists it, so a ComfyUI without the folder gets a setup message. Long-form allows 240 clips (about 20 minutes).
+- **Install:** copy `comfyui/artifix_nodes` into `ComfyUI/custom_nodes/` and restart ComfyUI (docs/local-gpu.md).
+- **Status:** Decided and built.
