@@ -16,7 +16,8 @@
  */
 export const MAX_SCENE_CLIPS = 260
 
-export const SCENE_LENGTHS = [60, 120, 300, 600, 1200] as const
+/** Seconds; 30 s is a quick face-consistency check before a long run. */
+export const SCENE_LENGTHS = [30, 60, 120, 300, 600, 1200] as const
 export const MAX_CHAIN = 6
 
 export type PlannedStep = {

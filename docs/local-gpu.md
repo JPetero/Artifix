@@ -288,7 +288,7 @@ Suggested setup for a LoRA character such as Maya:
 2. Save a character preset with her trigger word first in the base prompt, set its Architecture to what the library shows, and add a clear front-facing reference photo (attested).
 3. Press **Use by default**.
 
-**Long video (scenes).** For 1, 2, 5, 10 or 20 minutes. Write the scenes one per line, in order; each gets an equal share of the length. Then:
+**Long video (scenes).** For 30 seconds (a quick face-consistency check) or 1, 2, 5, 10 or 20 minutes. Write the scenes one per line, in order; each gets an equal share of the length. Then:
 - The plan splits each scene into segments of "clips per keyframe" (default 3).
 - Each segment starts from a fresh **keyframe** image of the character, so the face is renewed every few clips instead of drifting through hundreds of last-frame hand-offs. The keyframe comes either from her reference photo (Qwen Image Edit places the same person in the scene; works with any AI model photo, no LoRA needed) or from her image LoRA (Z-Image, SDXL or Flux).
 - The first clip animates the keyframe (Wan 2.2 14B Lightning by default) and the next clips continue from the previous clip's last frame.

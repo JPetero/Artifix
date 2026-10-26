@@ -1028,7 +1028,7 @@ function ScenesPanel({
             <select name="targetSeconds" defaultValue="300" className={FIELD}>
               {SCENE_LENGTHS.map((s) => (
                 <option key={s} value={s}>
-                  {s / 60} min
+                  {s < 60 ? `${s} s` : `${s / 60} min`}
                 </option>
               ))}
             </select>

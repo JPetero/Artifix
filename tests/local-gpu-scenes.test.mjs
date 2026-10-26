@@ -83,6 +83,12 @@ test("scene plan: keyframe per segment, clips chained inside it, length reached"
   assert.ok(faded.totalSeconds >= 1200 && !faded.capped, String(faded.totalSeconds))
   assert.equal(longform.MAX_CLIPS, 240) // the long-form builder keeps its own cap
   assert.throws(() => scenes.planScenes({ scenes: [" "], targetSeconds: 60, clipSeconds, chain: 3, crossfade: 0 }), /at least one scene/)
+  // 30 s, the quick consistency check: 6 clips would end at 29.9 s after
+  // the crossfade, so 7 clips in three keyframe segments.
+  const short = scenes.planScenes({ scenes: ["a"], targetSeconds: 30, clipSeconds, chain: 3, crossfade: 0.5 })
+  assert.deepEqual([short.clips, short.segments], [7, 3])
+  assert.ok(short.totalSeconds >= 30)
+  assert.ok(scenes.SCENE_LENGTHS.includes(30))
   assert.equal(scenes.estimateSeconds(plan, {}), null)
   assert.equal(scenes.estimateSeconds({ clips: 10, segments: 4 }, { clip: 3600, keyframe: 60 }), 36240)
 })
