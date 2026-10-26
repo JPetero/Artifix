@@ -72,6 +72,13 @@
   .toc li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 1.6mm 0; margin: 0; list-style: none; }
   .toc { padding: 0; }
   .big-num { font: 900 26pt "Segoe UI Black", sans-serif; line-height: 1; }
+  /* Denser pages (the training chapter's tables). */
+  .dense { font-size: 9.9pt; line-height: 1.42; }
+  .dense td { padding: 1.4mm 2mm; }
+  .dense .lead { font-size: 11pt; margin-bottom: 3mm; }
+  .dense h3 { margin: 3mm 0 1.2mm; }
+  .dense li { margin-bottom: 0.9mm; }
+  .dense .card, .dense .tip, .dense .rule { margin: 2.4mm 0; padding: 2.6mm 4mm; }
 </style>
 </head>
 <body>
@@ -89,7 +96,7 @@
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · 16 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 17 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
@@ -120,9 +127,10 @@
     <li><span>Step 6 · Use the LoRA every day</span><span>11</span></li>
     <li><span>Step 7 · Overnight batch production</span><span>12</span></li>
     <li><span>Step 8 · Turn photos into video</span><span>13</span></li>
-    <li><span>Step 9 · The local prompt assistant</span><span>14</span></li>
-    <li><span>Step 10 · The link page and the posting routine</span><span>15</span></li>
-    <li><span>Fix it fast: troubleshooting</span><span>16</span></li>
+    <li><span>Step 8 · Keep her face the same in video</span><span>14</span></li>
+    <li><span>Step 9 · The local prompt assistant</span><span>15</span></li>
+    <li><span>Step 10 · The link page and the posting routine</span><span>16</span></li>
+    <li><span>Fix it fast: troubleshooting</span><span>17</span></li>
   </ul>
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>2</span></div>
 </section>
@@ -288,7 +296,7 @@
 </section>
 
 <!-- TRAINING DEEP DIVE A -->
-<section class="page">
+<section class="page dense">
   <div class="kicker">Training chapter · part 2</div>
   <h2>A new character from zero</h2>
   <p class="lead">The full routine for every character after Maya. Plan one evening for the photos and one night for the training.</p>
@@ -330,7 +338,7 @@
 </section>
 
 <!-- TRAINING DEEP DIVE B -->
-<section class="page">
+<section class="page dense">
   <div class="kicker">Training chapter · part 3</div>
   <h2>Settings, testing and better versions</h2>
   <h3>The settings that matter</h3>
@@ -379,7 +387,7 @@
   <div class="prompt"><span class="hl">mayaxr woman</span>, walking on a rainy Tokyo street at night, clear umbrella, neon reflections, candid photo by a friend</div>
   <div class="prompt"><span class="hl">mayaxr woman</span>, laughing at a beach bar at sunset, white sundress, golden hour, slight motion blur</div>
   <h3>Save it in the Character</h3>
-  <p>Add the LoRA to Maya's Character (<code>maya_zimage_v1.safetensors:0.8</code>). From then on, picking the Character fills it in everywhere, and the assistant writes prompts that start with the trigger word.</p>
+  <p>Press <b>Refresh</b> and <b>Inspect</b> in the <b>LoRA library</b> to confirm it is a Z-Image LoRA, then add it to Maya's character preset (<code>maya_zimage_v1.safetensors:0.8</code>) and press <b>Use by default</b>. From then on every form starts with her, and the assistant writes prompts that start with the trigger word.</p>
   <div class="note"><b>LoRAs work with their own model</b>
     A Z-Image LoRA only works with Z-Image. For video, make the photo with Z-Image + LoRA, then animate that photo (Step 8). The studio refuses a LoRA from another model family and tells you what to do instead.</div>
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>11</span></div>
@@ -411,23 +419,51 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
 <!-- STEP 8 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--pink)">8</span><h2>Turn photos into video</h2></div>
-  <p class="lead"><b>Wan 2.2 14B photo to video</b> animates one photo into a ~5 s clip, then upscales it to 1080p. The face comes from the photo, so it stays hers.</p>
+  <p class="lead">In the <b>Generate</b> panel, choose <b>Image to video</b>, give it her photo and describe the motion. <b>Wan 2.2 14B</b> animates it into a ~5 s clip and upscales it to 1080p. The face comes from the photo, so it stays hers.</p>
   <table>
     <tr><th>Version</th><th>Time on your PC</th><th>Use it for</th></tr>
     <tr><td><b>Lightning (4 steps)</b></td><td>a few hours per clip</td><td>everyday Reels and Stories</td></tr>
     <tr><td><b>Full quality (40 steps)</b></td><td>more than a day per clip on 16 GB RAM</td><td>hero videos; run it over a weekend</td></tr>
   </table>
-  <h3>Video prompts: describe only motion and camera</h3>
+  <h3>Motion and camera</h3>
+  <p>Video modes add a <b>subject motion</b> field and a <b>camera move</b> menu (static, push in, pull out, pan, tilt, orbit, handheld, tracking, crane). The prompt describes only what moves: the person is already in the photo.</p>
   <div class="prompt">She smiles, tilts her head and brushes her hair behind her ear; handheld phone camera with subtle shake; soft daylight.</div>
   <div class="prompt">She turns from the window toward the camera and laughs; slow push-in; warm morning light.</div>
   <ul>
     <li>One or two simple actions at natural speed. No scene changes, no new people.</li>
-    <li>Always photo to video, never text to video: text to video invents a new face.</li>
-    <li>Longer videos: the long-form builder chains 5 s clips into a longer story.</li>
+    <li><b>Image to video</b> for her, always. <b>Text to video</b> invents a new face: keep it for scenery and B-roll without her.</li>
+    <li>Longer videos: <b>Long video (scenes)</b>, next page.</li>
   </ul>
   <div class="note"><b>Coming later</b>
     MiniMax H3 (video with sound) is installed but needs a stronger PC to be practical. It is not allowed for users in the EU, UK, US or South Korea under its license.</div>
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>13</span></div>
+</section>
+
+<!-- VIDEO CONSISTENCY -->
+<section class="page">
+  <div class="kicker">Step 8 · part 2</div>
+  <h2>Keep her face the same in video</h2>
+  <p class="lead">Video models rebuild the face in every frame. It stays hers when the model can always see it clearly and never has to guess.</p>
+  <h3>Set her up once</h3>
+  <ol>
+    <li>Put her LoRA in the LoRA folder, press <b>Refresh</b>, then <b>Inspect</b> in the <b>LoRA library</b>: it shows what the LoRA was trained for.</li>
+    <li>In <b>Character presets</b>, save her: trigger word first in the base prompt, the Architecture the library showed, and a clear front-facing reference photo.</li>
+    <li>Press <b>Use by default</b>: every form (Generate, Long video, Long-form) starts with her selected.</li>
+  </ol>
+  <h3>The five rules for every clip</h3>
+  <div class="grid2">
+    <div class="card"><b>1 · A strong start frame.</b> Face toward the camera, well lit, eyes open, nothing over it (hair, hands, sunglasses), filling a good part of a portrait frame. Make it with Z-Image + her LoRA.</div>
+    <div class="card"><b>2 · Gentle motion.</b> A smile, a head tilt, a slow turn toward the camera. Not a full turn away, not hands across her face, not fast spins: when the face leaves the frame, the model redraws it from a guess.</div>
+    <div class="card"><b>3 · A calm camera.</b> Static, push in or handheld keep her face large and steady. Orbit and crane are for scenery shots.</div>
+    <div class="card"><b>4 · Variations, then choose.</b> Render 2-3 versions of an important clip (Batch production) and keep the one where she looks most like herself.</div>
+  </div>
+  <div class="card"><b>5 · Check before you post.</b> Watch at half speed. Look at the eyes, the mole, the teeth and the earrings. A clip where the face morphs for even a moment goes in the bin.</div>
+
+  <h3>Long videos without drift</h3>
+  <p><b>Long video (scenes)</b> writes one scene per line, from 30 seconds to 20 minutes. Every few clips it makes a fresh <b>keyframe</b> photo of her (from her reference photo with Qwen Image Edit, or from her image LoRA with Z-Image), so the face is renewed instead of copied from copies. Clips inside a segment continue from the last frame; segments join with a short crossfade.</p>
+  <div class="tip"><b>Start with the 30-second check</b>
+    Before a long video, render the 30-second length. If her face holds there, the same settings hold for minutes. On your PC, long videos take days: the plan shows the estimate before you queue.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>14</span></div>
 </section>
 
 <!-- STEP 9 -->
@@ -448,7 +484,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </div>
   <div class="tip"><b>Attach a photo</b>
     The assistant can read a photo and turn it into a character sheet or check it for drift ("Do the eyes match the sheet?"). Photos of real people are not allowed as references.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>14</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>15</span></div>
 </section>
 
 <!-- STEP 10 -->
@@ -473,7 +509,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </table>
   <div class="rule"><b>Disclosure</b>
     Use Instagram's "AI info" label on posts and Fanvue's AI creator setting. Being upfront protects the account; followers of AI creators expect it.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>15</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>16</span></div>
 </section>
 
 <!-- TROUBLESHOOTING -->
@@ -485,6 +521,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
     <tr><td>The face slowly changes between photos</td><td>Prompts from text alone, or edits of edits</td><td>Edit from the hero photo only; after training, raise LoRA strength to 0.9-1.0.</td></tr>
     <tr><td>Eyes of different colour or size</td><td>A common model error</td><td>Keep "matching eye color" in the prompt and the tuned negative; regenerate that one; never train on such a photo.</td></tr>
     <tr><td>Every LoRA photo looks like a training photo</td><td>Overcooked LoRA</td><td>Use an earlier checkpoint (for example step 1500) or strength 0.7.</td></tr>
+    <tr><td>Her face changes during a video</td><td>The face left the frame, or the start photo was unclear</td><td>Gentler motion, a calmer camera, a clearer start photo; for long videos use Long video (scenes) keyframes.</td></tr>
     <tr><td>The studio refuses the LoRA</td><td>LoRA from another model family</td><td>Z-Image LoRA → Z-Image photo; then animate the photo with Wan 2.2.</td></tr>
     <tr><td>Error 1450 or "out of memory"</td><td>Two heavy jobs at once on 16 GB RAM</td><td>Run one job at a time; close the clipper during training.</td></tr>
     <tr><td>Plastic, airbrushed skin</td><td>"8k, masterpiece" style words</td><td>Use the realism words from Step 2 and make the photo with Z-Image (it refines by itself).</td></tr>
@@ -499,7 +536,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>16</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>17</span></div>
 </section>
 
 </body>
