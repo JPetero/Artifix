@@ -2,7 +2,7 @@
 
 ## Free-tier launch (2026-10-26)
 
-**Live:** https://artifix-studio.vercel.app builds with full production validation (commit 654df18). Verified: pages 200, Google is the sign-in provider, `/media/u/…` answers 302 to a signed B2 URL, the Paddle webhook refuses unsigned posts (400), the cron refuses calls without its secret (401), `/admin` redirects signed-out visitors to /login. Database: the production build (048bbce) created 51 indexes, 50 model prices and 13 effects (decision 13.51). Admin 2FA: done 2026-10-26 (peterojosh@gmail.com is admin with an authenticator on the live site; the bootstrap used a 6-hour temporary Atlas login, deleted right after). Still open: the sandbox test purchase.
+**Live:** https://artifix-studio.vercel.app builds with full production validation (commit 654df18). Verified: pages 200, Google is the sign-in provider, `/media/u/…` answers 302 to a signed B2 URL, the Paddle webhook refuses unsigned posts (400), the cron refuses calls without its secret (401), `/admin` redirects signed-out visitors to /login. Database: the production build (048bbce) created 51 indexes, 50 model prices and 13 effects (decision 13.51). Admin 2FA: done 2026-10-26 (peterojosh@gmail.com is admin with an authenticator on the live site; the bootstrap used a 6-hour temporary Atlas login, deleted right after). Sandbox purchase: verified 2026-10-26 (Starter yearly, txn_01m5v89h5m93sm5k5mkd3c6npf with test card 4242; subscription.created, subscription.activated and transaction.completed delivered to /api/webhooks/paddle on the first attempt; the owner saw the credits on the live site).
 
 **Local engine on the live site:** not possible as built. Local GPU mode is off in production and keeps jobs and outputs on local disk (13.41). Options: (a) private remote access to the PC's own Artifix (Tailscale, free) for the owner; (b) a PC worker that pulls jobs from the live database and uploads results to B2 (the same piece the customer installer needs).
 
@@ -21,7 +21,7 @@ The site is live in **test mode**: sign-in, admin 2FA, storage and the Paddle sa
 
 1. **Paddle live account (owner only):** sign up at vendors.paddle.com and pass business verification (identity, business details, website review of the pricing, terms, privacy and refund pages). Then `pnpm paddle:catalog --live`, a live notification destination, and swap `PADDLE_ENV=production`, `PADDLE_API_KEY`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET` and the nine `PADDLE_PRICE_*` in Vercel Production.
 2. **Generation provider balance:** the site's /image, /video and /audio call Higgsfield (`HF_CREDENTIALS`, balance 0 today). Without a balance every generation fails, so paying customers would get nothing.
-3. **Sandbox test purchase** (before going live): buy the small pack with Paddle's test card 4242 4242 4242 4242 and confirm the credits arrive.
+3. **Sandbox test purchase:** done 2026-10-26; checkout, webhooks and credits work on the live site.
 4. **Optional:** the domain artifixstudio.com (APP_URL, Google redirect URI, Paddle domain, B2 CORS), email sign-in (Resend), the Discord icon upload.
 
 ## MiniMax H3 (owner request, keep on the list)
