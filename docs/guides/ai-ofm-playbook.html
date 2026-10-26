@@ -89,7 +89,7 @@
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 16 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
@@ -115,12 +115,14 @@
     <li><span>Step 3 · Same person, new scenes (Qwen Image Edit)</span><span>6</span></li>
     <li><span>Step 4 · Build the training set</span><span>7</span></li>
     <li><span>Step 5 · Train the LoRA on your PC</span><span>8</span></li>
-    <li><span>Step 6 · Use the LoRA every day</span><span>9</span></li>
-    <li><span>Step 7 · Overnight batch production</span><span>10</span></li>
-    <li><span>Step 8 · Turn photos into video</span><span>11</span></li>
-    <li><span>Step 9 · The local prompt assistant</span><span>12</span></li>
-    <li><span>Step 10 · The link page and the posting routine</span><span>13</span></li>
-    <li><span>Fix it fast: troubleshooting</span><span>14</span></li>
+    <li><span>Training chapter · A new character from zero</span><span>9</span></li>
+    <li><span>Training chapter · Settings, testing, version 2, RunPod</span><span>10</span></li>
+    <li><span>Step 6 · Use the LoRA every day</span><span>11</span></li>
+    <li><span>Step 7 · Overnight batch production</span><span>12</span></li>
+    <li><span>Step 8 · Turn photos into video</span><span>13</span></li>
+    <li><span>Step 9 · The local prompt assistant</span><span>14</span></li>
+    <li><span>Step 10 · The link page and the posting routine</span><span>15</span></li>
+    <li><span>Fix it fast: troubleshooting</span><span>16</span></li>
   </ul>
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>2</span></div>
 </section>
@@ -259,6 +261,7 @@
 <!-- STEP 5 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:#6fb81c">5</span><h2>Train the LoRA on your PC</h2></div>
+  <div class="kicker" style="margin-top:-2mm">Training chapter · part 1</div>
   <p class="lead">AI Toolkit trains the LoRA on your own GPU. It runs for a few hours; overnight is safest. RunPod (a rented cloud GPU) stays an option for when you choose it.</p>
   <h3>First time only</h3>
   <p>The trainer needs the Z-Image text encoder and decoder in training format, a one-time download of about 8.2 GB from Hugging Face (Tongyi-MAI/Z-Image, Apache-2.0). It starts by itself the first time you train.</p>
@@ -284,6 +287,85 @@
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>8</span></div>
 </section>
 
+<!-- TRAINING DEEP DIVE A -->
+<section class="page">
+  <div class="kicker">Training chapter · part 2</div>
+  <h2>A new character from zero</h2>
+  <p class="lead">The full routine for every character after Maya. Plan one evening for the photos and one night for the training.</p>
+  <h3>1 · What you can train</h3>
+  <table>
+    <tr><th>Kind</th><th>Learns</th><th>Train it on</th><th>Use it with</th></tr>
+    <tr><td><b>Character LoRA</b> (the one you need)</td><td>one face and body</td><td>15-25 photos of her (Steps 1-4)</td><td>Z-Image photos, then animate them</td></tr>
+    <tr><td><b>Style LoRA</b></td><td>a look: film grain, a colour grade, a camera</td><td>20-40 photos in that look, of many different people and places</td><td>any Z-Image photo, at a low strength (0.4-0.6)</td></tr>
+    <tr><td><b>Video LoRA</b> (advanced)</td><td>her face in motion</td><td>15-40 short clips or photos of her</td><td>Wan 2.2 video. Slow on 8 GB: for now, animate LoRA photos instead</td></tr>
+  </table>
+
+  <h3>2 · Make the dataset</h3>
+  <ol>
+    <li>Follow Steps 1-4: character sheet, hero photo, 15-25 edits, one caption file per photo.</li>
+    <li>Put them in a new folder, for example <code>C:\Users\josia\AI\datasets\lena</code>.</li>
+    <li>Pick a trigger word nobody else uses: a made-up word plus "woman" or "man", for example <code>lenqv woman</code>. Real words (like "lena") already mean something to the model.</li>
+  </ol>
+
+  <h3>3 · Make her config</h3>
+  <p>Copy <code>ai-toolkit\config\maya_zimage.yaml</code> to <code>lena_zimage.yaml</code> and change only these lines:</p>
+  <table>
+    <tr><th>Line</th><th>Maya</th><th>Lena</th></tr>
+    <tr><td><code>name</code> (twice: config and meta)</td><td><code>maya_zimage_v1</code></td><td><code>lena_zimage_v1</code></td></tr>
+    <tr><td><code>trigger_word</code></td><td><code>mayaxr woman</code></td><td><code>lenqv woman</code></td></tr>
+    <tr><td><code>folder_path</code></td><td><code>.../datasets/maya</code></td><td><code>.../datasets/lena</code></td></tr>
+    <tr><td><code>prompts</code> (3 test prompts)</td><td>start with <code>mayaxr woman</code></td><td>start with <code>lenqv woman</code></td></tr>
+  </table>
+
+  <h3>4 · Train and watch</h3>
+  <ol>
+    <li>Open a terminal in <code>C:\Users\josia\AI</code> and run <code>Train-Character.cmd lena</code>.</li>
+    <li>The first minutes load the models and cache the photos. Then a progress bar counts the steps up to 2,500.</li>
+    <li>Every 250 steps, open <code>ai-toolkit\output\lena_zimage_v1\samples</code>: the three test prompts show how well it knows her so far.</li>
+    <li>On your RTX 4060 a run usually takes a few hours. Start it at night; it saves as it goes.</li>
+  </ol>
+  <div class="tip"><b>Ignore the loss number</b>
+    The log shows a "loss" value that jumps around. It does not tell you which checkpoint is best: the sample photos do.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>9</span></div>
+</section>
+
+<!-- TRAINING DEEP DIVE B -->
+<section class="page">
+  <div class="kicker">Training chapter · part 3</div>
+  <h2>Settings, testing and better versions</h2>
+  <h3>The settings that matter</h3>
+  <table>
+    <tr><th style="width:24%">Setting</th><th style="width:22%">Ours</th><th>What it does, and when to change it</th></tr>
+    <tr><td><code>steps</code></td><td>2,500</td><td>How long it learns. About 100 steps per photo; 1,500 for 15 photos, 3,000 for 30.</td></tr>
+    <tr><td><code>linear</code> (rank)</td><td>32</td><td>How much detail the file can hold. 16 is smaller and safer, 32 catches fine features (moles, eye shape), 64 rarely helps.</td></tr>
+    <tr><td><code>lr</code> (learning rate)</td><td>0.0001</td><td>How fast it learns. If samples look overcooked by step 1,000, train again at 0.00005.</td></tr>
+    <tr><td><code>resolution</code></td><td>768 and 1024</td><td>Photo sizes it trains at. On an out-of-memory error, use 768 only.</td></tr>
+    <tr><td><code>quantize</code>, <code>low_vram</code></td><td>on</td><td>8-bit model and memory saving: what lets it fit in 8 GB of VRAM. Leave them on.</td></tr>
+    <tr><td><code>save_every</code></td><td>250</td><td>How often it saves a checkpoint you can test.</td></tr>
+    <tr><td><code>caption_dropout_rate</code></td><td>0.05</td><td>Sometimes trains without the caption, so the trigger word alone brings her face.</td></tr>
+  </table>
+
+  <h3>Test before you use it</h3>
+  <p>Put two or three checkpoints in the LoRA folder and run the same 5 prompts with each, at strengths 0.6, 0.8 and 1.0: a selfie, a full-body outfit photo, a profile, night light, and a place she has never been. Keep the checkpoint that looks like her in all five <b>and</b> still follows the prompt.</p>
+  <div class="grid2">
+    <div class="card" style="background:var(--soft-pink);border:none"><b>Underfit</b>: the face is close but not hers. Use a later checkpoint, raise strength to 1.0, or train longer.</div>
+    <div class="card" style="background:var(--soft-pink);border:none"><b>Overfit</b>: same pose, background or outfit as her training photos, waxy skin. Use an earlier checkpoint or strength 0.7.</div>
+  </div>
+
+  <h3>Version 2 and beyond</h3>
+  <ol>
+    <li>Collect her best new LoRA photos: sharp, clearly her, in places and outfits the first set did not have.</li>
+    <li>Add 10-20 of them to the dataset (with captions); remove any old photo that looks slightly off.</li>
+    <li>Change <code>_v1</code> to <code>_v2</code> in the config and train again. Keep v1 until v2 wins your 5-prompt test.</li>
+  </ol>
+
+  <h3>Training in the cloud (RunPod), when you choose it</h3>
+  <p>The same config runs on a rented cloud GPU (24-48 GB), usually in well under an hour. Upload the dataset folder and the config, run AI Toolkit there, download the <code>.safetensors</code> into your LoRA folder. It costs money per hour, so it stays off until you decide to use it.</p>
+  <div class="rule"><b>Train only on characters you made</b>
+    Never train on photos of a real person, a celebrity or someone you know without their written consent. A character LoRA is for the fictional adult character you designed in Step 1.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>10</span></div>
+</section>
+
 <!-- STEP 6 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--amber)">6</span><h2>Use the LoRA every day</h2></div>
@@ -300,7 +382,7 @@
   <p>Add the LoRA to Maya's Character (<code>maya_zimage_v1.safetensors:0.8</code>). From then on, picking the Character fills it in everywhere, and the assistant writes prompts that start with the trigger word.</p>
   <div class="note"><b>LoRAs work with their own model</b>
     A Z-Image LoRA only works with Z-Image. For video, make the photo with Z-Image + LoRA, then animate that photo (Step 8). The studio refuses a LoRA from another model family and tells you what to do instead.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>9</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>11</span></div>
 </section>
 
 <!-- STEP 7 -->
@@ -323,7 +405,7 @@ mayaxr woman, reading on a train, window light, cozy sweater
 mayaxr woman, sunday market, holding flowers, film photo look</div>
   <div class="tip"><b>Failures cost nothing</b>
     If a variation fails, the batch skips it and keeps going. Press retry and only the failed ones run again; finished photos are kept. The batch needs 5 GB free on the drive.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>10</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>12</span></div>
 </section>
 
 <!-- STEP 8 -->
@@ -345,7 +427,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </ul>
   <div class="note"><b>Coming later</b>
     MiniMax H3 (video with sound) is installed but needs a stronger PC to be practical. It is not allowed for users in the EU, UK, US or South Korea under its license.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>11</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>13</span></div>
 </section>
 
 <!-- STEP 9 -->
@@ -366,7 +448,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </div>
   <div class="tip"><b>Attach a photo</b>
     The assistant can read a photo and turn it into a character sheet or check it for drift ("Do the eyes match the sheet?"). Photos of real people are not allowed as references.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>12</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>14</span></div>
 </section>
 
 <!-- STEP 10 -->
@@ -391,7 +473,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </table>
   <div class="rule"><b>Disclosure</b>
     Use Instagram's "AI info" label on posts and Fanvue's AI creator setting. Being upfront protects the account; followers of AI creators expect it.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>13</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>15</span></div>
 </section>
 
 <!-- TROUBLESHOOTING -->
@@ -417,7 +499,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>14</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>16</span></div>
 </section>
 
 </body>
