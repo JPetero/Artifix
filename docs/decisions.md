@@ -2629,3 +2629,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - Wan 2.2 defaults to 50 steps (the TI2V-5B reference).
   - The movie creator offers only Wan 2.2 (720p) for local shots; the 480p Wan 2.1 shot is no longer listed. Estimates use about 35 minutes per shot on an RTX 4060.
 - **Status:** Decided and built.
+
+### 13.51 Database setup runs in the production build
+
+- **Why:** the Vercel Atlas integration stores `MONGODB_URI` as a sensitive value that cannot be pulled, so no trusted machine has it. Production builds already receive it.
+- **What:** `vercel.json` runs `pnpm db:init && pnpm db:seed:pricing && pnpm db:seed:presets` before `pnpm build` only when `VERCEL_ENV=production`. All three are idempotent. Preview builds never touch the production database. Supersedes the manual step in docs/deploy.md step 4.
+- **Admin 2FA bootstrap stays manual** (decision 13.37): it needs a database login on a trusted machine, which the owner creates or approves.
+- **Status:** Decided and built.
