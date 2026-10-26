@@ -53,6 +53,24 @@ export function mockObjectInfo({ missing = [] } = {}) {
     UNETLoader: { input: { required: { unet_name: ["COMBO", { options: ["wan2.1_t2v_1.3B_fp16.safetensors", "wan2.1_fun_inp_1.3B_bf16.safetensors", "wan2.2_ti2v_5B_fp16.safetensors"] }] } } },
     UnetLoaderGGUF: { input: { required: { unet_name: COMBO(["flux1-schnell-Q4_K_S.gguf", "flux1-dev-Q5_K_S.gguf"]) } } },
     UpscaleModelLoader: { input: { required: { model_name: COMBO(["RealESRGAN_x4plus.pth"]) } } },
+    // ComfyUI-Frame-Interpolation's RIFE node as current versions describe it (13.69).
+    "RIFE VFI": {
+      input: {
+        required: {
+          ckpt_name: [["rife47.pth", "rife49.pth", "rife417.pth", "rife426.pth"], { default: "rife49.pth" }],
+          frames: ["IMAGE"],
+          clear_cache_after_n_frames: ["INT", { default: 10, min: 1, max: 1000 }],
+          multiplier: ["INT", { default: 2, min: 1 }],
+          fast_mode: ["BOOLEAN", { default: true }],
+          ensemble: ["BOOLEAN", { default: true }],
+          scale_factor: [[0.25, 0.5, 1.0, 2.0, 4.0], { default: 1.0 }],
+          dtype: [["float32", "float16", "bfloat16"], { default: "float32" }],
+          torch_compile: ["BOOLEAN", { default: false }],
+          batch_size: ["INT", { default: 1, min: 1, max: 64 }],
+        },
+        optional: { optional_interpolation_states: ["INTERPOLATION_STATES"] },
+      },
+    },
   }
   for (const name of [
     "EmptyLatentImage", "CLIPTextEncode", "KSampler", "LatentUpscaleBy", "VAEDecodeTiled", "VAEEncodeTiled", "SaveImage", "LoadImage",

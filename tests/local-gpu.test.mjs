@@ -180,6 +180,66 @@ test("Wan 2.2 upscales every frame to 1080p before encoding (13.52)", () => {
   assert.ok(!wf.requiredNodes("wan-t2v").includes("ArtifixUpscaleFrames"))
 })
 
+test("smooth motion (13.69): RIFE inputs from object_info, after the upscale", async () => {
+  const inputs = wf.smoothInputs(mockObjectInfo())
+  assert.deepEqual(inputs, {
+    ckpt_name: "rife49.pth",
+    clear_cache_after_n_frames: 10,
+    multiplier: 2,
+    fast_mode: false,
+    ensemble: true,
+    scale_factor: 1,
+    dtype: "float32",
+    torch_compile: false,
+    batch_size: 1,
+  })
+  // An older pack (no dtype / torch_compile / batch_size) without rife49.
+  const old = {
+    "RIFE VFI": {
+      input: {
+        required: {
+          ckpt_name: ["COMBO", { options: ["rife47.pth"] }],
+          frames: ["IMAGE"],
+          multiplier: ["INT", { default: 2, min: 1 }],
+          fast_mode: ["BOOLEAN", { default: true }],
+        },
+      },
+    },
+  }
+  assert.deepEqual(wf.smoothInputs(old), { ckpt_name: "rife47.pth", multiplier: 2, fast_mode: false })
+  assert.equal(wf.smoothInputs({}), null)
+  const link = structuredClone(old)
+  link["RIFE VFI"].input.required.mask = ["MASK"]
+  assert.equal(wf.smoothInputs(link), null)
+
+  const params = wf.resolveParams("wan22-14b-i2v-lightning", { prompt: "x", image: "a.png", smooth: inputs })
+  assert.equal(wf.outputFps(params), 32)
+  const graph = wf.buildWorkflow("wan22-14b-i2v-lightning", params, "job-s")
+  const combine = Object.values(graph).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.equal(graph.smooth.class_type, "RIFE VFI")
+  assert.deepEqual(graph.smooth.inputs.frames, ["up_frames", 0])
+  assert.equal(graph.smooth.inputs.ckpt_name, "rife49.pth")
+  assert.deepEqual(combine.inputs.images, ["smooth", 0])
+  assert.equal(combine.inputs.frame_rate, 32)
+  // Without the upscale it takes the decoded frames.
+  const raw = wf.buildWorkflow("wan22-t2v", wf.resolveParams("wan22-t2v", { prompt: "x", smooth: inputs, upscale1080: false }), "j")
+  const rawCombine = Object.values(raw).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.deepEqual(rawCombine.inputs.images, ["smooth", 0])
+  assert.notDeepEqual(raw.smooth.inputs.frames, ["up_frames", 0])
+  assert.equal(rawCombine.inputs.frame_rate, 48)
+  // Off by default; never on images; multiplier pinned; bad values refused.
+  assert.equal(wf.resolveParams("wan22-t2v", { prompt: "x" }).smooth, undefined)
+  assert.equal(wf.outputFps(wf.resolveParams("wan22-t2v", { prompt: "x" })), 24)
+  assert.equal(wf.resolveParams("z-image", { prompt: "x", smooth: inputs }).smooth, undefined)
+  assert.equal(wf.resolveParams("wan22-t2v", { prompt: "x", smooth: { ...inputs, multiplier: 8 } }).smooth.multiplier, 2)
+  assert.throws(() => wf.resolveParams("wan22-t2v", { prompt: "x", smooth: { ckpt_name: "../x.pth" } }), /smoothing/)
+  assert.throws(() => wf.resolveParams("wan22-t2v", { prompt: "x", smooth: { frames: ["8", 0] } }), /smoothing/)
+  assert.throws(() => wf.resolveParams("wan22-t2v", { prompt: "x", smooth: "on" }), /smoothing/)
+  // Optional: a missing RIFE node never blocks a workflow.
+  assert.ok(!wf.requiredNodes("wan22-t2v").includes("RIFE VFI"))
+  assert.equal(wf.CUSTOM_NODE_PACKS["RIFE VFI"].pack, "ComfyUI-Frame-Interpolation")
+})
+
 test("MiniMax H3: its frame grid, sizes, sound and 1080p (13.53)", () => {
   const p = wf.resolveParams("minimax-h3-t2v", { prompt: "x" })
   assert.deepEqual([p.width, p.height, p.frames, p.fps, p.steps], [1344, 768, 124, 24, 20])

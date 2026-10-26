@@ -241,6 +241,39 @@ test("text to video: motion and camera in the prompt, LoRA on both experts", asy
   )
 })
 
+test("smooth motion (13.69): RIFE after the 1080p upscale, the encoder at twice the rate", async (t) => {
+  if (!ff) return t.skip("ffmpeg not installed (video jobs need it)")
+  assert.equal((await get("?status=1")).smoother, true)
+  const ok = await post({
+    action: "submit",
+    workflow: "wan22-t2v",
+    prompt: "an adult woman walks along a beach at sunset",
+    smooth: "on",
+    seed: "5",
+    labelVisible: "off",
+  })
+  assert.equal(ok.status, 200, ok.body.error)
+  const job = ok.body.job
+  assert.equal(job.params.smooth.ckpt_name, "rife49.pth")
+  assert.equal(job.params.smooth.fast_mode, false)
+  await tick()
+  const sent = [...mock.state.prompts.values()].at(-1).prompt
+  assert.equal(sent.smooth.class_type, "RIFE VFI")
+  assert.deepEqual(sent.smooth.inputs.frames, ["up_frames", 0])
+  const combine = Object.values(sent).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.deepEqual(combine.inputs.images, ["smooth", 0])
+  assert.equal(combine.inputs.frame_rate, 48)
+  const [done] = await finish([job.id])
+  assert.equal(done.status, "done", done.error)
+
+  // Unticked: no RIFE node.
+  const plain = await post({ action: "submit", workflow: "wan22-t2v", prompt: "x", seed: "6", labelVisible: "off" })
+  assert.equal(plain.body.job.params.smooth, undefined)
+  await tick()
+  assert.equal([...mock.state.prompts.values()].at(-1).prompt.smooth, undefined)
+  await finish([plain.body.job.id])
+})
+
 test("batch (13.60): prompt lines × variations in one job, own seeds, export with unique names", async () => {
   const res = await post({
     action: "batch",
@@ -435,10 +468,12 @@ test("scenes: a long video from scene lines, keyframes from the character, one f
     videoWorkflow: "wan22-i2v",
     keyframeWorkflow: "z-image",
     labelVisible: "off",
+    smooth: "on",
   })
   assert.equal(res.status, 200, res.body.error)
   const job = res.body.job
   assert.equal(job.kind, "scenes")
+  assert.equal(job.params.smooth.multiplier, 2)
   assert.ok(res.body.plan.totalSeconds >= 60)
   const keys = job.steps.filter((s) => s.role === "keyframe")
   const clips = job.steps.filter((s) => s.role === "clip")
@@ -452,6 +487,12 @@ test("scenes: a long video from scene lines, keyframes from the character, one f
   const [done] = await finish([job.id], 400)
   assert.equal(done.status, "done", done.error)
   assert.deepEqual(done.outputs, ["scenes.mp4"])
+  // Smoothed clips (13.69): RIFE on the clips only, stitched at 2 × 24 fps.
+  const sent = [...mock.state.prompts.values()].slice(-done.steps.length).map((p) => p.prompt)
+  const kinds = sent.map((p) => Boolean(p.smooth))
+  assert.ok(kinds.includes(true) && kinds.includes(false))
+  const probe = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", join(runtime().store.jobDir(job.id), "scenes.mp4")], { encoding: "utf8" })
+  if (probe.status === 0) assert.equal(probe.stdout.trim(), "48/1")
 })
 
 test("default character is stored and listed", async () => {

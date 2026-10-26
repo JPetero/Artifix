@@ -2799,3 +2799,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - Install copies a checkpoint into `LOCAL_LORA_DIR` with `COPYFILE_EXCL` and inspects it in the LoRA library.
 - **Status:** Built; tested against a stand-in `run.py` (ok, slow + cancel, out of memory + retry, restart) and through the route. A real training run waits for the owner's PC.
 
+### 13.69 Smooth motion: RIFE frame interpolation on video
+
+- **Owner's ask (2026-10-26):** sharper, smoother video exports. The 1080p upscale has existed since 13.52, so this adds the smoothing.
+- **What:** an optional **Smooth motion** box on every video form (single, batch, long-form, scenes).
+  - It inserts ComfyUI-Frame-Interpolation's `RIFE VFI` in front of `VHS_VideoCombine`, after `ArtifixUpscaleFrames`. ESRGAN runs on the real frames only, and the in-between frames come from upscaled ones.
+  - The multiplier is fixed at 2, the encoder's `frame_rate` is doubled (16 → 32 fps on Wan 14B), and the length is unchanged. `outputFps` gives scene stitching the doubled rate.
+  - The node's inputs come from `/object_info` on every submission (`smoothInputs`), because the pack adds required inputs between versions (`dtype`, `torch_compile`, `batch_size`). Preferred values are rife49, fast mode off, ensemble on, scale 1; any other input keeps the node's own default.
+  - A node that wants an unknown link is treated as not installed. Stored inputs are re-validated (`cleanSmooth`) and only apply to video workflows, never to scene keyframes.
+  - Optional: it is not in `requiredNodes`. A form asking for it without the pack is refused with the install link, and the box is ticked by default only when the pack is installed.
+- **Status:** Built. Tested with the pack's current input list in the mock ComfyUI, plus an older shape: graph wiring, the route, and a scenes video stitched at 48 fps (ffprobe). A real RIFE run waits for the owner's PC.

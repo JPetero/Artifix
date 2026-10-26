@@ -71,6 +71,12 @@ export type WorkflowParams = {
   refine?: boolean
   /** Real-ESRGAN every frame to a 1920 px long side (Wan 2.2, 13.52). */
   upscale1080?: boolean
+  /**
+   * RIFE frame interpolation before the video is encoded (decision 13.69):
+   * the "RIFE VFI" inputs read from /object_info by `smoothInputs`, without
+   * `frames`. Doubles the frame rate (16 → 32 fps); absent when off.
+   */
+  smooth?: SmoothInputs
   /** An uploaded ComfyUI input image name (face, start frame or source). */
   image?: string
   denoise: number
@@ -659,6 +665,7 @@ export function resolveParams(
   // The hires pass runs on the same SDXL image workflows as FaceDetailer.
   params.refine = merged.refine !== false && (spec.refine ?? spec.faceDetail)
   params.upscale1080 = merged.upscale1080 !== false && spec.upscale1080 === true
+  if (video && merged.smooth) params.smooth = cleanSmooth(merged.smooth)
   if (spec.imageKey) {
     if (!merged.image) throw new Error("This workflow needs an image.")
     params.image = fileName(merged.image, "image")
@@ -788,6 +795,7 @@ export function buildWorkflow(
   if (params.refine) out = applyRefine(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
+  if (params.smooth) out = applySmooth(out, params.smooth, params.fps)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
 
@@ -983,6 +991,130 @@ export function applyUpscale1080(
   return out
 }
 
+/**
+ * Smooth motion (decision 13.69): ComfyUI-Frame-Interpolation's "RIFE VFI"
+ * draws one new frame between every two, so Wan's 16 fps plays at 32 fps
+ * with the same length (81 frames → 161). It runs after the 1080p upscale:
+ * the in-between frames come from the detailed frames, and Real-ESRGAN
+ * still runs on the 81 real frames only.
+ */
+export const SMOOTH_NODE = "RIFE VFI"
+export const SMOOTH_FACTOR = 2
+
+/** The node's own inputs (everything but `frames`), as ComfyUI takes them. */
+export type SmoothInputs = Record<string, string | number | boolean>
+
+/**
+ * Quality over speed (13.50): rife49, the full model (no fast mode) with
+ * ensembling, at full scale. Inputs not named here keep the node's default.
+ */
+const SMOOTH_PREFERRED: SmoothInputs = {
+  ckpt_name: "rife49.pth",
+  multiplier: SMOOTH_FACTOR,
+  fast_mode: false,
+  ensemble: true,
+  scale_factor: 1,
+  clear_cache_after_n_frames: 10,
+}
+
+const isPrimitive = (v: unknown): v is string | number | boolean =>
+  typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+
+/**
+ * The "RIFE VFI" inputs for this ComfyUI, read from /object_info: the pack
+ * adds required inputs between versions (dtype, torch_compile, batch_size),
+ * and the API rejects a prompt that leaves one out. Null when the node is
+ * not installed or wants a link we cannot give it.
+ */
+export function smoothInputs(
+  info: Record<string, { input?: { required?: Record<string, unknown> } }>
+): SmoothInputs | null {
+  const required = info[SMOOTH_NODE]?.input?.required
+  if (!required) return null
+  const out: SmoothInputs = {}
+  for (const [name, spec] of Object.entries(required)) {
+    if (name === "frames") continue
+    if (!Array.isArray(spec)) return null
+    const type: unknown = spec[0]
+    const config = (spec[1] ?? {}) as Record<string, unknown>
+    const want = SMOOTH_PREFERRED[name]
+    const options = Array.isArray(type)
+      ? type
+      : type === "COMBO" && Array.isArray(config.options)
+        ? config.options
+        : null
+    if (options) {
+      const value =
+        want !== undefined && options.includes(want)
+          ? want
+          : (config.default ?? options[0])
+      if (!isPrimitive(value)) return null
+      out[name] = value
+    } else if (type === "INT" || type === "FLOAT") {
+      const fallback = config.default ?? config.min ?? 0
+      let value = typeof want === "number" ? want : Number(fallback)
+      if (typeof config.min === "number") value = Math.max(config.min, value)
+      if (typeof config.max === "number") value = Math.min(config.max, value)
+      if (!Number.isFinite(value)) return null
+      out[name] = value
+    } else if (type === "BOOLEAN") {
+      out[name] = typeof want === "boolean" ? want : config.default === true
+    } else if (type === "STRING") {
+      out[name] = typeof config.default === "string" ? config.default : ""
+    } else return null
+  }
+  return out
+}
+
+const SMOOTH_KEY = /^[a-z_][a-z0-9_]{0,40}$/
+const SMOOTH_TEXT = /^[\w.\-]{0,80}$/
+
+/** Smoothing inputs from a job file or a form: plain values only. */
+function cleanSmooth(value: unknown): SmoothInputs {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Invalid smoothing settings.")
+  const entries = Object.entries(value)
+  if (entries.length > 16) throw new Error("Invalid smoothing settings.")
+  const out: SmoothInputs = {}
+  for (const [key, v] of entries) {
+    if (
+      !SMOOTH_KEY.test(key) ||
+      !isPrimitive(v) ||
+      (typeof v === "string" && !SMOOTH_TEXT.test(v)) ||
+      (typeof v === "number" && !Number.isFinite(v))
+    )
+      throw new Error("Invalid smoothing settings.")
+    out[key] = v
+  }
+  if ("multiplier" in out) out.multiplier = SMOOTH_FACTOR
+  return out
+}
+
+/** The frame rate of the finished video (doubled by smoothing). */
+export function outputFps(params: Pick<WorkflowParams, "fps" | "smooth">) {
+  return params.smooth ? params.fps * SMOOTH_FACTOR : params.fps
+}
+
+/** Puts "RIFE VFI" in front of the video encoder and doubles its rate. */
+export function applySmooth(
+  workflow: ApiWorkflow,
+  inputs: SmoothInputs,
+  fps: number
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const combine = Object.values(out).find(
+    (n) => n.class_type === "VHS_VideoCombine"
+  )
+  if (!combine) return out
+  out.smooth = {
+    class_type: SMOOTH_NODE,
+    inputs: { ...inputs, frames: combine.inputs.images },
+  }
+  combine.inputs.images = ["smooth", 0]
+  combine.inputs.frame_rate = fps * SMOOTH_FACTOR
+  return out
+}
+
 /** The Impact Pack nodes of the FaceDetailer pass. */
 export const FACE_DETAIL_NODES = ["FaceDetailer", "UltralyticsDetectorProvider"]
 
@@ -1094,6 +1226,10 @@ export const CUSTOM_NODE_PACKS: Record<string, { pack: string; url: string }> =
     ArtifixUpscaleFrames: {
       pack: "Artifix nodes (copy comfyui/artifix_nodes from this repo into ComfyUI/custom_nodes)",
       url: "docs/local-gpu.md",
+    },
+    [SMOOTH_NODE]: {
+      pack: "ComfyUI-Frame-Interpolation",
+      url: "https://github.com/Fannovel16/ComfyUI-Frame-Interpolation",
     },
     VHS_VideoCombine: {
       pack: "ComfyUI-VideoHelperSuite",
