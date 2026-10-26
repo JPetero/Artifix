@@ -347,7 +347,19 @@ export function PlanCards({
                       a year
                     </>
                   ) : paid ? (
-                    "Cancel any time"
+                    <>
+                      Cancel any time ·{" "}
+                      <button
+                        type="button"
+                        onClick={() => setBilling("annual")}
+                        className={cn(
+                          "rounded font-semibold text-foreground underline underline-offset-2",
+                          FOCUS_RING
+                        )}
+                      >
+                        Save {formatUsd(annualSavings(id))} with annual
+                      </button>
+                    </>
                   ) : (
                     "No card needed"
                   )}

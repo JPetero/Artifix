@@ -1,15 +1,18 @@
-import { cheapestUsdPerCredit } from "./pricing-policy"
+import { netUsdPerCredit, worstNetUsdPerCredit } from "./pricing-policy"
 
 /**
  * Country prices (decision 13.45) as Paddle `unit_price_overrides`. The US
  * list price in plans.ts is the default for every country not listed here;
  * Paddle picks the override from the buyer's location at checkout.
  *
- * No-loss guard: a regional price must still bring in at least our cheapest
- * credit (`cheapestUsdPerCredit`, Ultra annual) per credit it sells, measured
- * in USD at the reference rate below. A discount that would sell credits
- * cheaper than that is dropped (the buyer pays the US price), because every
- * floor-bound model would then run at a loss.
+ * Purchasing-power pricing with a no-loss guard (decision 13.63): `factor`
+ * is the discount a country should get; each plan and pack then gets the
+ * deepest price at or below it whose credits still bring in, after an
+ * affiliate's cut and Paddle's 5% + 50¢, at least the worst US credit
+ * (`worstNetUsdPerCredit`), measured in USD at the reference rate below.
+ * Higgsfield bills the same USD in every country, so a deeper price would
+ * make every floor-bound model run at a loss there. When no discounted price
+ * passes, the country pays the US price.
  *
  * PROVISIONAL: the factors and the reference rates are proposals of
  * 2026-10-26, to confirm with the owner and to check against real exchange
@@ -94,14 +97,14 @@ export const REGIONS: readonly Region[] = [
     usdPerUnit: 0.72,
     rounding: "99",
   },
-  // Starter at USD 8.49, about ₱500 at ₱58.9/$ (check the rate): Paddle has
-  // no PHP, so the Philippines pays a USD price.
+  // Paddle has no PHP, so the Philippines pays a USD price (Starter USD
+  // 7.49, about ₱440 at ₱58.9/$).
   {
     id: "ph",
     label: "Philippines",
     countries: ["PH"],
     currency: "USD",
-    factor: 0.945,
+    factor: 0.8,
     usdPerUnit: 1,
     rounding: "49-99",
   },
@@ -122,6 +125,48 @@ export const REGIONS: readonly Region[] = [
     factor: 4.2,
     usdPerUnit: 0.18,
     rounding: "99",
+  },
+  // Lower-income countries without a listed currency (13.63): USD prices
+  // about 20% under the US list, as deep as the no-loss guard allows.
+  {
+    id: "emerging",
+    label: "Emerging markets",
+    countries: [
+      "ID",
+      "VN",
+      "KH",
+      "PK",
+      "BD",
+      "LK",
+      "NP",
+      "NG",
+      "KE",
+      "GH",
+      "EG",
+      "MA",
+      "TN",
+      "CO",
+      "PE",
+      "AR",
+      "BO",
+      "EC",
+      "PY",
+      "UA",
+    ],
+    currency: "USD",
+    factor: 0.8,
+    usdPerUnit: 1,
+    rounding: "49-99",
+  },
+  // Middle-income countries: about 10% under the US list, in USD.
+  {
+    id: "middle",
+    label: "Middle-income markets",
+    countries: ["MX", "MY", "TH", "ZA"],
+    currency: "USD",
+    factor: 0.9,
+    usdPerUnit: 1,
+    rounding: "49-99",
   },
   // Paddle's lira support is unconfirmed: a USD price.
   {
@@ -158,16 +203,35 @@ export type PriceOverride = {
   unit_price: { amount: string; currency_code: string }
 }
 
-/** A regional price, or null when the guard rejects it. */
+const STEP: Record<RegionRounding, number> = {
+  "99": 1,
+  "49-99": 0.5,
+  whole: 10,
+}
+
+/**
+ * The country price: `factor` × the US price, rounded, raised one rounding
+ * step at a time until the no-loss guard passes. A local currency keeps its
+ * price even at or above the US one (buyers pay in their own money); a USD
+ * region that reaches the US price gets null (it pays the US price).
+ */
 export function regionalPrice(
   region: Region,
   usd: number,
   credits: number,
-  floor: number = cheapestUsdPerCredit()
+  floor: number = worstNetUsdPerCredit()
 ): number | null {
-  const local = roundPrice(usd * region.factor, region.rounding)
-  if (credits > 0 && (local * region.usdPerUnit) / credits < floor) return null
-  return local
+  const atUs = (local: number) =>
+    region.currency === "USD" && local * region.usdPerUnit >= usd
+  let local = roundPrice(usd * region.factor, region.rounding)
+  while (
+    credits > 0 &&
+    netUsdPerCredit(local * region.usdPerUnit, credits) < floor
+  ) {
+    local = Number((local + STEP[region.rounding]).toFixed(2))
+    if (atUs(local)) return null
+  }
+  return atUs(local) ? null : local
 }
 
 /** Paddle overrides for a US list price that sells `credits` credits (0 = no credits, e.g. local tools). */
@@ -175,7 +239,7 @@ export function regionalOverrides(
   usd: number,
   credits: number
 ): PriceOverride[] {
-  const floor = cheapestUsdPerCredit()
+  const floor = worstNetUsdPerCredit()
   return REGIONS.flatMap((region) => {
     const local = regionalPrice(region, usd, credits, floor)
     if (local === null) return []

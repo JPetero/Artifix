@@ -494,11 +494,16 @@ const POLICY_RULES = {
 }
 const HF_CREDIT = CONSUMER.referenceCredit.usdPerCredit
 
-test("the floor: the cheapest credit (Ultra annual: $691.10 for 91,560 credits) less affiliate cuts and card fees, plus the minimum margin", () => {
+test("the floor: the worst offer net of affiliate cuts and Paddle's 5% + 50¢, plus a 15% margin (13.63)", () => {
   assert.ok(Math.abs(policy.cheapestUsdPerCredit() - 691.1 / 91560) < 1e-15)
-  const worst = (691.1 / 91560) * 0.9 * (1 - 0.1 - 0.035)
+  // Ultra annual through an affiliate: $691.10 less 10%, then 10% commission,
+  // 5% fee and 50¢, over 91,560 credits.
+  const worst = (691.1 * 0.9 * (1 - 0.1 - 0.05) - 0.5) / 91560
   assert.ok(Math.abs(policy.worstNetUsdPerCredit() - worst) < 1e-12)
-  assert.ok(Math.abs(policy.floorCreditsPerUsd() - 1.05 / worst) < 1e-9)
+  assert.ok(Math.abs(policy.floorCreditsPerUsd() - 1.15 / worst) < 1e-9)
+  // Every offer, not just the cheapest credit, is checked: none nets less.
+  for (const o of policy.creditOffers())
+    assert.ok(policy.netUsdPerCredit(o.usd, o.credits) >= worst - 1e-15)
   // Rounded up, never down, when it travels with the rules.
   assert.ok(POLICY_RULES.floorCreditsPerUsd >= policy.floorCreditsPerUsd())
   assert.ok(
@@ -510,10 +515,10 @@ test("the floor: the cheapest credit (Ultra annual: $691.10 for 91,560 credits) 
     policy.floorCreditsPerUsd({ ...policy.PRICING_POLICY, minMargin: 0.2 }) >
       policy.floorCreditsPerUsd()
   )
-  // At the floor, the worst-case credit still covers the API cost plus 5%.
+  // At the floor, the worst-case credit still covers the API cost plus 15%.
   const apiUsd = 0.72
   const credits = Math.ceil(apiUsd * policy.floorCreditsPerUsd())
-  assert.ok(credits * policy.worstNetUsdPerCredit() >= apiUsd * 1.05)
+  assert.ok(credits * policy.worstNetUsdPerCredit() >= apiUsd * 1.15)
 })
 
 test("a referenced configuration at the target: ceil(0.7 × Higgsfield's price / $0.01)", () => {
@@ -531,9 +536,11 @@ test("a referenced configuration at the target: ceil(0.7 × Higgsfield's price /
     quote.floorCredits,
     Math.ceil(0.28 * policy.floorCreditsPerUsd())
   )
-  assert.ok(quote.targetCredits >= quote.floorCredits)
-  assert.equal(quote.credits, quote.targetCredits)
-  assert.equal(quote.pricedBy, "target")
+  // Since the 15% margin (13.63) Wan 3.0 Prime sits just under the floor:
+  // the floor sets its price, still near Higgsfield's own.
+  assert.ok(quote.targetCredits < quote.floorCredits)
+  assert.equal(quote.credits, quote.floorCredits)
+  assert.equal(quote.pricedBy, "floor")
   // Linear in seconds: 10 s is twice Higgsfield's 5 s price.
   const ten = price.priceFor(
     "wan-3-prime",

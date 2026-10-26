@@ -25,7 +25,7 @@ export const TOPUP_PACK_IDS = ["small", "medium", "large"] as const
 export type TopupPackId = (typeof TOPUP_PACK_IDS)[number]
 
 /** True while the owner has not confirmed the amounts (shown in docs, not to users). */
-export const BILLING_AMOUNTS_PROVISIONAL = true
+export const BILLING_AMOUNTS_PROVISIONAL = false // owner approved, 13.63
 
 /**
  * The credit buckets' behaviour (decision 13.15), as config flags:

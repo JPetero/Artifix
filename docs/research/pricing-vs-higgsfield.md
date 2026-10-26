@@ -2,6 +2,8 @@
 
 **Date:** 2026-10-25. **Decision:** docs/decisions.md 13.31. **Data:** `docs/research/higgsfield-consumer-prices.json` (Higgsfield's consumer prices, with sources), `docs/research/console-2026-10-24/pricing-p1.json` (our API cost). Generated from the code that prices runs (`lib/billing/price.ts`, `lib/billing/pricing-policy.ts`), with today's provisional plans (`lib/billing/plans.ts`).
 
+> **Update 2026-10-26 (decision 13.63):** the floor now uses Paddle's real fee (5% + 50¢ per payment, checked on every offer) and a 15% minimum margin: about 199 credits per API dollar instead of 178.7. The tables below predate it; floor-bound prices are about 9% higher now, and 16 of the 21 referenced configurations cost more than Higgsfield's consumer price.
+
 ## The rule
 
 - **Target:** our price is 70% of Higgsfield's consumer price for the same model and configuration: `ceil(0.7 × hfUsd / $0.01)` credits.

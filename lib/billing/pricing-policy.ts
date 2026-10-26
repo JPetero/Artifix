@@ -4,7 +4,11 @@ import {
   PAID_PLAN_IDS,
   PLAN_IDS,
   PLANS,
+  TOPUP_PACK_IDS,
+  TOPUP_PACKS,
+  planAllowance,
   subscriptionCreditsPerUsd,
+  topupCredits,
 } from "./plans"
 
 /**
@@ -41,21 +45,25 @@ export const PRICING_POLICY = {
   /** The affiliate's commission: 10% of what the referred customer pays, for 12 months. */
   affiliateCommission: 0.1,
   /**
-   * Payment fees as a share of the charge. Set when Stripe was the
-   * provider (2.9% + 30¢ plus international cards and conversion). Paddle,
-   * the merchant of record since decision 13.39, takes a larger cut (its
-   * pricing page lists 5% + 50¢): the owner reviews this rate before launch.
+   * Paddle's merchant-of-record fee per payment (decision 13.63): 5% of
+   * the charge plus 50¢, from Paddle's pricing page. The fixed part weighs
+   * most on the smallest payments, so the worst case is checked per offer.
    */
-  cardFeeRate: 0.035,
-  /** The least we keep over the API cost in that worst case. */
-  minMargin: 0.05,
+  paymentFeeRate: 0.05,
+  paymentFeeFixedUsd: 0.5,
+  /**
+   * The least we keep over the API cost in that worst case (owner decision
+   * 13.63: 15%, so refunds, chargebacks and running costs stay covered).
+   */
+  minMargin: 0.15,
 } as const
 
 export type PricingPolicy = {
   targetShare: number
   affiliateDiscount: number
   affiliateCommission: number
-  cardFeeRate: number
+  paymentFeeRate: number
+  paymentFeeFixedUsd: number
   minMargin: number
 }
 
@@ -77,16 +85,52 @@ export function cheapestUsdPerCredit(): number {
   return cheapest
 }
 
+/** Every way to buy credits: each plan and interval, each pack on each plan. */
+export function creditOffers(): { usd: number; credits: number }[] {
+  const offers: { usd: number; credits: number }[] = []
+  for (const plan of PAID_PLAN_IDS)
+    for (const interval of INTERVALS)
+      offers.push({
+        usd: PLANS[plan].priceUsd[interval],
+        credits: planAllowance(plan, interval),
+      })
+  for (const pack of TOPUP_PACK_IDS)
+    for (const plan of PLAN_IDS)
+      offers.push({
+        usd: TOPUP_PACKS[pack].priceUsd,
+        credits: topupCredits(pack, plan),
+      })
+  return offers
+}
+
 /**
- * What one credit brings in, in the worst realistic case: the cheapest
- * credit, bought through an affiliate (discount off the price, then the
- * commission on what was paid), less card fees on the charge.
+ * What one credit of a payment brings in when it comes through an affiliate
+ * (discount off the price, commission on what was paid), less Paddle's
+ * 5% + 50¢ on the payment (13.63).
+ */
+export function netUsdPerCredit(
+  usd: number,
+  credits: number,
+  policy: PricingPolicy = PRICING_POLICY
+): number {
+  const paid = usd * (1 - policy.affiliateDiscount)
+  const net =
+    paid * (1 - policy.affiliateCommission - policy.paymentFeeRate) -
+    policy.paymentFeeFixedUsd
+  return net / credits
+}
+
+/**
+ * What one credit brings in, in the worst realistic case: the lowest
+ * `netUsdPerCredit` over every US offer. Country prices (regional.ts) are
+ * held at or above it, so they never lower this floor.
  */
 export function worstNetUsdPerCredit(
   policy: PricingPolicy = PRICING_POLICY
 ): number {
-  const paid = cheapestUsdPerCredit() * (1 - policy.affiliateDiscount)
-  return paid * (1 - policy.affiliateCommission - policy.cardFeeRate)
+  return Math.min(
+    ...creditOffers().map((o) => netUsdPerCredit(o.usd, o.credits, policy))
+  )
 }
 
 /** Credits per API USD below which a run would lose money: (1 + minMargin) / worst net. */

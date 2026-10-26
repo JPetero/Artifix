@@ -289,7 +289,7 @@ test(
     const alerts = t.mock.method(console, "error", () => {})
     t.mock.method(console, "warn", () => {})
     await credit(ALICE, { subscription: 0, topup: 50 })
-    hf.estimateUsd = "0.03" // 5 credits against our 3
+    hf.estimateUsd = "0.03" // 6 credits against our 3
     const error = await refusal(submit())
     assert.deepEqual(
       [error.code, error.details],
@@ -310,7 +310,7 @@ test(
       ],
       [0, 0, 50]
     )
-    hf.estimateUsd = "0.0155" // ceil(2.325) = 3: within 2%
+    hf.estimateUsd = "0.015" // ceil(0.015 × 199.35) = 3: within 2%
     await submit()
     hf.estimateStatus = 503
     const third = await submit()
@@ -366,7 +366,8 @@ test(
     assert.equal(error.code, "PRICE_UNAVAILABLE")
     // The override from before(): Ideogram at $0.50. It has no Higgsfield
     // consumer price, so the no-loss floor sets it (decision 13.31):
-    // ceil(0.5 × 178.709057) = 90 credits (the bare markup would be 75).
+    // ceil(0.5 × 199.348154) = 100 credits (the bare markup would be 75;
+    // floor since decision 13.63).
     const ideogram = await submit({
       model: "ideogram-4",
       prompt: { text: "a poster" },
@@ -376,7 +377,7 @@ test(
     assert.equal(
       (await h.collections.generations.findOne({ _id: ideogram.generationId }))
         .cost,
-      90
+      100
     )
   }
 )
@@ -443,11 +444,11 @@ test(
     }
     const submitted = await submit(plane)
     // 8.1 s bills as 9 s × $0.3405 = $3.0645 → at the no-loss floor,
-    // ceil(3.0645 × 178.709057) = 548 credits (decision 13.31).
+    // ceil(3.0645 × 199.348154) = 611 credits (decisions 13.31, 13.63).
     assert.equal(
       (await h.collections.generations.findOne({ _id: submitted.generationId }))
         .cost,
-      548
+      611
     )
     assert.equal(
       (await h.collections.uploads.findOne({ _id: video._id })).durationSec,
