@@ -318,3 +318,23 @@ test("SMS limits: 3 sends an hour, 5 wrong codes revoke the session", SLOW, asyn
   assert.equal((await sms.confirmRecoverySms(await pendingUser(s, now), "000000", now)).revoked, true)
   assert.equal(await sessionExists(s), false)
 })
+
+test("owner package unlock code (13.62): enrolled only, TOTP once (shared with sign-in), recovery once", SLOW, async (t) => {
+  if (!needsMongo(t)) return
+  const now = new Date("2026-10-26T12:00:00Z")
+  const admin = await account("owner-pkg@artifix.test", { role: "admin" })
+  // Not enrolled: never accepted.
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, "123456", now), false)
+  const s = await session(admin, now)
+  await gate(admin, s, now)
+  const { secret, recoveryCodes } = await enroll(admin, s, now)
+  const later = new Date(now.getTime() + 90_000)
+  const code = totp.totp(secret, later.getTime())
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, "000000", later), code === "000000")
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, code, later), true)
+  // The same step again is a replay, for the unlock and for sign-in alike.
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, code, later), false)
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, recoveryCodes[0], later), true)
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, recoveryCodes[0], later), false)
+  assert.equal(await tf.verifyAuthenticatorCode(admin.id, "not-a-code", later), false)
+})

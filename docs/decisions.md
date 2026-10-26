@@ -2723,3 +2723,16 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - Long jobs retry a failed step twice by themselves; the plan shows time estimates from this PC's measured clip times.
 - **Not done:** no test on the owner's PC or with Maya's files (the owner is away and this session cannot reach the PC). The package was built and installed in this container only; Windows `reg` MachineGuid reading is untested. No promise of 1:1 prompt following: open video models do not do that.
 - **Status:** Built; tested in code (planner, real ffmpeg stitching including chunks, scene jobs against the mock ComfyUI, auto-retry, lock, package encryption, tamper and owner checks) and in Chromium against the studio UI with a stubbed API.
+
+### 13.62 Owner package unlocked with Google Authenticator
+
+- **Owner's ask (2026-10-26):** install with Google Authenticator instead of a password; reset through the owner email (peterojosh@gmail.com).
+- **Why online:** a 6-digit code cannot protect a file offline; anyone with the file could try all million codes. So the site checks the code, as it does at sign-in, and releases the key.
+- **What:**
+  - Package format v2. Each package has a random id; its key is HMAC-SHA256(`OWNER_PACKAGE_SECRET`, id + owner email). Nothing is stored, and only the owner's account can obtain it.
+  - `POST /api/owner-package/unlock` answers `{ key }` for an admin with an enrolled authenticator and a valid code (TOTP accepted once, shared with sign-in, or a recovery code once; `verifyAuthenticatorCode`).
+  - Limits: 5 attempts per package per 15 minutes, 20 per IP per hour. Refusals all read the same, and each unlock and wrong code is a security event emailed to `OWNER_RECOVERY_EMAIL`.
+  - The route is 404 without the secret. It is the one route handler without a session: the authenticator code is the credential.
+  - `pnpm owner:package` defaults to v2 (secret + `APP_URL` from `.env.local`); `--password` keeps 13.61's offline password mode, and the installer opens both.
+- **Reset:** a lost authenticator is reset through the existing admin 2FA recovery (recovery codes, SMS reset, operator reset; all reported to the owner email). The new authenticator unlocks existing packages, since the site checks whichever is enrolled.
+- **Status:** Built. The route and installer are tested together over HTTP with stubbed storage. The database-backed code check is in `tests/two-factor.test.mjs`; it skips in this sandbox because the MongoDB binary download is blocked. Live use needs `OWNER_PACKAGE_SECRET` on Vercel and a redeploy.

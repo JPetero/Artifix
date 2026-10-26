@@ -1,26 +1,30 @@
 #!/usr/bin/env node
 /**
- * Artifix owner package installer (decision 13.61). Standalone: copy it with
- * ArtifixOwner.pkg anywhere and run
+ * Artifix owner package installer (decisions 13.61, 13.62). Standalone:
+ * copy it with ArtifixOwner.pkg anywhere and run
  *
  *   node install.mjs ArtifixOwner.pkg [--dir C:\ArtifixStudio\app] [--update]
  *
- * It asks for the package password and the owner email, decrypts and
- * checks the package (AES-256-GCM, scrypt key: a wrong password or a
- * changed byte fails), unpacks the Artifix app, and writes the owner lock
+ * It asks for the owner email and the 6-digit Google Authenticator code
+ * (the same authenticator as the admin sign-in); the Artifix site checks
+ * the code and releases this package's key (POST /api/owner-package/unlock).
+ * Older password packages ask for the password instead. It then decrypts
+ * and checks the package (AES-256-GCM: a wrong key or a changed byte
+ * fails), unpacks the Artifix app, and writes the owner lock
  * (.data/local-gpu/owner.lock: owner email + a hash of this PC's machine
  * id), so Local GPU mode then works only for that account on this PC.
  * --update installs a newer package over an existing install and keeps
  * .env.local and .data (jobs, LoRA library, presets, the lock).
  *
- * ARTIFIX_PACKAGE_PASSWORD and ARTIFIX_OWNER_EMAIL skip the questions
- * (for scripted runs and tests).
+ * ARTIFIX_OWNER_EMAIL, ARTIFIX_OWNER_CODE (or ARTIFIX_PACKAGE_PASSWORD)
+ * skip the questions (for scripted runs and tests).
  */
 import { execFile } from "node:child_process"
 import {
   createCipheriv,
   createDecipheriv,
   createHash,
+  createHmac,
   randomBytes,
   scrypt as scryptCb,
 } from "node:crypto"
@@ -31,7 +35,8 @@ import { createInterface } from "node:readline"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { gunzipSync, gzipSync } from "node:zlib"
 
-export const MAGIC = Buffer.from("ARTIFIXPKG\u0001", "latin1") // 11 bytes
+export const MAGIC = Buffer.from("ARTIFIXPKG\u0001", "latin1") // 11 bytes, password
+export const MAGIC2 = Buffer.from("ARTIFIXPKG\u0002", "latin1") // authenticator
 const LOG2_N = 17 // scrypt N = 131072: ~0.3 s per guess on a fast PC
 const MIN_PASSWORD = 12
 
@@ -112,6 +117,77 @@ export async function decryptPackage(file, password) {
   }
 }
 
+/** Must match lib/owner-package/key.ts (the site derives the same key). */
+export function derivePackageKey(secret, packageId, ownerEmail) {
+  return createHmac("sha256", secret)
+    .update(`artifix-owner-package-v2:${packageId}:${ownerEmail.trim().toLowerCase()}`)
+    .digest()
+}
+
+/** v2: MAGIC2 | id (16) | url length (2) | url | iv (12) | tag (16) | body. */
+export function sealWithKey(plain, key, { packageId, url }) {
+  const id = Buffer.from(packageId, "hex")
+  if (id.length !== 16) throw new Error("Invalid package id.")
+  const urlBytes = Buffer.from(url.replace(/\/+$/, ""), "utf8")
+  const urlLength = Buffer.alloc(2)
+  urlLength.writeUInt16BE(urlBytes.length)
+  const head = Buffer.concat([MAGIC2, id, urlLength, urlBytes])
+  const iv = randomBytes(12)
+  const cipher = createCipheriv("aes-256-gcm", key, iv)
+  cipher.setAAD(head)
+  const body = Buffer.concat([cipher.update(plain), cipher.final()])
+  return Buffer.concat([head, iv, cipher.getAuthTag(), body])
+}
+
+/** The unencrypted header: which kind, and for v2 the id and unlock URL. */
+export function readHeader(file) {
+  if (file.subarray(0, MAGIC.length).equals(MAGIC)) return { version: 1 }
+  if (!file.subarray(0, MAGIC2.length).equals(MAGIC2) || file.length < MAGIC2.length + 46)
+    throw new Error("Not an Artifix owner package.")
+  let at = MAGIC2.length
+  const packageId = file.subarray(at, (at += 16)).toString("hex")
+  const urlLength = file.readUInt16BE(at)
+  at += 2
+  const url = file.subarray(at, (at += urlLength)).toString("utf8")
+  return { version: 2, packageId, url, headLength: at }
+}
+
+export function openWithKey(file, key) {
+  const { version, headLength } = readHeader(file)
+  if (version !== 2) throw new Error("This package opens with a password.")
+  const iv = file.subarray(headLength, headLength + 12)
+  const tag = file.subarray(headLength + 12, headLength + 28)
+  const decipher = createDecipheriv("aes-256-gcm", key, iv)
+  decipher.setAAD(file.subarray(0, headLength))
+  decipher.setAuthTag(tag)
+  try {
+    return Buffer.concat([decipher.update(file.subarray(headLength + 28)), decipher.final()])
+  } catch {
+    throw new Error("The package key does not open this file (damaged, or another owner's package).")
+  }
+}
+
+/** Asks the Artifix site for the key; the site checks the authenticator code. */
+export async function requestKey({ url, packageId, email, code, fetchImpl = fetch }) {
+  let response
+  try {
+    response = await fetchImpl(`${url}/api/owner-package/unlock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageId, email, code }),
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch {
+    throw new Error(`Cannot reach ${url} to check the code. Check the internet connection and try again.`)
+  }
+  const body = await response.json().catch(() => null)
+  if (!response.ok || typeof body?.key !== "string")
+    throw new Error(body?.error ?? `The site answered ${response.status}.`)
+  const key = Buffer.from(body.key, "base64")
+  if (key.length !== 32) throw new Error("The site returned an invalid key.")
+  return key
+}
+
 /** Must match lib/local-gpu/owner-lock.ts. */
 export function hashMachine(raw) {
   return createHash("sha256")
@@ -155,8 +231,24 @@ export function safeTarget(root, path) {
 
 const KEEP_ON_UPDATE = [".env.local", ".data"]
 
-export async function installPackage({ pkg, dir, password, ownerEmail, update = false, machineRaw }) {
-  const plain = await decryptPackage(await readFile(pkg), password)
+export async function installPackage({ pkg, dir, password, code, ownerEmail, update = false, machineRaw, unlockUrl, fetchImpl }) {
+  const file = await readFile(pkg)
+  const header = readHeader(file)
+  let plain
+  if (header.version === 2) {
+    if (!code) throw new Error("Enter the 6-digit code from your authenticator app.")
+    const key = await requestKey({
+      url: (unlockUrl ?? header.url).replace(/\/+$/, ""),
+      packageId: header.packageId,
+      email: ownerEmail,
+      code,
+      fetchImpl,
+    })
+    plain = openWithKey(file, key)
+  } else {
+    if (!password) throw new Error("This package needs its password.")
+    plain = await decryptPackage(file, password)
+  }
   const { meta, files } = unpackArchive(plain)
   if (ownerEmail.trim().toLowerCase() !== String(meta.owner).trim().toLowerCase())
     throw new Error("That email is not the owner of this package.")
@@ -219,17 +311,32 @@ export { ask }
 
 async function main() {
   const args = process.argv.slice(2)
-  const pkg = args.find((a) => !a.startsWith("--") && args[args.indexOf(a) - 1] !== "--dir")
+  const pkg = args.find((a, i) => !a.startsWith("--") && !["--dir", "--url"].includes(args[i - 1]))
   if (!pkg) {
-    console.error("Usage: node install.mjs ArtifixOwner.pkg [--dir <folder>] [--update]")
+    console.error("Usage: node install.mjs ArtifixOwner.pkg [--dir <folder>] [--update] [--url <site>]")
     process.exit(1)
   }
   const dirFlag = args.indexOf("--dir")
   const fallback = process.platform === "win32" ? "C:\\ArtifixStudio\\app" : join(process.env.HOME ?? ".", "ArtifixStudio", "app")
   const dir = dirFlag >= 0 ? args[dirFlag + 1] : fallback
-  const password = process.env.ARTIFIX_PACKAGE_PASSWORD ?? (await ask("Package password: ", true))
+  const header = readHeader(await readFile(pkg))
   const ownerEmail = process.env.ARTIFIX_OWNER_EMAIL ?? (await ask("Owner email: ", false))
-  const result = await installPackage({ pkg, dir, password, ownerEmail, update: args.includes("--update") })
+  let password
+  let code
+  if (header.version === 2) {
+    console.log(`The code is checked by ${header.url}.`)
+    code = process.env.ARTIFIX_OWNER_CODE ?? (await ask("6-digit code from Google Authenticator (Artifix): ", false))
+  } else password = process.env.ARTIFIX_PACKAGE_PASSWORD ?? (await ask("Package password: ", true))
+  const urlFlag = args.indexOf("--url")
+  const result = await installPackage({
+    pkg,
+    dir,
+    password,
+    code,
+    ownerEmail,
+    update: args.includes("--update"),
+    unlockUrl: urlFlag >= 0 ? args[urlFlag + 1] : undefined,
+  })
   console.log(`Installed Artifix (${result.files} files, built ${result.meta.createdAt}, commit ${result.meta.commit}) into ${result.root}`)
   console.log(`Owner lock: ${result.lock.ownerEmail} on this PC only.`)
   console.log("Next:")

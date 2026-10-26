@@ -60,6 +60,7 @@ P = Production, V = Preview (a separate Atlas database, a Paddle sandbox account
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` | req. | req. (a separate bucket) | |
 | `CSP_MEDIA_HOSTS` | Higgsfield's CDN origins once known | same | empty = any https host may serve media |
 | `CRON_SECRET` | req. | req. | 32+ chars; Vercel Cron sends it as `Authorization: Bearer` |
+| `OWNER_PACKAGE_SECRET` | optional | unset | 32+ chars, same value in the owner's `.env.local`; unlocks owner packages with the owner's authenticator (13.62); changing it makes every built package unopenable |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | `1` | Vercel build setting for the pinned pnpm |
 | `SKIP_ENV_VALIDATION` | **never** | never | CI only |
 | `MATURE_CONTENT_ENABLED` | **unset** | unset | keep the mature feature off: Paddle reviews the site and its acceptable-use policy |

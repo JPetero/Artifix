@@ -1,20 +1,33 @@
 #!/usr/bin/env node
 /**
- * Builds the owner package (decision 13.61): the Artifix app as tracked in
- * git (no .env files, no .data, no reference screenshots), encrypted with a
- * password, for the owner only.
+ * Builds the owner package (decisions 13.61, 13.62): the Artifix app as
+ * tracked in git (no .env files, no .data, no reference screenshots),
+ * encrypted for the owner only.
  *
- *   node scripts/build-owner-package.mjs --owner you@example.com
+ *   pnpm owner:package --owner you@example.com            (authenticator)
+ *   pnpm owner:package --owner you@example.com --password (offline password)
  *
- * Asks for the password twice (or reads ARTIFIX_PACKAGE_PASSWORD) and
- * writes dist/owner/ArtifixOwner.pkg and dist/owner/install.mjs. Keep the
- * password somewhere safe: without it the package cannot be opened.
+ * Authenticator mode (default): a random package id; the key is derived
+ * from OWNER_PACKAGE_SECRET (.env.local, the same value as on Vercel) and
+ * the owner email. Installing asks for the owner's Google Authenticator
+ * code, which the site at APP_URL (or --url) checks before it releases
+ * the key. Password mode asks for a password twice instead.
+ * Writes dist/owner/ArtifixOwner.pkg and dist/owner/install.mjs.
  */
 import { execFileSync } from "node:child_process"
 import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import { ask, encryptPackage, packArchive, SELF } from "./owner-install.mjs"
+import { randomBytes } from "node:crypto"
+
+import {
+  ask,
+  derivePackageKey,
+  encryptPackage,
+  packArchive,
+  sealWithKey,
+  SELF,
+} from "./owner-install.mjs"
 
 // Tracked files only (.env.local and .data are never tracked); the
 // reference screenshots and research notes are not needed to run the app.
@@ -35,12 +48,27 @@ if (!owner || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) {
 const outAt = args.indexOf("--out")
 const outDir = outAt >= 0 ? args[outAt + 1] : join(root, "dist", "owner")
 
+const passwordMode = args.includes("--password")
+const urlAt = args.indexOf("--url")
+const siteUrl = (urlAt >= 0 ? args[urlAt + 1] : process.env.APP_URL)?.replace(/\/+$/, "")
+const secret = process.env.OWNER_PACKAGE_SECRET
 let password = process.env.ARTIFIX_PACKAGE_PASSWORD
-if (!password) {
-  password = await ask("Package password (12+ characters): ", true)
-  const again = await ask("Repeat the password: ", true)
-  if (again !== password) {
-    console.error("The passwords differ.")
+if (passwordMode) {
+  if (!password) {
+    password = await ask("Package password (12+ characters): ", true)
+    const again = await ask("Repeat the password: ", true)
+    if (again !== password) {
+      console.error("The passwords differ.")
+      process.exit(1)
+    }
+  }
+} else {
+  if (!secret || secret.length < 32) {
+    console.error("Set OWNER_PACKAGE_SECRET (32+ characters, the same value as on Vercel) in .env.local, or pass --password.")
+    process.exit(1)
+  }
+  if (!siteUrl || !/^https?:\/\//.test(siteUrl)) {
+    console.error("Set APP_URL (your live site, e.g. https://artifix.example) in .env.local or pass --url.")
     process.exit(1)
   }
 }
@@ -60,11 +88,19 @@ const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root
   .toString()
   .trim()
 const meta = { owner, createdAt: new Date().toISOString(), commit, files: files.length }
-const encrypted = await encryptPackage(packArchive(meta, files), password)
+const archive = packArchive(meta, files)
+const packageId = randomBytes(16).toString("hex")
+const encrypted = passwordMode
+  ? await encryptPackage(archive, password)
+  : sealWithKey(archive, derivePackageKey(secret, packageId, owner), { packageId, url: siteUrl })
 await mkdir(outDir, { recursive: true })
 await writeFile(join(outDir, "ArtifixOwner.pkg"), encrypted)
 await copyFile(SELF, join(outDir, "install.mjs"))
 console.log(
   `${join(outDir, "ArtifixOwner.pkg")}: ${files.length} files, ${(encrypted.length / 1e6).toFixed(1)} MB, owner ${owner}, commit ${commit}`
 )
-console.log(`Install on your PC: node install.mjs ArtifixOwner.pkg`)
+console.log(
+  passwordMode
+    ? "Install on your PC: node install.mjs ArtifixOwner.pkg (asks the password)"
+    : `Install on your PC: node install.mjs ArtifixOwner.pkg (asks your Google Authenticator code; ${siteUrl} must be deployed with the same OWNER_PACKAGE_SECRET)`
+)

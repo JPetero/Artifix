@@ -265,17 +265,37 @@ The **LoRA library** panel lists every LoRA, what was detected and how, and lets
 
 ## Owner package, default character and long videos (decision 13.61)
 
-**Owner package (install it on your own PC).** On any computer with this repository, run `pnpm owner:package --owner <your admin email>`. It asks for a password twice (12+ characters; there is no recovery, so keep it safe) and writes `dist/owner/ArtifixOwner.pkg` and `dist/owner/install.mjs`. The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots. It is encrypted with AES-256-GCM using a key derived from the password with scrypt, so it can be copied over USB or cloud storage. A wrong password or any changed byte refuses to open.
+**Owner package (install it on your own PC).** The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots, encrypted with AES-256-GCM. By default it is unlocked with **Google Authenticator**, the same authenticator as your admin sign-in (decision 13.62).
+
+One-time setup:
+1. Put the same random `OWNER_PACKAGE_SECRET` (32+ characters) in `.env.local` and in the site's Vercel settings, then redeploy.
+2. Make sure `APP_URL` in `.env.local` is your live site.
+
+Then build:
+
+```
+pnpm owner:package --owner peterojosh@gmail.com
+```
+
+This writes `dist/owner/ArtifixOwner.pkg` and `dist/owner/install.mjs`. Each package gets a random id. Its key is derived from the secret, the id and the owner email, so it is stored nowhere and only that owner can unlock it. The file is safe to copy over USB or cloud storage.
 
 On your PC (Node is already installed for Artifix):
 
 ```
-node install.mjs ArtifixOwner.pkg            # asks the password and the owner email
+node install.mjs ArtifixOwner.pkg            # asks the owner email and the 6-digit authenticator code
 cd C:\ArtifixStudio\app && pnpm install
 installer\ArtifixSetup.cmd                    # first time: ComfyUI, nodes, models
 copy .env.example .env.local                  # set LOCAL_GPU_URL=http://127.0.0.1:8188
 pnpm dev                                      # sign in with the owner account, open /admin/local-gpu
 ```
+
+How the code is checked:
+- The installer sends the email and code to the site (`POST /api/owner-package/unlock`). The site checks them against your enrolled authenticator, accepting each code once (shared with sign-in) or a recovery code once, and only then returns the key.
+- Attempts are capped at 5 per package per 15 minutes and 20 per hour per network address. A wrong email, a non-admin account and a wrong code all get the same answer.
+- Every unlock and every wrong code is emailed to `OWNER_RECOVERY_EMAIL` (set it to `peterojosh@gmail.com`).
+- A 6-digit code is only safe because the site limits attempts. The file itself never contains anything a code could open offline.
+
+Lost phone: reset the admin authenticator through the existing account recovery (recovery codes, the SMS reset, or `pnpm admin:reset-2fa`, each reported to the owner email), then enroll the new phone. Existing packages unlock with the new authenticator, since the site checks whichever one is enrolled. The site must be up to install; for an offline install, `pnpm owner:package --owner <email> --password` builds the older password package instead.
 
 The installer writes `.data/local-gpu/owner.lock`, which holds the owner email and a hash of this PC's machine id (Windows MachineGuid). With that file present, Local GPU mode opens only for the owner's admin account (with 2FA) on this PC. Another account gets "not found", another PC is refused, and an unreadable lock keeps the studio closed. For a newer version, build a new package and run `node install.mjs ArtifixOwner.pkg --update`; it keeps `.env.local`, `.data` and the lock.
 

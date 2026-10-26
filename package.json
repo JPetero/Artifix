@@ -32,7 +32,7 @@
     "providers:mock": "node scripts/mock-providers/server.mjs",
     "paddle:catalog": "node --conditions=react-server --env-file-if-exists=.env.local scripts/paddle-catalog.ts",
     "comfy:mock": "node scripts/mock-comfyui/server.mjs",
-    "owner:package": "node scripts/build-owner-package.mjs",
+    "owner:package": "node --env-file-if-exists=.env.local scripts/build-owner-package.mjs",
     "e2e": "playwright test",
     "e2e:stack": "node e2e/stack/serve.ts"
   },
