@@ -2787,3 +2787,15 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `pnpm owner:package` defaults to v2 (secret + `APP_URL` from `.env.local`); `--password` keeps 13.66's offline password mode, and the installer opens both.
 - **Reset:** a lost authenticator is reset through the existing admin 2FA recovery (recovery codes, SMS reset, operator reset; all reported to the owner email). The new authenticator unlocks existing packages, since the site checks whichever is enrolled.
 - **Status:** Built. The route and installer are tested together over HTTP with stubbed storage. The database-backed code check is in `tests/two-factor.test.mjs`; it skips in this sandbox because the MongoDB binary download is blocked. Live use needs `OWNER_PACKAGE_SECRET` on Vercel and a redeploy.
+
+### 13.68 Train a character LoRA from uploaded photos
+
+- **Owner's ask (2026-10-26):** train the LoRA from uploaded images instead of prompting, to make it easier to use.
+- **What:** a studio panel and `lib/local-gpu/training.ts`.
+  - 10–60 photos (PNG/JPEG/WebP, 15 MB each) with the face attestation; names and trigger words pass the minor filter.
+  - Dataset `<datasets>/<name>_zimage_v<n>/`: photos plus captions (trigger + class word + what varies, from the local vision model via Ollama when it runs; a failed or filtered caption falls back to the trigger alone).
+  - The owner's working AI Toolkit config is copied with only `config.name`, `trigger_word`, `folder_path`, `steps` (100 per photo, 1,500–3,000, the playbook's rule) and the sample prompts changed. A template without exactly one of each is refused, so no trainer setting is guessed.
+  - AI Toolkit runs as a child process with live step parsing, cancel (process tree), retry, and "interrupted" after an Artifix restart. ComfyUI's memory is freed first, and the Local GPU runner starts no new step while training runs.
+  - Install copies a checkpoint into `LOCAL_LORA_DIR` with `COPYFILE_EXCL` and inspects it in the LoRA library.
+- **Status:** Built; tested against a stand-in `run.py` (ok, slow + cancel, out of memory + retry, restart) and through the route. A real training run waits for the owner's PC.
+

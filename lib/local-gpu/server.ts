@@ -27,6 +27,13 @@ import {
   type ProgressState,
 } from "./progress"
 import { CLIENT_ID, createRunner, type Runner } from "./runner"
+import {
+  CAPTION_PROMPT,
+  createTrainer,
+  trainingConfig,
+  type Trainer,
+} from "./training"
+import { describeImage } from "@/lib/local-ai/assistant"
 
 /**
  * The Local GPU access check (decision 13.41): role admin (getAdmin; a
@@ -88,6 +95,9 @@ type Runtime = {
   store: JobStore
   runner: Runner
   progress: ProgressState
+  /** LoRA training from photos (13.68); null without LOCAL_TRAIN_DIR. */
+  trainer: Trainer | null
+  trainerOff?: string
 }
 
 const state = globalThis as typeof globalThis & {
@@ -103,12 +113,22 @@ export function localGpuRuntime(config: LocalGpuConfig): Runtime {
   const client = createComfyClient({ url: config.url, token: config.token })
   const store = createJobStore(config.dataDir)
   const progress = createProgressState()
+  const training = trainingConfig()
+  const trainer = training.ok
+    ? createTrainer({
+        dataDir: config.dataDir,
+        config: training.config,
+        describe: (image) => describeImage(image, CAPTION_PROMPT),
+      })
+    : null
   const runner = createRunner({
     store,
     client,
     ffmpeg: () => detectFfmpeg(),
     progress,
     maxInFlight: config.maxInFlight,
+    // Training needs the whole GPU: the queue waits while it runs.
+    paused: () => trainer?.running() ?? false,
   })
   state.__artifixLocalGpuSocket?.close()
   state.__artifixLocalGpuSocket = undefined
@@ -122,6 +142,8 @@ export function localGpuRuntime(config: LocalGpuConfig): Runtime {
     characters: createCharacterStore(config.dataDir),
     presets: createPresetStore(config.dataDir),
     loras: createLoraLibrary(config.dataDir),
+    trainer,
+    trainerOff: training.ok ? undefined : training.reason,
   }
   return state.__artifixLocalGpu
 }

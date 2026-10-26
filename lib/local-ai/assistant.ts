@@ -162,6 +162,46 @@ export async function askAssistant(
   return { reply, prompts: extractPrompts(reply) }
 }
 
+/**
+ * One photo in, one short description out (LoRA training captions, 13.68).
+ * Null when the local AI is off or answers nothing usable.
+ */
+export async function describeImage(
+  image: Uint8Array,
+  prompt: string,
+  config: LocalAiConfig = localAiConfig(),
+  fetchImpl: typeof fetch = fetch
+): Promise<string | null> {
+  try {
+    const response = await fetchImpl(`${config.url}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          {
+            role: "user",
+            content: prompt,
+            images: [Buffer.from(image).toString("base64")],
+          },
+        ],
+        stream: false,
+        think: false,
+        keep_alive: "1m",
+        options: { temperature: 0.2, num_ctx: 2048 },
+      }),
+      signal: AbortSignal.timeout(120_000),
+    })
+    if (!response.ok) return null
+    const body = (await response.json().catch(() => ({}))) as {
+      message?: { content?: string }
+    }
+    return body.message?.content?.trim() || null
+  } catch {
+    return null
+  }
+}
+
 /** Whether Ollama answers and has the model. */
 export async function assistantStatus(
   config: LocalAiConfig = localAiConfig(),
