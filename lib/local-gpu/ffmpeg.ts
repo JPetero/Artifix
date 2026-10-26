@@ -79,3 +79,24 @@ export function labelFont(): string | undefined {
   ]
   return candidates.find((file) => existsSync(file))
 }
+
+/** A media file's duration in seconds from ffmpeg's header line, or null. */
+export function probeDuration(
+  path: string,
+  file: string
+): Promise<number | null> {
+  return new Promise((resolve) => {
+    const child = spawn(path, ["-hide_banner", "-i", file], {
+      stdio: ["ignore", "ignore", "pipe"],
+    })
+    let stderr = ""
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString()
+    })
+    child.on("error", () => resolve(null))
+    child.on("exit", () => {
+      const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr)
+      resolve(m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null)
+    })
+  })
+}

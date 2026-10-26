@@ -22,6 +22,8 @@ export type SecurityEvent =
   | "reset_completed"
   | "reset_canceled"
   | "reset_by_operator"
+  | "owner_package_unlocked"
+  | "owner_package_refused"
 
 const SUBJECTS: Record<SecurityEvent, string> = {
   bootstrap_issued: "A two-factor setup code was created",
@@ -34,6 +36,10 @@ const SUBJECTS: Record<SecurityEvent, string> = {
   reset_completed: "A two-factor reset took effect",
   reset_canceled: "A scheduled two-factor reset was canceled",
   reset_by_operator: "Two-factor was reset by an operator",
+  owner_package_unlocked:
+    "Your Artifix owner package was unlocked for an install",
+  owner_package_refused:
+    "A wrong code was entered to unlock your Artifix owner package",
 }
 
 export async function securityEvent(

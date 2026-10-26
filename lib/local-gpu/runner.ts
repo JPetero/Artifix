@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { extname, join } from "node:path"
 
 import {
@@ -7,15 +7,18 @@ import {
   historyFiles,
   type ComfyClient,
 } from "./comfy-client"
-import { labelFont, runFfmpeg, type Ffmpeg } from "./ffmpeg"
-import { ACTIVE, type JobStore, type LocalGpuJob } from "./jobs"
+import { labelFont, probeDuration, runFfmpeg, type Ffmpeg } from "./ffmpeg"
+import { ACTIVE, type JobStep, type JobStore, type LocalGpuJob } from "./jobs"
 import { addPngText, PNG_LABEL_ENTRIES } from "./labels"
 import {
   labelImageArgs,
   labelVideoArgs,
   lastFrameArgs,
+  planStitchChunks,
   stitchArgs,
+  stitchSequenceArgs,
 } from "./longform"
+import type { ProgressState } from "./progress"
 import { buildWorkflow, resolveParams } from "./workflows"
 
 /**
@@ -24,16 +27,78 @@ import { buildWorkflow, resolveParams } from "./workflows"
  * long-form extract the last frame for the next clip and stitch at the end.
  * An unreachable ComfyUI leaves jobs as they are (overnight runs survive a
  * restart of ComfyUI); any other error fails the job, which can be retried.
+ *
+ * Decision 13.65: at most `maxInFlight` prompts sit in ComfyUI at a time
+ * (default 1: one GPU, one job), so "queued" means queued here and cancel or
+ * retry never races ComfyUI's own queue; a prompt ComfyUI lost (restart,
+ * cleared queue) fails instead of running forever; every output is checked
+ * before it counts as done.
  */
 
-const CLIENT_ID = "artifix-local-gpu"
+export const CLIENT_ID = "artifix-local-gpu"
+
+/** Automatic retries per step of a long-form or scenes job (13.66). */
+export const AUTO_RETRIES = 2
+
+/** Polls without a history entry or queue slot before a prompt counts as lost. */
+export const LOST_AFTER = 3
+
+export const LOST_PROMPT =
+  "ComfyUI no longer has this prompt (it restarted or its queue was cleared). Retry to run it again; finished outputs are kept."
+
+/** A plain-language reason for common ComfyUI failures. */
+export function explainFailure(message: string): string {
+  if (
+    /out of memory|OutOfMemory|CUDA error: out of memory|allocation on device/i.test(
+      message
+    )
+  )
+    return `The GPU ran out of memory. Lower the resolution or frame count, turn off the 1080p upscale, close other GPU apps, or start ComfyUI with --lowvram, then retry. (${message.slice(0, 300)})`
+  if (/Value not in list|not in list/i.test(message))
+    return `ComfyUI does not have a model, LoRA or other file this workflow names: ${message.slice(0, 400)}`
+  if (/does not exist|node .* not found/i.test(message))
+    return `ComfyUI is missing a node this workflow needs: ${message.slice(0, 400)}`
+  if (/interrupt/i.test(message))
+    return "The run was interrupted in ComfyUI. Retry to run it again."
+  return message
+}
+
+const PNG_SIGNATURE = "89504e470d0a1a0a"
+
+/** Cheap container checks before decoding (empty, truncated, wrong type). */
+export function checkOutputBytes(bytes: Buffer, ext: string): string | null {
+  if (!bytes.length) return "ComfyUI returned an empty output file."
+  if (ext === ".png" && bytes.subarray(0, 8).toString("hex") !== PNG_SIGNATURE)
+    return "The output image is not a valid PNG."
+  if (ext === ".mp4" && bytes.subarray(4, 8).toString("latin1") !== "ftyp")
+    return "The output video is not a valid MP4."
+  return null
+}
+
+/** Decodes every frame; ffmpeg exits non-zero on the first decode error. */
+export const verifyVideoArgs = (file: string) => [
+  "-v",
+  "error",
+  "-xerror",
+  "-i",
+  file,
+  "-f",
+  "null",
+  "-",
+]
 
 export function createRunner(deps: {
   store: JobStore
   client: ComfyClient
   ffmpeg: () => Promise<Ffmpeg | null>
+  progress?: ProgressState
+  /** Prompts allowed in ComfyUI at once (LOCAL_GPU_MAX_IN_FLIGHT). */
+  maxInFlight?: number
+  /** Clips per stitch chunk for long videos (default 24). */
+  stitchChunk?: number
 }) {
   const { store, client } = deps
+  const maxInFlight = Math.max(1, Math.min(4, deps.maxInFlight ?? 1))
 
   async function saveImage(
     bytes: Buffer,
@@ -102,49 +167,108 @@ export function createRunner(deps: {
     return { name, drawn }
   }
 
+  /** A video that cannot be decoded end to end fails the step (retryable). */
+  async function verifyVideo(path: string) {
+    const ff = await deps.ffmpeg()
+    if (!ff) return
+    try {
+      await runFfmpeg(ff.path, verifyVideoArgs(path))
+    } catch (error) {
+      await rm(path, { force: true })
+      throw new Error(
+        `The output video is corrupt and was discarded: ${(error as Error).message.slice(0, 300)}`
+      )
+    }
+  }
+
+  /** Uploads another step's PNG, or the last frame of its clip, to ComfyUI. */
+  async function imageFromStep(
+    job: LocalGpuJob,
+    from: NonNullable<JobStep["from"]>
+  ): Promise<string> {
+    const dir = store.jobDir(job.id)
+    const source = job.steps[from.step]
+    const file = source?.outputs[0]
+    if (!source || source.status !== "done" || !file)
+      throw new Error(`Step ${from.step + 1} has no output to start from.`)
+    if (from.frame === "image")
+      return client.uploadImage(
+        await readFile(join(dir, file)),
+        `${job.id}-${file}`
+      )
+    const ff = await deps.ffmpeg()
+    if (!ff) throw new Error("Long videos need ffmpeg (see docs/local-gpu.md).")
+    const frame = join(dir, `last-${source.index}.png`)
+    await runFfmpeg(ff.path, lastFrameArgs(join(dir, file), frame))
+    return client.uploadImage(
+      await readFile(frame),
+      `${job.id}-last-${source.index}.png`
+    )
+  }
+
   async function submitStep(job: LocalGpuJob, index: number) {
     const step = job.steps[index]!
     let image = step.image
-    const dir = store.jobDir(job.id)
-    if (job.kind === "longform" && index > 0 && !image) {
-      const ff = await deps.ffmpeg()
-      if (!ff)
-        throw new Error("Long-form needs ffmpeg (see docs/local-gpu.md).")
-      const previous = job.steps[index - 1]!
-      const frame = join(dir, `last-${previous.index}.png`)
-      await runFfmpeg(
-        ff.path,
-        lastFrameArgs(join(dir, previous.outputs[0]!), frame)
-      )
-      image = await client.uploadImage(
-        await readFile(frame),
-        `${job.id}-last-${previous.index}.png`
-      )
-    }
+    if (!image && step.from) image = await imageFromStep(job, step.from)
+    else if (!image && job.kind === "longform" && index > 0)
+      image = await imageFromStep(job, { step: index - 1, frame: "last" })
     const params = resolveParams(step.workflow, {
       ...job.params,
       prompt: step.prompt,
       model: step.model ?? job.params.model,
       image,
       seed: step.seed ?? job.params.seed + index,
+      ...step.overrides,
     })
-    const promptId = await client.submit(
-      buildWorkflow(step.workflow, params, `${job.id}-${index}`),
-      CLIENT_ID
-    )
+    const workflow = buildWorkflow(step.workflow, params, `${job.id}-${index}`)
+    const promptId = await client.submit(workflow, CLIENT_ID)
     await store.update(job.id, (j) => {
       j.status = "running"
       j.error = undefined
-      Object.assign(j.steps[index]!, { status: "submitted", promptId, image })
+      Object.assign(j.steps[index]!, {
+        status: "submitted",
+        promptId,
+        image,
+        nodeCount: Object.keys(workflow).length,
+        submittedAt: new Date().toISOString(),
+        lostPolls: 0,
+      })
     })
+  }
+
+  /** True while ComfyUI still has the prompt queued or running. */
+  async function inComfyQueue(promptId: string): Promise<boolean> {
+    const queue = await client.queue()
+    return [
+      ...(queue.queue_running ?? []),
+      ...(queue.queue_pending ?? []),
+    ].some((item) => item[1] === promptId)
   }
 
   async function pollStep(job: LocalGpuJob, index: number) {
     const step = job.steps[index]!
-    const entry = await client.history(step.promptId!)
-    if (!entry) return
+    let entry = await client.history(step.promptId!)
+    if (!entry) {
+      if (await inComfyQueue(step.promptId!)) {
+        if (step.lostPolls)
+          await store.update(job.id, (j) => {
+            j.steps[index]!.lostPolls = 0
+          })
+        return
+      }
+      // It may have finished between the two calls.
+      entry = await client.history(step.promptId!)
+      if (!entry) {
+        const lost = (step.lostPolls ?? 0) + 1
+        if (lost >= LOST_AFTER) throw new Error(LOST_PROMPT)
+        await store.update(job.id, (j) => {
+          j.steps[index]!.lostPolls = lost
+        })
+        return
+      }
+    }
     const failure = historyFailed(entry)
-    if (failure) throw new Error(failure)
+    if (failure) throw new Error(explainFailure(failure))
     if (entry.status && entry.status.completed === false) return
     const dir = store.jobDir(job.id)
     await mkdir(dir, { recursive: true })
@@ -153,31 +277,40 @@ export function createRunner(deps: {
     const files = historyFiles(entry)
     if (!files.length)
       throw new Error("ComfyUI finished without an output file.")
+    // Single jobs and batch variations are finished pieces of their own;
+    // long-form and scene clips are raw parts of one stitched video.
+    const ownPiece = job.kind === "single" || job.kind === "batch"
     for (const [n, file] of files.entries()) {
       const bytes = await client.view(file)
       const ext = extname(file.filename).toLowerCase()
-      const base = job.kind === "longform" ? `clip-${index}` : `${index}-${n}`
+      const invalid = checkOutputBytes(bytes, ext)
+      if (invalid) throw new Error(invalid)
+      const base =
+        step.role === "keyframe"
+          ? `key-${index}`
+          : ownPiece
+            ? `${index}-${n}`
+            : `clip-${index}`
+      // A visible label on a keyframe would be animated into the video;
+      // the stitched result gets the label instead.
       const saved =
         ext === ".png"
-          ? await saveImage(bytes, dir, base, job.labelVisible)
-          : await saveVideo(
-              bytes,
-              dir,
-              base,
-              job.labelVisible,
-              job.kind !== "longform"
-            )
+          ? await saveImage(bytes, dir, base, job.labelVisible && ownPiece)
+          : await saveVideo(bytes, dir, base, job.labelVisible, ownPiece)
+      if (ext !== ".png") await verifyVideo(join(dir, saved.name))
       // A missing, empty or garbled file is a failed run, not a finished one.
       if (!(await isValidMedia(join(dir, saved.name))))
         throw new Error(`Output ${saved.name} is missing or corrupt.`)
       drawn &&= saved.drawn
       outputs.push(saved.name)
-      if (job.kind === "longform") break
+      if (!ownPiece) break
     }
+    deps.progress?.forget(step.promptId!)
     await store.update(job.id, (j) => {
       Object.assign(j.steps[index]!, {
         status: "done",
         outputs,
+        finishedAt: new Date().toISOString(),
         error: undefined,
       })
       if (j.kind === "single") {
@@ -255,7 +388,106 @@ export function createRunner(deps: {
     })
   }
 
-  async function advance(job: LocalGpuJob) {
+  /**
+   * Scenes (13.66): seamless cuts inside a segment, crossfades between
+   * segments, in chunks of 24 clips (near-lossless), then one final pass
+   * with the label and metadata. Finished chunks are reused on a retry.
+   */
+  async function stitchScenes(job: LocalGpuJob) {
+    const ff = await deps.ffmpeg()
+    if (!ff) throw new Error("Long videos need ffmpeg (see docs/local-gpu.md).")
+    await store.update(job.id, (j) => {
+      j.status = "stitching"
+    })
+    const dir = store.jobDir(job.id)
+    const clips = job.steps.filter((s) => s.role !== "keyframe")
+    const files = clips.map((s) => join(dir, s.outputs[0]!))
+    const fps = job.params.fps
+    const seconds = job.scenes?.clipSeconds ?? job.params.frames / fps
+    // Measured, not assumed: crossfade offsets must fit the real files.
+    const length = async (file: string) =>
+      (await probeDuration(ff.path, file)) ?? seconds
+    const clipLengths = await Promise.all(files.map(length))
+    const transitions = job.scenes?.transitions ?? clips.slice(1).map(() => 0)
+    const drop = clips.map((s) => s.from?.frame === "last")
+    const chunks = planStitchChunks(files.length, deps.stitchChunk)
+    let inputs = files
+    let durations = clipLengths
+    let joins = transitions
+    let dropFirst = drop
+    if (chunks.length > 1) {
+      inputs = []
+      durations = []
+      for (const [k, chunk] of chunks.entries()) {
+        const out = join(dir, `chunk-${k}.mp4`)
+        const exists = await readFile(out).then(
+          () => true,
+          () => false
+        )
+        if (!exists) {
+          await runFfmpeg(
+            ff.path,
+            stitchSequenceArgs({
+              files: files.slice(chunk.start, chunk.end),
+              durations: clipLengths.slice(chunk.start, chunk.end),
+              transitions: transitions.slice(chunk.start, chunk.end - 1),
+              fps,
+              out: `${out}.tmp.mp4`,
+              label: false,
+              intermediate: true,
+              // A chunk's first clip keeps its frame here; the final pass
+              // drops it when it continues the previous chunk.
+              dropFirstFrame: drop
+                .slice(chunk.start, chunk.end)
+                .map((d, i) => i > 0 && d),
+            })
+          )
+          await verifyVideo(`${out}.tmp.mp4`)
+          await rename(`${out}.tmp.mp4`, out)
+        }
+        inputs.push(out)
+        durations.push(await length(out))
+      }
+      joins = chunks.slice(1).map((c) => transitions[c.start - 1]!)
+      dropFirst = chunks.map((c, k) => k > 0 && drop[c.start]!)
+    }
+    const out = join(dir, "scenes.mp4")
+    const base = {
+      files: inputs,
+      durations,
+      transitions: joins,
+      fps,
+      out,
+      dropFirstFrame: dropFirst,
+    }
+    let drawn = job.labelVisible
+    try {
+      await runFfmpeg(
+        ff.path,
+        stitchSequenceArgs({
+          ...base,
+          label: job.labelVisible,
+          fontFile: labelFont(),
+        })
+      )
+    } catch (error) {
+      if (!job.labelVisible) throw error
+      drawn = false
+      await runFfmpeg(ff.path, stitchSequenceArgs({ ...base, label: false }))
+    }
+    await verifyVideo(out)
+    for (const [k] of chunks.entries())
+      if (chunks.length > 1)
+        await rm(join(dir, `chunk-${k}.mp4`), { force: true })
+    await store.update(job.id, (j) => {
+      j.outputs = ["scenes.mp4"]
+      j.labelDrawn = j.labelVisible ? drawn : undefined
+      j.status = "done"
+    })
+  }
+
+  /** Answers true when it submitted a prompt to ComfyUI. */
+  async function advance(job: LocalGpuJob, mayStart: boolean) {
     // A batch skips variations that failed; the others carry on.
     const index =
       job.kind === "batch"
@@ -265,25 +497,45 @@ export function createRunner(deps: {
         : job.steps.findIndex((s) => s.status !== "done")
     if (index === -1) {
       if (job.kind === "longform") await stitch(job)
+      if (job.kind === "scenes") await stitchScenes(job)
       if (job.kind === "batch") await finishBatch(job)
-      return
+      return false
     }
     const step = job.steps[index]!
-    if (step.status === "pending") await submitStep(job, index)
-    else if (step.status === "submitted") await pollStep(job, index)
+    if (step.status === "pending" && mayStart) {
+      await submitStep(job, index)
+      return true
+    }
+    if (step.status === "submitted") await pollStep(job, index)
+    return false
   }
 
   return {
-    /** Advances every active job once; answers how many are still active. */
+    /**
+     * Advances every active job once, oldest first: polls what ComfyUI
+     * holds, then starts pending steps while fewer than maxInFlight prompts
+     * are in ComfyUI. Answers how many jobs are still active.
+     */
     async tick(): Promise<number> {
       const jobs = (await store.list()).reverse()
-      for (const job of jobs.filter((j) => ACTIVE.includes(j.status))) {
+      const active = jobs.filter((j) => ACTIVE.includes(j.status))
+      let inFlight = active.filter((j) =>
+        j.steps.some((s) => s.status === "submitted")
+      ).length
+      for (const job of active) {
         try {
-          await advance(job)
+          const wasInFlight = job.steps.some((s) => s.status === "submitted")
+          if (await advance(job, inFlight < maxInFlight)) inFlight += 1
+          else if (wasInFlight) {
+            const now = await store.get(job.id)
+            if (!now?.steps.some((s) => s.status === "submitted")) inFlight -= 1
+          }
         } catch (error) {
           const unreachable = error instanceof ComfyError && !error.status
           const message =
             error instanceof Error ? error.message : "Local GPU job failed."
+          if (!unreachable && job.steps.some((s) => s.status === "submitted"))
+            inFlight -= 1
           await store.update(job.id, (j) => {
             j.error = message
             if (unreachable) return
@@ -294,6 +546,20 @@ export function createRunner(deps: {
               )
               if (step)
                 Object.assign(step, { status: "failed", error: message })
+              return
+            }
+            // Long jobs run for days: a failed step retries by itself
+            // (a lost prompt, a one-off out of memory) before the job fails.
+            const pending = j.steps.find((s) => s.status !== "done")
+            if (
+              (j.kind === "longform" || j.kind === "scenes") &&
+              pending &&
+              (pending.attempts ?? 0) < AUTO_RETRIES
+            ) {
+              pending.attempts = (pending.attempts ?? 0) + 1
+              pending.status = "pending"
+              pending.promptId = undefined
+              j.error = `Retrying step ${pending.index + 1} (${pending.attempts}/${AUTO_RETRIES}) after: ${message}`
               return
             }
             j.status = "failed"
@@ -319,6 +585,7 @@ export function createRunner(deps: {
             s.promptId = undefined
           }
       })
+      if (step?.promptId) deps.progress?.forget(step.promptId)
       return true
     },
 
@@ -334,6 +601,7 @@ export function createRunner(deps: {
           if (s.status !== "done") {
             s.status = "pending"
             s.promptId = undefined
+            s.attempts = 0
           }
       })
       return true

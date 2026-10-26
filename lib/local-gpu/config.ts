@@ -17,6 +17,10 @@ export type LocalGpuConfig = {
   token?: string
   /** Absolute directory for jobs, uploads and outputs. */
   dataDir: string
+  /** Where Export copies finished outputs (LOCAL_GPU_EXPORT_DIR). */
+  exportDir: string
+  /** Prompts in ComfyUI at once (LOCAL_GPU_MAX_IN_FLIGHT, 1–4, default 1). */
+  maxInFlight: number
 }
 
 export type LocalGpuAvailability =
@@ -44,9 +48,21 @@ export function localGpuAvailability(
   const dataDir =
     source.LOCAL_GPU_DATA_DIR?.trim() ||
     join(/* turbopackIgnore: true */ process.cwd(), ".data", "local-gpu")
+  const exportDir =
+    source.LOCAL_GPU_EXPORT_DIR?.trim() || join(dataDir, "exports")
+  const inFlight = Number(source.LOCAL_GPU_MAX_IN_FLIGHT ?? 1)
+  const maxInFlight = Number.isInteger(inFlight)
+    ? Math.min(4, Math.max(1, inFlight))
+    : 1
   return {
     ok: true,
-    config: { url: url.href.replace(/\/+$/, ""), token, dataDir },
+    config: {
+      url: url.href.replace(/\/+$/, ""),
+      token,
+      dataDir,
+      exportDir,
+      maxInFlight,
+    },
   }
 }
 

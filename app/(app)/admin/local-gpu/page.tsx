@@ -6,10 +6,7 @@ import {
   type StudioWorkflow,
 } from "@/components/admin/local-gpu-studio"
 import { requireAdminPage } from "@/lib/admin/page-guard"
-import {
-  localGpuAvailability,
-  UNAVAILABLE_MESSAGES,
-} from "@/lib/local-gpu/config"
+import { localGpuAccess } from "@/lib/local-gpu/server"
 import { ATTESTATION_STATEMENT } from "@/lib/local-gpu/submission"
 import { WORKFLOW_IDS, WORKFLOWS } from "@/lib/local-gpu/workflows"
 
@@ -22,7 +19,8 @@ export const metadata: Metadata = { title: "Local GPU · Admin" }
  */
 export default async function LocalGpuPage() {
   await requireAdminPage()
-  const availability = localGpuAvailability()
+  // Admin + 2FA, LOCAL_GPU_URL, and the owner lock when installed (13.66).
+  const access = await localGpuAccess()
   const workflows: StudioWorkflow[] = WORKFLOW_IDS.map((id) => {
     const spec = WORKFLOWS[id]
     return {
@@ -32,6 +30,7 @@ export default async function LocalGpuPage() {
       modelSource: spec.modelSource,
       needsImage: Boolean(spec.imageKey),
       defaults: spec.defaults,
+      architecture: spec.architecture,
     }
   })
   return (
@@ -65,14 +64,14 @@ export default async function LocalGpuPage() {
           </li>
         </ul>
       </Panel>
-      {availability.ok ? (
+      {access.ok ? (
         <LocalGpuStudio
           workflows={workflows}
           attestation={ATTESTATION_STATEMENT}
         />
       ) : (
         <Panel title="Not available">
-          <p className="text-sm">{UNAVAILABLE_MESSAGES[availability.reason]}</p>
+          <p className="text-sm">{access.message}</p>
         </Panel>
       )}
     </div>

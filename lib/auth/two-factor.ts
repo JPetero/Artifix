@@ -427,6 +427,47 @@ export async function verifySecondFactor(
   return { ok: true }
 }
 
+/**
+ * An authenticator (or recovery) code for an account outside a sign-in:
+ * the owner package unlock (decision 13.67). Same rules as sign-in: the
+ * account must have enrolled, a TOTP step is accepted once (above the last
+ * one accepted, shared with sign-in), and a recovery code works once.
+ * Attempt limits belong to the caller.
+ */
+export async function verifyAuthenticatorCode(
+  userId: string,
+  code: string,
+  now: Date = new Date()
+): Promise<boolean> {
+  const { twoFactor } = await collections()
+  const doc = await twoFactor.findOne({ _id: userId })
+  const secret = secretOf(doc?.secretSealed)
+  if (!doc?.enabledAt || !secret) return false
+  const clean = code.trim()
+  if (/^\d{3}\s?\d{3}$/.test(clean)) {
+    const step = matchTotp(secret, clean.replace(/\s/g, ""), now.getTime())
+    if (step === null) return false
+    const accepted = await twoFactor.updateOne(
+      {
+        _id: userId,
+        $or: [{ lastStep: { $exists: false } }, { lastStep: { $lt: step } }],
+      },
+      { $set: { lastStep: step, updatedAt: now } }
+    )
+    return accepted.modifiedCount === 1
+  }
+  const used = await twoFactor.updateOne(
+    {
+      _id: userId,
+      recovery: {
+        $elemMatch: { hash: hashCode(clean), usedAt: { $exists: false } },
+      },
+    },
+    { $set: { "recovery.$.usedAt": now, updatedAt: now } }
+  )
+  return used.modifiedCount === 1
+}
+
 // Enrollment ------------------------------------------------------------------------
 
 /** `pnpm admin:2fa-bootstrap`: a single-use code valid for 30 minutes. */

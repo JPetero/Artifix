@@ -334,6 +334,9 @@ const FIELDS = {
   CSP_MEDIA_HOSTS: z.string().optional(),
   // Cron
   CRON_SECRET: longSecret(32).optional(),
+  // Owner package (13.67): derives each package key; the site releases a key
+  // only for the owner's authenticator code. Same value in .env.local.
+  OWNER_PACKAGE_SECRET: longSecret(32).optional(),
   // Build
   SKIP_ENV_VALIDATION: z
     .string()
@@ -366,6 +369,7 @@ export const SECRET_KEYS: readonly EnvKey[] = [
   "R2_ACCESS_KEY_ID",
   "R2_SECRET_ACCESS_KEY",
   "CRON_SECRET",
+  "OWNER_PACKAGE_SECRET",
   "PAYOUT_SEAL_SECRET",
   "PAYPAL_CLIENT_SECRET",
   "WISE_API_TOKEN",
@@ -409,6 +413,7 @@ export const FEATURES = {
       "SUPPORT_EMAIL",
       "SUPPORT_EMAILS",
       "OWNER_RECOVERY_EMAIL",
+      "OWNER_PACKAGE_SECRET",
       "ADMIN_RECOVERY_PHONES",
       "TWILIO_ACCOUNT_SID",
       "TWILIO_AUTH_TOKEN",

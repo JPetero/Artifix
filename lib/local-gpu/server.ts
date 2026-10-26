@@ -13,7 +13,20 @@ import {
 } from "./config"
 import { detectFfmpeg } from "./ffmpeg"
 import { createJobStore, type JobStore } from "./jobs"
-import { createRunner, type Runner } from "./runner"
+import { createLoraLibrary, type LoraLibrary } from "./lora-library"
+import {
+  checkOwnerLock,
+  machineHash,
+  readOwnerLock,
+  type OwnerLockState,
+} from "./owner-lock"
+import { createPresetStore, type PresetStore } from "./presets"
+import {
+  connectProgress,
+  createProgressState,
+  type ProgressState,
+} from "./progress"
+import { CLIENT_ID, createRunner, type Runner } from "./runner"
 
 /**
  * The Local GPU access check (decision 13.41): role admin (getAdmin; a
@@ -26,10 +39,17 @@ export type LocalGpuAccess =
   | { ok: true; admin: CurrentUser; config: LocalGpuConfig }
   | { ok: false; status: 404 | 503; message: string }
 
-/** Pure decision, for tests. */
+/**
+ * Pure decision, for tests. With an owner lock (13.66) only the owner's
+ * account on the owner's PC gets through.
+ */
 export function decideLocalGpuAccess(
   user: CurrentUser | null,
-  availability: LocalGpuAvailability
+  availability: LocalGpuAvailability,
+  owner: { state: OwnerLockState; machine: string | null } = {
+    state: { kind: "none" },
+    machine: null,
+  }
 ): LocalGpuAccess {
   if (!user || user.role !== "admin")
     return { ok: false, status: 404, message: ADMIN_NOT_FOUND }
@@ -39,41 +59,85 @@ export function decideLocalGpuAccess(
       status: 503,
       message: UNAVAILABLE_MESSAGES[availability.reason],
     }
+  const lock = checkOwnerLock(
+    owner.state,
+    user.email,
+    owner.machine,
+    ADMIN_NOT_FOUND
+  )
+  if (!lock.ok) return lock
   return { ok: true, admin: user, config: availability.config }
 }
 
 export async function localGpuAccess(): Promise<LocalGpuAccess> {
-  return decideLocalGpuAccess(await getAdmin(), localGpuAvailability())
+  const availability = localGpuAvailability()
+  const user = await getAdmin()
+  if (!user || !availability.ok) return decideLocalGpuAccess(user, availability)
+  const state = await readOwnerLock(availability.config.dataDir)
+  const machine = state.kind === "locked" ? await machineHash() : null
+  return decideLocalGpuAccess(user, availability, { state, machine })
 }
 
 type Runtime = {
   key: string
+  config: LocalGpuConfig
   characters: CharacterStore
+  presets: PresetStore
+  loras: LoraLibrary
   client: ComfyClient
   store: JobStore
   runner: Runner
+  progress: ProgressState
 }
 
 const state = globalThis as typeof globalThis & {
   __artifixLocalGpu?: Runtime
   __artifixLocalGpuWorker?: ReturnType<typeof setInterval>
   __artifixLocalGpuTicking?: boolean
+  __artifixLocalGpuSocket?: { close(): void }
 }
 
 export function localGpuRuntime(config: LocalGpuConfig): Runtime {
-  const key = `${config.url}|${config.token ?? ""}|${config.dataDir}`
+  const key = JSON.stringify(config)
   if (state.__artifixLocalGpu?.key === key) return state.__artifixLocalGpu
   const client = createComfyClient({ url: config.url, token: config.token })
   const store = createJobStore(config.dataDir)
-  const runner = createRunner({ store, client, ffmpeg: () => detectFfmpeg() })
-  const characters = createCharacterStore(config.dataDir)
-  state.__artifixLocalGpu = { key, client, store, runner, characters }
+  const progress = createProgressState()
+  const runner = createRunner({
+    store,
+    client,
+    ffmpeg: () => detectFfmpeg(),
+    progress,
+    maxInFlight: config.maxInFlight,
+  })
+  state.__artifixLocalGpuSocket?.close()
+  state.__artifixLocalGpuSocket = undefined
+  state.__artifixLocalGpu = {
+    key,
+    config,
+    client,
+    store,
+    runner,
+    progress,
+    characters: createCharacterStore(config.dataDir),
+    presets: createPresetStore(config.dataDir),
+    loras: createLoraLibrary(config.dataDir),
+  }
   return state.__artifixLocalGpu
 }
 
-/** Runs the queue in-process every 4 s while jobs are active (overnight too). */
+/**
+ * Runs the queue in-process every 4 s while jobs are active (overnight
+ * too), with ComfyUI's progress socket open for the same time.
+ */
 export function ensureLocalGpuWorker(runtime: Runtime) {
   if (state.__artifixLocalGpuWorker) return
+  state.__artifixLocalGpuSocket ??= connectProgress({
+    url: runtime.config.url,
+    token: runtime.config.token,
+    clientId: CLIENT_ID,
+    state: runtime.progress,
+  })
   const timer = setInterval(async () => {
     if (state.__artifixLocalGpuTicking) return
     state.__artifixLocalGpuTicking = true
@@ -82,6 +146,8 @@ export function ensureLocalGpuWorker(runtime: Runtime) {
       if (active === 0) {
         clearInterval(timer)
         state.__artifixLocalGpuWorker = undefined
+        state.__artifixLocalGpuSocket?.close()
+        state.__artifixLocalGpuSocket = undefined
       }
     } catch (error) {
       console.warn("[local-gpu] tick failed", (error as Error).message)

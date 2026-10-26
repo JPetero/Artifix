@@ -149,6 +149,31 @@ export function createComfyClient(options: ComfyClientOptions) {
       json<{ queue_running: unknown[][]; queue_pending: unknown[][] }>(
         "/queue"
       ),
+    /**
+     * A LoRA's safetensors header, read-only (decision 13.65): tensor shapes
+     * and metadata from the Artifix node route, else the training metadata
+     * alone from ComfyUI's built-in /view_metadata. Null when neither has it.
+     */
+    async loraInfo(name: string): Promise<LoraInfo | null> {
+      const query = new URLSearchParams({ name })
+      const response = await request(`/artifix/lora_info?${query}`)
+      const body = (await response.json().catch(() => null)) as
+        (LoraInfo & { error?: string }) | null
+      if (response.ok && body?.tensors) return { ...body, source: "artifix" }
+      // Our route answers JSON errors; a plain-text 404 means the node is
+      // not installed, so only the metadata route can help.
+      if (body?.error)
+        throw new ComfyError(`${name}: ${body.error}`, response.status)
+      const meta = await request(
+        `/view_metadata/loras?${new URLSearchParams({ filename: name })}`
+      )
+      if (!meta.ok) return null
+      const metadata = (await meta.json().catch(() => null)) as Record<
+        string,
+        string
+      > | null
+      return metadata ? { name, metadata, source: "metadata" } : null
+    },
     /** Removes a pending prompt; interrupts it when it is the running one. */
     async cancel(promptId: string): Promise<void> {
       const queue = await json<{ queue_running?: unknown[][] }>("/queue")
@@ -157,6 +182,16 @@ export function createComfyClient(options: ComfyClientOptions) {
       await post("/queue", { delete: [promptId] })
     },
   }
+}
+
+export type LoraInfo = {
+  name: string
+  size?: number
+  mtime?: number
+  metadata?: Record<string, string>
+  tensors?: Record<string, number[]>
+  /** artifix: header shapes (our node); metadata: /view_metadata only. */
+  source: "artifix" | "metadata"
 }
 
 export type ComfyClient = ReturnType<typeof createComfyClient>

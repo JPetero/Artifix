@@ -7,6 +7,10 @@ time and scales each result straight down to the target long side (1920 for
 only the finished 1080p frames. Same tiled_scale call as the built-in node,
 so the per-frame result is identical.
 
+GET /artifix/lora_info (decision 13.65, lora_info.py): reads a LoRA's
+safetensors header (tensor shapes + training metadata) so Artifix can check
+which model architecture it belongs to. Read-only; weights are never loaded.
+
 Install: copy this folder into ComfyUI/custom_nodes/ and restart ComfyUI.
 """
 
@@ -79,3 +83,14 @@ class ArtifixUpscaleFrames:
 
 NODE_CLASS_MAPPINGS = {"ArtifixUpscaleFrames": ArtifixUpscaleFrames}
 NODE_DISPLAY_NAME_MAPPINGS = {"ArtifixUpscaleFrames": "Artifix: Upscale frames to long side"}
+
+try:  # The route needs ComfyUI's server; the nodes work without it.
+    import folder_paths
+    from aiohttp import web
+    from server import PromptServer
+
+    from .lora_info import register_routes
+
+    register_routes(PromptServer.instance, folder_paths, web)
+except Exception as error:  # pragma: no cover - only outside a ComfyUI server
+    print(f"[artifix] /artifix/lora_info not registered: {error}")
