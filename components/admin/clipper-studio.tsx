@@ -319,7 +319,8 @@ function JobCard({
   >({})
   const [captions, setCaptions] = useState("bold")
   const [platform, setPlatform] = useState("tiktok")
-  const [reframe, setReframe] = useState("vertical")
+  // "short-*": edited shorts (13.56); "plain-*": the clip as cut.
+  const [look, setLook] = useState("short-blur")
   const [fade, setFade] = useState(true)
   const canRender = job.status === "ready" || job.status === "done"
   const progress =
@@ -483,12 +484,18 @@ function JobCard({
           </select>
           <select
             className={FIELD}
-            value={reframe}
-            onChange={(e) => setReframe(e.target.value)}
-            aria-label="Frame"
+            value={look}
+            onChange={(e) => setLook(e.target.value)}
+            aria-label="Edit style"
           >
-            <option value="vertical">9:16 center crop</option>
-            <option value="original">Original aspect</option>
+            <option value="short-blur">
+              Edited short: hook, jump cuts, full frame on blur
+            </option>
+            <option value="short-crop">
+              Edited short: hook, jump cuts, 9:16 crop
+            </option>
+            <option value="plain-vertical">Plain cut, 9:16 crop</option>
+            <option value="plain-original">Plain cut, original aspect</option>
           </select>
           <label className="flex items-center gap-1">
             <input
@@ -509,7 +516,9 @@ function JobCard({
                 clipIds: picked,
                 captions,
                 platform,
-                reframe,
+                reframe: look === "plain-original" ? "original" : "vertical",
+                style: look.startsWith("short") ? "short" : "plain",
+                layout: look === "short-crop" ? "crop" : "blur",
                 fade,
                 edits,
               })

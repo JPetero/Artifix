@@ -1,7 +1,8 @@
 import "server-only"
 
 import { spawn, type ChildProcess } from "node:child_process"
-import { mkdir, writeFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { copyFile, mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { detectFfmpeg } from "@/lib/local-gpu/ffmpeg"
@@ -21,6 +22,7 @@ import {
   type PlannedClip,
   type PlanOptions,
 } from "./planner"
+import { buildShortArgs, planShort, retimeWords, shortTitle } from "./shorts"
 import { normalizeSourceUrl } from "./source"
 import { parseWhisperOutput, type Transcript } from "./transcript"
 import { writeZip } from "./zip"
@@ -39,6 +41,14 @@ const SCRIPT = join(
 )
 
 export const MAX_SOURCE_SECONDS = 3 * 60 * 60
+
+/** Bold fonts for short titles, first one found wins. */
+const TITLE_FONTS = [
+  "C:/Windows/Fonts/impact.ttf",
+  "C:/Windows/Fonts/arialbd.ttf",
+  "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  "/System/Library/Fonts/Supplemental/Impact.ttf",
+]
 
 type Run = { code: number | null; stdout: string; stderr: string }
 
@@ -236,6 +246,71 @@ export function createClipperWorker(
     })
   }
 
+  /** One edited short (decision 13.56): hook, jump cuts, layout, title. */
+  async function renderShort(
+    job: ClipperJob,
+    clip: PlannedClip,
+    dir: string,
+    ffmpeg: string,
+    encoder: "libx264" | "h264_nvenc"
+  ): Promise<void> {
+    const settings = job.render!
+    const base = `clip-${clip.id}`
+    const plan = planShort(job.transcript!.words, clip)
+    let subtitles: string | null = null
+    if (settings.captions !== "none") {
+      subtitles = `${base}.ass`
+      await writeFile(
+        join(dir, subtitles),
+        buildAss({
+          words: retimeWords(job.transcript!.words, plan.segments),
+          start: 0,
+          end: plan.duration,
+          preset: settings.captions,
+          platform: settings.platform,
+          width: 1080,
+          height: 1920,
+        })
+      )
+    }
+    // Title and font sit in the job folder: no drive colons to escape.
+    let title: { textFile: string; fontFile: string } | null = null
+    const font = TITLE_FONTS.find((f) => existsSync(f))
+    if (font && clip.title.trim()) {
+      await copyFile(font, join(dir, "title-font.ttf"))
+      await writeFile(join(dir, `${base}.title.txt`), shortTitle(clip.title))
+      title = { textFile: `${base}.title.txt`, fontFile: "title-font.ttf" }
+    }
+    const args = (use: "libx264" | "h264_nvenc") =>
+      buildShortArgs({
+        input: job.input!,
+        output: `${base}.mp4`,
+        segments: plan.segments,
+        duration: plan.duration,
+        layout: settings.layout ?? "blur",
+        subtitles,
+        title,
+        hasAudio: job.probe!.hasAudio,
+        fps: job.probe!.fps ?? 30,
+        source: { width: job.probe!.width, height: job.probe!.height },
+        encoder: use,
+      })
+    let out = await run(ffmpeg, args(encoder), { cwd: dir, jobId: job.id })
+    if (out.code !== 0 && encoder === "h264_nvenc") {
+      await ensureActive(job.id)
+      out = await run(ffmpeg, args("libx264"), { cwd: dir, jobId: job.id })
+    }
+    await ensureActive(job.id)
+    if (out.code !== 0)
+      throw new Error(
+        `ffmpeg failed on ${clip.id}: ${out.stderr.trim().split(/\r?\n/).slice(-2).join(" ")}`
+      )
+    await store.update(job.id, (j) => {
+      j.render!.done.push(clip.id)
+      if (!j.outputs.includes(`${base}.mp4`)) j.outputs.push(`${base}.mp4`)
+    })
+  }
+
   async function render(job: ClipperJob, dir: string): Promise<void> {
     const settings = job.render!
     const ffmpeg = await ffmpegPath()
@@ -249,6 +324,10 @@ export function createClipperWorker(
       if (job.render!.done.includes(clipId)) continue
       const clip = job.clips.find((c) => c.id === clipId)
       if (!clip) continue
+      if (settings.style === "short") {
+        await renderShort(job, clip, dir, ffmpeg, encoder)
+        continue
+      }
       const base = `clip-${clip.id}`
       let subtitles: string | null = null
       if (settings.captions !== "none") {

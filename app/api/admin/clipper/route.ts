@@ -191,6 +191,8 @@ export async function POST(request: Request) {
         platform: platform as Platform,
         reframe: body.reframe === "original" ? "original" : "vertical",
         fade: body.fade === true,
+        style: body.style === "short" ? "short" : "plain",
+        layout: body.layout === "crop" ? "crop" : "blur",
         done: [],
       }
       j.outputs = []

@@ -90,6 +90,8 @@ export type ProbeInfo = {
   width: number
   height: number
   hasAudio: boolean
+  /** Frames per second of the video stream, when ffmpeg reports it. */
+  fps?: number
 }
 
 /** Reads `ffmpeg -i <file>` stderr. Null when there is no video stream. */
@@ -107,5 +109,11 @@ export function parseProbe(stderr: string): ProbeInfo | null {
     width,
     height,
     hasAudio: /Stream #[^\n]*Audio:/.test(stderr),
+    ...fpsOf(stderr),
   }
+}
+
+function fpsOf(stderr: string): { fps?: number } {
+  const m = stderr.match(/Stream #[^\n]*Video:[^\n]*?(\d+(?:\.\d+)?) fps/)
+  return m ? { fps: Number(m[1]) } : {}
 }

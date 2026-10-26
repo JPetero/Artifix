@@ -2670,3 +2670,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Access:** the Local GPU gate (admin with 2FA, never in production); same-origin POST, admin rate limit.
 - **Rules in its instructions:** fictional adults who look 21+, no real people without written consent, no explicit content.
 - **Status:** Built.
+
+### 13.56 Edited shorts in the clipper ($0, local)
+
+- **Why:** the owner clips for Whop campaigns, which need edited shorts, not straight cuts. Modelled on an "AI editor" that drives FFmpeg from a written editing recipe; here the recipe is code, so no AI agent or paid model is needed.
+- **What (`lib/clipper/shorts.ts`, render style `short`):** the most gripping later line plays first as a hook; pauses over 0.45 s are cut; the hook and every other cut punch in (1.15× / 1.1×); layout `blur` (whole frame over a blurred copy, the default) or `crop` (centre 9:16); an Impact title at the top; word captions retimed to the edit; a progress bar; loudness at -14 LUFS. Every segment is scaled to one exact frame size so concat never fails on rounding.
+- **Measured:** the 1:44 4K60 MW4 clip → 3 shorts (15, 28 and 13 s, 1080×1920 at 60 fps) in 2 min 40 s including transcription.
+- **Status:** Built and verified end to end.

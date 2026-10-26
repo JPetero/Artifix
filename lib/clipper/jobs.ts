@@ -6,6 +6,7 @@ import { createJsonFile } from "@/lib/local-gpu/jobs"
 import type { CaptionPreset, Platform } from "./captions"
 import type { ProbeInfo, Reframe } from "./ffmpeg-args"
 import type { PlannedClip, PlanOptions } from "./planner"
+import type { ShortLayout } from "./shorts"
 import type { Transcript } from "./transcript"
 
 /**
@@ -34,6 +35,10 @@ export type RenderSettings = {
   platform: Platform
   reframe: Reframe
   fade: boolean
+  /** "plain" cuts the clip as is; "short" edits it (decision 13.56). */
+  style?: "plain" | "short"
+  /** Short layout: the whole frame over a blur, or a centre crop. */
+  layout?: ShortLayout
   /** Clip ids rendered so far. */
   done: string[]
 }

@@ -257,7 +257,7 @@ test("ffmpeg render arguments (snapshot)", () => {
   const probe = args.parseProbe(
     "  Duration: 00:12:03.50, start: 0.000000, bitrate: 5000 kb/s\n  Stream #0:0[0x1](und): Video: h264 (High), yuv420p(tv, bt709), 1920x1080 [SAR 1:1 DAR 16:9], 30 fps\n      displaymatrix: rotation of -90.00 degrees\n  Stream #0:1[0x2](und): Audio: aac (LC), 48000 Hz, stereo\n"
   )
-  assert.deepEqual(probe, { duration: 723.5, width: 1080, height: 1920, hasAudio: true })
+  assert.deepEqual(probe, { duration: 723.5, width: 1080, height: 1920, hasAudio: true, fps: 30 })
   assert.equal(args.parseProbe("no streams"), null)
 })
 
