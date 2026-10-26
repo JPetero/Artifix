@@ -3,13 +3,15 @@ import { join } from "node:path"
 
 import { NextResponse } from "next/server"
 
+import { exportName } from "@/lib/local-gpu/batch"
 import { FILE_NAME, JOB_ID } from "@/lib/local-gpu/jobs"
 import { localGpuAccess, localGpuRuntime } from "@/lib/local-gpu/server"
 
 /**
  * /api/admin/local-gpu/file?job=<id>&name=<file>: serves a Local GPU output
  * from local disk to the signed-in admin only (decision 13.41). Never
- * cached, never public, no other storage involved.
+ * cached, never public, no other storage involved. `&download=1` saves it
+ * under a unique name (artifix-<workflow>-<seed>-<job>-<file>, 13.60).
  */
 
 export const dynamic = "force-dynamic"
@@ -44,11 +46,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not found." }, { status: 404 })
   }
   const ext = name.split(".").pop()!.toLowerCase()
+  const download = params.get("download") === "1"
+  const record = download ? await runtime.store.get(job) : undefined
+  const disposition = record
+    ? `attachment; filename="${exportName(record, name)}"`
+    : `inline; filename="${name}"`
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       "Content-Type": TYPES[ext] ?? "application/octet-stream",
       "Cache-Control": "private, no-store",
-      "Content-Disposition": `inline; filename="${name}"`,
+      "Content-Disposition": disposition,
       "X-Robots-Tag": "noindex",
     },
   })

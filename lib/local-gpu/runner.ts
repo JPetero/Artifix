@@ -16,6 +16,7 @@ import {
   lastFrameArgs,
   stitchArgs,
 } from "./longform"
+import type { ProgressState } from "./progress"
 import { buildWorkflow, resolveParams } from "./workflows"
 
 /**
@@ -24,16 +25,73 @@ import { buildWorkflow, resolveParams } from "./workflows"
  * long-form extract the last frame for the next clip and stitch at the end.
  * An unreachable ComfyUI leaves jobs as they are (overnight runs survive a
  * restart of ComfyUI); any other error fails the job, which can be retried.
+ *
+ * Decision 13.60: at most `maxInFlight` prompts sit in ComfyUI at a time
+ * (default 1: one GPU, one job), so "queued" means queued here and cancel or
+ * retry never races ComfyUI's own queue; a prompt ComfyUI lost (restart,
+ * cleared queue) fails instead of running forever; every output is checked
+ * before it counts as done.
  */
 
-const CLIENT_ID = "artifix-local-gpu"
+export const CLIENT_ID = "artifix-local-gpu"
+
+/** Polls without a history entry or queue slot before a prompt counts as lost. */
+export const LOST_AFTER = 3
+
+export const LOST_PROMPT =
+  "ComfyUI no longer has this prompt (it restarted or its queue was cleared). Retry to run it again; finished outputs are kept."
+
+/** A plain-language reason for common ComfyUI failures. */
+export function explainFailure(message: string): string {
+  if (
+    /out of memory|OutOfMemory|CUDA error: out of memory|allocation on device/i.test(
+      message
+    )
+  )
+    return `The GPU ran out of memory. Lower the resolution or frame count, turn off the 1080p upscale, close other GPU apps, or start ComfyUI with --lowvram, then retry. (${message.slice(0, 300)})`
+  if (/Value not in list|not in list/i.test(message))
+    return `ComfyUI does not have a model, LoRA or other file this workflow names: ${message.slice(0, 400)}`
+  if (/does not exist|node .* not found/i.test(message))
+    return `ComfyUI is missing a node this workflow needs: ${message.slice(0, 400)}`
+  if (/interrupt/i.test(message))
+    return "The run was interrupted in ComfyUI. Retry to run it again."
+  return message
+}
+
+const PNG_SIGNATURE = "89504e470d0a1a0a"
+
+/** Cheap container checks before decoding (empty, truncated, wrong type). */
+export function checkOutputBytes(bytes: Buffer, ext: string): string | null {
+  if (!bytes.length) return "ComfyUI returned an empty output file."
+  if (ext === ".png" && bytes.subarray(0, 8).toString("hex") !== PNG_SIGNATURE)
+    return "The output image is not a valid PNG."
+  if (ext === ".mp4" && bytes.subarray(4, 8).toString("latin1") !== "ftyp")
+    return "The output video is not a valid MP4."
+  return null
+}
+
+/** Decodes every frame; ffmpeg exits non-zero on the first decode error. */
+export const verifyVideoArgs = (file: string) => [
+  "-v",
+  "error",
+  "-xerror",
+  "-i",
+  file,
+  "-f",
+  "null",
+  "-",
+]
 
 export function createRunner(deps: {
   store: JobStore
   client: ComfyClient
   ffmpeg: () => Promise<Ffmpeg | null>
+  progress?: ProgressState
+  /** Prompts allowed in ComfyUI at once (LOCAL_GPU_MAX_IN_FLIGHT). */
+  maxInFlight?: number
 }) {
   const { store, client } = deps
+  const maxInFlight = Math.max(1, Math.min(4, deps.maxInFlight ?? 1))
 
   async function saveImage(
     bytes: Buffer,
@@ -102,6 +160,20 @@ export function createRunner(deps: {
     return { name, drawn }
   }
 
+  /** A video that cannot be decoded end to end fails the step (retryable). */
+  async function verifyVideo(path: string) {
+    const ff = await deps.ffmpeg()
+    if (!ff) return
+    try {
+      await runFfmpeg(ff.path, verifyVideoArgs(path))
+    } catch (error) {
+      await rm(path, { force: true })
+      throw new Error(
+        `The output video is corrupt and was discarded: ${(error as Error).message.slice(0, 300)}`
+      )
+    }
+  }
+
   async function submitStep(job: LocalGpuJob, index: number) {
     const step = job.steps[index]!
     let image = step.image
@@ -128,23 +200,55 @@ export function createRunner(deps: {
       image,
       seed: job.params.seed + index,
     })
-    const promptId = await client.submit(
-      buildWorkflow(step.workflow, params, `${job.id}-${index}`),
-      CLIENT_ID
-    )
+    const workflow = buildWorkflow(step.workflow, params, `${job.id}-${index}`)
+    const promptId = await client.submit(workflow, CLIENT_ID)
     await store.update(job.id, (j) => {
       j.status = "running"
       j.error = undefined
-      Object.assign(j.steps[index]!, { status: "submitted", promptId, image })
+      Object.assign(j.steps[index]!, {
+        status: "submitted",
+        promptId,
+        image,
+        nodeCount: Object.keys(workflow).length,
+        submittedAt: new Date().toISOString(),
+        lostPolls: 0,
+      })
     })
+  }
+
+  /** True while ComfyUI still has the prompt queued or running. */
+  async function inComfyQueue(promptId: string): Promise<boolean> {
+    const queue = await client.queue()
+    return [
+      ...(queue.queue_running ?? []),
+      ...(queue.queue_pending ?? []),
+    ].some((item) => item[1] === promptId)
   }
 
   async function pollStep(job: LocalGpuJob, index: number) {
     const step = job.steps[index]!
-    const entry = await client.history(step.promptId!)
-    if (!entry) return
+    let entry = await client.history(step.promptId!)
+    if (!entry) {
+      if (await inComfyQueue(step.promptId!)) {
+        if (step.lostPolls)
+          await store.update(job.id, (j) => {
+            j.steps[index]!.lostPolls = 0
+          })
+        return
+      }
+      // It may have finished between the two calls.
+      entry = await client.history(step.promptId!)
+      if (!entry) {
+        const lost = (step.lostPolls ?? 0) + 1
+        if (lost >= LOST_AFTER) throw new Error(LOST_PROMPT)
+        await store.update(job.id, (j) => {
+          j.steps[index]!.lostPolls = lost
+        })
+        return
+      }
+    }
     const failure = historyFailed(entry)
-    if (failure) throw new Error(failure)
+    if (failure) throw new Error(explainFailure(failure))
     if (entry.status && entry.status.completed === false) return
     const dir = store.jobDir(job.id)
     await mkdir(dir, { recursive: true })
@@ -156,6 +260,8 @@ export function createRunner(deps: {
     for (const [n, file] of files.entries()) {
       const bytes = await client.view(file)
       const ext = extname(file.filename).toLowerCase()
+      const invalid = checkOutputBytes(bytes, ext)
+      if (invalid) throw new Error(invalid)
       const base = job.kind === "longform" ? `clip-${index}` : `${index}-${n}`
       const saved =
         ext === ".png"
@@ -167,10 +273,12 @@ export function createRunner(deps: {
               job.labelVisible,
               job.kind === "single"
             )
+      if (ext !== ".png") await verifyVideo(join(dir, saved.name))
       drawn &&= saved.drawn
       outputs.push(saved.name)
       if (job.kind === "longform") break
     }
+    deps.progress?.forget(step.promptId!)
     await store.update(job.id, (j) => {
       Object.assign(j.steps[index]!, { status: "done", outputs })
       if (j.kind === "single") {
@@ -213,28 +321,48 @@ export function createRunner(deps: {
     })
   }
 
-  async function advance(job: LocalGpuJob) {
+  /** Answers true when it submitted a prompt to ComfyUI. */
+  async function advance(job: LocalGpuJob, mayStart: boolean) {
     const index = job.steps.findIndex((s) => s.status !== "done")
     if (index === -1) {
       if (job.kind === "longform") await stitch(job)
-      return
+      return false
     }
     const step = job.steps[index]!
-    if (step.status === "pending") await submitStep(job, index)
-    else if (step.status === "submitted") await pollStep(job, index)
+    if (step.status === "pending" && mayStart) {
+      await submitStep(job, index)
+      return true
+    }
+    if (step.status === "submitted") await pollStep(job, index)
+    return false
   }
 
   return {
-    /** Advances every active job once; answers how many are still active. */
+    /**
+     * Advances every active job once, oldest first: polls what ComfyUI
+     * holds, then starts pending steps while fewer than maxInFlight prompts
+     * are in ComfyUI. Answers how many jobs are still active.
+     */
     async tick(): Promise<number> {
       const jobs = (await store.list()).reverse()
-      for (const job of jobs.filter((j) => ACTIVE.includes(j.status))) {
+      const active = jobs.filter((j) => ACTIVE.includes(j.status))
+      let inFlight = active.filter((j) =>
+        j.steps.some((s) => s.status === "submitted")
+      ).length
+      for (const job of active) {
         try {
-          await advance(job)
+          const wasInFlight = job.steps.some((s) => s.status === "submitted")
+          if (await advance(job, inFlight < maxInFlight)) inFlight += 1
+          else if (wasInFlight) {
+            const now = await store.get(job.id)
+            if (!now?.steps.some((s) => s.status === "submitted")) inFlight -= 1
+          }
         } catch (error) {
           const unreachable = error instanceof ComfyError && !error.status
           const message =
             error instanceof Error ? error.message : "Local GPU job failed."
+          if (!unreachable && job.steps.some((s) => s.status === "submitted"))
+            inFlight -= 1
           await store.update(job.id, (j) => {
             j.error = message
             if (unreachable) return
@@ -261,6 +389,7 @@ export function createRunner(deps: {
             s.promptId = undefined
           }
       })
+      if (step?.promptId) deps.progress?.forget(step.promptId)
       return true
     },
 

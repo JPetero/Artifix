@@ -32,6 +32,7 @@ export default async function LocalGpuPage() {
       modelSource: spec.modelSource,
       needsImage: Boolean(spec.imageKey),
       defaults: spec.defaults,
+      architecture: spec.architecture,
     }
   })
   return (

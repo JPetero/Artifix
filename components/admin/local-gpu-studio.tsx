@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import {
   Badge,
@@ -10,12 +10,31 @@ import {
   PRIMARY,
   TEXTAREA,
 } from "@/components/admin/admin-ui"
+import {
+  ARCHITECTURE_LABELS,
+  ARCHITECTURES,
+  checkCompatibility,
+  effectiveDetection,
+  modelArchitecture,
+  type Architecture,
+} from "@/lib/local-gpu/lora-compat"
+import {
+  CAMERA_LABELS,
+  CAMERA_MOVES,
+  type CameraMove,
+} from "@/lib/local-gpu/motion"
+
 import { HardwareNote, type HardwareInfo } from "./hardware-note"
+import { LoraLibrary, type LoraEntry } from "./lora-library"
 import { PromptAssistant } from "./prompt-assistant"
 import { ToolGuide } from "./tool-guide"
 import { IMAGE_GUIDE } from "./tool-guides"
 
-/** The /admin/local-gpu client: connection, generator, long-form, queue. */
+/**
+ * The /admin/local-gpu client: connection, generator (image, text to video,
+ * image to video, batches of variations), long-form, presets, the LoRA
+ * library, and the queue with live progress, previews and export.
+ */
 
 export type StudioWorkflow = {
   id: string
@@ -24,6 +43,38 @@ export type StudioWorkflow = {
   modelSource: "checkpoints" | "unets" | "gguf"
   needsImage: boolean
   defaults: Record<string, unknown>
+  architecture: {
+    family: Parameters<typeof modelArchitecture>[0]
+    default: Architecture
+  }
+}
+
+type Mode = "image" | "t2v" | "i2v"
+
+const MODES: { id: Mode; label: string }[] = [
+  { id: "t2v", label: "Text to video" },
+  { id: "i2v", label: "Image to video" },
+  { id: "image", label: "Image" },
+]
+
+function modeOf(workflow: StudioWorkflow): Mode {
+  if (workflow.output === "image") return "image"
+  return workflow.needsImage ? "i2v" : "t2v"
+}
+
+/** The model the selector shows: the default when listed, else the first. */
+function shownModel(workflow: StudioWorkflow, options: string[] | undefined) {
+  const fallback = String(workflow.defaults.model ?? "")
+  if (!options?.length || options.includes(fallback)) return fallback
+  return options[0]!
+}
+
+function targetArchitecture(workflow: StudioWorkflow, model: string) {
+  return modelArchitecture(
+    workflow.architecture.family,
+    workflow.architecture.default,
+    model
+  )
 }
 
 type Models = {
@@ -47,6 +98,20 @@ type Status = {
   hardware?: HardwareInfo
   faceDetailer?: boolean
   characters?: CharacterSummary[]
+  presets?: ScenePreset[]
+  loraLibrary?: LoraEntry[]
+  exportDir?: string
+}
+
+type ScenePreset = {
+  id: string
+  name: string
+  workflow?: string
+  prompt: string
+  negative: string
+  motion: string
+  camera: CameraMove
+  settings: Record<string, number>
 }
 
 type Job = {
@@ -60,16 +125,34 @@ type Job = {
   labelDrawn?: boolean
   attestation?: { acceptedAt: string }
   character?: { name: string }
-  params: { prompt: string }
+  params: { prompt: string; seed: number }
   steps: { index: number; status: string; outputs: string[] }[]
+  batch?: { id: string; index: number; total: number }
+  source?: { job: string; file: string }
+  warnings?: string[]
+  /** ComfyUI's live progress for the running step (decision 13.60). */
+  live?: {
+    node: string | null
+    value?: number
+    max?: number
+    nodesSeen: number
+    nodeCount?: number
+    step: number
+  }
+  /** Place in the local queue while waiting for the GPU. */
+  position?: number
   createdAt: string
 }
 
 const API = "/api/admin/local-gpu"
 const GB = 1024 ** 3
 
-function fileUrl(job: string, name: string) {
-  return `${API}/file?${new URLSearchParams({ job, name })}`
+function fileUrl(job: string, name: string, download = false) {
+  return `${API}/file?${new URLSearchParams({
+    job,
+    name,
+    ...(download ? { download: "1" } : {}),
+  })}`
 }
 
 function tone(status: string) {
@@ -107,17 +190,27 @@ function ModelSelect({
   name,
   options,
   fallback,
+  onChange,
 }: {
   name: string
   options: string[] | undefined
   fallback: string
+  onChange?: (value: string) => void
 }) {
   if (!options?.length)
-    return <input name={name} defaultValue={fallback} className={FIELD} />
+    return (
+      <input
+        name={name}
+        defaultValue={fallback}
+        onChange={(e) => onChange?.(e.target.value)}
+        className={FIELD}
+      />
+    )
   return (
     <select
       name={name}
       defaultValue={options.includes(fallback) ? fallback : options[0]}
+      onChange={(e) => onChange?.(e.target.value)}
       className={FIELD}
     >
       {options.map((option) => (
@@ -271,12 +364,115 @@ type CharacterSummary = {
   seed: { mode: string; seed: number; count?: number }
 }
 
+/**
+ * Two LoRA slots for the chosen model. Each option says what its header
+ * says it is; LoRAs that cannot apply are disabled (the server refuses
+ * them too), unverified ones are marked.
+ */
+function LoraPicker({
+  slot,
+  loras,
+  library,
+  target,
+  wan22,
+}: {
+  slot: "lora" | "lora2"
+  loras: string[] | undefined
+  library: LoraEntry[]
+  target: Architecture
+  wan22: boolean
+}) {
+  const [chosen, setChosen] = useState("")
+  const entry = library.find((e) => e.name === chosen)
+  const verdict = (name: string) =>
+    checkCompatibility(
+      name,
+      effectiveDetection(
+        library.find((e) => e.name === name),
+        name
+      ),
+      target,
+      wan22
+    )
+  const current = chosen ? verdict(chosen) : null
+  return (
+    <>
+      <Field label={slot === "lora" ? "LoRA (character)" : "LoRA 2 (style)"}>
+        <select
+          name={slot}
+          value={chosen}
+          onChange={(e) => setChosen(e.target.value)}
+          className={FIELD}
+        >
+          <option value="">None</option>
+          {(loras ?? []).map((name) => {
+            const v = verdict(name)
+            const arch =
+              ARCHITECTURE_LABELS[
+                effectiveDetection(
+                  library.find((e) => e.name === name),
+                  name
+                ).architecture
+              ]
+            return (
+              <option
+                key={name}
+                value={name}
+                disabled={v.status === "incompatible"}
+              >
+                {name} ·{" "}
+                {v.status === "compatible"
+                  ? arch
+                  : v.status === "incompatible"
+                    ? `${arch}, not for this model`
+                    : "unverified"}
+              </option>
+            )
+          })}
+        </select>
+      </Field>
+      <Field label="Strength">
+        <input
+          key={chosen}
+          name={`${slot}Strength`}
+          type="number"
+          step="0.05"
+          min={-2}
+          max={2}
+          defaultValue={String(entry?.defaultStrength ?? 0.8)}
+          className={FIELD}
+        />
+      </Field>
+      {current && current.status !== "compatible" ? (
+        <p className="col-span-2 text-xs text-[#f5b94a] md:col-span-4">
+          {current.message}
+        </p>
+      ) : current?.note ? (
+        <p className="col-span-2 text-xs text-[#f5b94a] md:col-span-4">
+          {current.note}
+        </p>
+      ) : null}
+      {entry?.triggerWords ? (
+        <p className="col-span-2 text-xs text-muted-foreground md:col-span-4">
+          {chosen} trigger words: {entry.triggerWords} (add them to the prompt)
+        </p>
+      ) : null}
+    </>
+  )
+}
+
 function LoraAndLabel({
   loras,
+  library,
+  target,
+  wan22,
   characters,
   faceDetailer,
 }: {
   loras: string[] | undefined
+  library: LoraEntry[]
+  target: Architecture
+  wan22: boolean
   characters: CharacterSummary[]
   faceDetailer: boolean | undefined
 }) {
@@ -292,23 +488,20 @@ function LoraAndLabel({
           ))}
         </select>
       </Field>
-      <Field label="LoRA (character consistency)">
-        <select name="lora" defaultValue="" className={FIELD}>
-          <option value="">None</option>
-          {(loras ?? []).map((lora) => (
-            <option key={lora}>{lora}</option>
-          ))}
-        </select>
-      </Field>
-      <Field label="LoRA strength">
-        <input
-          name="loraStrength"
-          type="number"
-          step="0.05"
-          defaultValue="0.8"
-          className={FIELD}
+      <p className="self-end pb-2 text-xs text-muted-foreground md:col-span-3">
+        LoRAs below are checked for {ARCHITECTURE_LABELS[target]}: other
+        architectures are disabled.
+      </p>
+      {(["lora", "lora2"] as const).map((slot) => (
+        <LoraPicker
+          key={`${slot}-${target}`}
+          slot={slot}
+          loras={loras}
+          library={library}
+          target={target}
+          wan22={wan22}
         />
-      </Field>
+      ))}
       <label className="col-span-2 flex items-center gap-2 self-end text-sm">
         {/* Off by default (owner, 2026-10-26); the file metadata still says AI-generated. */}
         <input type="checkbox" name="labelVisible" value="on" />
@@ -386,7 +579,7 @@ function Characters({
         <p className="text-sm text-muted-foreground">
           No characters yet. A character bundles a model, LoRAs, a face
           reference, base prompts, a seed policy and sampler defaults, applied
-          to any workflow (model and LoRAs only within the same model family).
+          to any workflow (model and LoRAs only to the same architecture).
         </p>
       )}
       <form className="flex flex-col gap-3" onSubmit={(e) => void save(e)}>
@@ -399,6 +592,16 @@ function Characters({
               <option value="checkpoints">SDXL checkpoint</option>
               <option value="gguf">Flux GGUF</option>
               <option value="unets">Wan video</option>
+            </select>
+          </Field>
+          <Field label="Architecture (LoRA compatibility)">
+            <select name="architecture" defaultValue="" className={FIELD}>
+              <option value="">From the model file</option>
+              {ARCHITECTURES.filter((a) => a !== "unknown").map((a) => (
+                <option key={a} value={a}>
+                  {ARCHITECTURE_LABELS[a]}
+                </option>
+              ))}
             </select>
           </Field>
           <Field label="Model file (optional)">
@@ -485,6 +688,217 @@ function Characters({
   )
 }
 
+function MotionFields() {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_1fr]">
+      <Field label="Subject motion (what moves, how)">
+        <textarea
+          name="motion"
+          placeholder="she turns her head toward the camera and smiles, hair moving in the breeze"
+          className={TEXTAREA}
+        />
+      </Field>
+      <Field label="Camera movement">
+        <select name="camera" defaultValue="none" className={FIELD}>
+          {(Object.keys(CAMERA_MOVES) as CameraMove[]).map((move) => (
+            <option key={move} value={move}>
+              {CAMERA_LABELS[move]}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </div>
+  )
+}
+
+function BatchFields() {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_2fr]">
+      <Field label="Seeds per prompt (batch)">
+        <input
+          name="count"
+          type="number"
+          min={1}
+          max={48}
+          defaultValue="1"
+          className={FIELD}
+        />
+      </Field>
+      <Field label="Seed variation">
+        <select name="seedMode" defaultValue="increment" className={FIELD}>
+          <option value="increment">Seed, seed+1, … (comparable)</option>
+          <option value="random">Random per job</option>
+        </select>
+      </Field>
+      <Field label="Prompt variations (one per line, added to the prompt)">
+        <textarea
+          name="variations"
+          placeholder={"red evening dress\nwhite summer dress"}
+          className={TEXTAREA}
+        />
+      </Field>
+    </div>
+  )
+}
+
+/** Fields a scene preset fills (and the Save button reads). */
+const PRESET_FIELDS = [
+  "prompt",
+  "negative",
+  "motion",
+  "camera",
+  "width",
+  "height",
+  "frames",
+  "fps",
+  "steps",
+  "cfg",
+] as const
+
+function setField(form: HTMLFormElement, name: string, value: string) {
+  const element = form.elements.namedItem(name)
+  if (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
+  )
+    element.value = value
+}
+
+function ScenePresets({
+  presets,
+  formRef,
+  onLoad,
+  onChange,
+}: {
+  presets: ScenePreset[]
+  formRef: React.RefObject<HTMLFormElement | null>
+  onLoad: (preset: ScenePreset) => void
+  onChange: (message: string | null) => void
+}) {
+  const [selected, setSelected] = useState("")
+  const [name, setName] = useState("")
+
+  async function save() {
+    const source = formRef.current
+    if (!source) return
+    const all = new FormData(source)
+    const form = new FormData()
+    form.set("action", "preset-save")
+    form.set("presetName", name)
+    form.set("workflow", String(all.get("workflow") ?? ""))
+    for (const key of PRESET_FIELDS) form.set(key, String(all.get(key) ?? ""))
+    const error = await post(form)
+    if (!error) setName("")
+    onChange(error ?? "Preset saved.")
+  }
+
+  async function remove() {
+    const form = new FormData()
+    form.set("action", "preset-delete")
+    form.set("id", selected)
+    setSelected("")
+    onChange((await post(form)) ?? "Preset deleted.")
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_auto_2fr_auto]">
+      <Field label="Scene preset">
+        <select
+          value={selected}
+          onChange={(e) => {
+            setSelected(e.target.value)
+            const preset = presets.find((p) => p.id === e.target.value)
+            if (preset) onLoad(preset)
+          }}
+          className={FIELD}
+        >
+          <option value="">
+            {presets.length ? "Load a preset…" : "No presets yet"}
+          </option>
+          {presets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <button
+        type="button"
+        className={`${PILL} self-end`}
+        disabled={!selected}
+        onClick={() => void remove()}
+      >
+        Delete
+      </button>
+      <Field label="Save these settings as">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+          placeholder="Preset name"
+          className={FIELD}
+        />
+      </Field>
+      <button
+        type="button"
+        className={`${PILL} self-end`}
+        disabled={!name.trim()}
+        onClick={() => void save()}
+      >
+        Save preset
+      </button>
+    </div>
+  )
+}
+
+type Filter = "all" | "video" | "image" | "failed"
+
+function isVideo(name: string) {
+  return /\.(mp4|webm)$/i.test(name)
+}
+
+function Progress({ job }: { job: Job }) {
+  if (job.live) {
+    const { value, max, nodesSeen, nodeCount, node } = job.live
+    const pct = max ? Math.round(((value ?? 0) / max) * 100) : null
+    return (
+      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {pct !== null ? (
+          <div
+            className="h-1.5 w-full max-w-md overflow-hidden rounded bg-white/10"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+          </div>
+        ) : null}
+        <span>
+          {job.kind === "longform" ? `Clip ${job.live.step + 1}: ` : ""}
+          {node ? `node ${node}` : "starting"}
+          {max ? ` · step ${value ?? 0}/${max}` : ""}
+          {nodeCount ? ` · ${nodesSeen}/${nodeCount} nodes` : ""}
+        </span>
+      </div>
+    )
+  }
+  if (job.status === "running")
+    return (
+      <span className="text-xs text-muted-foreground">
+        Sent to ComfyUI; waiting for its progress…
+      </span>
+    )
+  if (job.position)
+    return (
+      <span className="text-xs text-muted-foreground">
+        #{job.position} in the queue (one GPU job at a time)
+      </span>
+    )
+  return null
+}
+
 export function LocalGpuStudio({
   workflows,
   attestation,
@@ -494,10 +908,21 @@ export function LocalGpuStudio({
 }) {
   const [status, setStatus] = useState<Status>({})
   const [jobs, setJobs] = useState<Job[]>([])
-  const [workflowId, setWorkflowId] = useState(workflows[0]!.id)
+  const [workflowId, setWorkflowId] = useState(
+    (workflows.find((w) => modeOf(w) === "t2v") ?? workflows[0]!).id
+  )
+  const [model, setModel] = useState("")
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [filter, setFilter] = useState<Filter>("all")
+  const [source, setSource] = useState<{ job: string; file: string } | null>(
+    null
+  )
+  const formRef = useRef<HTMLFormElement>(null)
+  const pendingPreset = useRef<ScenePreset | null>(null)
+  const [presetLoads, setPresetLoads] = useState(0)
   const workflow = workflows.find((w) => w.id === workflowId) ?? workflows[0]!
+  const mode = modeOf(workflow)
   const [videoFamily, setVideoFamily] = useState<"wan22" | "h3" | "wan21">(
     "wan22"
   )
@@ -525,17 +950,67 @@ export function LocalGpuStudio({
   const loadJobs = useCallback(async () => {
     const response = await fetch(API, { cache: "no-store" })
     if (!response.ok) return
-    const body = (await response.json()) as { jobs: Job[] }
+    const body = (await response.json()) as {
+      jobs: Job[]
+      presets?: ScenePreset[]
+      loraLibrary?: LoraEntry[]
+    }
     setJobs(body.jobs)
+    setStatus((current) => ({
+      ...current,
+      presets: body.presets ?? current.presets,
+      loraLibrary: body.loraLibrary ?? current.loraLibrary,
+    }))
   }, [])
 
   useEffect(() => {
     // Initial fetch from an effect is the intended pattern here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadStatus()
-    const timer = setInterval(() => void loadJobs(), 4000)
+    const timer = setInterval(() => void loadJobs(), 3000)
     return () => clearInterval(timer)
   }, [loadStatus, loadJobs])
+
+  // A loaded preset fills the form after its workflow's fields render.
+  useEffect(() => {
+    const preset = pendingPreset.current
+    const form = formRef.current
+    if (!preset || !form) return
+    pendingPreset.current = null
+    const values: Record<string, string> = {
+      prompt: preset.prompt,
+      negative: preset.negative,
+      motion: preset.motion,
+      camera: preset.camera,
+    }
+    for (const [key, value] of Object.entries(preset.settings))
+      values[key] = String(value)
+    for (const [key, value] of Object.entries(values))
+      setField(form, key, value)
+  }, [presetLoads, workflowId])
+
+  function pickWorkflow(id: string) {
+    setWorkflowId(id)
+    setModel("")
+  }
+
+  function pickMode(next: Mode) {
+    const first = workflows.find((w) => modeOf(w) === next)
+    if (first && next !== mode) pickWorkflow(first.id)
+  }
+
+  function animate(job: string, file: string) {
+    setSource({ job, file })
+    // The first image-to-video workflow ComfyUI has every node and file for.
+    if (mode !== "i2v") {
+      const i2v = workflows.filter((w) => modeOf(w) === "i2v")
+      pickWorkflow(
+        (i2v.find((w) => status.missing && !status.missing[w.id]) ?? i2v[0]!).id
+      )
+    }
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    setMessage("Animating the chosen image: describe the motion and queue it.")
+  }
 
   async function submit(
     event: React.FormEvent<HTMLFormElement>,
@@ -547,17 +1022,68 @@ export function LocalGpuStudio({
     const form = new FormData(event.currentTarget)
     form.set("action", action)
     if (!form.get("labelVisible")) form.set("labelVisible", "off")
-    const error = await post(form)
+    const response = await fetch(API, { method: "POST", body: form })
+    const body = (await response.json().catch(() => null)) as {
+      error?: string
+      jobs?: number
+      warnings?: string[]
+    } | null
     setBusy(false)
-    setMessage(error ?? "Queued.")
-    if (!error) void loadJobs()
+    if (!response.ok)
+      return setMessage(body?.error ?? `Request failed (${response.status}).`)
+    const queued =
+      body?.jobs && body.jobs > 1 ? `Queued ${body.jobs} jobs.` : "Queued."
+    setMessage(
+      body?.warnings?.length ? `${queued} ${body.warnings.join(" ")}` : queued
+    )
+    void loadJobs()
   }
 
-  async function jobAction(action: "cancel" | "retry", id: string) {
+  async function jobAction(action: "cancel" | "retry" | "export", id: string) {
     const form = new FormData()
     form.set("action", action)
     form.set("id", id)
-    setMessage(await post(form))
+    const response = await fetch(API, { method: "POST", body: form })
+    const body = (await response.json().catch(() => null)) as {
+      error?: string
+      exported?: string[]
+      skipped?: string[]
+      dir?: string
+    } | null
+    if (!response.ok) setMessage(body?.error ?? "Request failed.")
+    else if (action === "export")
+      setMessage(
+        `Exported ${body?.exported?.length ?? 0} file(s) to ${body?.dir}${
+          body?.skipped?.length ? ` (${body.skipped.length} already there)` : ""
+        }.`
+      )
+    else setMessage(null)
+    void loadJobs()
+  }
+
+  async function batchAction(
+    action: "batch-cancel" | "batch-retry" | "batch-export",
+    batch: string
+  ) {
+    const form = new FormData()
+    form.set("action", action)
+    form.set("batch", batch)
+    const response = await fetch(API, { method: "POST", body: form })
+    const body = (await response.json().catch(() => null)) as {
+      error?: string
+      count?: number
+      exported?: string[]
+      dir?: string
+    } | null
+    if (!response.ok) setMessage(body?.error ?? "Request failed.")
+    else if (action === "batch-export")
+      setMessage(
+        `Exported ${body?.exported?.length ?? 0} file(s) to ${body?.dir}.`
+      )
+    else
+      setMessage(
+        `${action === "batch-cancel" ? "Canceled" : "Requeued"} ${body?.count ?? 0} job(s).`
+      )
     void loadJobs()
   }
 
@@ -565,6 +1091,42 @@ export function LocalGpuStudio({
   const connection = status.connection
   const missing = status.missing?.[workflow.id]
   const characters = status.characters ?? []
+  const library = status.loraLibrary ?? []
+  const target = targetArchitecture(
+    workflow,
+    model || shownModel(workflow, models?.[workflow.modelSource])
+  )
+  const chainTarget = targetArchitecture(
+    chainWorkflow,
+    String(chainWorkflow.defaults.model ?? "")
+  )
+  const shownJobs = jobs.filter((job) => {
+    if (filter === "failed") return job.status === "failed"
+    if (filter === "all") return true
+    const files = job.outputs.length
+      ? job.outputs
+      : job.steps.flatMap((s) => s.outputs)
+    const video = files.length
+      ? files.some(isVideo)
+      : workflows.find((w) => w.id === job.workflow)?.output === "video"
+    return filter === "video" ? video : !video
+  })
+  const batches = [
+    ...new Map(
+      jobs.filter((j) => j.batch).map((j) => [j.batch!.id, j.batch!])
+    ).values(),
+  ].map((batch) => {
+    const members = jobs.filter((j) => j.batch?.id === batch.id)
+    const count = (s: string[]) =>
+      members.filter((j) => s.includes(j.status)).length
+    return {
+      ...batch,
+      done: count(["done"]),
+      failed: count(["failed", "canceled"]),
+      active: count(["queued", "running", "stitching"]),
+      prompt: members[0]?.params.prompt ?? "",
+    }
+  })
 
   return (
     <div className="flex flex-col gap-5">
@@ -612,25 +1174,60 @@ export function LocalGpuStudio({
 
       <Panel title="Generate">
         <form
+          ref={formRef}
           className="flex flex-col gap-3"
           onSubmit={(e) => void submit(e, "submit")}
         >
+          <div
+            role="radiogroup"
+            aria-label="Mode"
+            className="flex flex-wrap gap-2"
+          >
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={mode === m.id}
+                className={mode === m.id ? PRIMARY : PILL}
+                onClick={() => pickMode(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <ScenePresets
+            presets={status.presets ?? []}
+            formRef={formRef}
+            onLoad={(preset) => {
+              const wf = workflows.find((w) => w.id === preset.workflow)
+              if (wf && wf.id !== workflowId) pickWorkflow(wf.id)
+              pendingPreset.current = preset
+              setPresetLoads((n) => n + 1)
+            }}
+            onChange={(m) => {
+              setMessage(m)
+              void loadJobs()
+            }}
+          />
           <Field label="Workflow">
             <select
               name="workflow"
               value={workflowId}
-              onChange={(event) => setWorkflowId(event.target.value)}
+              onChange={(event) => pickWorkflow(event.target.value)}
               className={FIELD}
             >
-              {workflows.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.label}
-                </option>
-              ))}
+              {workflows
+                .filter((w) => modeOf(w) === mode)
+                .map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.label}
+                  </option>
+                ))}
             </select>
           </Field>
           {missing ? <p className="text-sm text-[#f5b94a]">{missing}</p> : null}
-          <Field label="Prompt">
+          <Field label={mode === "image" ? "Prompt" : "Scene prompt"}>
             <textarea name="prompt" required className={TEXTAREA} />
           </Field>
           <Field label="Negative prompt">
@@ -640,23 +1237,50 @@ export function LocalGpuStudio({
               className={TEXTAREA}
             />
           </Field>
+          {mode !== "image" ? <MotionFields /> : null}
           <Field label="Model">
             <ModelSelect
               key={workflow.id}
               name="model"
               options={models?.[workflow.modelSource]}
               fallback={String(workflow.defaults.model ?? "")}
+              onChange={setModel}
             />
           </Field>
           <LoraAndLabel
             loras={models?.loras}
+            library={library}
+            target={target}
+            wan22={workflow.id.startsWith("wan22")}
             characters={characters}
             faceDetailer={status.faceDetailer}
           />
-          {workflow.needsImage ? (
+          {workflow.needsImage && source ? (
+            <div className="flex flex-wrap items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={fileUrl(source.job, source.file)}
+                alt="Image to animate"
+                className="h-24 rounded-lg"
+              />
+              <input type="hidden" name="sourceJob" value={source.job} />
+              <input type="hidden" name="sourceFile" value={source.file} />
+              <span className="text-sm text-muted-foreground">
+                Animating a generated image (its attestation carries over).
+              </span>
+              <button
+                type="button"
+                className={PILL}
+                onClick={() => setSource(null)}
+              >
+                Upload an image instead
+              </button>
+            </div>
+          ) : workflow.needsImage ? (
             <ImageUpload attestation={attestation} />
           ) : null}
           <Settings key={workflow.id} workflow={workflow} />
+          <BatchFields />
           <div>
             <button type="submit" disabled={busy} className={PRIMARY}>
               Queue job
@@ -680,6 +1304,7 @@ export function LocalGpuStudio({
           <Field label="Prompts (one per clip; the last line repeats)">
             <textarea name="prompts" required className={TEXTAREA} />
           </Field>
+          <MotionFields />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Field label="Clips">
               <input
@@ -721,6 +1346,9 @@ export function LocalGpuStudio({
           </div>
           <LoraAndLabel
             loras={models?.loras}
+            library={library}
+            target={chainTarget}
+            wan22={chainWorkflow.id.startsWith("wan22")}
             characters={characters}
             faceDetailer={status.faceDetailer}
           />
@@ -734,6 +1362,16 @@ export function LocalGpuStudio({
         </form>
       </Panel>
 
+      <LoraLibrary
+        loras={models?.loras}
+        library={library}
+        post={post}
+        onChange={(m) => {
+          setMessage(m)
+          void loadJobs()
+        }}
+      />
+
       <Characters
         characters={characters}
         models={models}
@@ -744,12 +1382,80 @@ export function LocalGpuStudio({
         }}
       />
 
-      <Panel title="Queue and results">
-        {jobs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No jobs yet.</p>
+      <Panel
+        title="Queue and history"
+        action={
+          <select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as Filter)}
+            className={FIELD}
+            aria-label="Show"
+          >
+            <option value="all">All jobs</option>
+            <option value="video">Videos</option>
+            <option value="image">Images</option>
+            <option value="failed">Failed</option>
+          </select>
+        }
+      >
+        {status.exportDir ? (
+          <p className="text-xs text-muted-foreground">
+            Export copies outputs to {status.exportDir} under unique names;
+            Download saves one file through the browser.
+          </p>
+        ) : null}
+        {batches.length ? (
+          <ul className="flex flex-col gap-2 text-sm">
+            {batches.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center gap-2">
+                <Badge tone={b.active ? "info" : b.failed ? "warn" : "good"}>
+                  batch
+                </Badge>
+                <span>
+                  {b.done}/{b.total} done
+                  {b.failed ? `, ${b.failed} failed or canceled` : ""}
+                </span>
+                <span className="max-w-xs truncate text-muted-foreground">
+                  {b.prompt}
+                </span>
+                {b.active ? (
+                  <button
+                    type="button"
+                    className={PILL}
+                    onClick={() => void batchAction("batch-cancel", b.id)}
+                  >
+                    Cancel batch
+                  </button>
+                ) : null}
+                {b.failed ? (
+                  <button
+                    type="button"
+                    className={PILL}
+                    onClick={() => void batchAction("batch-retry", b.id)}
+                  >
+                    Retry failed
+                  </button>
+                ) : null}
+                {b.done ? (
+                  <button
+                    type="button"
+                    className={PILL}
+                    onClick={() => void batchAction("batch-export", b.id)}
+                  >
+                    Export batch
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {shownJobs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {jobs.length ? "No jobs match this filter." : "No jobs yet."}
+          </p>
         ) : (
           <ul className="flex flex-col gap-4">
-            {jobs.map((job) => {
+            {shownJobs.map((job) => {
               const done = job.steps.filter((s) => s.status === "done").length
               const active = ["queued", "running", "stitching"].includes(
                 job.status
@@ -771,10 +1477,19 @@ export function LocalGpuStudio({
                         ? `clip ${done}/${job.steps.length}`
                         : `${done}/${job.steps.length}`}
                     </span>
-                    <span className="truncate text-muted-foreground">
+                    <span className="text-muted-foreground">
+                      seed {job.params.seed}
+                    </span>
+                    {job.batch ? (
+                      <Badge>
+                        batch {job.batch.index + 1}/{job.batch.total}
+                      </Badge>
+                    ) : null}
+                    <span className="max-w-md truncate text-muted-foreground">
                       {job.params.prompt}
                     </span>
                     {job.attestation ? <Badge>attested</Badge> : null}
+                    {job.source ? <Badge>animated output</Badge> : null}
                     {job.character ? <Badge>{job.character.name}</Badge> : null}
                     {job.labelVisible && job.labelDrawn === false ? (
                       <Badge tone="warn">no visible label</Badge>
@@ -797,30 +1512,64 @@ export function LocalGpuStudio({
                         Retry
                       </button>
                     ) : null}
+                    {job.status === "done" ? (
+                      <button
+                        type="button"
+                        className={PILL}
+                        onClick={() => void jobAction("export", job.id)}
+                      >
+                        Export
+                      </button>
+                    ) : null}
                   </div>
+                  {active ? <Progress job={job} /> : null}
+                  {job.warnings?.map((w) => (
+                    <p key={w} className="text-xs text-[#f5b94a]">
+                      {w}
+                    </p>
+                  ))}
                   {job.error ? (
                     <p className="text-sm text-[#ff8a8a]">{job.error}</p>
                   ) : null}
                   {files.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {files.map((name) =>
-                        name.endsWith(".mp4") ? (
-                          <video
-                            key={name}
-                            src={fileUrl(job.id, name)}
-                            controls
-                            className="h-40 rounded-lg"
-                          />
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            key={name}
-                            src={fileUrl(job.id, name)}
-                            alt="AI-generated output"
-                            className="h-40 rounded-lg"
-                          />
-                        )
-                      )}
+                    <div className="flex flex-wrap gap-3">
+                      {files.map((name) => (
+                        <figure key={name} className="flex flex-col gap-1">
+                          {isVideo(name) ? (
+                            <video
+                              src={fileUrl(job.id, name)}
+                              controls
+                              preload="metadata"
+                              className="h-40 rounded-lg"
+                            />
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={fileUrl(job.id, name)}
+                              alt="AI-generated output"
+                              className="h-40 rounded-lg"
+                            />
+                          )}
+                          <figcaption className="flex gap-2">
+                            <a
+                              href={fileUrl(job.id, name, true)}
+                              className={`${PILL} h-7`}
+                              download
+                            >
+                              Download
+                            </a>
+                            {!isVideo(name) && job.status === "done" ? (
+                              <button
+                                type="button"
+                                className={`${PILL} h-7`}
+                                onClick={() => animate(job.id, name)}
+                              >
+                                Animate
+                              </button>
+                            ) : null}
+                          </figcaption>
+                        </figure>
+                      ))}
                     </div>
                   ) : null}
                 </li>

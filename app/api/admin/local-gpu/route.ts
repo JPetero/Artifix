@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { NextResponse } from "next/server"
@@ -14,7 +14,22 @@ import {
 } from "@/lib/local-gpu/characters"
 import { modelLists } from "@/lib/local-gpu/comfy-client"
 import { detectFfmpeg } from "@/lib/local-gpu/ffmpeg"
-import { JOB_ID, type JobStep } from "@/lib/local-gpu/jobs"
+import {
+  diskShortfall,
+  exportJob,
+  freeBytes,
+  MAX_BATCH,
+  planBatch,
+} from "@/lib/local-gpu/batch"
+import {
+  ACTIVE,
+  FILE_NAME,
+  JOB_ID,
+  type JobStep,
+  type LocalGpuJob,
+} from "@/lib/local-gpu/jobs"
+import { isArchitecture } from "@/lib/local-gpu/lora-compat"
+import { checkLoras } from "@/lib/local-gpu/lora-library"
 import {
   isLongFormFamily,
   LONGFORM_WORKFLOWS,
@@ -25,6 +40,8 @@ import {
   localGpuAccess,
   localGpuRuntime,
 } from "@/lib/local-gpu/server"
+import { composeVideoPrompt, isCameraMove } from "@/lib/local-gpu/motion"
+import { parseScenePreset } from "@/lib/local-gpu/presets"
 import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
 import {
   ATTESTATION_REQUIRED,
@@ -48,9 +65,12 @@ import { consumeRateLimit } from "@/lib/rate-limit"
 /**
  * /api/admin/local-gpu (decision 13.41): the Local GPU studio's API. Admin
  * with verified 2FA only, never in production, ComfyUI at LOCAL_GPU_URL.
- * GET: jobs (+ connection, models and missing nodes with ?status=1).
- * POST (multipart): action submit | longform | cancel | retry |
- * character-save | character-delete.
+ * GET: jobs with live progress, characters, scene presets, the LoRA
+ * library (+ connection, models and missing nodes with ?status=1).
+ * POST (multipart): action submit (one job or a batch of variations) |
+ * longform | cancel | retry | export | batch-cancel | batch-retry |
+ * batch-export | character-save | character-delete | preset-save |
+ * preset-delete | lora-inspect | lora-update (decision 13.60).
  * Admin runs cost 0 credits: nothing here touches the ledger.
  */
 
@@ -72,12 +92,14 @@ export async function GET(request: Request) {
   if (!access.ok) return fail(access.status, access.message)
   const runtime = localGpuRuntime(access.config)
   const jobs = await runtime.store.list()
-  if (jobs.some((j) => ["queued", "running", "stitching"].includes(j.status)))
-    ensureLocalGpuWorker(runtime)
+  if (jobs.some((j) => ACTIVE.includes(j.status))) ensureLocalGpuWorker(runtime)
   const ffmpeg = await detectFfmpeg()
   const body: Record<string, unknown> = {
-    jobs,
+    jobs: withProgress(runtime, jobs),
     characters: await runtime.characters.list(),
+    presets: await runtime.presets.list(),
+    loraLibrary: await runtime.loras.list(),
+    exportDir: access.config.exportDir,
     ffmpeg: ffmpeg?.source ?? null,
     hardware: await hardwareSummary(),
   }
@@ -112,6 +134,43 @@ export async function GET(request: Request) {
     }
   }
   return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
+}
+
+/**
+ * Live state per job: the running step's ComfyUI progress (sampler steps,
+ * nodes done) and, for jobs still waiting here, their place in the queue.
+ */
+function withProgress(
+  runtime: ReturnType<typeof localGpuRuntime>,
+  jobs: LocalGpuJob[]
+) {
+  const waiting = jobs
+    .filter(
+      (j) =>
+        j.status === "queued" ||
+        (j.status === "running" &&
+          !j.steps.some((s) => s.status === "submitted"))
+    )
+    .map((j) => j.id)
+    .reverse()
+  return jobs.map((job) => {
+    const step = job.steps.find((s) => s.status === "submitted")
+    const live = step?.promptId
+      ? runtime.progress.get(step.promptId)
+      : undefined
+    const position = waiting.indexOf(job.id)
+    return {
+      ...job,
+      live: live
+        ? {
+            ...live,
+            step: step!.index,
+            nodeCount: step!.nodeCount,
+          }
+        : undefined,
+      position: position >= 0 ? position + 1 : undefined,
+    }
+  })
 }
 
 const text = (form: FormData, key: string) => {
@@ -154,6 +213,54 @@ export async function POST(request: Request) {
       ? NextResponse.json({ ok })
       : fail(409, `Cannot ${action} this job now.`)
   }
+  if (action === "export") {
+    const job = await runtime.store.get(text(form, "id"))
+    if (!job || job.status !== "done")
+      return fail(409, "Only finished jobs export.")
+    const result = await exportJob(
+      job,
+      runtime.store.jobDir(job.id),
+      access.config.exportDir
+    )
+    return NextResponse.json({ ...result, dir: access.config.exportDir })
+  }
+  if (action.startsWith("batch-")) return batchAction(runtime, form, action)
+  if (action === "preset-save") {
+    const preset = parseScenePreset((key) => text(form, key))
+    if ("error" in preset) return fail(400, preset.error)
+    for (const value of [preset.prompt, preset.motion]) {
+      const check = checkPromptForMinors(value)
+      if (!check.ok) return fail(400, check.reason)
+    }
+    return NextResponse.json({ preset: await runtime.presets.add(preset) })
+  }
+  if (action === "preset-delete") {
+    const ok = await runtime.presets.remove(text(form, "id"))
+    return ok ? NextResponse.json({ ok }) : fail(404, "Unknown preset.")
+  }
+  if (action === "lora-inspect") return inspectLoras(runtime, form)
+  if (action === "lora-update") {
+    const name = text(form, "name")
+    if (!LORA_FILE.test(name) || name.includes(".."))
+      return fail(400, "Invalid LoRA file name.")
+    const override = text(form, "override")
+    if (override && !isArchitecture(override))
+      return fail(400, "Unknown architecture.")
+    const strength = num(form, "defaultStrength")
+    const triggerWords = text(form, "triggerWords").slice(0, 300)
+    const check = checkPromptForMinors(triggerWords)
+    if (!check.ok) return fail(400, check.reason)
+    const entry = await runtime.loras.upsert(name, (e) => {
+      e.override = override && isArchitecture(override) ? override : undefined
+      e.triggerWords = triggerWords || undefined
+      e.defaultStrength =
+        strength !== undefined && Number.isFinite(strength)
+          ? Math.min(2, Math.max(-2, strength))
+          : undefined
+      e.notes = text(form, "notes").slice(0, 500) || undefined
+    })
+    return NextResponse.json({ entry })
+  }
   if (action === "character-save")
     return saveCharacter(runtime, form, access.admin.id)
   if (action === "character-delete") {
@@ -173,20 +280,59 @@ export async function POST(request: Request) {
   const workflowValue = longform ? chain.i2v : text(form, "workflow")
   if (!isWorkflowId(workflowValue)) return fail(400, "Pick a workflow.")
   const file = uploadedFile(form)
+  // Image to video from a finished output of this studio (no re-upload).
+  const sourceJobId = text(form, "sourceJob")
+  let source: { job: LocalGpuJob; file: string } | undefined
+  if (sourceJobId) {
+    const job = JOB_ID.test(sourceJobId)
+      ? await runtime.store.get(sourceJobId)
+      : undefined
+    const name = text(form, "sourceFile")
+    if (
+      !job ||
+      !FILE_NAME.test(name) ||
+      !job.outputs.includes(name) ||
+      !/\.(png|jpe?g|webp)$/i.test(name)
+    )
+      return fail(400, "Pick a finished image to animate.")
+    if (file)
+      return fail(400, "Use either an upload or a generated image, not both.")
+    source = { job, file: name }
+  }
   const characterId = text(form, "character")
   const character = characterId
     ? await runtime.characters.get(characterId)
     : undefined
   if (characterId && !character) return fail(400, "Unknown character.")
+  const video = longform || WORKFLOWS[workflowValue].output === "video"
+  // Batch: every variation line × seeds per prompt, one job each. Fixed
+  // seeds are offsets from the job seed (the form's, or the character's).
+  const seedMode = text(form, "seedMode") === "random" ? "random" : "increment"
+  const batch = longform
+    ? null
+    : planBatch({
+        prompt: text(form, "prompt"),
+        variations: text(form, "variations").split(/\r?\n/),
+        perPrompt: Math.min(MAX_BATCH, num(form, "count") ?? 1),
+        seed: 0,
+        seedMode,
+      })
+  const camera = text(form, "camera") || "none"
+  if (!isCameraMove(camera)) return fail(400, "Unknown camera move.")
+  const motion = (p: string) =>
+    video
+      ? composeVideoPrompt({ prompt: p, motion: text(form, "motion"), camera })
+      : p
   let prompts = longform
     ? text(form, "prompts")
         .split(/\r?\n/)
         .filter((p) => p.trim())
-    : [text(form, "prompt")]
+    : batch!.map((item) => item.prompt)
   if (character)
     prompts = prompts.map((p) =>
       [character.prompt, p].filter(Boolean).join(", ")
     )
+  prompts = prompts.map(motion)
   // Long-form without a start image begins with text to video.
   const checkWorkflow: WorkflowId =
     longform && !file ? chain.t2v : workflowValue
@@ -204,12 +350,12 @@ export async function POST(request: Request) {
   const invalid = validateSubmission({
     workflow: checkWorkflow,
     prompts,
-    hasImage: Boolean(file || characterFace),
-    attested: Boolean(characterFace) || text(form, "attest") === "yes",
+    hasImage: Boolean(file || characterFace || source),
+    attested:
+      Boolean(characterFace || source) || text(form, "attest") === "yes",
   })
   if (invalid) return fail(400, invalid)
   const ffmpeg = await detectFfmpeg()
-  const video = longform || WORKFLOWS[workflowValue].output === "video"
   if (video && !ffmpeg)
     return fail(
       400,
@@ -218,21 +364,49 @@ export async function POST(request: Request) {
 
   let comfyImage: string | undefined = characterFace?.comfyImage
   let attestation = characterFace?.attestation
+  const jobsNeeded = longform ? Number(num(form, "clips") ?? 3) : batch!.length
+  const short = diskShortfall(
+    await freeBytes(runtime.store.dataDir),
+    Math.max(1, Math.min(jobsNeeded, 240)),
+    video ? "video" : "image"
+  )
+  if (short) return fail(507, short)
   if (file) {
     const saved = await saveUpload(runtime, file, access.admin.id)
     if ("error" in saved) return fail(saved.status, saved.error)
     comfyImage = saved.comfyImage
     attestation = saved.attestation
   }
+  if (source) {
+    const bytes = await readFile(
+      join(runtime.store.jobDir(source.job.id), source.file)
+    ).catch(() => null)
+    if (!bytes) return fail(404, "That output is no longer on disk.")
+    try {
+      comfyImage = await runtime.client.uploadImage(
+        bytes,
+        `${source.job.id}-${source.file}`
+      )
+    } catch (error) {
+      return fail(502, (error as Error).message)
+    }
+    // A generated image keeps the attestation of the face it came from.
+    attestation =
+      source.job.attestation ??
+      attestationRecord(access.admin.id, `jobs/${source.job.id}/${source.file}`)
+  }
 
-  const loraName = text(form, "lora")
+  const loras = (["lora", "lora2"] as const)
+    .map((key) => ({
+      name: text(form, key),
+      strength: num(form, `${key}Strength`) ?? 0.8,
+    }))
+    .filter((l) => l.name)
   let input: Partial<WorkflowParams> = {
     prompt: text(form, "prompt"),
     negative: text(form, "negative"),
     model: text(form, "model") || modelDefault,
-    loras: loraName
-      ? [{ name: loraName, strength: num(form, "loraStrength") ?? 0.8 }]
-      : undefined,
+    loras: loras.length ? loras : undefined,
     width: num(form, "width"),
     height: num(form, "height"),
     steps: num(form, "steps"),
@@ -264,10 +438,71 @@ export async function POST(request: Request) {
   } catch (error) {
     return fail(400, (error as Error).message)
   }
+  // LoRA ↔ model architecture (13.60): refuse what cannot apply, record what
+  // cannot be verified. Long-form LoRAs ride the continuation model.
+  const loraCheck = params.loras?.length
+    ? await checkLoras({
+        library: runtime.loras,
+        client: runtime.client,
+        workflow: longform ? chain.i2v : workflowValue,
+        model: longform ? input.model : params.model,
+        loras: params.loras,
+      })
+    : { errors: [], warnings: [] }
+  if (loraCheck.errors.length) return fail(400, loraCheck.errors.join(" "))
+  const shared = {
+    labelVisible: text(form, "labelVisible") !== "off",
+    attestation,
+    character: character
+      ? { id: character.id, name: character.name }
+      : undefined,
+    source: source ? { job: source.job.id, file: source.file } : undefined,
+    warnings: loraCheck.warnings.length ? loraCheck.warnings : undefined,
+  }
+
+  if (!longform) {
+    const batchId = batch!.length > 1 ? randomUUID() : undefined
+    const created: LocalGpuJob[] = []
+    for (const [index, item] of batch!.entries()) {
+      const jobParams = {
+        ...params,
+        prompt: prompts[index]!.slice(0, 4000),
+        seed: seedMode === "random" ? item.seed : params.seed + item.seed,
+      }
+      created.push(
+        await runtime.store.add({
+          ...shared,
+          kind: "single",
+          workflow: workflowValue,
+          params: jobParams,
+          steps: [
+            {
+              index: 0,
+              workflow: workflowValue,
+              prompt: jobParams.prompt,
+              status: "pending",
+              image: comfyImage,
+              outputs: [],
+            },
+          ],
+          outputs: [],
+          batch: batchId
+            ? { id: batchId, index, total: batch!.length }
+            : undefined,
+        })
+      )
+    }
+    ensureLocalGpuWorker(runtime)
+    return NextResponse.json({
+      job: created[0],
+      jobs: created.length,
+      warnings: shared.warnings,
+    })
+  }
 
   let steps: JobStep[]
   let longformInfo
-  if (longform) {
+  {
     const plan = planLongForm({
       clips: num(form, "clips") ?? 3,
       prompts,
@@ -294,33 +529,82 @@ export async function POST(request: Request) {
       crossfade: plan.crossfade,
       clipSeconds: plan.clipSeconds,
     }
-  } else {
-    steps = [
-      {
-        index: 0,
-        workflow: workflowValue,
-        prompt: params.prompt,
-        status: "pending",
-        image: comfyImage,
-        outputs: [],
-      },
-    ]
   }
   const job = await runtime.store.add({
-    kind: longform ? "longform" : "single",
+    ...shared,
+    kind: "longform",
     workflow: checkWorkflow,
     params,
     steps,
     outputs: [],
-    labelVisible: text(form, "labelVisible") !== "off",
-    attestation,
-    character: character
-      ? { id: character.id, name: character.name }
-      : undefined,
     longform: longformInfo,
   })
   ensureLocalGpuWorker(runtime)
-  return NextResponse.json({ job })
+  return NextResponse.json({ job, warnings: shared.warnings })
+}
+
+/** Cancel, retry or export every job of a batch; finished jobs are kept. */
+async function batchAction(
+  runtime: ReturnType<typeof localGpuRuntime>,
+  form: FormData,
+  action: string
+) {
+  const id = text(form, "batch")
+  const jobs = (await runtime.store.list()).filter((j) => j.batch?.id === id)
+  if (!JOB_ID.test(id) || !jobs.length) return fail(404, "Unknown batch.")
+  if (action === "batch-cancel") {
+    let count = 0
+    for (const job of jobs) if (await runtime.runner.cancel(job.id)) count += 1
+    return NextResponse.json({ count })
+  }
+  if (action === "batch-retry") {
+    let count = 0
+    for (const job of jobs) if (await runtime.runner.retry(job.id)) count += 1
+    if (count) ensureLocalGpuWorker(runtime)
+    return NextResponse.json({ count })
+  }
+  if (action === "batch-export") {
+    const exported: string[] = []
+    for (const job of jobs.filter((j) => j.status === "done")) {
+      const result = await exportJob(
+        job,
+        runtime.store.jobDir(job.id),
+        runtime.config.exportDir
+      )
+      exported.push(...result.exported)
+    }
+    return NextResponse.json({ exported, dir: runtime.config.exportDir })
+  }
+  return fail(400, "Unknown action.")
+}
+
+/** Reads LoRA headers through ComfyUI (read-only): one by name, or all. */
+async function inspectLoras(
+  runtime: ReturnType<typeof localGpuRuntime>,
+  form: FormData
+) {
+  const name = text(form, "name")
+  let names: string[]
+  if (name) {
+    if (!LORA_FILE.test(name) || name.includes(".."))
+      return fail(400, "Invalid LoRA file name.")
+    names = [name]
+  } else {
+    try {
+      names = modelLists(await runtime.client.objectInfo()).loras
+    } catch (error) {
+      return fail(502, (error as Error).message)
+    }
+  }
+  const failed: string[] = []
+  for (const lora of names.slice(0, 500))
+    await runtime.loras
+      .inspect(runtime.client, lora)
+      .catch((error: Error) => failed.push(`${lora}: ${error.message}`))
+  return NextResponse.json({
+    library: await runtime.loras.list(),
+    failed,
+  })
 }
 
 function uploadedFile(form: FormData): File | null {
@@ -366,6 +650,9 @@ async function saveCharacter(
   if (!name) return fail(400, "Name the character.")
   const family = text(form, "family")
   if (!SOURCES.has(family)) return fail(400, "Pick the model family.")
+  const architecture = text(form, "architecture")
+  if (architecture && !isArchitecture(architecture))
+    return fail(400, "Unknown architecture.")
   const prompt = text(form, "prompt").slice(0, 2000)
   const check = checkPromptForMinors(prompt)
   if (!check.ok) return fail(400, check.reason)
@@ -389,6 +676,10 @@ async function saveCharacter(
   const character = await runtime.characters.add({
     name,
     modelSource: family as Character["modelSource"],
+    architecture:
+      architecture && isArchitecture(architecture) && architecture !== "unknown"
+        ? architecture
+        : undefined,
     model: text(form, "model") || undefined,
     loras,
     face,

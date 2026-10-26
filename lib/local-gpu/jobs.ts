@@ -25,6 +25,11 @@ export type JobStep = {
   model?: string
   /** Local file names under the job folder. */
   outputs: string[]
+  /** Nodes in the submitted workflow (progress: nodes seen / nodeCount). */
+  nodeCount?: number
+  submittedAt?: string
+  /** Polls in a row where ComfyUI had neither history nor a queue slot. */
+  lostPolls?: number
 }
 
 export type LocalGpuJob = {
@@ -42,6 +47,12 @@ export type LocalGpuJob = {
   /** The character preset applied, if any. */
   character?: { id: string; name: string }
   longform?: { clips: number; crossfade: number; clipSeconds: number }
+  /** One of a batch of variations (decision 13.60). */
+  batch?: { id: string; index: number; total: number }
+  /** The generated image this job animates (image to video). */
+  source?: { job: string; file: string }
+  /** LoRA compatibility notes accepted at submit (unverified, partial). */
+  warnings?: string[]
   error?: string
   createdAt: string
   updatedAt: string

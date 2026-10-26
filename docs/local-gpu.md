@@ -227,3 +227,38 @@ Artifix's studio has MiniMax H3 text-to-video and image-to-video (with sound, 10
 | `vae/minimax_h3_audio_vae_fp32.safetensors` | `models/vae` | 0.6 GB |
 
 Restart ComfyUI after downloading. On an 8 GB GPU with 16 GB RAM the weights stream from disk: it works, but slowly (hours per clip). 64 GB RAM or a 24–32 GB GPU makes it practical. License: the MiniMax H3 Community License does not allow use in the EU, UK, US or South Korea, and products must show "MiniMax H3".
+
+## Video production: LoRAs, batches, progress (decision 13.60)
+
+The Generate panel has three modes: **Text to video**, **Image to video** and **Image**. Video modes add a subject-motion field and a camera move (static, push in, pull out, pan, tilt, orbit, handheld, tracking, crane). Wan and MiniMax H3 take motion only from the prompt, so these become plain prompt sentences; they are not a camera-control model.
+
+**Which video model.** Pick by the LoRAs you have and your hardware:
+
+| Workflow | Architecture (LoRAs that work) | On the RTX 4060 8 GB / 16 GB RAM |
+|---|---|---|
+| Wan 2.1 1.3B T2V / Fun I2V | Wan 2.1 1.3B | minutes per clip, 480p |
+| Wan 2.2 5B T2V / I2V | Wan 2.2 5B (few LoRAs exist) | tens of minutes, 720p (+1080p upscale) |
+| Wan 2.2 14B T2V / I2V, Lightning variants | Wan 14B (Wan 2.1 14B LoRAs load too) | Lightning: hours; full 40 steps: about 1.5 days (13.59) |
+| MiniMax H3 | none verified | hours; licence excludes EU, UK, US, South Korea |
+
+Wan 2.2 14B text to video (`wan22-14b-t2v`, `wan22-14b-t2v-lightning`) follows ComfyUI's `video_wan2_2_14B_t2v` template (comfyui-workflow-templates 0.11.96: shift 5, euler/simple, experts swapping halfway). It needs, from Comfy-Org/Wan_2.2_ComfyUI_Repackaged, `diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors` and `wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors` (14.3 GB each), plus for Lightning `loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` and `..._low_noise.safetensors` (1.2 GB each). The text encoder and VAE are the ones the 14B I2V workflow already uses. The studio shows the exact download message for anything ComfyUI does not list.
+
+**LoRA compatibility.** A LoRA only works on the architecture it was trained for. ComfyUI quietly skips keys that do not match, so an SDXL, Z-Image or Wan 1.3B LoRA "loads" into Wan 14B and changes nothing. The studio therefore:
+- reads each LoRA's safetensors header (tensor names and shapes, plus training metadata) through `GET /artifix/lora_info`, a read-only route in the Artifix ComfyUI node (`comfyui/artifix_nodes`; update your copy). Without the node it falls back to ComfyUI's own `/view_metadata` (metadata only), then to the file name;
+- refuses a submission whose LoRA is known to be another architecture (shapes, metadata or your override), and accepts unverified ones with a warning on the job;
+- puts character LoRAs on **both** Wan 2.2 14B experts (high and low noise). Before 13.60 only the high-noise expert got them;
+- applies a character preset's model and LoRAs only to workflows of the same architecture (set it in the preset's Architecture field; older presets fall back to their model file name).
+
+The **LoRA library** panel lists every LoRA, what was detected and how, and lets you set an architecture override, trigger words, a default strength and notes. These live in `.data/local-gpu/lora-library.json`; the LoRA files are never opened for writing. To use a character trained for images in video, train a Wan LoRA of the target size (musubi-tuner or AI Toolkit on 15–40 clips or images of the same fictional adult character), or generate the character's image with its image LoRA and animate it with **Animate** (image to video keeps the face from the start frame).
+
+**Batches.** "Seeds per prompt" × "Prompt variations" (one per line, appended to the prompt) become separate jobs, up to 48. Fixed seeds count up from the seed (or from the character's seed), so variations are comparable seed for seed. A failed job never reruns its finished siblings. Each batch can be canceled, retried (failed and canceled jobs only) or exported as a whole. Before queueing, the studio checks free disk under `LOCAL_GPU_DATA_DIR`: about 400 MB per video job and 40 MB per image, plus 2 GB reserve.
+
+**Queue and progress.** One prompt sits in ComfyUI at a time (`LOCAL_GPU_MAX_IN_FLIGHT`, default 1, up to 4 for multi-GPU servers). Waiting jobs show their place in line. The running job shows ComfyUI's own progress from its WebSocket: the sampler step (for example "step 12/40") and nodes done. If ComfyUI restarts and loses a prompt, the job fails after three checks with a retry message instead of showing "running" forever. Out-of-memory, missing-file and missing-node errors are rewritten into what to change. Every output is checked before it counts: a PNG signature, the MP4 `ftyp` box, then a full ffmpeg decode of the video. A corrupt file fails the job, which can be retried.
+
+**Export.** **Download** saves one file as `artifix-<workflow>-<seed>-<job>-<file>`. **Export** copies a job's (or a batch's) outputs under the same unique names to `LOCAL_GPU_EXPORT_DIR` (default `.data/local-gpu/exports`) and never overwrites.
+
+**Presets.** Scene presets save the prompt, negative, motion, camera and size/frames/fps/steps/CFG from the Generate form, and load them back (switching to the saved workflow). Characters stay the model + LoRA + face part.
+
+**Adult content.** Allowed only for fictional adults, under the rules at the top of this page. Every prompt, motion line, variation, preset, trigger word and LoRA file name passes the minor filter, and images to animate keep their attestation. The base models were not trained for explicit material: results vary by model and often need a community LoRA of the exact architecture, which Artifix does not supply. Check each model's and LoRA's licence and the rules of the platform you publish on.
+
+**Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.60 workflow.

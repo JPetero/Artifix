@@ -2,9 +2,11 @@ import { randomInt, randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
+import { detectFromName, type Architecture } from "./lora-compat"
 import type { Attestation } from "./submission"
 import {
   WORKFLOWS,
+  workflowArchitecture,
   type ModelSource,
   type WorkflowId,
   type WorkflowParams,
@@ -27,6 +29,8 @@ export type Character = {
   name: string
   /** The model family the model and LoRAs belong to. */
   modelSource: ModelSource
+  /** The exact architecture (decision 13.60); older presets lack it. */
+  architecture?: Architecture
   model?: string
   loras: { name: string; strength: number }[]
   /** Face reference: the ComfyUI input name, plus its attestation. */
@@ -63,9 +67,19 @@ export function seedFor(
     : policy.seed + pick(Math.max(1, policy.count))
 }
 
+/** A character's architecture: declared, else from its loader and model. */
+export function characterArchitecture(character: Character): Architecture {
+  if (character.architecture) return character.architecture
+  if (character.modelSource === "checkpoints") return "sdxl"
+  if (character.modelSource === "gguf") return "flux"
+  return detectFromName(character.model ?? "")?.architecture ?? "unknown"
+}
+
 /**
  * Merges a character into a submission. The model and LoRAs apply only to
- * workflows of the same model family (an SDXL LoRA cannot load into Wan);
+ * workflows of the same architecture (an SDXL LoRA cannot load into Wan, a
+ * Wan 1.3B LoRA not into Wan 14B; decision 13.60); an unknown one falls
+ * back to the loader family and the per-LoRA check at submit;
  * prompts, seed policy and sampler settings apply everywhere, long-form
  * clips included. The face reference fills the image of workflows that take
  * a face/reference image when the form has none.
@@ -77,7 +91,14 @@ export function applyCharacter(
   pick?: (n: number) => number
 ): { params: Partial<WorkflowParams>; faceUsed: boolean } {
   const spec = WORKFLOWS[workflow]
-  const sameFamily = spec.modelSource === character.modelSource
+  const own = characterArchitecture(character)
+  const target = workflowArchitecture(
+    workflow,
+    character.model ?? input.model ?? spec.defaults.model
+  )
+  const sameFamily =
+    spec.modelSource === character.modelSource &&
+    (own === "unknown" || own === target)
   const join = (a: string | undefined, b: string | undefined) =>
     [a, b]
       .map((v) => v?.trim())

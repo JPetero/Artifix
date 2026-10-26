@@ -11,7 +11,10 @@ import wanT2v from "./templates/wan-t2v.json" with { type: "json" }
 import wan22I2v from "./templates/wan22-i2v.json" with { type: "json" }
 import wan22T2v from "./templates/wan22-t2v.json" with { type: "json" }
 import wan22I2v14b from "./templates/wan22-14b-i2v.json" with { type: "json" }
+import wan22T2v14b from "./templates/wan22-14b-t2v.json" with { type: "json" }
 import zImage from "./templates/z-image-t2i.json" with { type: "json" }
+
+import { modelArchitecture, type Architecture } from "./lora-compat"
 
 /**
  * Bundled ComfyUI workflows in API format (the JSON "Save (API)" exports),
@@ -39,6 +42,8 @@ export type WorkflowId =
   | "qwen-edit"
   | "wan22-14b-i2v"
   | "wan22-14b-i2v-lightning"
+  | "wan22-14b-t2v"
+  | "wan22-14b-t2v-lightning"
   | "minimax-h3-t2v"
   | "minimax-h3-i2v"
   | "upscale"
@@ -90,12 +95,22 @@ type WorkflowSpec = {
   faceReference: boolean
   /** Where a LoRA attaches: the model output and (SDXL) the CLIP output. */
   lora: { node: string; clip: boolean }
+  /**
+   * More model loaders that take the same LoRAs (Wan 2.2 14B: the low-noise
+   * expert, which draws the fine detail and identity, decision 13.60).
+   */
+  loraAlso?: string[]
+  /** The model architecture, for LoRA compatibility (decision 13.60). */
+  architecture: {
+    family: "sdxl" | "flux" | "wan" | "z-image" | "qwen-image" | "minimax-h3"
+    default: Architecture
+  }
   /** The hires pass (applyRefine); defaults to the FaceDetailer flag. */
   refine?: boolean
   /** True when the FaceDetailer pass can run (SDXL image workflows). */
   faceDetail: boolean
   /** Wan 2.2 14B: the lightx2v 4-step LoRA on both experts (decision 13.59). */
-  lightning?: boolean
+  lightning?: { high: string; low: string }
   /** True when the 1080p frame upscale can run (Wan 2.2 video). */
   upscale1080?: boolean
   /** Frame grid when not Wan's 4n+1 (offset + step·k, up to max). */
@@ -231,6 +246,18 @@ const WAN22_14B_DEFAULTS: Partial<WorkflowParams> = {
   model: "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
 }
 
+/** The Lightning LoRA files (Comfy-Org Wan 2.2 repackage, 1.2 GB each). */
+export const LIGHTNING_LORAS = {
+  high: "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+  low: "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+}
+
+/** The text-to-video pair from the video_wan2_2_14B_t2v template (13.60). */
+export const T2V_LIGHTNING_LORAS = {
+  high: "wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors",
+  low: "wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors",
+}
+
 export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
   "sdxl-t2i": {
     id: "sdxl-t2i",
@@ -241,6 +268,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     modelKey: "checkpoint",
     faceReference: false,
     lora: { node: "4", clip: true },
+    architecture: { family: "sdxl", default: "sdxl" },
     faceDetail: true,
     defaults: SDXL_DEFAULTS,
   },
@@ -254,6 +282,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "referenceImage",
     faceReference: true,
     lora: { node: "4", clip: true },
+    architecture: { family: "sdxl", default: "sdxl" },
     faceDetail: true,
     defaults: { ...SDXL_DEFAULTS, denoise: 0.55 },
   },
@@ -267,6 +296,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "referenceImage",
     faceReference: true,
     lora: { node: "4", clip: true },
+    architecture: { family: "sdxl", default: "sdxl" },
     faceDetail: true,
     defaults: { ...SDXL_DEFAULTS, faceWeight: 0.85 },
   },
@@ -279,6 +309,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     modelKey: "unet",
     faceReference: false,
     lora: { node: "1", clip: false },
+    architecture: { family: "flux", default: "flux" },
     faceDetail: false,
     defaults: {
       width: 1024,
@@ -300,6 +331,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     modelKey: "videoModel",
     faceReference: false,
     lora: { node: "37", clip: false },
+    architecture: { family: "wan", default: "wan21-1.3b" },
     faceDetail: false,
     defaults: { ...WAN_DEFAULTS, model: "wan2.1_t2v_1.3B_fp16.safetensors" },
   },
@@ -313,6 +345,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "startImage",
     faceReference: true,
     lora: { node: "37", clip: false },
+    architecture: { family: "wan", default: "wan21-1.3b" },
     faceDetail: false,
     defaults: {
       ...WAN_DEFAULTS,
@@ -328,6 +361,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     modelKey: "videoModel",
     faceReference: false,
     lora: { node: "37", clip: false },
+    architecture: { family: "wan", default: "wan22-5b" },
     faceDetail: false,
     upscale1080: true,
     defaults: WAN22_DEFAULTS,
@@ -342,6 +376,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "startImage",
     faceReference: true,
     lora: { node: "37", clip: false },
+    architecture: { family: "wan", default: "wan22-5b" },
     faceDetail: false,
     upscale1080: true,
     defaults: WAN22_DEFAULTS,
@@ -355,6 +390,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     modelKey: "unet",
     faceReference: false,
     lora: { node: "66", clip: false },
+    architecture: { family: "z-image", default: "z-image" },
     faceDetail: false,
     refine: true,
     size: { step: 16, max: 2048 },
@@ -370,6 +406,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "referenceImage",
     faceReference: true,
     lora: { node: "161", clip: false },
+    architecture: { family: "qwen-image", default: "qwen-image" },
     faceDetail: false,
     refine: false,
     defaults: QWEN_EDIT_DEFAULTS,
@@ -384,6 +421,8 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "startImage",
     faceReference: true,
     lora: { node: "95", clip: false },
+    loraAlso: ["96"],
+    architecture: { family: "wan", default: "wan-14b" },
     faceDetail: false,
     upscale1080: true,
     defaults: WAN22_14B_DEFAULTS,
@@ -398,12 +437,57 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "startImage",
     faceReference: true,
     lora: { node: "95", clip: false },
+    loraAlso: ["96"],
+    architecture: { family: "wan", default: "wan-14b" },
     faceDetail: false,
     upscale1080: true,
-    lightning: true,
+    lightning: LIGHTNING_LORAS,
     // The official template's Lightning settings: 4 steps, CFG 1, the
     // experts swapping after step 2 (halfSteps).
     defaults: { ...WAN22_14B_DEFAULTS, steps: 4, cfg: 1 },
+  },
+  "wan22-14b-t2v": {
+    id: "wan22-14b-t2v",
+    label: "Wan 2.2 14B text to video (best realism, ~5 s, slow on 8 GB)",
+    output: "video",
+    template: wan22T2v14b as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    faceReference: false,
+    lora: { node: "95", clip: false },
+    loraAlso: ["96"],
+    architecture: { family: "wan", default: "wan-14b" },
+    faceDetail: false,
+    upscale1080: true,
+    // ComfyUI's video_wan2_2_14B_t2v template (workflow templates 0.11.96):
+    // shift 5, euler / simple, experts swapping halfway; without its 4-step
+    // LoRA, 40 steps at CFG 3.5 as for 14B I2V (13.54).
+    defaults: {
+      ...WAN22_14B_DEFAULTS,
+      model: "wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors",
+    },
+  },
+  "wan22-14b-t2v-lightning": {
+    id: "wan22-14b-t2v-lightning",
+    label: "Wan 2.2 14B text to video, Lightning 4-step (hours, not days)",
+    output: "video",
+    template: wan22T2v14b as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "videoModel",
+    faceReference: false,
+    lora: { node: "95", clip: false },
+    loraAlso: ["96"],
+    architecture: { family: "wan", default: "wan-14b" },
+    faceDetail: false,
+    upscale1080: true,
+    lightning: T2V_LIGHTNING_LORAS,
+    // The template as shipped: 4 steps, CFG 1, the experts swapping after 2.
+    defaults: {
+      ...WAN22_14B_DEFAULTS,
+      steps: 4,
+      cfg: 1,
+      model: "wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors",
+    },
   },
   "minimax-h3-t2v": {
     id: "minimax-h3-t2v",
@@ -414,6 +498,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     modelKey: "videoModel",
     faceReference: false,
     lora: { node: "1", clip: false },
+    architecture: { family: "minimax-h3", default: "minimax-h3" },
     faceDetail: false,
     upscale1080: true,
     frameGrid: H3_FRAMES,
@@ -430,6 +515,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "startImage",
     faceReference: true,
     lora: { node: "1", clip: false },
+    architecture: { family: "minimax-h3", default: "minimax-h3" },
     faceDetail: false,
     upscale1080: true,
     frameGrid: H3_FRAMES,
@@ -446,6 +532,7 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     imageKey: "sourceImage",
     faceReference: true,
     lora: { node: "2", clip: true },
+    architecture: { family: "sdxl", default: "sdxl" },
     faceDetail: false,
     defaults: {
       ...SDXL_DEFAULTS,
@@ -461,6 +548,20 @@ export const WORKFLOW_IDS = Object.keys(WORKFLOWS) as WorkflowId[]
 
 export function isWorkflowId(value: unknown): value is WorkflowId {
   return typeof value === "string" && value in WORKFLOWS
+}
+
+/** The architecture of `id` running `model` (a Wan file name sets its size). */
+export function workflowArchitecture(
+  id: WorkflowId,
+  model?: string
+): Architecture {
+  const { family, default: fallback } = WORKFLOWS[id].architecture
+  return modelArchitecture(family, fallback, model)
+}
+
+/** Wan 2.2 workflows (a Wan 2.1 I2V LoRA's image attention has no target). */
+export function isWan22(id: WorkflowId): boolean {
+  return id.startsWith("wan22")
 }
 
 const BASE_DEFAULTS: WorkflowParams = {
@@ -672,14 +773,20 @@ export function buildWorkflow(
   if (spec.imageKey) values[spec.imageKey] = params.image ?? ""
   const filled = fillTemplate(spec.template, values)
   let out = filled
-  let target = spec.lora
-  for (const [i, lora] of (params.loras ?? []).entries()) {
-    const node = `lora${i}`
-    out = applyLora(out, target, lora, node)
-    target = { node, clip: spec.lora.clip }
+  // The same LoRA chain after every model loader that takes it.
+  for (const [t, loader] of [
+    spec.lora.node,
+    ...(spec.loraAlso ?? []),
+  ].entries()) {
+    let target = { node: loader, clip: spec.lora.clip }
+    for (const [i, lora] of (params.loras ?? []).entries()) {
+      const node = t === 0 ? `lora${i}` : `lora${i}_${loader}`
+      out = applyLora(out, target, lora, node)
+      target = { node, clip: spec.lora.clip }
+    }
   }
   if (params.refine) out = applyRefine(out, params)
-  if (spec.lightning) out = applyLightning(out)
+  if (spec.lightning) out = applyLightning(out, spec.lightning)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
@@ -735,18 +842,15 @@ export function applyRefine(
   return out
 }
 
-/** The Lightning LoRA files (Comfy-Org Wan 2.2 repackage, 1.2 GB each). */
-export const LIGHTNING_LORAS = {
-  high: "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
-  low: "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
-}
-
 /**
  * Wan 2.2 14B Lightning (decision 13.59), as ComfyUI's official
- * video_wan2_2_14B_i2v template wires it: a LoraLoaderModelOnly (strength 1)
- * between each expert's loader and its ModelSamplingSD3.
+ * video_wan2_2_14B_i2v / _t2v templates wire it: a LoraLoaderModelOnly
+ * (strength 1) between each expert's loader and its ModelSamplingSD3.
  */
-export function applyLightning(workflow: ApiWorkflow): ApiWorkflow {
+export function applyLightning(
+  workflow: ApiWorkflow,
+  loras: { high: string; low: string } = LIGHTNING_LORAS
+): ApiWorkflow {
   const out: ApiWorkflow = structuredClone(workflow)
   // 104 / 103 are the high- and low-noise ModelSamplingSD3 nodes; anything
   // already between them and the loaders (a character LoRA) stays in front.
@@ -762,8 +866,8 @@ export function applyLightning(workflow: ApiWorkflow): ApiWorkflow {
     }
     out[sampling]!.inputs.model = [id, 0]
   }
-  wire("104", LIGHTNING_LORAS.high, "lightning_high")
-  wire("103", LIGHTNING_LORAS.low, "lightning_low")
+  wire("104", loras.high, "lightning_high")
+  wire("103", loras.low, "lightning_low")
   return out
 }
 
@@ -1072,30 +1176,54 @@ export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
     WAN_TEXT,
     WAN21_VAE,
   ],
-  // The full 14B set plus the two Lightning LoRAs (13.59).
+  // The full 14B set plus the two Lightning LoRAs (13.59, 13.60).
   get "wan22-14b-i2v-lightning"() {
-    return [
-      ...(REQUIRED_FILES["wan22-14b-i2v"] ?? []),
-      file(
-        "LoraLoaderModelOnly",
-        "lora_name",
-        LIGHTNING_LORAS.high,
-        "loras",
-        "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras",
-        1.2
-      ),
-      file(
-        "LoraLoaderModelOnly",
-        "lora_name",
-        LIGHTNING_LORAS.low,
-        "loras",
-        "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras",
-        1.2
-      ),
-    ]
+    return withLightning("wan22-14b-i2v", LIGHTNING_LORAS)
   },
+  get "wan22-14b-t2v-lightning"() {
+    return withLightning("wan22-14b-t2v", T2V_LIGHTNING_LORAS)
+  },
+  "wan22-14b-t2v": [
+    file(
+      "UNETLoader",
+      "unet_name",
+      "wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors",
+      "diffusion_models",
+      "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models",
+      14.3
+    ),
+    file(
+      "UNETLoader",
+      "unet_name",
+      "wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors",
+      "diffusion_models",
+      "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models",
+      14.3
+    ),
+    WAN_TEXT,
+    WAN21_VAE,
+  ],
   "minimax-h3-t2v": H3_FILES,
   "minimax-h3-i2v": H3_FILES,
+}
+
+function withLightning(
+  base: WorkflowId,
+  loras: { high: string; low: string }
+): RequiredFile[] {
+  return [
+    ...(REQUIRED_FILES[base] ?? []),
+    ...[loras.high, loras.low].map((name) =>
+      file(
+        "LoraLoaderModelOnly",
+        "lora_name",
+        name,
+        "loras",
+        "Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras",
+        1.2
+      )
+    ),
+  ]
 }
 
 /** Files ComfyUI does not list yet, with a download message. */

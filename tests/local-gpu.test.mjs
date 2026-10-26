@@ -462,7 +462,9 @@ test("runner: a job runs to a labeled local PNG; cancel and retry", async () => 
     outputs: [],
     labelVisible: false,
   })
-  for (let i = 0; i < 4; i++) await runner.tick()
+  // One prompt in ComfyUI at a time (13.60): the requeued job runs first.
+  for (let i = 0; i < 10 && (await store.get(failing.id)).status !== "failed"; i++)
+    await runner.tick()
   const failed = await store.get(failing.id)
   assert.equal(failed.status, "failed")
   assert.match(failed.error, /mock failure/)
