@@ -46,3 +46,6 @@ yarn-error.log*
 
 # local editor/agent settings
 /.claude/
+
+.vercel
+.env*
