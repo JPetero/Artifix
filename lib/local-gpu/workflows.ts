@@ -735,6 +735,82 @@ export function applyRefine(
   return out
 }
 
+/**
+ * LoRA compatibility (decision 13.60). A LoRA only works with the model
+ * family it was trained on: a Z-Image character LoRA cannot drive Wan video.
+ * Families come from the workflow and from the LoRA file name (our trained
+ * LoRAs are named `<character>_zimage_v<n>`); an unknown name is allowed
+ * with a warning.
+ */
+export type ModelFamily =
+  | "sdxl"
+  | "flux"
+  | "wan21"
+  | "wan22-5b"
+  | "wan22-14b"
+  | "zimage"
+  | "qwen-image"
+  | "h3"
+
+export const WORKFLOW_FAMILY: Record<WorkflowId, ModelFamily | null> = {
+  "sdxl-t2i": "sdxl",
+  "sdxl-i2i": "sdxl",
+  "sdxl-faceid": "sdxl",
+  "flux-gguf": "flux",
+  "wan-t2v": "wan21",
+  "wan-i2v": "wan21",
+  "wan22-t2v": "wan22-5b",
+  "wan22-i2v": "wan22-5b",
+  "z-image": "zimage",
+  "qwen-edit": "qwen-image",
+  "wan22-14b-i2v": "wan22-14b",
+  "wan22-14b-i2v-lightning": "wan22-14b",
+  "minimax-h3-t2v": "h3",
+  "minimax-h3-i2v": "h3",
+  upscale: null,
+}
+
+const FAMILY_NAMES: Record<ModelFamily, string> = {
+  sdxl: "SDXL / RealVisXL",
+  flux: "Flux",
+  wan21: "Wan 2.1",
+  "wan22-5b": "Wan 2.2 5B",
+  "wan22-14b": "Wan 2.2 14B",
+  zimage: "Z-Image",
+  "qwen-image": "Qwen Image",
+  h3: "MiniMax H3",
+}
+
+export function loraFamily(name: string): ModelFamily | null {
+  const n = name.toLowerCase()
+  if (/z[-_ ]?image/.test(n)) return "zimage"
+  if (/minimax|(^|[^a-z])h3([^a-z0-9]|$)/.test(n)) return "h3"
+  if (/qwen/.test(n)) return "qwen-image"
+  if (/wan[-_ ]?2\.?2.*14b|i2v_lightx2v|wan22[-_]?14b/.test(n))
+    return "wan22-14b"
+  if (/wan[-_ ]?2\.?2|ti2v/.test(n)) return "wan22-5b"
+  if (/wan[-_ ]?2\.?1/.test(n)) return "wan21"
+  if (/flux/.test(n)) return "flux"
+  if (/sdxl|realvis|(^|[^a-z])xl([^a-z]|$)/.test(n)) return "sdxl"
+  return null
+}
+
+/** Null when fine (or unknown); otherwise a message with the way forward. */
+export function loraMismatch(
+  workflow: WorkflowId,
+  lora: string
+): string | null {
+  const want = WORKFLOW_FAMILY[workflow]
+  const have = loraFamily(lora)
+  if (!want || !have || want === have) return null
+  const hint =
+    have === "zimage" &&
+    (want === "wan22-14b" || want === "wan22-5b" || want === "h3")
+      ? " For a video of this character, make the photo with Z-Image and this LoRA, then animate that photo with Wan 2.2 14B."
+      : ""
+  return `${lora} is a ${FAMILY_NAMES[have]} LoRA; it does not work with ${FAMILY_NAMES[want]}.${hint}`
+}
+
 /** The Lightning LoRA files (Comfy-Org Wan 2.2 repackage, 1.2 GB each). */
 export const LIGHTNING_LORAS = {
   high: "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",

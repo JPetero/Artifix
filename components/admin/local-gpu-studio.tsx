@@ -51,7 +51,7 @@ type Status = {
 
 type Job = {
   id: string
-  kind: "single" | "longform"
+  kind: "single" | "longform" | "batch"
   workflow: string
   status: string
   error?: string
@@ -495,6 +495,11 @@ export function LocalGpuStudio({
   const [status, setStatus] = useState<Status>({})
   const [jobs, setJobs] = useState<Job[]>([])
   const [workflowId, setWorkflowId] = useState(workflows[0]!.id)
+  const [batchWorkflowId, setBatchWorkflowId] = useState(
+    (workflows.find((w) => w.id === "z-image") ?? workflows[0]!).id
+  )
+  const batchWorkflow =
+    workflows.find((w) => w.id === batchWorkflowId) ?? workflows[0]!
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const workflow = workflows.find((w) => w.id === workflowId) ?? workflows[0]!
@@ -634,9 +639,12 @@ export function LocalGpuStudio({
             <textarea name="prompt" required className={TEXTAREA} />
           </Field>
           <Field label="Negative prompt">
+            {/* Each model's tuned negative (13.60): a generic default here
+                used to replace e.g. RealVisXL's realism negative. */}
             <textarea
+              key={workflow.id}
               name="negative"
-              defaultValue="lowres, blurry, watermark, text, deformed"
+              defaultValue={String(workflow.defaults.negative ?? "")}
               className={TEXTAREA}
             />
           </Field>
@@ -660,6 +668,84 @@ export function LocalGpuStudio({
           <div>
             <button type="submit" disabled={busy} className={PRIMARY}>
               Queue job
+            </button>
+          </div>
+        </form>
+      </Panel>
+
+      <Panel title="Batch production (overnight)">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => void submit(e, "batch")}
+        >
+          <p className="text-sm text-muted-foreground">
+            One prompt per line; each line runs as several variations with
+            different seeds, one job at a time on this PC. A failed variation is
+            skipped and the rest carry on; Retry redoes only the failed ones.
+            Ask the assistant for a list of prompts for your character.
+          </p>
+          <Field label="Workflow">
+            <select
+              name="workflow"
+              value={batchWorkflowId}
+              onChange={(event) => setBatchWorkflowId(event.target.value)}
+              className={FIELD}
+            >
+              {workflows.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {status.missing?.[batchWorkflow.id] ? (
+            <p className="text-sm text-[#f5b94a]">
+              {status.missing[batchWorkflow.id]}
+            </p>
+          ) : null}
+          <Field label="Prompts (one per line)">
+            <textarea name="prompts" required rows={5} className={TEXTAREA} />
+          </Field>
+          <Field label="Negative prompt">
+            <textarea
+              key={batchWorkflow.id}
+              name="negative"
+              defaultValue={String(batchWorkflow.defaults.negative ?? "")}
+              className={TEXTAREA}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Field label="Variations per prompt">
+              <input
+                name="variations"
+                type="number"
+                min={1}
+                max={20}
+                defaultValue="4"
+                className={FIELD}
+              />
+            </Field>
+            <Field label="Model">
+              <ModelSelect
+                key={batchWorkflow.id}
+                name="model"
+                options={models?.[batchWorkflow.modelSource]}
+                fallback={String(batchWorkflow.defaults.model ?? "")}
+              />
+            </Field>
+          </div>
+          <LoraAndLabel
+            loras={models?.loras}
+            characters={characters}
+            faceDetailer={status.faceDetailer}
+          />
+          {batchWorkflow.needsImage ? (
+            <ImageUpload attestation={attestation} />
+          ) : null}
+          <Settings key={batchWorkflow.id} workflow={batchWorkflow} />
+          <div>
+            <button type="submit" disabled={busy} className={PRIMARY}>
+              Queue batch
             </button>
           </div>
         </form>
@@ -769,7 +855,12 @@ export function LocalGpuStudio({
                     <span className="text-muted-foreground">
                       {job.kind === "longform"
                         ? `clip ${done}/${job.steps.length}`
-                        : `${done}/${job.steps.length}`}
+                        : job.kind === "batch"
+                          ? `${done}/${job.steps.length} variations` +
+                            (job.steps.some((s) => s.status === "failed")
+                              ? `, ${job.steps.filter((s) => s.status === "failed").length} failed`
+                              : "")
+                          : `${done}/${job.steps.length}`}
                     </span>
                     <span className="truncate text-muted-foreground">
                       {job.params.prompt}

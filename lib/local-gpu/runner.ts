@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { extname, join } from "node:path"
 
 import {
@@ -126,7 +126,7 @@ export function createRunner(deps: {
       prompt: step.prompt,
       model: step.model ?? job.params.model,
       image,
-      seed: job.params.seed + index,
+      seed: step.seed ?? job.params.seed + index,
     })
     const promptId = await client.submit(
       buildWorkflow(step.workflow, params, `${job.id}-${index}`),
@@ -165,18 +165,60 @@ export function createRunner(deps: {
               dir,
               base,
               job.labelVisible,
-              job.kind === "single"
+              job.kind !== "longform"
             )
+      // A missing, empty or garbled file is a failed run, not a finished one.
+      if (!(await isValidMedia(join(dir, saved.name))))
+        throw new Error(`Output ${saved.name} is missing or corrupt.`)
       drawn &&= saved.drawn
       outputs.push(saved.name)
       if (job.kind === "longform") break
     }
     await store.update(job.id, (j) => {
-      Object.assign(j.steps[index]!, { status: "done", outputs })
+      Object.assign(j.steps[index]!, {
+        status: "done",
+        outputs,
+        error: undefined,
+      })
       if (j.kind === "single") {
         j.outputs = outputs
         j.labelDrawn = j.labelVisible ? drawn : undefined
         j.status = "done"
+      }
+      if (j.kind === "batch") {
+        j.outputs = j.steps.flatMap((s) => s.outputs)
+        j.labelDrawn = j.labelVisible
+          ? drawn && j.labelDrawn !== false
+          : undefined
+      }
+    })
+  }
+
+  /** PNG signature or an MP4 "ftyp" box at the start of the file. */
+  async function isValidMedia(path: string): Promise<boolean> {
+    const info = await stat(path).catch(() => null)
+    if (!info || info.size < 16) return false
+    const head = (await readFile(path)).subarray(0, 16)
+    if (path.endsWith(".png"))
+      return head
+        .subarray(0, 8)
+        .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    if (path.endsWith(".mp4"))
+      return head.subarray(4, 8).toString("latin1") === "ftyp"
+    return true
+  }
+
+  /** A batch ends when no variation is waiting: done, or failed with a count. */
+  async function finishBatch(job: LocalGpuJob) {
+    const failed = job.steps.filter((s) => s.status === "failed").length
+    await store.update(job.id, (j) => {
+      j.outputs = j.steps.flatMap((s) => s.outputs)
+      if (failed) {
+        j.status = "failed"
+        j.error = `${failed} of ${j.steps.length} variations failed; retry redoes only those.`
+      } else {
+        j.status = "done"
+        j.error = undefined
       }
     })
   }
@@ -214,9 +256,16 @@ export function createRunner(deps: {
   }
 
   async function advance(job: LocalGpuJob) {
-    const index = job.steps.findIndex((s) => s.status !== "done")
+    // A batch skips variations that failed; the others carry on.
+    const index =
+      job.kind === "batch"
+        ? job.steps.findIndex(
+            (s) => s.status === "pending" || s.status === "submitted"
+          )
+        : job.steps.findIndex((s) => s.status !== "done")
     if (index === -1) {
       if (job.kind === "longform") await stitch(job)
+      if (job.kind === "batch") await finishBatch(job)
       return
     }
     const step = job.steps[index]!
@@ -238,6 +287,15 @@ export function createRunner(deps: {
           await store.update(job.id, (j) => {
             j.error = message
             if (unreachable) return
+            if (j.kind === "batch") {
+              // Only this variation fails; the next one runs on the next tick.
+              const step = j.steps.find(
+                (s) => s.status === "submitted" || s.status === "pending"
+              )
+              if (step)
+                Object.assign(step, { status: "failed", error: message })
+              return
+            }
             j.status = "failed"
             const step = j.steps.find((s) => s.status !== "done")
             if (step) step.status = "failed"

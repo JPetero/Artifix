@@ -2702,3 +2702,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `wan22-14b-i2v-lightning`, the official template's lightx2v 4-step LoRA on both experts (strength 1, 4 steps, CFG 1, experts swap after step 2), next to the full 40-step workflow; both get the 1080p upscale. The installer manifest includes the two LoRAs (1.2 GB each).
 - **Owner's choice:** Lightning for everyday clips (hours), full quality overnight, and 32–64 GB of RAM when funds allow (the models then stay in memory). Heavy jobs should not run at the same time on a 16 GB PC.
 - **Status:** Built; tested in code and against ComfyUI's validation.
+
+### 13.60 Batch production, LoRA compatibility, output checks
+
+- **Batch** (`kind: "batch"`, studio panel "Batch production (overnight)"): each prompt line × 1–20 variations (max 50 items), each step with its own seed (base + i·7919), one GPU job at a time. A failed variation is marked with its error and skipped; the job ends "done" or "failed: N of M variations failed", and retry redoes only failed or canceled variations, keeping finished files. Needs 5 GB free on the output drive.
+- **LoRA compatibility:** `WORKFLOW_FAMILY` and `loraFamily` (file-name tokens; trained LoRAs are named `<character>_zimage_v<n>`). A known mismatch is refused with the way forward (a Z-Image LoRA → make the photo with Z-Image, then animate it with Wan 2.2 14B); unknown names are allowed.
+- **Output integrity:** every saved file must be a real PNG (signature) or MP4 (`ftyp`), or the step fails.
+- **Fix:** the studio's negative-prompt box defaulted to a generic line that replaced each model's tuned negative (RealVisXL's realism negative included); it now shows the selected workflow's own negative.
+- **Assistant:** knows Lightning, batches and character LoRAs, and returns a `batch` block (one prompt per line) to paste into the panel.
+- **Scope:** fictional adults, non-explicit content (owner request for explicit generation declined, decisions log 2026-10-26).
+- **Status:** Built and tested (mock ComfyUI); a real Lightning render follows the LoRA training.

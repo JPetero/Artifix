@@ -26,7 +26,10 @@ export type AssistantCharacter = {
 
 export type LocalAiConfig = { url: string; model: string }
 
-export type PromptBlock = { kind: "photo" | "edit" | "video"; text: string }
+export type PromptBlock = {
+  kind: "photo" | "edit" | "video" | "batch"
+  text: string
+}
 
 type Source = Record<string, string | undefined>
 
@@ -45,7 +48,9 @@ const PIPELINE = `You are the Artifix Studio assistant. You run locally on the o
 THE TOOLS (Local GPU studio, all on the owner's own GPU, no credits):
 1. "Z-Image photo": creates the character's first hero photo from text. Photoreal people. A few minutes per photo.
 2. "Qwen Image Edit": takes the hero photo as the reference and puts the SAME person in a new scene, outfit or pose. This is how the character stays consistent.
-3. "Wan 2.2 14B photo to video": animates one of those photos into a ~5 s clip, then upscales to 1080p. About an hour or more per clip.
+3. "Wan 2.2 14B photo to video": animates one of those photos into a ~5 s clip, then upscales to 1080p. Two versions: "Lightning 4-step" (a few hours per clip, the everyday choice) and full quality (40 steps, best detail, more than a day on a 16 GB PC: run it overnight).
+6. "Batch production": one prompt per line, several variations each with different seeds, run overnight one at a time. Failed variations are skipped and retried alone. This is how to make a week of posts in one night.
+7. Character LoRA: a small model trained on one character's photos (trigger word like "mayaxr woman"). With it, short prompts give the same face every time. It works with Z-Image photos only; for video, make the photo with Z-Image + LoRA, then animate it.
 4. "MiniMax H3": video with sound (text or photo to video), very slow on small PCs. Not allowed for users in the EU, UK, US or South Korea.
 5. Long-form builder: chains ~5 s clips into videos up to ~20 minutes. Movie creator: idea -> scenes -> narration and captions. Clipper: cuts long talking videos into captioned short clips.
 Quality comes first: slower PCs take longer, never worse. More RAM or VRAM only makes jobs faster.
@@ -66,7 +71,7 @@ When you write prompts, put each one in its own fenced block labelled photo, edi
 \`\`\`photo
 ...
 \`\`\`
-One prompt per block. After the blocks, add at most three short tips.
+One prompt per block. For a batch, put all the prompts in ONE block labelled batch, one prompt per line (no numbering), ready to paste into Batch production. After the blocks, add at most three short tips.
 
 RULES YOU MUST FOLLOW:
 - Fictional adults only, who clearly look 21 or older. Refuse anything involving minors or anyone who could look underage.
@@ -89,7 +94,7 @@ ${character.prompt.trim() || "(empty: help the owner write one)"}${
 /** Fenced ```photo / ```edit / ```video blocks from a reply. */
 export function extractPrompts(reply: string): PromptBlock[] {
   const blocks: PromptBlock[] = []
-  const pattern = /```(photo|edit|video)\s*\n([\s\S]*?)```/gi
+  const pattern = /```(photo|edit|video|batch)\s*\n([\s\S]*?)```/gi
   for (const match of reply.matchAll(pattern)) {
     const text = match[2]!.trim()
     if (text)

@@ -23,13 +23,17 @@ export type JobStep = {
   image?: string
   /** Overrides the job model (long-form: clip 1 text to video). */
   model?: string
+  /** Batch variations: this step's own seed (13.60). */
+  seed?: number
+  /** Why this step failed (batch jobs carry on past it). */
+  error?: string
   /** Local file names under the job folder. */
   outputs: string[]
 }
 
 export type LocalGpuJob = {
   id: string
-  kind: "single" | "longform"
+  kind: "single" | "longform" | "batch"
   workflow: WorkflowId
   params: WorkflowParams
   status: JobStatus

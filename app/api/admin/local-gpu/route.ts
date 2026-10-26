@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, statfs, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { NextResponse } from "next/server"
@@ -35,6 +35,7 @@ import {
 import {
   FACE_DETAIL_NODES,
   isWorkflowId,
+  loraMismatch,
   missingFiles,
   missingNodes,
   resolveParams,
@@ -160,10 +161,12 @@ export async function POST(request: Request) {
     const ok = await runtime.characters.remove(text(form, "id"))
     return ok ? NextResponse.json({ ok }) : fail(404, "Unknown character.")
   }
-  if (action !== "submit" && action !== "longform")
+  if (action !== "submit" && action !== "longform" && action !== "batch")
     return fail(400, "Unknown action.")
 
   const longform = action === "longform"
+  // Batch (13.60): every prompt line × variations, each with its own seed.
+  const batch = action === "batch"
   // Long-form family: Wan 2.2 by default (quality first, 13.50), or H3.
   const familyValue = text(form, "videoFamily") || "wan22"
   if (longform && !isLongFormFamily(familyValue))
@@ -178,11 +181,12 @@ export async function POST(request: Request) {
     ? await runtime.characters.get(characterId)
     : undefined
   if (characterId && !character) return fail(400, "Unknown character.")
-  let prompts = longform
-    ? text(form, "prompts")
-        .split(/\r?\n/)
-        .filter((p) => p.trim())
-    : [text(form, "prompt")]
+  let prompts =
+    longform || batch
+      ? text(form, "prompts")
+          .split(/\r?\n/)
+          .filter((p) => p.trim())
+      : [text(form, "prompt")]
   if (character)
     prompts = prompts.map((p) =>
       [character.prompt, p].filter(Boolean).join(", ")
@@ -226,6 +230,18 @@ export async function POST(request: Request) {
   }
 
   const loraName = text(form, "lora")
+  const loraProblem = loraName
+    ? loraMismatch(longform ? workflowValue : checkWorkflow, loraName)
+    : null
+  if (loraProblem) return fail(400, loraProblem)
+  if (batch || longform) {
+    const free = await freeBytes(runtime.store.dataDir)
+    if (free !== null && free < MIN_FREE_BYTES)
+      return fail(
+        507,
+        `Only ${(free / 1e9).toFixed(1)} GB free on the output drive; free at least 5 GB before a batch.`
+      )
+  }
   let input: Partial<WorkflowParams> = {
     prompt: text(form, "prompt"),
     negative: text(form, "negative"),
@@ -294,6 +310,27 @@ export async function POST(request: Request) {
       crossfade: plan.crossfade,
       clipSeconds: plan.clipSeconds,
     }
+  } else if (batch) {
+    const variations = Math.round(
+      Math.min(20, Math.max(1, num(form, "variations") ?? 4))
+    )
+    if (prompts.length * variations > MAX_BATCH)
+      return fail(
+        400,
+        `Keep a batch to ${MAX_BATCH} items (prompts × variations).`
+      )
+    steps = prompts.flatMap((prompt, p) =>
+      Array.from({ length: variations }, (_, v) => ({
+        index: p * variations + v,
+        workflow: workflowValue,
+        prompt,
+        // Seeds spread far apart so variations really differ.
+        seed: params.seed + (p * variations + v) * 7919,
+        status: "pending" as const,
+        image: comfyImage,
+        outputs: [],
+      }))
+    )
   } else {
     steps = [
       {
@@ -307,7 +344,7 @@ export async function POST(request: Request) {
     ]
   }
   const job = await runtime.store.add({
-    kind: longform ? "longform" : "single",
+    kind: longform ? "longform" : batch ? "batch" : "single",
     workflow: checkWorkflow,
     params,
     steps,
@@ -321,6 +358,20 @@ export async function POST(request: Request) {
   })
   ensureLocalGpuWorker(runtime)
   return NextResponse.json({ job })
+}
+
+const MAX_BATCH = 50
+const MIN_FREE_BYTES = 5e9
+
+/** Free bytes on the drive holding the job folder; null when unknown. */
+async function freeBytes(dir: string): Promise<number | null> {
+  try {
+    await mkdir(dir, { recursive: true })
+    const info = await statfs(dir)
+    return info.bavail * info.bsize
+  } catch {
+    return null
+  }
 }
 
 function uploadedFile(form: FormData): File | null {
