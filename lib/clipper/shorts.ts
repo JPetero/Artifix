@@ -116,7 +116,19 @@ export const SHORT_DEFAULTS: ShortOptions = {
 const HOOK_WORDS =
   /\b(wait|what|why|how|never|insane|crazy|unbelievable|best|worst|secret|truth|look|watch|oh|damn|shit|no way|seriously|really)\b/i
 
-const FILLERS = new Set(["um", "umm", "uh", "uhh", "uhm", "erm", "er", "ah", "hmm", "mm", "mhm"])
+const FILLERS = new Set([
+  "um",
+  "umm",
+  "uh",
+  "uhh",
+  "uhm",
+  "erm",
+  "er",
+  "ah",
+  "hmm",
+  "mm",
+  "mhm",
+])
 
 /** "Um,", "Uh…": filler sounds an editor removes (not "like", which carries meaning). */
 export function isFiller(word: string): boolean {
@@ -124,7 +136,9 @@ export function isFiller(word: string): boolean {
 }
 
 const STOP = new Set(
-  "the a an and or but so to of in on at for with is are was were be been it this that these those i you he she we they me my your his her our their its im youre dont cant just very really then than there here what when who how why where do does did have has had will would can could should not no yes oh ok okay".split(" ")
+  "the a an and or but so to of in on at for with is are was were be been it this that these those i you he she we they me my your his her our their its im youre dont cant just very really then than there here what when who how why where do does did have has had will would can could should not no yes oh ok okay".split(
+    " "
+  )
 )
 
 /** Words worth emphasis: numbers, exclamations, ALL CAPS, long content words. */
@@ -132,7 +146,8 @@ export function isKeyword(word: string): boolean {
   const bare = word.replace(/[^A-Za-z0-9$%]/g, "")
   if (!bare) return false
   if (/\d/.test(bare) || /!$/.test(word.trim())) return true
-  if (bare.length >= 3 && bare === bare.toUpperCase() && /[A-Z]/.test(bare)) return true
+  if (bare.length >= 3 && bare === bare.toUpperCase() && /[A-Z]/.test(bare))
+    return true
   return bare.length >= 6 && !STOP.has(bare.toLowerCase())
 }
 
@@ -363,6 +378,12 @@ export type ShortArgsInput = {
   title: { textFile: string; fontFile: string } | null
   hasAudio: boolean
   fps: number
+  /**
+   * Pre-cut 1080p files, one per segment (`segmentProxyArgs`). Above 1080p
+   * every segment decoding the source at once ran a 16 GB PC out of memory
+   * (4K frames are ~12 MB each).
+   */
+  segmentInputs?: string[]
   /** Source frame size: every segment is scaled to one exact size. */
   source: { width: number; height: number }
   /** Transitions, effects and grade (13.57); none keeps plain cuts. */
@@ -374,6 +395,50 @@ export type ShortArgsInput = {
   /** Background music file and its level (0..1), or none. */
   music?: { file: string; volume: number } | null
   encoder?: Encoder
+}
+
+/** True when the source is bigger than 1080p and segments need pre-cuts. */
+export function needsProxies(source: {
+  width: number
+  height: number
+}): boolean {
+  return source.width * source.height > 1920 * 1080
+}
+
+/**
+ * One segment cut and scaled to the work frame, near-lossless (CRF 12):
+ * run one at a time before the edit, so only one big decoder is in memory.
+ */
+export function segmentProxyArgs(o: {
+  input: string
+  output: string
+  segment: Segment
+  source: { width: number; height: number }
+  hasAudio: boolean
+}): string[] {
+  const frame = workFrame(o.source)
+  return [
+    "-hide_banner",
+    "-y",
+    "-ss",
+    sec(o.segment.start),
+    "-t",
+    sec(o.segment.end - o.segment.start),
+    "-i",
+    o.input,
+    "-vf",
+    `scale=${frame.w}:${frame.h}:flags=lanczos`,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "12",
+    "-pix_fmt",
+    "yuv420p",
+    ...(o.hasAudio ? ["-c:a", "aac", "-b:a", "256k", "-ar", "48000"] : ["-an"]),
+    o.output,
+  ]
 }
 
 /** 1920 px wide (or 1920 tall for portrait sources), even sides. */
@@ -542,7 +607,8 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
   const cuts = o.sfx ? cutTimes(o.segments, overlap) : []
   const sfxInput = musicInput + (o.music ? 1 : 0)
   const end = cuts.length ? "[pre]" : "[aout]"
-  const finish = (label: string) => (cuts.length ? `[${label}]anull${end}` : `[${label}]${loud}${end}`)
+  const finish = (label: string) =>
+    cuts.length ? `[${label}]anull${end}` : `[${label}]${loud}${end}`
   if (o.hasAudio && music)
     parts.push(
       "[ac]aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[voice][key]",
@@ -552,7 +618,10 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
       finish("mix")
     )
   else if (o.hasAudio)
-    parts.push("[ac]aformat=sample_rates=48000:channel_layouts=stereo[mix]", finish("mix"))
+    parts.push(
+      "[ac]aformat=sample_rates=48000:channel_layouts=stereo[mix]",
+      finish("mix")
+    )
   else if (music) parts.push(`${music}[mix]`, finish("mix"))
   const withAudio = o.hasAudio || Boolean(music)
   if (cuts.length && withAudio) {
@@ -560,7 +629,9 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
     parts.push(
       `[${sfxInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=500,lowpass=f=5000,` +
         `afade=t=in:d=0.12,afade=t=out:st=0.12:d=0.28,volume=0.45` +
-        (k > 1 ? `,asplit=${k}${cuts.map((_, j) => `[w${j}]`).join("")}` : "[w0]"),
+        (k > 1
+          ? `,asplit=${k}${cuts.map((_, j) => `[w${j}]`).join("")}`
+          : "[w0]"),
       ...cuts.map((t, j) => {
         const ms = Math.max(0, Math.round((t - 0.15) * 1000))
         return `[w${j}]adelay=${ms}|${ms}[wd${j}]`
@@ -577,14 +648,11 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
   return [
     "-hide_banner",
     "-y",
-    ...o.segments.flatMap((s) => [
-      "-ss",
-      sec(s.start),
-      "-t",
-      sec(s.end - s.start),
-      "-i",
-      o.input,
-    ]),
+    ...o.segments.flatMap((s, i) =>
+      o.segmentInputs
+        ? ["-i", o.segmentInputs[i]!]
+        : ["-ss", sec(s.start), "-t", sec(s.end - s.start), "-i", o.input]
+    ),
     "-f",
     "lavfi",
     "-i",

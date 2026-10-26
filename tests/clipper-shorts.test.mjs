@@ -156,3 +156,20 @@ test("pro edit: fillers are cut, key words get zoom punches, cuts get whooshes",
   assert.match(g, /\[pre\]\[sfx\]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14/)
   assert.match(g, /\[1:v\]setpts.*zoompan=z=/)
 })
+
+test("4K sources are pre-cut to 1080p one segment at a time (13.61)", () => {
+  assert.equal(s.needsProxies({ width: 3840, height: 2160 }), true)
+  assert.equal(s.needsProxies({ width: 1920, height: 1080 }), false)
+  const args = s.segmentProxyArgs({ input: "source.mp4", output: "clip-c1.seg0.mp4", segment: { start: 12.5, end: 15, role: "body" }, source: { width: 3840, height: 2160 }, hasAudio: true })
+  assert.deepEqual(args.slice(2, 8), ["-ss", "12.500", "-t", "2.500", "-i", "source.mp4"])
+  assert.ok(args.includes("scale=1920:1080:flags=lanczos"))
+  assert.equal(args[args.indexOf("-crf") + 1], "12")
+  const short = s.buildShortArgs({
+    input: "source.mp4", output: "o.mp4", segments: [{ start: 12.5, end: 15, role: "hook" }, { start: 20, end: 22, role: "body" }], duration: 4.5,
+    layout: "blur", subtitles: null, title: null, hasAudio: true, fps: 60, source: { width: 1920, height: 1080 },
+    segmentInputs: ["clip-c1.seg0.mp4", "clip-c1.seg1.mp4"],
+  })
+  // Pre-cut files are read whole: no seeking into the 4K source.
+  assert.deepEqual(short.slice(2, 6), ["-i", "clip-c1.seg0.mp4", "-i", "clip-c1.seg1.mp4"])
+  assert.ok(!short.includes("source.mp4"))
+})

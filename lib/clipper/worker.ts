@@ -27,6 +27,9 @@ import {
   BEST_CLIP_ID,
   buildShortArgs,
   editedDuration,
+  needsProxies,
+  segmentProxyArgs,
+  workFrame,
   emphasisTimes,
   overlapFor,
   planBestOf,
@@ -348,6 +351,33 @@ export function createClipperWorker(
       await writeFile(join(dir, `${base}.title.txt`), shortTitle(titleText))
       title = { textFile: `${base}.title.txt`, fontFile: "title-font.ttf" }
     }
+    // Above 1080p: cut each segment to a 1080p file first, one at a time,
+    // so the edit never holds several 4K decoders in memory (13.61).
+    const source = { width: job.probe!.width, height: job.probe!.height }
+    let segmentInputs: string[] | undefined
+    if (needsProxies(source)) {
+      segmentInputs = []
+      for (const [i, segment] of plan.segments.entries()) {
+        const proxy = `${base}.seg${i}.mp4`
+        const cut = await run(
+          ffmpeg,
+          segmentProxyArgs({
+            input: job.input!,
+            output: proxy,
+            segment,
+            source,
+            hasAudio: job.probe!.hasAudio,
+          }),
+          { cwd: dir, jobId: job.id }
+        )
+        await ensureActive(job.id)
+        if (cut.code !== 0)
+          throw new Error(
+            `ffmpeg could not cut segment ${i} of ${clip.id}: ${cut.stderr.trim().split(/\r?\n/).slice(-1)[0] ?? ""}`
+          )
+        segmentInputs.push(proxy)
+      }
+    }
     const args = (use: "libx264" | "h264_nvenc") =>
       buildShortArgs({
         input: job.input!,
@@ -366,7 +396,10 @@ export function createClipperWorker(
         title,
         hasAudio: job.probe!.hasAudio,
         fps: job.probe!.fps ?? 30,
-        source: { width: job.probe!.width, height: job.probe!.height },
+        source: segmentInputs
+          ? { width: workFrame(source).w, height: workFrame(source).h }
+          : source,
+        segmentInputs,
         music,
         encoder: use,
       })
