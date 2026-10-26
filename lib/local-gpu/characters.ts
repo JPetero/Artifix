@@ -29,7 +29,7 @@ export type Character = {
   name: string
   /** The model family the model and LoRAs belong to. */
   modelSource: ModelSource
-  /** The exact architecture (decision 13.60); older presets lack it. */
+  /** The exact architecture (decision 13.62); older presets lack it. */
   architecture?: Architecture
   model?: string
   loras: { name: string; strength: number }[]
@@ -42,7 +42,7 @@ export type Character = {
   scheduler?: string
   steps?: number
   cfg?: number
-  /** Preselected in every form (decision 13.61): one character at most. */
+  /** Preselected in every form (decision 13.63): one character at most. */
   isDefault?: boolean
   createdAt: string
 }
@@ -80,7 +80,7 @@ export function characterArchitecture(character: Character): Architecture {
 /**
  * Merges a character into a submission. The model and LoRAs apply only to
  * workflows of the same architecture (an SDXL LoRA cannot load into Wan, a
- * Wan 1.3B LoRA not into Wan 14B; decision 13.60); an unknown one falls
+ * Wan 1.3B LoRA not into Wan 14B; decision 13.62); an unknown one falls
  * back to the loader family and the per-LoRA check at submit;
  * prompts, seed policy and sampler settings apply everywhere, long-form
  * clips included. The face reference fills the image of workflows that take

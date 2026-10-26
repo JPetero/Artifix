@@ -1,5 +1,5 @@
 /**
- * LoRA ↔ model compatibility (decision 13.60). A LoRA only works on the
+ * LoRA ↔ model compatibility (decision 13.62). A LoRA only works on the
  * architecture it was trained for: ComfyUI silently skips keys that do not
  * match, so an SDXL or Wan 1.3B LoRA "loads" into Wan 14B and does nothing.
  * The loader type (checkpoints / unets / gguf) is not enough: Wan 1.3B, 5B

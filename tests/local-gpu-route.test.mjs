@@ -9,7 +9,7 @@ import { createMockComfy, PNG_1x1 } from "../scripts/mock-comfyui/mock.mjs"
 import { registerTsResolver } from "./catalog-harness.mjs"
 
 // The /api/admin/local-gpu route end to end against the mock ComfyUI
-// (decision 13.60): LoRA refusal, batches, motion prompts, animating a
+// (decision 13.62): LoRA refusal, batches, motion prompts, animating a
 // generated image, presets, the LoRA library, export and downloads. The
 // signed-in admin and the rate limiter are test seams; the route, stores,
 // runner and ComfyUI client are the real ones.
@@ -216,48 +216,46 @@ test("text to video: motion and camera in the prompt, LoRA on both experts", asy
   )
 })
 
-test("batch: variations × seeds as independent jobs; cancel, retry and export per batch", async () => {
+test("batch (13.60): prompt lines × variations in one job, own seeds, export with unique names", async () => {
   const res = await post({
-    action: "submit",
+    action: "batch",
     workflow: "sdxl-t2i",
-    prompt: "portrait of an adult woman",
-    variations: "red dress\nwhite dress",
-    count: "2",
+    prompts: "portrait of an adult woman, red dress\nportrait of an adult woman, white dress",
+    variations: "2",
     seed: "1000",
     labelVisible: "off",
   })
   assert.equal(res.status, 200, res.body.error)
-  assert.equal(res.body.jobs, 4)
-  const batchId = res.body.job.batch.id
-  const { store } = runtime()
-  const members = (await store.list()).filter((j) => j.batch?.id === batchId)
+  const job = res.body.job
+  assert.equal(job.kind, "batch")
   assert.deepEqual(
-    members.map((j) => [j.params.seed, j.params.prompt]).sort(),
+    job.steps.map((s) => [s.seed, s.prompt]),
     [
       [1000, "portrait of an adult woman, red dress"],
-      [1000, "portrait of an adult woman, white dress"],
-      [1001, "portrait of an adult woman, red dress"],
-      [1001, "portrait of an adult woman, white dress"],
+      [1000 + 7919, "portrait of an adult woman, red dress"],
+      [1000 + 2 * 7919, "portrait of an adult woman, white dress"],
+      [1000 + 3 * 7919, "portrait of an adult woman, white dress"],
     ]
   )
-  // Queue state: waiting jobs report their place in line.
-  const listed = (await get()).jobs.filter((j) => j.batch?.id === batchId)
-  assert.ok(listed.some((j) => j.position === 1))
-
-  const canceled = await post({ action: "batch-cancel", batch: batchId })
-  assert.equal(canceled.body.count, 4)
-  const retried = await post({ action: "batch-retry", batch: batchId })
-  assert.equal(retried.body.count, 4)
-  const done = await finish(members.map((j) => j.id))
-  assert.ok(done.every((j) => j.status === "done"))
-  const exported = await post({ action: "batch-export", batch: batchId })
+  assert.equal(
+    (await post({ action: "batch", workflow: "sdxl-t2i", prompts: "a\nb\nc", variations: "20" })).status,
+    400,
+    "more than 50 items is refused"
+  )
+  // Cancel and retry keep the job; then it runs to the end, one GPU job at a time.
+  assert.equal((await post({ action: "cancel", id: job.id })).status, 200)
+  assert.equal((await post({ action: "retry", id: job.id })).status, 200)
+  const [done] = await finish([job.id])
+  assert.equal(done.status, "done", done.error)
+  assert.equal(done.outputs.length, 4)
+  const exported = await post({ action: "export", id: job.id })
   assert.equal(exported.body.exported.length, 4)
   assert.equal(new Set(exported.body.exported).size, 4)
-  assert.equal((await readdir(join(dir, "exports"))).length >= 4, true)
+  assert.ok((await readdir(join(dir, "exports"))).length >= 4)
   // Export again: nothing overwritten, nothing duplicated.
-  const again = await post({ action: "export", id: done[0].id })
+  const again = await post({ action: "export", id: job.id })
   assert.equal(again.body.exported.length, 0)
-  assert.equal(again.body.skipped.length, 1)
+  assert.equal(again.body.skipped.length, 4)
 })
 
 test("image to video from a generated image keeps its provenance", async () => {

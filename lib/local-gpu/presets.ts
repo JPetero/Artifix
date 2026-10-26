@@ -5,7 +5,7 @@ import { isCameraMove, type CameraMove } from "./motion"
 import { isWorkflowId, type WorkflowId } from "./workflows"
 
 /**
- * Scene presets (decision 13.60): a reusable prompt, negative prompt,
+ * Scene presets (decision 13.62): a reusable prompt, negative prompt,
  * subject motion, camera move and generation settings, loaded into the
  * Generate form and saved from it. `<dataDir>/scene-presets.json`, local
  * disk only. Characters (characters.ts) stay the model + LoRA + face part.

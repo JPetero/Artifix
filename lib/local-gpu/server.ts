@@ -40,7 +40,7 @@ export type LocalGpuAccess =
   | { ok: false; status: 404 | 503; message: string }
 
 /**
- * Pure decision, for tests. With an owner lock (13.61) only the owner's
+ * Pure decision, for tests. With an owner lock (13.63) only the owner's
  * account on the owner's PC gets through.
  */
 export function decideLocalGpuAccess(

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { extname, join } from "node:path"
 
 import {
@@ -28,7 +28,7 @@ import { buildWorkflow, resolveParams } from "./workflows"
  * An unreachable ComfyUI leaves jobs as they are (overnight runs survive a
  * restart of ComfyUI); any other error fails the job, which can be retried.
  *
- * Decision 13.60: at most `maxInFlight` prompts sit in ComfyUI at a time
+ * Decision 13.62: at most `maxInFlight` prompts sit in ComfyUI at a time
  * (default 1: one GPU, one job), so "queued" means queued here and cancel or
  * retry never races ComfyUI's own queue; a prompt ComfyUI lost (restart,
  * cleared queue) fails instead of running forever; every output is checked
@@ -37,7 +37,7 @@ import { buildWorkflow, resolveParams } from "./workflows"
 
 export const CLIENT_ID = "artifix-local-gpu"
 
-/** Automatic retries per step of a long-form or scenes job (13.61). */
+/** Automatic retries per step of a long-form or scenes job (13.63). */
 export const AUTO_RETRIES = 2
 
 /** Polls without a history entry or queue slot before a prompt counts as lost. */
@@ -217,7 +217,7 @@ export function createRunner(deps: {
       prompt: step.prompt,
       model: step.model ?? job.params.model,
       image,
-      seed: job.params.seed + index,
+      seed: step.seed ?? job.params.seed + index,
       ...step.overrides,
     })
     const workflow = buildWorkflow(step.workflow, params, `${job.id}-${index}`)
@@ -277,6 +277,9 @@ export function createRunner(deps: {
     const files = historyFiles(entry)
     if (!files.length)
       throw new Error("ComfyUI finished without an output file.")
+    // Single jobs and batch variations are finished pieces of their own;
+    // long-form and scene clips are raw parts of one stitched video.
+    const ownPiece = job.kind === "single" || job.kind === "batch"
     for (const [n, file] of files.entries()) {
       const bytes = await client.view(file)
       const ext = extname(file.filename).toLowerCase()
@@ -285,30 +288,22 @@ export function createRunner(deps: {
       const base =
         step.role === "keyframe"
           ? `key-${index}`
-          : job.kind === "single"
+          : ownPiece
             ? `${index}-${n}`
             : `clip-${index}`
       // A visible label on a keyframe would be animated into the video;
       // the stitched result gets the label instead.
       const saved =
         ext === ".png"
-          ? await saveImage(
-              bytes,
-              dir,
-              base,
-              job.labelVisible && job.kind === "single"
-            )
-          : await saveVideo(
-              bytes,
-              dir,
-              base,
-              job.labelVisible,
-              job.kind === "single"
-            )
+          ? await saveImage(bytes, dir, base, job.labelVisible && ownPiece)
+          : await saveVideo(bytes, dir, base, job.labelVisible, ownPiece)
       if (ext !== ".png") await verifyVideo(join(dir, saved.name))
+      // A missing, empty or garbled file is a failed run, not a finished one.
+      if (!(await isValidMedia(join(dir, saved.name))))
+        throw new Error(`Output ${saved.name} is missing or corrupt.`)
       drawn &&= saved.drawn
       outputs.push(saved.name)
-      if (job.kind !== "single") break
+      if (!ownPiece) break
     }
     deps.progress?.forget(step.promptId!)
     await store.update(job.id, (j) => {
@@ -316,11 +311,47 @@ export function createRunner(deps: {
         status: "done",
         outputs,
         finishedAt: new Date().toISOString(),
+        error: undefined,
       })
       if (j.kind === "single") {
         j.outputs = outputs
         j.labelDrawn = j.labelVisible ? drawn : undefined
         j.status = "done"
+      }
+      if (j.kind === "batch") {
+        j.outputs = j.steps.flatMap((s) => s.outputs)
+        j.labelDrawn = j.labelVisible
+          ? drawn && j.labelDrawn !== false
+          : undefined
+      }
+    })
+  }
+
+  /** PNG signature or an MP4 "ftyp" box at the start of the file. */
+  async function isValidMedia(path: string): Promise<boolean> {
+    const info = await stat(path).catch(() => null)
+    if (!info || info.size < 16) return false
+    const head = (await readFile(path)).subarray(0, 16)
+    if (path.endsWith(".png"))
+      return head
+        .subarray(0, 8)
+        .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    if (path.endsWith(".mp4"))
+      return head.subarray(4, 8).toString("latin1") === "ftyp"
+    return true
+  }
+
+  /** A batch ends when no variation is waiting: done, or failed with a count. */
+  async function finishBatch(job: LocalGpuJob) {
+    const failed = job.steps.filter((s) => s.status === "failed").length
+    await store.update(job.id, (j) => {
+      j.outputs = j.steps.flatMap((s) => s.outputs)
+      if (failed) {
+        j.status = "failed"
+        j.error = `${failed} of ${j.steps.length} variations failed; retry redoes only those.`
+      } else {
+        j.status = "done"
+        j.error = undefined
       }
     })
   }
@@ -358,7 +389,7 @@ export function createRunner(deps: {
   }
 
   /**
-   * Scenes (13.61): seamless cuts inside a segment, crossfades between
+   * Scenes (13.63): seamless cuts inside a segment, crossfades between
    * segments, in chunks of 24 clips (near-lossless), then one final pass
    * with the label and metadata. Finished chunks are reused on a retry.
    */
@@ -457,10 +488,17 @@ export function createRunner(deps: {
 
   /** Answers true when it submitted a prompt to ComfyUI. */
   async function advance(job: LocalGpuJob, mayStart: boolean) {
-    const index = job.steps.findIndex((s) => s.status !== "done")
+    // A batch skips variations that failed; the others carry on.
+    const index =
+      job.kind === "batch"
+        ? job.steps.findIndex(
+            (s) => s.status === "pending" || s.status === "submitted"
+          )
+        : job.steps.findIndex((s) => s.status !== "done")
     if (index === -1) {
       if (job.kind === "longform") await stitch(job)
       if (job.kind === "scenes") await stitchScenes(job)
+      if (job.kind === "batch") await finishBatch(job)
       return false
     }
     const step = job.steps[index]!
@@ -501,11 +539,20 @@ export function createRunner(deps: {
           await store.update(job.id, (j) => {
             j.error = message
             if (unreachable) return
+            if (j.kind === "batch") {
+              // Only this variation fails; the next one runs on the next tick.
+              const step = j.steps.find(
+                (s) => s.status === "submitted" || s.status === "pending"
+              )
+              if (step)
+                Object.assign(step, { status: "failed", error: message })
+              return
+            }
             // Long jobs run for days: a failed step retries by itself
             // (a lost prompt, a one-off out of memory) before the job fails.
             const pending = j.steps.find((s) => s.status !== "done")
             if (
-              j.kind !== "single" &&
+              (j.kind === "longform" || j.kind === "scenes") &&
               pending &&
               (pending.attempts ?? 0) < AUTO_RETRIES
             ) {

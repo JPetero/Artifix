@@ -11,7 +11,7 @@ import { localGpuAccess, localGpuRuntime } from "@/lib/local-gpu/server"
  * /api/admin/local-gpu/file?job=<id>&name=<file>: serves a Local GPU output
  * from local disk to the signed-in admin only (decision 13.41). Never
  * cached, never public, no other storage involved. `&download=1` saves it
- * under a unique name (artifix-<workflow>-<seed>-<job>-<file>, 13.60).
+ * under a unique name (artifix-<workflow>-<seed>-<job>-<file>, 13.62).
  */
 
 export const dynamic = "force-dynamic"

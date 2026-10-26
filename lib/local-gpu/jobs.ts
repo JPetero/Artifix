@@ -10,7 +10,7 @@ import type { WorkflowId, WorkflowParams } from "./workflows"
  * (`<dataDir>/jobs.json`). Never MongoDB, R2 or any cloud store.
  */
 
-export type JobKind = "single" | "longform" | "scenes"
+export type JobKind = "single" | "longform" | "batch" | "scenes"
 
 export type JobStatus =
   "queued" | "running" | "stitching" | "done" | "failed" | "canceled"
@@ -25,15 +25,19 @@ export type JobStep = {
   image?: string
   /** Overrides the job model (long-form: clip 1 text to video). */
   model?: string
-  /** Scenes (13.61): a keyframe image, or a video clip that is stitched. */
+  /** Scenes (13.63): a keyframe image, or a video clip that is stitched. */
   role?: "keyframe" | "clip"
   /** The start image: another step's PNG, or the last frame of its clip. */
   from?: { step: number; frame: "image" | "last" }
   /** Per-step parameters over the job's (keyframes use image settings). */
   overrides?: Partial<WorkflowParams>
   finishedAt?: string
-  /** Automatic retries used (long jobs retry a failed step twice, 13.61). */
+  /** Automatic retries used (long jobs retry a failed step twice, 13.63). */
   attempts?: number
+  /** Batch variations: this step's own seed (13.60). */
+  seed?: number
+  /** Why this step failed (batch jobs carry on past it). */
+  error?: string
   /** Local file names under the job folder. */
   outputs: string[]
   /** Nodes in the submitted workflow (progress: nodes seen / nodeCount). */
@@ -58,7 +62,7 @@ export type LocalGpuJob = {
   /** The character preset applied, if any. */
   character?: { id: string; name: string }
   longform?: { clips: number; crossfade: number; clipSeconds: number }
-  /** Scenes (13.61): seconds of each transition between clips (0 = cut). */
+  /** Scenes (13.63): seconds of each transition between clips (0 = cut). */
   scenes?: {
     scenes: number
     clips: number
@@ -66,8 +70,6 @@ export type LocalGpuJob = {
     transitions: number[]
     targetSeconds: number
   }
-  /** One of a batch of variations (decision 13.60). */
-  batch?: { id: string; index: number; total: number }
   /** The generated image this job animates (image to video). */
   source?: { job: string; file: string }
   /** LoRA compatibility notes accepted at submit (unverified, partial). */

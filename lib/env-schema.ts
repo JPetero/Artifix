@@ -334,7 +334,7 @@ const FIELDS = {
   CSP_MEDIA_HOSTS: z.string().optional(),
   // Cron
   CRON_SECRET: longSecret(32).optional(),
-  // Owner package (13.62): derives each package key; the site releases a key
+  // Owner package (13.64): derives each package key; the site releases a key
   // only for the owner's authenticator code. Same value in .env.local.
   OWNER_PACKAGE_SECRET: longSecret(32).optional(),
   // Build

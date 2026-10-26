@@ -1,4 +1,4 @@
-"""Read-only LoRA inspection for Artifix (decision 13.60).
+"""Read-only LoRA inspection for Artifix (decision 13.62).
 
 Reads only the safetensors header (8-byte length + JSON): tensor names,
 shapes and the training metadata. The weights are never loaded, and the file

@@ -27,12 +27,18 @@ import {
   BEST_CLIP_ID,
   buildShortArgs,
   editedDuration,
+  needsProxies,
+  segmentProxyArgs,
+  sfxTrackWav,
+  cutTimes,
+  workFrame,
   emphasisTimes,
   overlapFor,
   planBestOf,
   planShort,
   retimeWords,
   shortTitle,
+  SHORT_DEFAULTS,
   toneFor,
   TONES,
   type Tone,
@@ -291,7 +297,10 @@ export function createClipperWorker(
     const plan =
       clip.id === BEST_CLIP_ID
         ? planBestOf(transcript.words, transcript.energy, job.probe!.duration)
-        : planShort(transcript.words, clip)
+        : planShort(transcript.words, clip, {
+            ...SHORT_DEFAULTS,
+            minSeconds: job.options.minSeconds,
+          })
     const titleText =
       clip.id === BEST_CLIP_ID ? (plan.hook ?? clip.title) : clip.title
 
@@ -348,6 +357,40 @@ export function createClipperWorker(
       await writeFile(join(dir, `${base}.title.txt`), shortTitle(titleText))
       title = { textFile: `${base}.title.txt`, fontFile: "title-font.ttf" }
     }
+    // Above 1080p: cut each segment to a 1080p file first, one at a time,
+    // so the edit never holds several 4K decoders in memory (13.61).
+    const source = { width: job.probe!.width, height: job.probe!.height }
+    let segmentInputs: string[] | undefined
+    if (needsProxies(source)) {
+      segmentInputs = []
+      for (const [i, segment] of plan.segments.entries()) {
+        const proxy = `${base}.seg${i}.mp4`
+        const cut = await run(
+          ffmpeg,
+          segmentProxyArgs({
+            input: job.input!,
+            output: proxy,
+            segment,
+            source,
+            hasAudio: job.probe!.hasAudio,
+          }),
+          { cwd: dir, jobId: job.id }
+        )
+        await ensureActive(job.id)
+        if (cut.code !== 0)
+          throw new Error(
+            `ffmpeg could not cut segment ${i} of ${clip.id}: ${cut.stderr.trim().split(/\r?\n/).slice(-1)[0] ?? ""}`
+          )
+        segmentInputs.push(proxy)
+      }
+    }
+    // Whooshes on every cut, except for the emotional tone (13.61).
+    let sfxFile: string | undefined
+    const cuts = cutTimes(plan.segments, overlap)
+    if (tone !== "emotional" && cuts.length) {
+      sfxFile = `${base}.sfx.wav`
+      await writeFile(join(dir, sfxFile), sfxTrackWav(cuts, duration))
+    }
     const args = (use: "libx264" | "h264_nvenc") =>
       buildShortArgs({
         input: job.input!,
@@ -360,13 +403,16 @@ export function createClipperWorker(
           tone === "hype" || tone === "funny"
             ? emphasisTimes(transcript.words, plan.segments)
             : undefined,
-        sfx: tone !== "emotional",
+        sfxFile,
         layout: settings.layout ?? "blur",
         subtitles,
         title,
         hasAudio: job.probe!.hasAudio,
         fps: job.probe!.fps ?? 30,
-        source: { width: job.probe!.width, height: job.probe!.height },
+        source: segmentInputs
+          ? { width: workFrame(source).w, height: workFrame(source).h }
+          : source,
+        segmentInputs,
         music,
         encoder: use,
       })

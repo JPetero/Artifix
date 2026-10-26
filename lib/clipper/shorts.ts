@@ -105,6 +105,8 @@ export type ShortOptions = {
   /** Kept around each spoken run (s), so words are not clipped. */
   pad: number
   hook: boolean
+  /** The shortest edit (s): sparse talk keeps the action between lines. */
+  minSeconds?: number
 }
 
 export const SHORT_DEFAULTS: ShortOptions = {
@@ -116,7 +118,19 @@ export const SHORT_DEFAULTS: ShortOptions = {
 const HOOK_WORDS =
   /\b(wait|what|why|how|never|insane|crazy|unbelievable|best|worst|secret|truth|look|watch|oh|damn|shit|no way|seriously|really)\b/i
 
-const FILLERS = new Set(["um", "umm", "uh", "uhh", "uhm", "erm", "er", "ah", "hmm", "mm", "mhm"])
+const FILLERS = new Set([
+  "um",
+  "umm",
+  "uh",
+  "uhh",
+  "uhm",
+  "erm",
+  "er",
+  "ah",
+  "hmm",
+  "mm",
+  "mhm",
+])
 
 /** "Um,", "Uh…": filler sounds an editor removes (not "like", which carries meaning). */
 export function isFiller(word: string): boolean {
@@ -124,7 +138,9 @@ export function isFiller(word: string): boolean {
 }
 
 const STOP = new Set(
-  "the a an and or but so to of in on at for with is are was were be been it this that these those i you he she we they me my your his her our their its im youre dont cant just very really then than there here what when who how why where do does did have has had will would can could should not no yes oh ok okay".split(" ")
+  "the a an and or but so to of in on at for with is are was were be been it this that these those i you he she we they me my your his her our their its im youre dont cant just very really then than there here what when who how why where do does did have has had will would can could should not no yes oh ok okay".split(
+    " "
+  )
 )
 
 /** Words worth emphasis: numbers, exclamations, ALL CAPS, long content words. */
@@ -132,7 +148,8 @@ export function isKeyword(word: string): boolean {
   const bare = word.replace(/[^A-Za-z0-9$%]/g, "")
   if (!bare) return false
   if (/\d/.test(bare) || /!$/.test(word.trim())) return true
-  if (bare.length >= 3 && bare === bare.toUpperCase() && /[A-Z]/.test(bare)) return true
+  if (bare.length >= 3 && bare === bare.toUpperCase() && /[A-Z]/.test(bare))
+    return true
   return bare.length >= 6 && !STOP.has(bare.toLowerCase())
 }
 
@@ -211,6 +228,34 @@ export function planShort(
       }
     }
   }
+  // Sparse talk (gameplay between lines) would leave a too-short edit:
+  // keep the action between the closest lines, then widen the ends.
+  const min = Math.min(options.minSeconds ?? 0, clip.end - clip.start)
+  const length = () =>
+    [...(hook ? [hook] : []), ...body].reduce(
+      (sum, s) => sum + (s.end - s.start),
+      0
+    )
+  while (body.length > 1 && length() < min) {
+    let at = 0
+    for (let i = 1; i < body.length - 1; i++)
+      if (
+        body[i + 1]!.start - body[i]!.end <
+        body[at + 1]!.start - body[at]!.end
+      )
+        at = i
+    body.splice(at, 2, {
+      start: body[at]!.start,
+      end: body[at + 1]!.end,
+      role: "body",
+    })
+  }
+  if (length() < min) {
+    const last = body[body.length - 1]!
+    last.end = r2(Math.min(clip.end, last.end + (min - length())))
+    body[0]!.start = r2(Math.max(clip.start, body[0]!.start - (min - length())))
+  }
+
   const segments = hook ? [hook, ...body] : body
   return {
     segments,
@@ -363,17 +408,67 @@ export type ShortArgsInput = {
   title: { textFile: string; fontFile: string } | null
   hasAudio: boolean
   fps: number
+  /**
+   * Pre-cut 1080p files, one per segment (`segmentProxyArgs`). Above 1080p
+   * every segment decoding the source at once ran a 16 GB PC out of memory
+   * (4K frames are ~12 MB each).
+   */
+  segmentInputs?: string[]
   /** Source frame size: every segment is scaled to one exact size. */
   source: { width: number; height: number }
   /** Transitions, effects and grade (13.57); none keeps plain cuts. */
   tone?: Tone
   /** Per segment: seconds from its start where a word gets a zoom punch. */
   emphasis?: number[][]
-  /** A generated whoosh on every cut. */
-  sfx?: boolean
+  /** The whoosh track for this short (sfxTrackWav), or none. */
+  sfxFile?: string
   /** Background music file and its level (0..1), or none. */
   music?: { file: string; volume: number } | null
   encoder?: Encoder
+}
+
+/** True when the source is bigger than 1080p and segments need pre-cuts. */
+export function needsProxies(source: {
+  width: number
+  height: number
+}): boolean {
+  return source.width * source.height > 1920 * 1080
+}
+
+/**
+ * One segment cut and scaled to the work frame, near-lossless (CRF 12):
+ * run one at a time before the edit, so only one big decoder is in memory.
+ */
+export function segmentProxyArgs(o: {
+  input: string
+  output: string
+  segment: Segment
+  source: { width: number; height: number }
+  hasAudio: boolean
+}): string[] {
+  const frame = workFrame(o.source)
+  return [
+    "-hide_banner",
+    "-y",
+    "-ss",
+    sec(o.segment.start),
+    "-t",
+    sec(o.segment.end - o.segment.start),
+    "-i",
+    o.input,
+    "-vf",
+    `scale=${frame.w}:${frame.h}:flags=lanczos`,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "12",
+    "-pix_fmt",
+    "yuv420p",
+    ...(o.hasAudio ? ["-c:a", "aac", "-b:a", "256k", "-ar", "48000"] : ["-an"]),
+    o.output,
+  ]
 }
 
 /** 1920 px wide (or 1920 tall for portrait sources), even sides. */
@@ -398,6 +493,70 @@ export function zoomFor(
 }
 
 const sec = (n: number) => n.toFixed(3)
+
+/**
+ * The whoosh track (13.61): band-passed noise shaped into a 0.4 s whoosh,
+ * placed 0.15 s before each cut, as one 48 kHz stereo 16-bit WAV the length
+ * of the short. Synthesized here rather than by FFmpeg: inside the edit graph
+ * it deadlocked, and as a separate filter graph it ran at 0.15x speed.
+ * The noise is seeded, so the same cuts always give the same track.
+ */
+export function sfxTrackWav(cuts: number[], duration: number): Buffer {
+  const rate = 48000
+  const frames = Math.max(1, Math.round(duration * rate))
+  const mix = new Float32Array(frames)
+  const length = Math.round(0.4 * rate)
+  const fadeIn = 0.12 * rate
+  // One-pole filters: high-pass at 500 Hz, low-pass at 5 kHz.
+  const hp = Math.exp((-2 * Math.PI * 500) / rate)
+  const lp = 1 - Math.exp((-2 * Math.PI * 5000) / rate)
+  let seed = 0x9e3779b9
+  const noise = () => {
+    seed ^= seed << 13
+    seed ^= seed >>> 17
+    seed ^= seed << 5
+    return (seed >>> 0) / 0x80000000 - 1
+  }
+  const whoosh = new Float32Array(length)
+  let low = 0
+  let prevIn = 0
+  let prevHigh = 0
+  for (let i = 0; i < length; i++) {
+    const x = noise()
+    const high = hp * (prevHigh + x - prevIn)
+    prevIn = x
+    prevHigh = high
+    low += lp * (high - low)
+    const envelope =
+      i < fadeIn ? i / fadeIn : 1 - (i - fadeIn) / (length - fadeIn)
+    whoosh[i] = low * envelope * 0.55
+  }
+  for (const t of cuts) {
+    const at = Math.max(0, Math.round((t - 0.15) * rate))
+    for (let i = 0; i < length && at + i < frames; i++)
+      mix[at + i] = mix[at + i]! + whoosh[i]!
+  }
+  const data = frames * 4
+  const wav = Buffer.alloc(44 + data)
+  wav.write("RIFF", 0, "ascii")
+  wav.writeUInt32LE(36 + data, 4)
+  wav.write("WAVEfmt ", 8, "ascii")
+  wav.writeUInt32LE(16, 16)
+  wav.writeUInt16LE(1, 20) // PCM
+  wav.writeUInt16LE(2, 22) // stereo
+  wav.writeUInt32LE(rate, 24)
+  wav.writeUInt32LE(rate * 4, 28)
+  wav.writeUInt16LE(4, 32)
+  wav.writeUInt16LE(16, 34)
+  wav.write("data", 36, "ascii")
+  wav.writeUInt32LE(data, 40)
+  for (let i = 0; i < frames; i++) {
+    const v = Math.round(Math.max(-1, Math.min(1, mix[i]!)) * 32767)
+    wav.writeInt16LE(v, 44 + i * 4)
+    wav.writeInt16LE(v, 46 + i * 4)
+  }
+  return wav
+}
 
 /** Where each cut lands on the finished timeline (transitions overlap). */
 export function cutTimes(segments: Segment[], overlap: number): number[] {
@@ -538,11 +697,12 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
     ? `[${musicInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:${sec(o.duration)},asetpts=PTS-STARTPTS,` +
       `volume=${o.music.volume},afade=t=in:d=0.8,afade=t=out:st=${sec(Math.max(0, o.duration - 1.5))}:d=1.5`
     : null
-  // Whooshes on the cuts (generated pink noise, so nothing to license).
-  const cuts = o.sfx ? cutTimes(o.segments, overlap) : []
+  // Whooshes (13.61): a pre-rendered track (sfxTrackWav), mixed in like
+  // the music. Generating them inside this graph deadlocked ffmpeg.
   const sfxInput = musicInput + (o.music ? 1 : 0)
-  const end = cuts.length ? "[pre]" : "[aout]"
-  const finish = (label: string) => (cuts.length ? `[${label}]anull${end}` : `[${label}]${loud}${end}`)
+  const end = o.sfxFile ? "[pre]" : "[aout]"
+  const finish = (label: string) =>
+    o.sfxFile ? `[${label}]anull${end}` : `[${label}]${loud}${end}`
   if (o.hasAudio && music)
     parts.push(
       "[ac]aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[voice][key]",
@@ -552,23 +712,17 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
       finish("mix")
     )
   else if (o.hasAudio)
-    parts.push("[ac]aformat=sample_rates=48000:channel_layouts=stereo[mix]", finish("mix"))
+    parts.push(
+      "[ac]aformat=sample_rates=48000:channel_layouts=stereo[mix]",
+      finish("mix")
+    )
   else if (music) parts.push(`${music}[mix]`, finish("mix"))
   const withAudio = o.hasAudio || Boolean(music)
-  if (cuts.length && withAudio) {
-    const k = cuts.length
+  if (o.sfxFile && withAudio)
     parts.push(
-      `[${sfxInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=500,lowpass=f=5000,` +
-        `afade=t=in:d=0.12,afade=t=out:st=0.12:d=0.28,volume=0.45` +
-        (k > 1 ? `,asplit=${k}${cuts.map((_, j) => `[w${j}]`).join("")}` : "[w0]"),
-      ...cuts.map((t, j) => {
-        const ms = Math.max(0, Math.round((t - 0.15) * 1000))
-        return `[w${j}]adelay=${ms}|${ms}[wd${j}]`
-      }),
-      `${cuts.map((_, j) => `[wd${j}]`).join("")}amix=inputs=${k}:normalize=0,apad,atrim=0:${sec(o.duration)}[sfx]`,
+      `[${sfxInput}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=0:${sec(o.duration)}[sfx]`,
       `[pre][sfx]amix=inputs=2:duration=first:normalize=0,${loud}[aout]`
     )
-  }
 
   const encoder =
     o.encoder === "h264_nvenc"
@@ -577,22 +731,17 @@ export function buildShortArgs(o: ShortArgsInput): string[] {
   return [
     "-hide_banner",
     "-y",
-    ...o.segments.flatMap((s) => [
-      "-ss",
-      sec(s.start),
-      "-t",
-      sec(s.end - s.start),
-      "-i",
-      o.input,
-    ]),
+    ...o.segments.flatMap((s, i) =>
+      o.segmentInputs
+        ? ["-i", o.segmentInputs[i]!]
+        : ["-ss", sec(s.start), "-t", sec(s.end - s.start), "-i", o.input]
+    ),
     "-f",
     "lavfi",
     "-i",
     `color=c=0xFFE14D:s=1080x12:r=${fps}`,
     ...(o.music ? ["-stream_loop", "-1", "-i", o.music.file] : []),
-    ...(o.sfx && o.segments.length > 1
-      ? ["-f", "lavfi", "-i", "anoisesrc=d=0.4:c=pink:r=48000:a=0.6"]
-      : []),
+    ...(o.sfxFile ? ["-i", o.sfxFile] : []),
     "-filter_complex",
     parts.join(";"),
     "-map",

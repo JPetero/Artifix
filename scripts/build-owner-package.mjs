@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the owner package (decisions 13.61, 13.62): the Artifix app as
+ * Builds the owner package (decisions 13.63, 13.64): the Artifix app as
  * tracked in git (no .env files, no .data, no reference screenshots),
  * encrypted for the owner only.
  *

@@ -224,7 +224,7 @@ function round(n: number): string {
 }
 
 /**
- * Stitches clips with a transition per boundary (decision 13.61): 0 is a
+ * Stitches clips with a transition per boundary (decision 13.63): 0 is a
  * seamless cut for a clip that continues from the previous clip's last
  * frame (its first frame repeats that frame, so it is dropped), more is a
  * crossfade of that many seconds. Inputs are normalized to one frame rate

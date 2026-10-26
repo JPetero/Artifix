@@ -462,7 +462,7 @@ test("runner: a job runs to a labeled local PNG; cancel and retry", async () => 
     outputs: [],
     labelVisible: false,
   })
-  // One prompt in ComfyUI at a time (13.60): the requeued job runs first.
+  // One prompt in ComfyUI at a time (13.62): the requeued job runs first.
   for (let i = 0; i < 10 && (await store.get(failing.id)).status !== "failed"; i++)
     await runner.tick()
   const failed = await store.get(failing.id)
@@ -642,4 +642,46 @@ test("character presets: stored locally, applied per model family, seed policy",
   assert.equal(chars.seedFor({ mode: "fixed", seed: 7 }), 7)
   assert.equal(await store.remove(mia.id), true)
   assert.deepEqual(await store.list(), [])
+})
+
+test("batch: a failed variation is skipped, the rest finish, retry redoes only it (13.60)", async () => {
+  const store = createJobStore(join(dir, "batch"))
+  const c = client.createComfyClient({ url: mock.url, token: "proxy-secret" })
+  const runner = createRunner({ store, client: c, ffmpeg: async () => null })
+  const step = (index, prompt) => ({ index, workflow: "sdxl-t2i", prompt, seed: 100 + index * 7919, status: "pending", outputs: [] })
+  const job = await store.add({
+    kind: "batch",
+    workflow: "sdxl-t2i",
+    params: params("sdxl-t2i"),
+    steps: [step(0, "cafe photo"), step(1, "beach photo [mock:error]"), step(2, "gym photo")],
+    outputs: [],
+    labelVisible: false,
+  })
+  for (let i = 0; i < 20 && ["queued", "running"].includes((await store.get(job.id)).status); i++) await runner.tick()
+  const ended = await store.get(job.id)
+  assert.equal(ended.status, "failed")
+  assert.match(ended.error, /1 of 3 variations failed/)
+  assert.deepEqual(ended.steps.map((s) => s.status), ["done", "failed", "done"])
+  assert.equal(ended.outputs.length, 2, "both good variations are kept")
+  // Each variation used its own seed.
+  const seeds = [...mock.state.prompts.values()].map((p) => JSON.stringify(p.prompt)).filter((p) => /photo/.test(p))
+  assert.ok(seeds.some((p) => p.includes('"seed":100')) && seeds.some((p) => p.includes(`"seed":${100 + 2 * 7919}`)))
+
+  const before = ended.steps[0].outputs[0]
+  assert.equal(await runner.retry(job.id), true)
+  const retried = await store.get(job.id)
+  assert.deepEqual(retried.steps.map((s) => s.status), ["done", "pending", "done"], "finished variations are not redone")
+  assert.equal(retried.steps[0].outputs[0], before)
+})
+
+test("LoRA compatibility: families from names, clear message on a mismatch (13.60)", () => {
+  assert.equal(wf.loraFamily("maya_zimage_v1.safetensors"), "zimage")
+  assert.equal(wf.loraFamily("wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors"), "wan22-14b")
+  assert.equal(wf.loraFamily("RealVisXL_detail.safetensors"), "sdxl")
+  assert.equal(wf.loraFamily("my_style.safetensors"), null)
+  assert.equal(wf.loraMismatch("z-image", "maya_zimage_v1.safetensors"), null)
+  assert.equal(wf.loraMismatch("z-image", "my_style.safetensors"), null, "unknown names are allowed")
+  assert.match(wf.loraMismatch("wan22-14b-i2v", "maya_zimage_v1.safetensors"), /Z-Image LoRA; it does not work with Wan 2\.2 14B\. For a video of this character, make the photo with Z-Image/)
+  assert.match(wf.loraMismatch("sdxl-t2i", "flux_skin.safetensors"), /Flux LoRA; it does not work with SDXL/)
+  for (const id of wf.WORKFLOW_IDS) assert.ok(id in wf.WORKFLOW_FAMILY, `${id} has a family`)
 })

@@ -9,25 +9,46 @@ const ai = await import("../lib/local-ai/assistant.ts")
 const wf = await import("../lib/local-gpu/workflows.ts")
 
 test("assistant config defaults to local Ollama and Qwen3-VL 8B (13.55)", () => {
-  assert.deepEqual(ai.localAiConfig({}), { url: "http://127.0.0.1:11434", model: "qwen3-vl:8b" })
-  assert.deepEqual(ai.localAiConfig({ LOCAL_AI_URL: "http://pc:11434/", LOCAL_AI_MODEL: "gemma3:12b" }), {
-    url: "http://pc:11434",
-    model: "gemma3:12b",
+  assert.deepEqual(ai.localAiConfig({}), {
+    url: "http://127.0.0.1:11434",
+    model: "qwen3-vl:8b",
   })
+  assert.deepEqual(
+    ai.localAiConfig({
+      LOCAL_AI_URL: "http://pc:11434/",
+      LOCAL_AI_MODEL: "gemma3:12b",
+    }),
+    {
+      url: "http://pc:11434",
+      model: "gemma3:12b",
+    }
+  )
 })
 
 test("system prompt teaches the pipeline, the rules and keeps the character's identity", () => {
   const base = ai.buildSystemPrompt()
-  for (const phrase of ["Z-Image", "Qwen Image Edit", "Wan 2.2 14B", "Keep the same person from image 1", "21 or older", "No sexually explicit"])
+  for (const phrase of [
+    "Z-Image",
+    "Qwen Image Edit",
+    "Wan 2.2 14B",
+    "Keep the same person from image 1",
+    "21 or older",
+    "No sexually explicit",
+  ])
     assert.ok(base.includes(phrase), phrase)
-  const withCharacter = ai.buildSystemPrompt({ name: "Lena", prompt: "24-year-old woman, long straight black hair, dark brown eyes", negative: "tattoos" })
+  const withCharacter = ai.buildSystemPrompt({
+    name: "Lena",
+    prompt: "24-year-old woman, long straight black hair, dark brown eyes",
+    negative: "tattoos",
+  })
   assert.match(withCharacter, /"Lena"/)
   assert.match(withCharacter, /long straight black hair/)
   assert.match(withCharacter, /Things to avoid for this character: tattoos/)
 })
 
 test("prompt blocks are pulled out of a reply", () => {
-  const reply = "Here you go:\n```photo\nLena, car selfie\n```\n```video\nShe smiles\n```\n```json\n{}\n```\nTip: keep the seed."
+  const reply =
+    "Here you go:\n```photo\nLena, car selfie\n```\n```video\nShe smiles\n```\n```json\n{}\n```\nTip: keep the seed."
   assert.deepEqual(ai.extractPrompts(reply), [
     { kind: "photo", text: "Lena, car selfie" },
     { kind: "video", text: "She smiles" },
@@ -38,10 +59,22 @@ test("askAssistant calls Ollama locally, without thinking, and frees VRAM soon",
   let sent
   const fake = async (url, init) => {
     sent = { url, body: JSON.parse(init.body) }
-    return new Response(JSON.stringify({ message: { content: "```edit\nKeep the same person from image 1: beach\n```" } }), { status: 200 })
+    return new Response(
+      JSON.stringify({
+        message: {
+          content: "```edit\nKeep the same person from image 1: beach\n```",
+        },
+      }),
+      { status: 200 }
+    )
   }
   const out = await ai.askAssistant(
-    { messages: [{ role: "user", content: "beach photo", images: ["aGVsbG8="] }], character: { name: "Lena", prompt: "black hair" } },
+    {
+      messages: [
+        { role: "user", content: "beach photo", images: ["aGVsbG8="] },
+      ],
+      character: { name: "Lena", prompt: "black hair" },
+    },
     { url: "http://127.0.0.1:11434", model: "qwen3-vl:8b" },
     fake
   )
@@ -52,58 +85,138 @@ test("askAssistant calls Ollama locally, without thinking, and frees VRAM soon",
   assert.equal(sent.body.messages[0].role, "system")
   assert.match(sent.body.messages[0].content, /black hair/)
   assert.deepEqual(sent.body.messages[1].images, ["aGVsbG8="])
-  assert.deepEqual(out.prompts, [{ kind: "edit", text: "Keep the same person from image 1: beach" }])
+  assert.deepEqual(out.prompts, [
+    { kind: "edit", text: "Keep the same person from image 1: beach" },
+  ])
 })
 
 test("askAssistant explains a missing model and a stopped Ollama", async () => {
-  const missing = async () => new Response(JSON.stringify({ error: 'model "qwen3-vl:8b" not found, try pulling it first' }), { status: 404 })
-  await assert.rejects(ai.askAssistant({ messages: [{ role: "user", content: "hi" }] }, undefined, missing), /ollama pull qwen3-vl:8b/)
+  const missing = async () =>
+    new Response(
+      JSON.stringify({
+        error: 'model "qwen3-vl:8b" not found, try pulling it first',
+      }),
+      { status: 404 }
+    )
+  await assert.rejects(
+    ai.askAssistant(
+      { messages: [{ role: "user", content: "hi" }] },
+      undefined,
+      missing
+    ),
+    /ollama pull qwen3-vl:8b/
+  )
   const down = async () => {
     throw new TypeError("fetch failed")
   }
-  await assert.rejects(ai.askAssistant({ messages: [{ role: "user", content: "hi" }] }, undefined, down), /Start Ollama/)
+  await assert.rejects(
+    ai.askAssistant(
+      { messages: [{ role: "user", content: "hi" }] },
+      undefined,
+      down
+    ),
+    /Start Ollama/
+  )
   const status = await ai.assistantStatus(undefined, down)
   assert.equal(status.running, false)
-  const listed = async () => new Response(JSON.stringify({ models: [{ name: "qwen3-vl:8b" }] }))
+  const listed = async () =>
+    new Response(JSON.stringify({ models: [{ name: "qwen3-vl:8b" }] }))
   assert.equal((await ai.assistantStatus(undefined, listed)).installed, true)
 })
 
 test("AI OFM workflows follow the official templates (13.54)", () => {
   const z = wf.resolveParams("z-image", { prompt: "x" })
-  assert.deepEqual([z.width, z.height, z.steps, z.cfg, z.sampler, z.refine], [896, 1152, 25, 4, "res_multistep", true])
+  assert.deepEqual(
+    [z.width, z.height, z.steps, z.cfg, z.sampler, z.refine],
+    [896, 1152, 25, 4, "res_multistep", true]
+  )
   const zg = wf.buildWorkflow("z-image", z, "j")
-  assert.equal(Object.values(zg).find((n) => n.class_type === "CLIPLoader").inputs.type, "lumina2")
-  assert.ok(Object.values(zg).some((n) => n.class_type === "LatentUpscaleBy"), "hires pass")
+  assert.equal(
+    Object.values(zg).find((n) => n.class_type === "CLIPLoader").inputs.type,
+    "lumina2"
+  )
+  assert.ok(
+    Object.values(zg).some((n) => n.class_type === "LatentUpscaleBy"),
+    "hires pass"
+  )
 
-  const q = wf.resolveParams("qwen-edit", { prompt: "same woman at the beach", image: "hero.png" })
-  assert.deepEqual([q.steps, q.cfg, q.sampler, q.refine], [40, 4, "euler", false])
+  const q = wf.resolveParams("qwen-edit", {
+    prompt: "same woman at the beach",
+    image: "hero.png",
+  })
+  assert.deepEqual(
+    [q.steps, q.cfg, q.sampler, q.refine],
+    [40, 4, "euler", false]
+  )
   const qg = wf.buildWorkflow("qwen-edit", q, "j")
   assert.equal(qg["41"].inputs.image, "hero.png")
   assert.equal(qg["151"].inputs.prompt, "same woman at the beach")
 
-  const w = wf.resolveParams("wan22-14b-i2v", { prompt: "she smiles", image: "photo.png" })
-  assert.deepEqual([w.width, w.height, w.frames, w.fps, w.steps, w.cfg], [720, 1280, 81, 16, 40, 3.5])
+  const w = wf.resolveParams("wan22-14b-i2v", {
+    prompt: "she smiles",
+    image: "photo.png",
+  })
+  assert.deepEqual(
+    [w.width, w.height, w.frames, w.fps, w.steps, w.cfg],
+    [720, 1280, 81, 16, 40, 3.5]
+  )
   const wg = wf.buildWorkflow("wan22-14b-i2v", w, "j")
   assert.equal(wg["86"].inputs.end_at_step, 20)
   assert.equal(wg["85"].inputs.start_at_step, 20)
-  assert.equal(wg["95"].inputs.unet_name, "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors")
-  assert.equal(wg["96"].inputs.unet_name, "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors")
-  assert.deepEqual(Object.values(wg).find((n) => n.class_type === "VHS_VideoCombine").inputs.images, ["up_frames", 0])
+  assert.equal(
+    wg["95"].inputs.unet_name,
+    "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+  )
+  assert.equal(
+    wg["96"].inputs.unet_name,
+    "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+  )
+  assert.deepEqual(
+    Object.values(wg).find((n) => n.class_type === "VHS_VideoCombine").inputs
+      .images,
+    ["up_frames", 0]
+  )
   assert.equal(wf.missingFiles("wan22-14b-i2v", {}).missing.length, 4)
   assert.equal(wf.missingFiles("z-image", {}).missing.length, 3)
 })
 
 test("Wan 2.2 14B Lightning: 4 steps, CFG 1, a speed LoRA on each expert (13.59)", () => {
-  const p = wf.resolveParams("wan22-14b-i2v-lightning", { prompt: "she smiles", image: "maya.png" })
+  const p = wf.resolveParams("wan22-14b-i2v-lightning", {
+    prompt: "she smiles",
+    image: "maya.png",
+  })
   assert.deepEqual([p.steps, p.cfg], [4, 1])
   const g = wf.buildWorkflow("wan22-14b-i2v-lightning", p, "j")
   assert.deepEqual(g["104"].inputs.model, ["lightning_high", 0])
   assert.deepEqual(g["103"].inputs.model, ["lightning_low", 0])
   assert.deepEqual(g.lightning_high.inputs.model, ["95", 0])
-  assert.equal(g.lightning_low.inputs.lora_name, "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors")
+  assert.equal(
+    g.lightning_low.inputs.lora_name,
+    "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors"
+  )
   assert.equal(g["86"].inputs.end_at_step, 2)
   assert.equal(g["85"].inputs.start_at_step, 2)
   assert.equal(wf.missingFiles("wan22-14b-i2v-lightning", {}).missing.length, 6)
   // The full-quality workflow keeps no speed LoRA.
-  assert.equal(wf.buildWorkflow("wan22-14b-i2v", wf.resolveParams("wan22-14b-i2v", { prompt: "x", image: "m.png" }), "j").lightning_high, undefined)
+  assert.equal(
+    wf.buildWorkflow(
+      "wan22-14b-i2v",
+      wf.resolveParams("wan22-14b-i2v", { prompt: "x", image: "m.png" }),
+      "j"
+    ).lightning_high,
+    undefined
+  )
+})
+
+test("assistant knows batches and Lightning, and returns a batch block", () => {
+  const prompt = ai.buildSystemPrompt()
+  assert.match(prompt, /Batch production/)
+  assert.match(prompt, /Lightning 4-step/)
+  assert.match(prompt, /labelled batch/)
+  assert.deepEqual(
+    ai.extractPrompts(
+      "```batch\nmayaxr woman at a cafe\nmayaxr woman at the gym\n```"
+    ),
+    [{ kind: "batch", text: "mayaxr woman at a cafe\nmayaxr woman at the gym" }]
+  )
 })

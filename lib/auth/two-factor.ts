@@ -429,7 +429,7 @@ export async function verifySecondFactor(
 
 /**
  * An authenticator (or recovery) code for an account outside a sign-in:
- * the owner package unlock (decision 13.62). Same rules as sign-in: the
+ * the owner package unlock (decision 13.64). Same rules as sign-in: the
  * account must have enrolled, a TOTP step is accepted once (above the last
  * one accepted, shared with sign-in), and a recovery code works once.
  * Attempt limits belong to the caller.

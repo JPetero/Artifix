@@ -20,7 +20,7 @@ import {
 } from "@/lib/local-gpu/lora-compat"
 
 /**
- * The LoRA library (decision 13.60): every LoRA ComfyUI lists, what its
+ * The LoRA library (decision 13.62): every LoRA ComfyUI lists, what its
  * header says it was trained for, and the operator's own notes. Inspecting
  * reads the safetensors header only; the LoRA files are never changed.
  */

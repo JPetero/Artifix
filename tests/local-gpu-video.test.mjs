@@ -8,7 +8,7 @@ import { after, before, test } from "node:test"
 import { createMockComfy } from "../scripts/mock-comfyui/mock.mjs"
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// Local GPU video production (decision 13.60): LoRA ↔ model architecture,
+// Local GPU video production (decision 13.62): LoRA ↔ model architecture,
 // LoRAs on both Wan 14B experts, Wan 2.2 14B text to video, motion prompts,
 // scene presets, batches, the one-prompt-at-a-time queue, lost prompts,
 // readable GPU errors, output integrity, live progress and export.
@@ -306,31 +306,7 @@ test("scene presets: validated, stored locally, removable", async () => {
   assert.deepEqual(await store.list(), [])
 })
 
-test("batch plans: variations × seeds, capped; disk check; unique export names", async () => {
-  const items = batch.planBatch({
-    prompt: "an adult woman, portrait",
-    variations: ["red dress", "", "white dress"],
-    perPrompt: 3,
-    seed: 100,
-    seedMode: "increment",
-  })
-  assert.equal(items.length, 6)
-  assert.deepEqual(items.map((i) => i.seed), [100, 101, 102, 100, 101, 102])
-  assert.equal(items[3].prompt, "an adult woman, portrait, white dress")
-  let n = 0
-  const random = batch.planBatch({
-    prompt: "x",
-    variations: [],
-    perPrompt: 2,
-    seed: 0,
-    seedMode: "random",
-    pick: () => ++n * 7,
-  })
-  assert.deepEqual(random.map((i) => i.seed), [7, 14])
-  assert.equal(
-    batch.planBatch({ prompt: "x", variations: [], perPrompt: 500, seed: 0, seedMode: "increment" }).length,
-    batch.MAX_BATCH
-  )
+test("disk check; unique export names that never overwrite", async () => {
   assert.equal(batch.diskShortfall(null, 10, "video"), null)
   assert.equal(batch.diskShortfall(100 * 1024 ** 3, 10, "video"), null)
   assert.match(batch.diskShortfall(3 * 1024 ** 3, 10, "video"), /Not enough disk space/)

@@ -228,7 +228,7 @@ Artifix's studio has MiniMax H3 text-to-video and image-to-video (with sound, 10
 
 Restart ComfyUI after downloading. On an 8 GB GPU with 16 GB RAM the weights stream from disk: it works, but slowly (hours per clip). 64 GB RAM or a 24–32 GB GPU makes it practical. License: the MiniMax H3 Community License does not allow use in the EU, UK, US or South Korea, and products must show "MiniMax H3".
 
-## Video production: LoRAs, batches, progress (decision 13.60)
+## Video production: LoRAs, progress, export (decision 13.62)
 
 The Generate panel has three modes: **Text to video**, **Image to video** and **Image**. Video modes add a subject-motion field and a camera move (static, push in, pull out, pan, tilt, orbit, handheld, tracking, crane). Wan and MiniMax H3 take motion only from the prompt, so these become plain prompt sentences; they are not a camera-control model.
 
@@ -246,12 +246,12 @@ Wan 2.2 14B text to video (`wan22-14b-t2v`, `wan22-14b-t2v-lightning`) follows C
 **LoRA compatibility.** A LoRA only works on the architecture it was trained for. ComfyUI quietly skips keys that do not match, so an SDXL, Z-Image or Wan 1.3B LoRA "loads" into Wan 14B and changes nothing. The studio therefore:
 - reads each LoRA's safetensors header (tensor names and shapes, plus training metadata) through `GET /artifix/lora_info`, a read-only route in the Artifix ComfyUI node (`comfyui/artifix_nodes`; update your copy). Without the node it falls back to ComfyUI's own `/view_metadata` (metadata only), then to the file name;
 - refuses a submission whose LoRA is known to be another architecture (shapes, metadata or your override), and accepts unverified ones with a warning on the job;
-- puts character LoRAs on **both** Wan 2.2 14B experts (high and low noise). Before 13.60 only the high-noise expert got them;
+- puts character LoRAs on **both** Wan 2.2 14B experts (high and low noise). Before 13.62 only the high-noise expert got them;
 - applies a character preset's model and LoRAs only to workflows of the same architecture (set it in the preset's Architecture field; older presets fall back to their model file name).
 
 The **LoRA library** panel lists every LoRA, what was detected and how, and lets you set an architecture override, trigger words, a default strength and notes. These live in `.data/local-gpu/lora-library.json`; the LoRA files are never opened for writing. To use a character trained for images in video, train a Wan LoRA of the target size (musubi-tuner or AI Toolkit on 15–40 clips or images of the same fictional adult character), or generate the character's image with its image LoRA and animate it with **Animate** (image to video keeps the face from the start frame).
 
-**Batches.** "Seeds per prompt" × "Prompt variations" (one per line, appended to the prompt) become separate jobs, up to 48. Fixed seeds count up from the seed (or from the character's seed), so variations are comparable seed for seed. A failed job never reruns its finished siblings. Each batch can be canceled, retried (failed and canceled jobs only) or exported as a whole. Before queueing, the studio checks free disk under `LOCAL_GPU_DATA_DIR`: about 400 MB per video job and 40 MB per image, plus 2 GB reserve.
+**Batches.** Use **Batch production** (decision 13.60): prompt lines × variations in one job, with failed variations skipped and retried on their own. Before a batch, long-form or long video is queued, the studio checks free disk under `LOCAL_GPU_DATA_DIR`: about 400 MB per video and 40 MB per image, plus 2 GB reserve, and at least 5 GB for batches and long-form.
 
 **Queue and progress.** One prompt sits in ComfyUI at a time (`LOCAL_GPU_MAX_IN_FLIGHT`, default 1, up to 4 for multi-GPU servers). Waiting jobs show their place in line. The running job shows ComfyUI's own progress from its WebSocket: the sampler step (for example "step 12/40") and nodes done. If ComfyUI restarts and loses a prompt, the job fails after three checks with a retry message instead of showing "running" forever. Out-of-memory, missing-file and missing-node errors are rewritten into what to change. Every output is checked before it counts: a PNG signature, the MP4 `ftyp` box, then a full ffmpeg decode of the video. A corrupt file fails the job, which can be retried.
 
@@ -259,13 +259,13 @@ The **LoRA library** panel lists every LoRA, what was detected and how, and lets
 
 **Presets.** Scene presets save the prompt, negative, motion, camera and size/frames/fps/steps/CFG from the Generate form, and load them back (switching to the saved workflow). Characters stay the model + LoRA + face part.
 
-**Adult content.** Allowed only for fictional adults, under the rules at the top of this page. Every prompt, motion line, variation, preset, trigger word and LoRA file name passes the minor filter, and images to animate keep their attestation. The base models were not trained for explicit material: results vary by model and often need a community LoRA of the exact architecture, which Artifix does not supply. Check each model's and LoRA's licence and the rules of the platform you publish on.
+**Content scope.** Fictional adults, non-explicit content (decision 13.60). Every prompt, motion line, preset, trigger word and LoRA file name passes the minor filter, and images to animate keep their attestation. Check each model's and LoRA's licence and the rules of the platform you publish on.
 
-**Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.60 workflow.
+**Verified so far (2026-10-26):** in code against the mock ComfyUI (including its WebSocket), with real ffmpeg decoding, and statically against ComfyUI's source (node inputs, `/view_metadata`, WebSocket messages) and its 0.11.96 workflow templates. **Not yet verified with real inference:** no run on a GPU with the model files has been made for any 13.62 workflow.
 
-## Owner package, default character and long videos (decision 13.61)
+## Owner package, default character and long videos (decision 13.63)
 
-**Owner package (install it on your own PC).** The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots, encrypted with AES-256-GCM. By default it is unlocked with **Google Authenticator**, the same authenticator as your admin sign-in (decision 13.62).
+**Owner package (install it on your own PC).** The package is the whole Artifix app as committed, without `.env` files, `.data` or the reference screenshots, encrypted with AES-256-GCM. By default it is unlocked with **Google Authenticator**, the same authenticator as your admin sign-in (decision 13.64).
 
 One-time setup:
 1. Put the same random `OWNER_PACKAGE_SECRET` (32+ characters) in `.env.local` and in the site's Vercel settings, then redeploy.
@@ -319,4 +319,4 @@ Suggested setup for a LoRA character such as Maya:
 
 The plan shows the clip count before you queue: 5 minutes is about 62 clips, 20 minutes about 246. Once this PC has finished a clip of the chosen model, the plan also shows how long the whole video will take here, from your own measured times. On the RTX 4060 8 GB with 16 GB RAM (13.59), plan on days for 5 minutes and weeks for 20; 64 GB of RAM shortens this a lot.
 
-What it cannot do: no open video model turns a prompt into an exact 1:1 scene. Each clip follows its prompt loosely, so for important moments render a few variations (Generate → batch) and keep the best. Explicit actions depend on community LoRAs made for the exact video architecture. The minor filter and the face attestation apply to every scene line, motion line and reference photo.
+What it cannot do: no open video model turns a prompt into an exact 1:1 scene. Each clip follows its prompt loosely, so for important moments render a few variations (Batch production) and keep the best. The minor filter and the face attestation apply to every scene line, motion line and reference photo.

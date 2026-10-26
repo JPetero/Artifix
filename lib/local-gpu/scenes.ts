@@ -1,5 +1,5 @@
 /**
- * Scene builder for long videos (decision 13.61). A 5–20 minute video is
+ * Scene builder for long videos (decision 13.63). A 5–20 minute video is
  * 60–240 clips of ~5 s; chaining every clip from the previous clip's last
  * frame lets the face drift further with each generation. Here every
  * segment starts from a fresh keyframe image of the character (her image

@@ -2703,15 +2703,33 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Owner's choice:** Lightning for everyday clips (hours), full quality overnight, and 32–64 GB of RAM when funds allow (the models then stay in memory). Heavy jobs should not run at the same time on a 16 GB PC.
 - **Status:** Built; tested in code and against ComfyUI's validation.
 
-### 13.60 Local video production: LoRA compatibility, batches and live progress
+### 13.60 Batch production, LoRA compatibility, output checks
+
+- **Batch** (`kind: "batch"`, studio panel "Batch production (overnight)"): each prompt line × 1–20 variations (max 50 items), each step with its own seed (base + i·7919), one GPU job at a time. A failed variation is marked with its error and skipped; the job ends "done" or "failed: N of M variations failed", and retry redoes only failed or canceled variations, keeping finished files. Needs 5 GB free on the output drive.
+- **LoRA compatibility:** `WORKFLOW_FAMILY` and `loraFamily` (file-name tokens; trained LoRAs are named `<character>_zimage_v<n>`). A known mismatch is refused with the way forward (a Z-Image LoRA → make the photo with Z-Image, then animate it with Wan 2.2 14B); unknown names are allowed.
+- **Output integrity:** every saved file must be a real PNG (signature) or MP4 (`ftyp`), or the step fails.
+- **Fix:** the studio's negative-prompt box defaulted to a generic line that replaced each model's tuned negative (RealVisXL's realism negative included); it now shows the selected workflow's own negative.
+- **Assistant:** knows Lightning, batches and character LoRAs, and returns a `batch` block (one prompt per line) to paste into the panel.
+- **Scope:** fictional adults, non-explicit content (owner request for explicit generation declined, decisions log 2026-10-26).
+- **Status:** Built and tested (mock ComfyUI); a real Lightning render follows the LoRA training.
+
+### 13.61 Pro edit: filler cuts, zoom punches, whooshes, 4K proxies
+
+- **Owner's ask:** shorts that match a professional editor for Whop clipping, up to 10 per video.
+- **What:** filler words ("um", "uh", "like", "you know") are cut out of each segment; key words (numbers, superlatives, exclamations) get a short zoom punch in the hype and funny tones; every cut gets a whoosh except in the emotional tone; a "best of" clip (`best`) splices the strongest lines into about a minute even when the video has no single highlight. The active caption word pops and key words are coloured.
+- **4K sources:** each segment is first cut to a 1080p CRF 12 proxy, one at a time, then the edit runs on the proxies. Decoding a 4K source once per transition ran out of memory.
+- **Whoosh track:** synthesized in Node (`sfxTrackWav`: seeded band-passed noise, 0.4 s, 0.15 s before each cut) and mixed in as one WAV input. Built inside the edit graph it deadlocked FFmpeg (found by bisecting the graph); as a separate FFmpeg graph it ran at 0.15x speed.
+- **Status:** Built and tested; a 2-clip real render (c1 + best) is the owner's quality check.
+### 13.62 Local video production: LoRA architecture, Wan 14B text to video, live progress
 
 - **Brief:** the owner's video extension brief (2026-10-26). Extend the Local GPU studio for text and image to video with the existing LoRA library, batches and real progress, without replacing anything.
 - **Found:** LoRAs were matched only by loader type. Wan 1.3B, 5B and 14B, Z-Image, Qwen and H3 all load through UNETLoader, so a wrong-size LoRA silently did nothing. Wan 2.2 14B took character LoRAs on the high-noise expert only. The runner sent every queued job to ComfyUI at once, and a prompt lost in a ComfyUI restart stayed "running" forever. There was no progress, no batch, no Wan 14B text to video, and no way to animate an output.
-- **What:** LoRA architecture detection from the safetensors header (tensor shapes, via a read-only `GET /artifix/lora_info` in the Artifix node, else ComfyUI's `/view_metadata`, else the name). Incompatible LoRAs are refused at submit; unverified ones are warned. A sidecar LoRA library holds overrides, trigger words and default strengths, and the files are never written. LoRAs go on both 14B experts. `wan22-14b-t2v` and `wan22-14b-t2v-lightning` follow the official template. Also: motion and camera prompt controls, scene presets, batches of variations as independent jobs, one prompt in ComfyUI at a time (`LOCAL_GPU_MAX_IN_FLIGHT`), lost-prompt detection, readable OOM errors, output integrity (signature + full ffmpeg decode), WebSocket progress, Animate from a generated image (attestation carried), and download/export under unique names (`LOCAL_GPU_EXPORT_DIR`, never overwriting).
+- **What:** LoRA architecture detection from the safetensors header (tensor shapes, via a read-only `GET /artifix/lora_info` in the Artifix node, else ComfyUI's `/view_metadata`, else the name). Incompatible LoRAs are refused at submit; unverified ones are warned. A sidecar LoRA library holds overrides, trigger words and default strengths, and the files are never written. LoRAs go on both 14B experts. `wan22-14b-t2v` and `wan22-14b-t2v-lightning` follow the official template. Also: motion and camera prompt controls, scene presets, one prompt in ComfyUI at a time (`LOCAL_GPU_MAX_IN_FLIGHT`), lost-prompt detection, readable OOM errors, output integrity (signature + full ffmpeg decode), WebSocket progress, Animate from a generated image (attestation carried), and download/export under unique names (`LOCAL_GPU_EXPORT_DIR`, never overwriting).
+- **Merged with 13.60 (2026-10-26):** both were built at once. 13.60's batch production (one job of prompt lines × variations, failed variations skipped) replaced this branch's batch of independent jobs. Its file-name LoRA family check runs after the header-based check here, and its output signature check runs after this branch's byte and decode checks. 13.60's scope line stands.
 - **Not done:** no model downloads (the brief needs the owner's approval; Wan 2.2 14B T2V is about 31 GB with Lightning). No real-inference run: this session had no GPU, its network blocked the CUDA/CPU torch install, and it had no model files.
 - **Status:** Built; tested in code (mock ComfyUI with WebSocket, real ffmpeg, the Python node) and statically against ComfyUI source and templates 0.11.96. Real inference waits for the owner's PC.
 
-### 13.61 Owner package, default character and long scene videos
+### 13.63 Owner package, default character and long scene videos
 
 - **Owner's ask (2026-10-26):** an installable, encrypted package only the owner can install and use. Every generation should carry the character's LoRA. Videos of 5, 10 or 20 minutes should keep one consistent face, on the owner's own hardware, with quality before speed.
 - **What:**
@@ -2724,7 +2742,7 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Not done:** no test on the owner's PC or with Maya's files (the owner is away and this session cannot reach the PC). The package was built and installed in this container only; Windows `reg` MachineGuid reading is untested. No promise of 1:1 prompt following: open video models do not do that.
 - **Status:** Built; tested in code (planner, real ffmpeg stitching including chunks, scene jobs against the mock ComfyUI, auto-retry, lock, package encryption, tamper and owner checks) and in Chromium against the studio UI with a stubbed API.
 
-### 13.62 Owner package unlocked with Google Authenticator
+### 13.64 Owner package unlocked with Google Authenticator
 
 - **Owner's ask (2026-10-26):** install with Google Authenticator instead of a password; reset through the owner email (peterojosh@gmail.com).
 - **Why online:** a 6-digit code cannot protect a file offline; anyone with the file could try all million codes. So the site checks the code, as it does at sign-in, and releases the key.
@@ -2733,6 +2751,6 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `POST /api/owner-package/unlock` answers `{ key }` for an admin with an enrolled authenticator and a valid code (TOTP accepted once, shared with sign-in, or a recovery code once; `verifyAuthenticatorCode`).
   - Limits: 5 attempts per package per 15 minutes, 20 per IP per hour. Refusals all read the same, and each unlock and wrong code is a security event emailed to `OWNER_RECOVERY_EMAIL`.
   - The route is 404 without the secret. It is the one route handler without a session: the authenticator code is the credential.
-  - `pnpm owner:package` defaults to v2 (secret + `APP_URL` from `.env.local`); `--password` keeps 13.61's offline password mode, and the installer opens both.
+  - `pnpm owner:package` defaults to v2 (secret + `APP_URL` from `.env.local`); `--password` keeps 13.63's offline password mode, and the installer opens both.
 - **Reset:** a lost authenticator is reset through the existing admin 2FA recovery (recovery codes, SMS reset, operator reset; all reported to the owner email). The new authenticator unlocks existing packages, since the site checks whichever is enrolled.
 - **Status:** Built. The route and installer are tested together over HTTP with stubbed storage. The database-backed code check is in `tests/two-factor.test.mjs`; it skips in this sandbox because the MongoDB binary download is blocked. Live use needs `OWNER_PACKAGE_SECRET` on Vercel and a redeploy.

@@ -13,7 +13,7 @@ import { FIELD, Panel, PRIMARY, TEXTAREA } from "./admin-ui"
 const API = "/api/admin/assistant"
 const MAX_PHOTO = 6 * 1024 * 1024
 
-type Block = { kind: "photo" | "edit" | "video"; text: string }
+type Block = { kind: "photo" | "edit" | "video" | "batch"; text: string }
 type Message = {
   role: "user" | "assistant"
   content: string
@@ -26,6 +26,7 @@ const KIND_LABEL: Record<Block["kind"], string> = {
   photo: "Z-Image photo prompt",
   edit: "Qwen Image Edit prompt",
   video: "Wan 2.2 14B video prompt",
+  batch: "Batch prompts (paste into Batch production)",
 }
 
 const STARTERS = [
@@ -33,6 +34,7 @@ const STARTERS = [
   "Write a hero photo prompt for my character: car selfie, natural daylight.",
   "Give me 3 edit prompts to put my character in new outfits and places.",
   "Write a video prompt to animate my latest photo naturally.",
+  "Plan a 10-photo overnight batch for my character: a week of Instagram posts.",
 ]
 
 function toBase64(file: File): Promise<string> {
@@ -138,10 +140,10 @@ export function PromptAssistant({
     <Panel title="Prompt assistant (runs on this PC)">
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          Ask how to use the tools, or ask for photo, edit and video prompts.
-          It runs on your own GPU and RAM through Ollama: no credits, no
-          tokens. Pick a character to keep its look the same in every prompt;
-          attach a photo to have it describe a face for a character sheet.
+          Ask how to use the tools, or ask for photo, edit and video prompts. It
+          runs on your own GPU and RAM through Ollama: no credits, no tokens.
+          Pick a character to keep its look the same in every prompt; attach a
+          photo to have it describe a face for a character sheet.
         </p>
         <p className="text-xs text-muted-foreground" role="status">
           {status === null
@@ -180,7 +182,10 @@ export function PromptAssistant({
             >
               <p className="whitespace-pre-wrap">
                 {m.role === "assistant"
-                  ? m.content.replace(/```(photo|edit|video)[\s\S]*?```/gi, "")
+                  ? m.content.replace(
+                      /```(photo|edit|video|batch)[\s\S]*?```/gi,
+                      ""
+                    )
                   : m.content}
                 {m.images?.length ? " (photo attached)" : ""}
               </p>
