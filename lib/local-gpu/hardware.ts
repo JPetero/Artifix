@@ -2,9 +2,11 @@ import { execFile } from "node:child_process"
 import { cpus, totalmem } from "node:os"
 
 /**
- * This PC's hardware and the settings that suit it (decision 13.45), so the
- * local tools pick quality-preserving defaults on any machine, with or
- * without an NVIDIA GPU. Read once per process (`nvidia-smi`, a 4 s cap).
+ * This PC's hardware and the settings that suit it (decision 13.45). Quality
+ * comes first (decision 13.50): every tier renders the same models, steps
+ * and resolutions; the tier only changes how memory is shared (GPU, RAM,
+ * processor), which sets the speed. A weak PC takes longer, never worse.
+ * Read once per process (`nvidia-smi`, a 4 s cap).
  *
  * Tiers, by VRAM: `cpu` (no NVIDIA GPU: everything runs on the processor and
  * system RAM, slowly), `low` (< 6 GB), `standard` (6–11 GB, e.g. RTX 4060
@@ -47,7 +49,7 @@ export function parseNvidiaSmi(output: string): Hardware["gpu"] {
   return name && Number.isFinite(vramMb) && vramMb > 0 ? { name, vramMb } : null
 }
 
-/** Settings per tier, keeping quality and leaving RAM for the OS. */
+/** Settings per tier: same quality everywhere, memory flags per tier. */
 export function recommend(hw: Hardware): Recommendations {
   const ramGb = hw.ramMb / 1024
   // Keep a quarter of RAM (2–8 GB) free for Windows and the app.
@@ -64,10 +66,10 @@ export function recommend(hw: Hardware): Recommendations {
   if (hw.tier === "cpu")
     return {
       comfyFlags: [...base, "--cpu"],
-      whisper: { device: "cpu", model: "small" },
+      whisper: { device: "cpu", model: "large-v3" },
       encoder: "libx264",
       notice:
-        "No NVIDIA graphics card found, so this PC uses its processor and memory instead. It works, but it is much slower: expect several minutes per image, and video is only practical overnight.",
+        "No NVIDIA graphics card found, so this PC uses its processor and memory instead. Results are the same quality, just much slower: expect up to an hour per image and overnight runs for video.",
     }
   const gpuFlags = [
     ...base,
@@ -79,13 +81,13 @@ export function recommend(hw: Hardware): Recommendations {
   ]
   return {
     comfyFlags: gpuFlags,
-    whisper: { device: "cuda", model: hw.tier === "high" ? "medium" : "small" },
+    whisper: { device: "cuda", model: "large-v3" },
     encoder: "h264_nvenc",
     notice:
       hw.tier === "low"
-        ? "This graphics card has under 6 GB of memory. Images work; video runs with heavy memory sharing and is slow."
+        ? "This graphics card has under 6 GB of memory. Quality is unchanged; models share system memory, so jobs take longer."
         : ramGb < 16
-          ? "Under 16 GB of system memory: close other apps during video jobs."
+          ? "Under 16 GB of system memory: close other apps during video jobs. More RAM or VRAM makes jobs faster, not better."
           : null,
   }
 }

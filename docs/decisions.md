@@ -2618,3 +2618,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** Backblaze B2 only allows public buckets after a payment history or a $1 fee; the owner chose a free private bucket.
 - **How:** set `R2_PUBLIC_BASE_URL={APP_URL}/media`. Stored URLs then point at our `/media/{key}` route, which (with the S3 driver active) answers a 302 to a signed GET URL valid for 1 hour; the redirect is cacheable for 50 minutes. Bytes and range requests go straight to the bucket, so Vercel bandwidth stays small. Keys carry random ids, so this is as public as a public bucket; ownership checks (`isOwnedUrl`) work unchanged because they compare against `R2_PUBLIC_BASE_URL`.
 - **Status:** Decided and built.
+
+### 13.50 Quality first in the local engine
+
+- **Owner's rule:** quality and consistency come before speed. A low-spec PC may take an hour or more; it must still produce the same image or video. Better hardware (more RAM or VRAM) only makes jobs faster.
+- **What changed:**
+  - Hardware tiers (`lib/local-gpu/hardware.ts`) only change memory flags (dynamic VRAM, offload, reserve, `--cpu`); they no longer pick a smaller model.
+  - The clipper uses faster-whisper `large-v3` on every tier.
+  - The SDXL hires pass always upscales 1.5x and resamples with the full step count; FaceDetailer uses the full step count.
+  - Wan 2.2 defaults to 50 steps (the TI2V-5B reference).
+  - The movie creator offers only Wan 2.2 (720p) for local shots; the 480p Wan 2.1 shot is no longer listed. Estimates use about 35 minutes per shot on an RTX 4060.
+- **Status:** Decided and built.

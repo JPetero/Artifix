@@ -16,7 +16,7 @@ export type ClipperConfig = {
   dataDir: string
   /** The Python that has faster-whisper installed. */
   python: string
-  /** faster-whisper model size (small or medium on 8 GB). */
+  /** faster-whisper model; large-v3 (most accurate) by default, decision 13.50. */
   whisperModel: string
   /** cuda | cpu | auto. */
   whisperDevice: string
@@ -52,7 +52,7 @@ export function clipperAvailability(
         source.LOCAL_GPU_DATA_DIR?.trim() ||
         join(/* turbopackIgnore: true */ process.cwd(), ".data", "local-gpu"),
       python: source.LOCAL_CLIPPER_PYTHON?.trim() || "python",
-      whisperModel: source.LOCAL_CLIPPER_WHISPER_MODEL?.trim() || "small",
+      whisperModel: source.LOCAL_CLIPPER_WHISPER_MODEL?.trim() || "large-v3",
       whisperDevice: source.LOCAL_CLIPPER_WHISPER_DEVICE?.trim() || "auto",
       encoder:
         source.LOCAL_CLIPPER_ENCODER?.trim() === "h264_nvenc"

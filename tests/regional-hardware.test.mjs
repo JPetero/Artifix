@@ -60,7 +60,9 @@ test("hardware tiers: nvidia-smi parsing and the settings per tier", () => {
   assert.ok(rtx.comfyFlags.includes("--enable-dynamic-vram"))
   assert.ok(!rtx.comfyFlags.includes("--cpu"))
   assert.equal(rtx.encoder, "h264_nvenc")
-  assert.deepEqual(rtx.whisper, { device: "cuda", model: "small" })
+  // Quality first (13.50): the same most-accurate speech model on every tier.
+  assert.deepEqual(rtx.whisper, { device: "cuda", model: "large-v3" })
+  assert.equal(cpu.whisper.model, "large-v3")
   assert.equal(rtx.comfyFlags[rtx.comfyFlags.indexOf("--cache-ram") + 1], "4")
-  assert.equal(hardware.recommend({ gpu: { name: "4090", vramMb: 24564 }, ramMb: 65536, cores: 32, tier: "high" }).whisper.model, "medium")
+  assert.equal(hardware.recommend({ gpu: { name: "4090", vramMb: 24564 }, ramMb: 65536, cores: 32, tier: "high" }).whisper.model, "large-v3")
 })

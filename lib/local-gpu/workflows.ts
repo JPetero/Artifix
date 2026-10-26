@@ -123,7 +123,8 @@ const WAN22_DEFAULTS: Partial<WorkflowParams> = {
   height: 704,
   frames: 121,
   fps: 24,
-  steps: 30,
+  // Wan 2.2 TI2V-5B reference setting (decision 13.50: quality over time).
+  steps: 50,
   cfg: 5,
   sampler: "uni_pc",
   scheduler: "simple",
@@ -501,21 +502,21 @@ export function applyRefine(
   const decode = out[(save.inputs.images as [string, number])[0]]
   if (!decode || decode.inputs.samples === undefined) return out
   const sampler = out[samplerId]
-  // Keep the long side near 1900 px so an 8 GB card stays out of swap.
-  const scale = Math.min(1.5, 1900 / Math.max(params.width, params.height))
+  // Always 1.5x (decision 13.50): low VRAM spills to RAM, slower not worse.
+  const scale = 1.5
   out.rf_up = {
     class_type: "LatentUpscaleBy",
     inputs: {
       samples: [samplerId, 0],
       upscale_method: "bislerp",
-      scale_by: Math.max(1, Math.round(scale * 100) / 100),
+      scale_by: scale,
     },
   }
   out.rf = {
     class_type: "KSampler",
     inputs: {
       seed: params.seed,
-      steps: Math.min(params.steps, 20),
+      steps: params.steps,
       cfg: params.cfg,
       sampler_name: params.sampler,
       scheduler: params.scheduler,
@@ -572,7 +573,7 @@ export function applyFaceDetail(
       guide_size_for: true,
       max_size: 1024,
       seed: params.seed,
-      steps: Math.min(params.steps, 24),
+      steps: params.steps,
       cfg: params.cfg,
       sampler_name: params.sampler,
       scheduler: params.scheduler,

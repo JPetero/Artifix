@@ -10,7 +10,7 @@ export const IMAGE_GUIDE: GuideContent = {
   id: "local-gpu",
   title: "How to make images (start here)",
   intro:
-    "This studio draws images on your own graphics card: no credits, no tokens. A good image takes about 40 seconds on an RTX 4060.",
+    "This studio draws images on your own graphics card: no credits, no tokens. Quality comes first: every image gets a second sharpening pass for faces and eyes, so one takes a few minutes on an RTX 4060. Slower PCs give the same result, just later; more RAM or VRAM only makes it faster.",
   steps: [
     {
       title: "Start the engine",
@@ -66,7 +66,7 @@ export const CLIPPER_GUIDE: GuideContent = {
   id: "clipper",
   title: "How to make clips (start here)",
   intro:
-    "Give the clipper one long video with speech; it finds the best moments, cuts them to vertical 9:16 and burns in word-by-word captions. A 2-minute video takes about a minute in total.",
+    "Give the clipper one long video with speech; it finds the best moments, cuts them to vertical 9:16 and burns in word-by-word captions. It uses the most accurate speech model, so a 2-minute video takes a few minutes; slower PCs give the same captions, just later.",
   steps: [
     {
       title: "Add the video",
@@ -100,7 +100,7 @@ export const MOVIE_GUIDE: GuideContent = {
   id: "movies",
   title: "How to make a movie (start here)",
   intro:
-    "The movie creator turns an idea into short scenes, renders each on your graphics card, then adds narration, music and captions. Video is heavy work: about 10 minutes per 5-second shot on an RTX 4060, so start short.",
+    "The movie creator turns an idea into short scenes, renders each on your graphics card, then adds narration, music and captions. Quality comes first: every shot uses Wan 2.2 at 720p with 50 steps, about 35 minutes per 5-second shot on an RTX 4060. Slower PCs give the same result, just later, so long movies are overnight jobs.",
   steps: [
     {
       title: "Write the idea",
