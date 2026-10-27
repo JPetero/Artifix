@@ -72,7 +72,7 @@
   .toc li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 1.6mm 0; margin: 0; list-style: none; }
   .toc { padding: 0; }
   .toc { font-size: 9.4pt; line-height: 1.4; }
-  .toc li { padding: 0.5mm 0; }
+  .toc li { padding: 0.35mm 0; }
   .dense .prompt { font-size: 8.6pt; padding: 2.8mm 4mm; }
   .big-num { font: 900 26pt "Segoe UI Black", sans-serif; line-height: 1; }
   /* Denser pages (the training chapter's tables). */
@@ -99,7 +99,7 @@
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · 42 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 45 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
@@ -156,13 +156,16 @@
     <li style="border:none;padding-top:2.2mm"><b>Part E · Business and hardware</b><span></span></li>
     <li><span>How Artifix makes money</span><span>35</span></li>
     <li><span>Launch and run it</span><span>36</span></li>
-    <li><span>Your PC, speed and upgrades</span><span>37</span></li>
-    <li><span>Make production faster</span><span>38</span></li>
-    <li><span>What to upgrade, and how much</span><span>39</span></li>
-    <li><span>External GPUs: worth it?</span><span>40</span></li>
+    <li><span>Lock every account (Paddle 2FA and more)</span><span>37</span></li>
+    <li><span>Why Artifix: the pitch</span><span>38</span></li>
+    <li><span>Marketing plan: the first 30 days</span><span>39</span></li>
+    <li><span>Your PC, speed and upgrades</span><span>40</span></li>
+    <li><span>Make production faster</span><span>41</span></li>
+    <li><span>What to upgrade, and how much</span><span>42</span></li>
+    <li><span>External GPUs: worth it?</span><span>43</span></li>
     <li style="border:none;padding-top:2.2mm"><b>Appendix</b><span></span></li>
-    <li><span>Troubleshooting</span><span>41</span></li>
-    <li><span>Glossary</span><span>42</span></li>
+    <li><span>Troubleshooting</span><span>44</span></li>
+    <li><span>Glossary</span><span>45</span></li>
   </ul>
   <div class="foot"><span>Artifix Master Guide</span><span>3</span></div>
 </section>
@@ -996,7 +999,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <tr><td>Text encoder (Qwen3-VL 32B, NVFP4)</td><td>15.7 GB</td><td>partly downloaded</td></tr>
     <tr><td>H3 model (pruned int8)</td><td>about 21 GB</td><td>partly downloaded</td></tr>
   </table>
-  <h3>Three ways to use it</h3>
+  <h3>Step by step in the studio</h3>
+  <ol>
+    <li><b>Get the files</b> (once): free about 30 GB, then run <code>C:\Users\josia\AI\h3-download.sh</code> in Git Bash. It resumes where it stopped and checks every file's exact size.</li>
+    <li>Close other heavy jobs, then in <b>Generate</b> pick <b>MiniMax H3 image to video</b> (her photo as the start) or <b>MiniMax H3 text to video</b>.</li>
+    <li>Describe the motion <b>and the sound</b>: "She laughs and says hi to the camera; café chatter and cups clinking." Defaults: 1344×768, 124 frames at 24 fps (about 5 s), 20 steps, with sound.</li>
+    <li>Long H3 videos: <b>Long-form builder</b> → video model <b>MiniMax H3</b>.</li>
+  </ol>
+  <h3>Where to run it</h3>
   <ol>
     <li><b>On your PC, slowly:</b> finish the download (about 30 GB more; free disk space first), then pick a MiniMax H3 workflow in the studio's Generate panel. Expect hours per clip on 16 GB RAM, with a real risk of running out of memory. Run one at a time, overnight, everything else closed.</li>
     <li><b>After a RAM upgrade:</b> with 64 GB RAM it becomes practical on your card.</li>
@@ -1057,6 +1067,87 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   <div class="foot"><span>Artifix Master Guide</span><span>36</span></div>
 </section>
 
+<!-- SECURITY -->
+<section class="page dense">
+  <div class="kicker">The business · part 3</div>
+  <h2>Lock every account</h2>
+  <p class="lead">Artifix is only as safe as the accounts behind it. Turn on two-factor sign-in (an authenticator app, not SMS where you can choose) on every one, and store the recovery codes on paper or in a password manager, never in a chat or a screenshot.</p>
+  <table>
+    <tr><th style="width:22%">Account</th><th style="width:30%">Why it matters</th><th>Do</th></tr>
+    <tr><td><b>Your email</b></td><td>Resets every other password</td><td>Two-factor first, here before anything else; a strong unique password.</td></tr>
+    <tr><td><b>Paddle</b></td><td>Your money and customers' payments</td><td>Dashboard → your user menu (top right) → security settings → turn on two-factor authentication with Google Authenticator; save the recovery codes. Give team members their own login with the smallest role; never share yours.</td></tr>
+    <tr><td><b>GitHub</b></td><td>Your code; every push goes live</td><td>Two-factor on; only you can push to main.</td></tr>
+    <tr><td><b>Vercel</b></td><td>The live site and its secret keys</td><td>Two-factor on; no extra team members.</td></tr>
+    <tr><td><b>Google</b></td><td>Customer sign-in (Google Cloud)</td><td>Two-factor on the account that owns the project.</td></tr>
+    <tr><td><b>MongoDB Atlas</b></td><td>All customer data</td><td>Multi-factor on; database users only with the rights they need.</td></tr>
+    <tr><td><b>Backblaze</b></td><td>All generated media</td><td>Two-factor on; keys limited to the one bucket (already set).</td></tr>
+    <tr><td><b>Higgsfield</b></td><td>Your prepaid balance</td><td>Two-factor on if offered; watch the balance weekly.</td></tr>
+    <tr><td><b>Artifix admin</b></td><td>Your studio and the admin panel</td><td>Already on (authenticator + recovery codes). Keep the codes offline.</td></tr>
+  </table>
+  <h3>Keys and secrets</h3>
+  <ul>
+    <li>API keys live only in Vercel and your <code>.env.local</code>. Never paste one into a chat, a form or a screenshot.</li>
+    <li>If a key may have leaked: create a new one in that service, put it in Vercel, redeploy, then delete the old one (Paddle: Developer tools → Authentication).</li>
+    <li>Passwords you once typed into a chat count as leaked: change them.</li>
+    <li>Paddle's webhook secret and the owner secret are keys too.</li>
+  </ul>
+  <div class="foot"><span>Artifix Master Guide</span><span>37</span></div>
+</section>
+
+<!-- MARKETING 1 -->
+<section class="page dense">
+  <div class="kicker">The business · part 4</div>
+  <h2>Why Artifix: the pitch</h2>
+  <p class="lead">Sell what is true and different. Artifix is not the cheapest place for every model (Higgsfield's own app is cheaper for most of them), so never claim "cheaper than Higgsfield". Win on what creators get around the models.</p>
+  <table>
+    <tr><th style="width:34%">What Artifix gives</th><th>How to say it</th></tr>
+    <tr><td>40+ image, video and audio models in one account</td><td>"Every top AI model, one login, one credit balance."</td></tr>
+    <tr><td>Credits back on failed or blocked runs</td><td>"You only pay for results."</td></tr>
+    <tr><td>Credit packs that never expire</td><td>"Buy once, use whenever: packs never expire."</td></tr>
+    <tr><td>Fair prices by country</td><td>"Priced for your country": up to about 20% less in the Philippines, India, Brazil and other emerging markets.</td></tr>
+    <tr><td>Link pages with an 18+ gate and AI label</td><td>"Your link-in-bio, built for AI creators."</td></tr>
+    <tr><td>Affiliate program</td><td>"Bring a friend: they save 10%, you earn 10% for a year."</td></tr>
+    <tr><td>The local creator tools (character training, consistent video, voice, clipper)</td><td>"Coming: Artifix Desktop, the studio on your own PC." Sell it only once the customer edition ships.</td></tr>
+  </table>
+  <h3>Who to sell to</h3>
+  <ol>
+    <li><b>AI creators and AI influencer accounts:</b> they need one consistent character, photos and video every day.</li>
+    <li><b>Clippers</b> (Whop campaigns): shorts from long videos, fast.</li>
+    <li><b>Creators in emerging markets:</b> fair local prices are a real advantage there.</li>
+    <li><b>Small agencies:</b> many models, one invoice, team-friendly.</li>
+  </ol>
+  <div class="rule"><b>Truthful comparisons only</b>
+    You may compare with Higgsfield if every statement is true and checkable today. No "cheaper than", no "better than" without proof, no Higgsfield logo, and keep it fair. Regulators and Paddle both act on misleading ads.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>38</span></div>
+</section>
+
+<!-- MARKETING 2 -->
+<section class="page">
+  <div class="kicker">The business · part 5</div>
+  <h2>Marketing plan: the first 30 days</h2>
+  <h3>Show, don't tell</h3>
+  <ul>
+    <li><b>Maya is your best ad.</b> Her account shows what Artifix makes: the same face every day, real-looking photos and video, labelled as AI. Mention "made with Artifix" in her bio.</li>
+    <li><b>Before/after posts:</b> one prompt → the photo → the video → the talking clip.</li>
+    <li><b>Short tutorials</b> (TikTok, Reels, YouTube Shorts): "a consistent AI character in 3 steps", "5 shorts from 1 video".</li>
+  </ul>
+  <table>
+    <tr><th style="width:18%">Week</th><th>Do</th></tr>
+    <tr><td>1</td><td>Launch posts on your own accounts; set up 3-5 affiliates (creators who use AI tools); a pinned "start here" video.</td></tr>
+    <tr><td>2</td><td>Post daily results; join clipping and AI-creator Discord and Whop communities and help people there (no spam).</td></tr>
+    <tr><td>3</td><td>A launch offer as a real, time-limited Paddle discount code; reach out to 10 small creators with a free credit pack to try.</td></tr>
+    <tr><td>4</td><td>Read Admin → Revenue: which plans sell, which models are used; double down on what works.</td></tr>
+  </table>
+  <h3>What to measure</h3>
+  <ul>
+    <li>Sign-ups per post, first purchase rate, top-ups after the first pack, affiliate sales.</li>
+    <li>The Higgsfield balance against sales: never let it run out during a campaign.</li>
+  </ul>
+  <div class="tip"><b>Keep it honest, keep the account</b>
+    Disclose AI on every character post, follow each platform's rules on links and adult content, and use only real discounts. A banned or reported account costs more than any ad.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>39</span></div>
+</section>
+
 <!-- HARDWARE -->
 <section class="page">
   <div class="kicker">Hardware · part 1</div>
@@ -1083,7 +1174,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <li><b>A 16-24 GB graphics card:</b> video and training several times faster.</li>
     <li><b>A fast NVMe drive</b> for the models folder.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>37</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>40</span></div>
 </section>
 
 <!-- SPEED -->
@@ -1112,7 +1203,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <tr><td>Fri night</td><td>Voice lines + one talking video</td><td>Stories for the weekend</td></tr>
     <tr><td>Weekend</td><td>One full-quality hero clip or a long video</td><td>Clipper shorts, link page</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>38</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>41</span></div>
 </section>
 
 <!-- BUY -->
@@ -1144,7 +1235,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ul>
   <div class="tip"><b>Best order for your money</b>
     1) 32-64 GB RAM. 2) A second drive for models. 3) A 24 GB graphics card. Until then, rent RunPod for the rare big jobs.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>39</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>42</span></div>
 </section>
 
 <!-- EGPU -->
@@ -1167,7 +1258,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ul>
   <div class="note"><b>Laptop or desktop?</b>
     On a desktop, an internal card is cheaper and faster than any eGPU box. On a laptop, a 24 GB card in an OCuLink or Thunderbolt 4 enclosure is the realistic upgrade, together with RAM if your laptop allows it.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>40</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>43</span></div>
 </section>
 
 <!-- TROUBLESHOOTING -->
@@ -1194,7 +1285,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix Master Guide</span><span>41</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>44</span></div>
 </section>
 
 <!-- GLOSSARY -->
@@ -1227,7 +1318,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <tr><td><b>Pod</b></td><td>A rented GPU computer on RunPod, billed per hour.</td></tr>
     <tr><td><b>Credits</b></td><td>What website customers spend per generation.</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>42</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>45</span></div>
 </section>
 
 </body>
