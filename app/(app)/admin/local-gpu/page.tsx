@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { Panel } from "@/components/admin/admin-ui"
+import { VoiceStudio } from "@/components/admin/voice-studio"
 import {
   LocalGpuStudio,
   type StudioWorkflow,
@@ -65,10 +66,13 @@ export default async function LocalGpuPage() {
         </ul>
       </Panel>
       {access.ok ? (
-        <LocalGpuStudio
-          workflows={workflows}
-          attestation={ATTESTATION_STATEMENT}
-        />
+        <>
+          <LocalGpuStudio
+            workflows={workflows}
+            attestation={ATTESTATION_STATEMENT}
+          />
+          <VoiceStudio attestation={ATTESTATION_STATEMENT} />
+        </>
       ) : (
         <Panel title="Not available">
           <p className="text-sm">{access.message}</p>
