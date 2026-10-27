@@ -59,8 +59,10 @@ config:
         low_vram: false
       sample:
         sampler: "flowmatch"
-        # One sample every 500 steps: each takes about 15 minutes on 8 GB.
-        sample_every: 500
+        # No samples during training: on 8 GB a sample left the GPU memory
+        # spilled and steps went from 12 s to 139 s. Compare checkpoints in
+        # ComfyUI instead (tip from the Aitrepreneur video).
+        sample_every: 100000
         width: 832
         height: 1216
         prompts:
