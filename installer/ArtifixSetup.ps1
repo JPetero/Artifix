@@ -243,6 +243,17 @@ function Install-AitkVenv($p) {
   Set-Content -Path (Join-Path $dir "requirements_base_local.txt") -Value $base -Encoding ascii
   Set-Content -Path (Join-Path $dir "requirements_local.txt") -Value @("-r requirements_base_local.txt", "scipy==1.12.0") -Encoding ascii
   Push-Location $dir; try { Pip $py @("-r", "requirements_local.txt") } finally { Pop-Location }
+  # The tested character template (13.68) for the studio's "Train a character
+  # LoRA from photos" panel, with this PC's model and dataset paths. An
+  # existing (possibly tuned) config is kept.
+  $template = Join-Path $dir "config\maya_zimage.yaml"
+  if (-not (Test-Path $template)) {
+    $model = (Join-Path $Comfy "ComfyUI\models\diffusion_models\z_image_bf16.safetensors") -replace "\\", "/"
+    $datasets = (Join-Path $Root "datasets") -replace "\\", "/"
+    New-Item -ItemType Directory -Force -Path (Join-Path $Root "datasets") | Out-Null
+    $text = (Get-Content (Join-Path $PSScriptRoot "templates\maya_zimage.yaml") -Raw).Replace("{{ZIMAGE_MODEL}}", $model).Replace("{{DATASETS}}", $datasets)
+    Set-Content -Path $template -Value $text -Encoding ascii
+  }
 }
 
 # ---------------------------------------------------------------- install

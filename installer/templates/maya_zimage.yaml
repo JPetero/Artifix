@@ -1,0 +1,75 @@
+# Character LoRA template for Z-Image (Artifix, decisions 13.54, 13.60, 13.68).
+# The studio panel "Train a character LoRA from photos" copies this file per
+# character, changing only the name, trigger word, dataset folder, sample
+# prompts and steps. The installer fills in the two paths below.
+---
+job: extension
+config:
+  name: "maya_zimage_v1"
+  process:
+    - type: "sd_trainer"
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "mayaxr woman"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: bf16
+        save_every: 250
+        # Keep every checkpoint (one per 250 steps) to compare them all
+        # (tip from the Aitrepreneur and Bjorn Olsen training videos).
+        max_step_saves_to_keep: 12
+      datasets:
+        - folder_path: "{{DATASETS}}/maya"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          cache_latents_to_disk: true
+          resolution: [768, 1024]
+      train:
+        batch_size: 1
+        steps: 2500
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        timestep_type: "weighted"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        dtype: bf16
+        cache_text_embeddings: true
+        # No sample before step 1 (it took 44 minutes and shows the base model).
+        skip_first_sample: true
+        # Used once to cache the caption embeddings, then freed (16 GB RAM).
+        unload_text_encoder: true
+      model:
+        arch: "zimage"
+        # The engine's own Z-Image weights; the text encoder and decoder come
+        # from the Tongyi-MAI/Z-Image repo (one-time ~8.2 GB download).
+        name_or_path: "{{ZIMAGE_MODEL}}"
+        extras_name_or_path: "Tongyi-MAI/Z-Image"
+        quantize: true
+        qtype: "qfloat8"
+        quantize_te: true
+        # Off: the quantized model moves to the GPU right after loading, so
+        # system RAM never holds it and the 8 GB text encoder together
+        # (both together crashed a 16 GB PC).
+        low_vram: false
+      sample:
+        sampler: "flowmatch"
+        # One sample every 500 steps: each takes about 15 minutes on 8 GB.
+        sample_every: 500
+        width: 832
+        height: 1216
+        prompts:
+          - "mayaxr woman, amateur front camera selfie in a car, natural daylight, visible skin texture"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4.0
+        sample_steps: 25
+meta:
+  name: "maya_zimage_v1"
+  version: "1.0"

@@ -11,6 +11,8 @@ mkdirSync(join(stage, "artifix_nodes"), { recursive: true })
 for (const f of ["ArtifixSetup.ps1", "ArtifixSetup.cmd", "manifest.json", "README.md"])
   cpSync(join(root, "installer", f), join(stage, f))
 cpSync(join(root, "comfyui", "artifix_nodes", "__init__.py"), join(stage, "artifix_nodes", "__init__.py"))
+// The tested character LoRA template (13.68), copied into AI Toolkit's config.
+cpSync(join(root, "installer", "templates"), join(stage, "templates"), { recursive: true })
 // Windows bsdtar writes zips with -a (Git Bash's GNU tar would read C: as a host).
 const tar = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\Windows", "System32", "tar.exe") : "tar"
 execFileSync(tar, ["-a", "-c", "-f", join(root, "dist", "ArtifixSetup.zip"), "-C", join(root, "dist"), "ArtifixSetup"])
