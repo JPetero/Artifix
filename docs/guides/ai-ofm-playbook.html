@@ -97,7 +97,7 @@
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · 19 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 24 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
@@ -123,17 +123,14 @@
     <li><span>Step 3 · Same person, new scenes (Qwen Image Edit)</span><span>6</span></li>
     <li><span>Step 4 · Build the training set</span><span>7</span></li>
     <li><span>Step 5 · Train from photos in the studio</span><span>8</span></li>
-    <li><span>Training chapter · Training by hand</span><span>9</span></li>
-    <li><span>Training chapter · A new character from zero</span><span>10</span></li>
-    <li><span>Training chapter · Settings and testing</span><span>11</span></li>
-    <li><span>Training chapter · Better versions and the videos' tips</span><span>12</span></li>
+    <li><span>Training chapter · by hand, a new character, settings, versions</span><span>9</span></li>
     <li><span>Step 6 · Use the LoRA every day</span><span>13</span></li>
     <li><span>Step 7 · Overnight batch production</span><span>14</span></li>
-    <li><span>Step 8 · Turn photos into video</span><span>15</span></li>
-    <li><span>Step 8 · Keep her face the same in video</span><span>16</span></li>
+    <li><span>Step 8 · Photos into video, and her face in video</span><span>15</span></li>
     <li><span>Step 9 · The local prompt assistant</span><span>17</span></li>
     <li><span>Step 10 · The link page and the posting routine</span><span>18</span></li>
-    <li><span>Fix it fast: troubleshooting</span><span>19</span></li>
+    <li><span>Master ComfyUI · basics, nodes, Maya by hand, training, add-ons</span><span>19</span></li>
+    <li><span>Fix it fast: troubleshooting</span><span>24</span></li>
   </ul>
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>2</span></div>
 </section>
@@ -554,6 +551,156 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   <div class="foot"><span>Artifix AI OFM Playbook</span><span>18</span></div>
 </section>
 
+<!-- COMFY 1 -->
+<section class="page">
+  <div class="kicker">Master ComfyUI · part 1</div>
+  <h2>ComfyUI by hand: the basics</h2>
+  <p class="lead">The Artifix studio drives ComfyUI for you. Opening ComfyUI yourself lets you see and change every step, and every studio workflow is an ordinary ComfyUI graph underneath.</p>
+  <h3>Open it</h3>
+  <ol>
+    <li>Start the engine (the studio does it, or <code>Start-Artifix-Engine.cmd</code>).</li>
+    <li>In your browser, open <code>http://127.0.0.1:8188</code>. It only answers on this PC.</li>
+  </ol>
+  <h3>The screen</h3>
+  <table>
+    <tr><th style="width:28%">Part</th><th>What it does</th></tr>
+    <tr><td><b>Canvas</b></td><td>Your workflow. Drag empty space to move, scroll to zoom, double-click empty space to search for a node.</td></tr>
+    <tr><td><b>Nodes</b></td><td>Boxes that do one job: load a model, write a prompt, sample, save.</td></tr>
+    <tr><td><b>Wires</b></td><td>Carry results from an output (right side) to an input (left side) of the same colour.</td></tr>
+    <tr><td><b>Run</b> (Ctrl+Enter)</td><td>Queues the workflow. A green outline moves from node to node while it runs.</td></tr>
+    <tr><td><b>Queue and history</b></td><td>What is running, waiting and done; click a finished run to see its images.</td></tr>
+    <tr><td><b>Templates</b></td><td>Official ready-made workflows: Z-Image, Qwen Image Edit, Wan 2.2 image to video, speech to video. Start from these.</td></tr>
+    <tr><td><b>Workflow menu</b></td><td>Open, save and export your own workflows.</td></tr>
+  </table>
+  <div class="tip"><b>The best trick</b>
+    Every PNG that ComfyUI saves holds the workflow that made it. Drag one of your images onto the canvas and the exact workflow, seed and settings come back.</div>
+  <h3>Where the files go</h3>
+  <table>
+    <tr><th>Folder (inside ComfyUI\models)</th><th>Holds</th></tr>
+    <tr><td><code>diffusion_models</code></td><td>Z-Image, Qwen Image Edit, Wan 2.2 (the main models)</td></tr>
+    <tr><td><code>text_encoders</code>, <code>vae</code></td><td>The prompt readers and the image decoders each model needs</td></tr>
+    <tr><td><code>loras</code></td><td>Maya's LoRA and the Lightning add-ons</td></tr>
+    <tr><td><code>ComfyUI\input</code> / <code>ComfyUI\output</code></td><td>Photos you load / everything ComfyUI makes</td></tr>
+  </table>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>19</span></div>
+</section>
+
+<!-- COMFY 2 -->
+<section class="page dense">
+  <div class="kicker">Master ComfyUI · part 2</div>
+  <h2>The nodes that matter</h2>
+  <table>
+    <tr><th style="width:30%">Node</th><th>What to set</th></tr>
+    <tr><td><b>Load Diffusion Model</b></td><td>The main model file, e.g. <code>z_image_bf16.safetensors</code>.</td></tr>
+    <tr><td><b>Load CLIP</b> / <b>Load VAE</b></td><td>The text encoder and decoder that belong to that model (the template already picks them).</td></tr>
+    <tr><td><b>LoraLoaderModelOnly</b></td><td>Adds a LoRA: <code>maya_zimage_v1.safetensors</code>, strength 0.85. Put it between the model loader and the sampler.</td></tr>
+    <tr><td><b>CLIP Text Encode</b> (two)</td><td>The positive prompt (what you want) and the negative prompt (what to avoid).</td></tr>
+    <tr><td><b>Empty Latent Image</b></td><td>The picture size, e.g. 832 × 1216 for a portrait phone photo.</td></tr>
+    <tr><td><b>KSampler</b></td><td>The engine room:
+      <ul style="margin:1mm 0 0">
+        <li><b>seed</b>: the dice roll. "fixed" repeats a result; "randomize" gives a new one each run.</li>
+        <li><b>steps</b>: how long it works (Z-Image 25, Lightning video 4).</li>
+        <li><b>cfg</b>: how strictly it follows the prompt (Z-Image 4; Lightning 1).</li>
+        <li><b>sampler / scheduler</b>: keep the template's values.</li>
+        <li><b>denoise</b>: 1 for a new image; 0.3-0.6 to change an existing one a little.</li>
+      </ul></td></tr>
+    <tr><td><b>VAE Decode</b> + <b>Save Image</b></td><td>Turn the result into a picture and save it to <code>output</code>.</td></tr>
+    <tr><td><b>Load Image</b></td><td>A start photo for editing or for photo to video.</td></tr>
+    <tr><td><b>WanImageToVideo</b> / <b>Video Combine</b></td><td>Photo to video: frames (81 = 5 s at 16 fps), size, then join the frames into an MP4.</td></tr>
+  </table>
+  <h3>How to get good at it</h3>
+  <ol>
+    <li><b>Change one thing at a time</b> with the seed on "fixed", so you see what that one setting does.</li>
+    <li><b>Save every workflow that works</b> (Workflow → Save) with a clear name: "Maya photo LoRA 0.85".</li>
+    <li><b>Read the red outlines.</b> A red node means a missing model or add-on; the message names the file.</li>
+    <li><b>Watch memory.</b> On 8 GB, run one thing at a time and keep sizes like the templates'.</li>
+  </ol>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>20</span></div>
+</section>
+
+<!-- COMFY 3 -->
+<section class="page">
+  <div class="kicker">Master ComfyUI · part 3</div>
+  <h2>Maya by hand: photo, then video</h2>
+  <h3>A photo with her LoRA</h3>
+  <ol>
+    <li>Templates → <b>Z-Image</b> (text to image).</li>
+    <li>Double-click the canvas, add <b>LoraLoaderModelOnly</b>, wire: Load Diffusion Model → LoRA → (model input of) KSampler.</li>
+    <li>LoRA: <code>maya_zimage_v1.safetensors</code>, strength <b>0.85</b>.</li>
+    <li>Positive prompt starting with her trigger word:</li>
+  </ol>
+  <div class="prompt"><span class="hl">mayaxr woman</span>, a candid phone photo at a night market holding iced tea, light denim jacket, string lights behind her, amateur smartphone photo, visible skin texture</div>
+  <ol start="5">
+    <li>Size 832 × 1216, steps 25, cfg 4, seed "randomize". Press <b>Run</b>. Keep the ones that look like her.</li>
+  </ol>
+  <h3>That photo into a video</h3>
+  <ol>
+    <li>Templates → <b>Wan 2.2 14B image to video</b>.</li>
+    <li>In <b>Load Image</b>, pick her photo. Turn on the Lightning LoRAs the template offers (4 steps, cfg 1) for hours instead of days.</li>
+    <li>Prompt only the motion and camera: <i>"She smiles and tucks her hair behind her ear; handheld phone camera; soft light."</i></li>
+    <li>81 frames at 16 fps is 5 seconds. Run it overnight. Her face comes from the photo, so it stays hers.</li>
+  </ol>
+  <div class="note"><b>The studio does the same, with extras</b>
+    The studio adds the 1080p upscale, AI labels, retries, batches and long videos on top of these same graphs. Use ComfyUI by hand to learn and experiment; use the studio for daily production.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>21</span></div>
+</section>
+
+<!-- COMFY 4 -->
+<section class="page">
+  <div class="kicker">Master ComfyUI · part 4</div>
+  <h2>Training a LoRA inside ComfyUI</h2>
+  <p class="lead">ComfyUI has its own training nodes. They are good for learning and small experiments; for a full character on your 8 GB card, the studio panel (AI Toolkit) is the tested way.</p>
+  <h3>The chain</h3>
+  <ol>
+    <li><b>Dataset:</b> put her photos with matching <code>.txt</code> captions in a folder inside <code>ComfyUI\input</code>, e.g. <code>input\maya-set</code>.</li>
+    <li><b>Load Image-Text (from Folder)</b>: pick that folder. It gives the images and their captions.</li>
+    <li><b>VAE Encode</b> the images (latents) and <b>CLIP Text Encode</b> the captions (conditioning).</li>
+    <li>The model from <b>Load Diffusion Model</b> goes into <b>Train LoRA</b> with those latents and conditioning.</li>
+    <li><b>Save LoRA Weights</b> writes the file to <code>models\loras</code>; <b>Plot Loss Graph</b> shows the training curve.</li>
+  </ol>
+  <h3>Train LoRA settings</h3>
+  <table>
+    <tr><th>Setting</th><th>Default</th><th>For a character</th></tr>
+    <tr><td><code>steps</code></td><td>16</td><td>about 100 per photo (2,000-3,000)</td></tr>
+    <tr><td><code>rank</code></td><td>8</td><td>16-32 for face detail</td></tr>
+    <tr><td><code>learning_rate</code></td><td>0.0005</td><td>0.0001 is safer for faces</td></tr>
+    <tr><td><code>batch_size</code></td><td>1</td><td>keep 1 on 8 GB</td></tr>
+    <tr><td><code>gradient_checkpointing</code>, <code>offloading</code></td><td>on / off</td><td>both on for an 8 GB card</td></tr>
+  </table>
+  <div class="warn"><b>What we measured on your PC</b>
+    Z-Image training needs about 20 GB of RAM at its peak; your 16 GB only worked with the studio's tuned settings (main model on the graphics card first, text encoder unloaded after use, no samples during training). Maya's LoRA took about 7 hours for 2,500 steps that way. ComfyUI's trainer has not been tuned or tested on this PC: try it on a small set first.</div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>22</span></div>
+</section>
+
+<!-- COMFY 5 -->
+<section class="page">
+  <div class="kicker">Master ComfyUI · part 5</div>
+  <h2>Add-ons, updates and staying safe</h2>
+  <h3>ComfyUI-Manager</h3>
+  <p>Add-ons (custom nodes) add new abilities, such as Smooth motion. ComfyUI-Manager installs and updates them from inside ComfyUI. It is not installed yet; to add it, put the ComfyUI-Manager folder from its GitHub page (Comfy-Org/ComfyUI-Manager) into <code>ComfyUI\custom_nodes</code> and restart ComfyUI. A <b>Manager</b> button appears.</p>
+  <ol>
+    <li>Manager → <b>Custom Nodes Manager</b> → search <b>ComfyUI-Frame-Interpolation</b> → Install → restart. The studio's Smooth motion box switches on.</li>
+    <li>Manager → <b>Install Missing Custom Nodes</b> fixes a downloaded workflow with red nodes.</li>
+  </ol>
+  <div class="rule"><b>Add-ons run code on your PC</b>
+    Install only well-known add-ons with many users (the Manager shows stars and authors). Never install from a random link or a workflow someone sends you that asks for strange nodes.</div>
+  <h3>Keep it working</h3>
+  <ul>
+    <li><b>Back up</b> your saved workflows (Workflow → Export) and your LoRAs before big updates.</li>
+    <li><b>Update one thing at a time</b>, then run a known workflow to check it still works.</li>
+    <li>If an update breaks something, the Artifix installer re-run repairs the engine.</li>
+  </ul>
+  <h3>When something goes wrong</h3>
+  <table>
+    <tr><th>You see</th><th>Do</th></tr>
+    <tr><td>Red node, "model not found"</td><td>Put the named file in the right models folder, then press R (refresh) or restart.</td></tr>
+    <tr><td>"Out of memory"</td><td>Smaller size or fewer frames, Lightning instead of full, close the studio's other jobs.</td></tr>
+    <tr><td>Black or noisy image</td><td>Wrong VAE or text encoder for the model: start again from the official template.</td></tr>
+    <tr><td>LoRA does nothing</td><td>It belongs to another model (a Z-Image LoRA on Wan does nothing): check it in the studio's LoRA library.</td></tr>
+  </table>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>23</span></div>
+</section>
+
 <!-- TROUBLESHOOTING -->
 <section class="page">
   <div class="kicker">Fix it fast</div>
@@ -578,7 +725,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>19</span></div>
+  <div class="foot"><span>Artifix AI OFM Playbook</span><span>24</span></div>
 </section>
 
 </body>
