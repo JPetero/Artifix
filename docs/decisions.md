@@ -2818,3 +2818,11 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Code:** `scripts/voice/artifix_voice.py` (the engine, its own Python environment at `LOCAL_VOICE_DIR\venv` so it never touches the training environment), `lib/local-voice/voice.ts` (settings, rules, store, finishing), `lib/local-voice/talking.ts` (the S2V graph), `app/api/admin/voice/route.ts`, `components/admin/voice-studio.tsx`. Setting: `LOCAL_VOICE_DIR`.
 - **Rules:** descriptions, lines and scenes pass the minor filter; only voices designed here, never a real person's voice without written consent; label AI voices where posted.
 - **Status:** Built and tested in code (graph, rules, finishing). Not yet run with the real models: the downloads and the environment were in progress, and the GPU was training Maya's LoRA.
+
+### 13.71 ComfyUI restore points (engine stability)
+
+- **Owner's ask:** the engine must stay editable (models and add-ons added by hand) yet stable: a bad change must be undoable without breaking the whole engine.
+- **What:** `scripts/engine/restore-points.mjs` with `snapshot [label]`, `list`, `check` and `restore [id]`, and a Desktop menu ("Artifix Engine Restore Points.cmd"). A restore point is ComfyUI's `custom_nodes` folder, the embedded Python's exact packages (`pip freeze --all`) and its settings (`user/default`), in `C:\Users\josia\AI\engine-restore-points` (newest 12 kept). Model files are never copied or changed.
+- **Restore:** refuses while ComfyUI runs; saves the current state as its own restore point first (so a restore is undoable), swaps `custom_nodes` back, reinstalls only packages whose version differs (`--no-deps`) and removes packages added since (never pip, setuptools or wheel).
+- **Check:** PyTorch sees the GPU, ComfyUI answers, and the ten nodes the studio needs exist (UNETLoader … ArtifixUpscaleFrames).
+- **Status:** Tested on the owner's PC 2026-10-27: baseline snapshot (544 KB), a full restore with ComfyUI stopped, restart and a passing check.
