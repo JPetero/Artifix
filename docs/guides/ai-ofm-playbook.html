@@ -82,6 +82,19 @@
   .dense h3 { margin: 3mm 0 1.2mm; }
   .dense li { margin-bottom: 0.9mm; }
   .dense .card, .dense .tip, .dense .rule { margin: 2.4mm 0; padding: 2.6mm 4mm; }
+  .simple { background: #fff8d6; border: 2px solid #ffd43b; border-radius: 3mm; padding: 2.6mm 4mm; margin: 0 0 4mm; font-size: 11.5pt; line-height: 1.45; }
+  .simple b { display: block; font-size: 8.5pt; letter-spacing: 0.12em; text-transform: uppercase; color: #9a6b00; margin-bottom: 0.8mm; }
+  .tight { font-size: 9.7pt; line-height: 1.38; }
+  .tight .lead { font-size: 10.6pt; margin-bottom: 2.5mm; }
+  .tight h2 { margin-bottom: 3mm; }
+  .tight h3 { margin: 2.6mm 0 1mm; }
+  .tight td { padding: 1.2mm 2mm; }
+  .tight li { margin-bottom: 0.7mm; }
+  .tight .simple { font-size: 10.6pt; padding: 2mm 3.5mm; margin-bottom: 3mm; }
+  .tight .tip, .tight .warn, .tight .note, .tight .rule, .tight .card { margin: 2mm 0; padding: 2.4mm 3.5mm; }
+  .toc { column-count: 2; column-gap: 8mm; font-size: 9.6pt; }
+  .toc li { break-inside: avoid; padding: 0.9mm 0; }
+  .tight table { margin: 1mm 0 2.5mm; }
 </style>
 </head>
 <body>
@@ -99,13 +112,14 @@
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · 45 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 46 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
 <section class="page">
   <div class="kicker">Start here</div>
   <h2>The whole pipeline on one page</h2>
+  <div class="simple"><b>In plain words</b>We make one pretend person, take one great photo of her, and teach the computer her face. Then the computer can make new photos, videos and her voice, and her face always stays the same.</div>
   <p class="lead">Consistency comes from one rule: <b>decide the face once, then never generate it from text alone again.</b> Every photo comes from the first good photo, or from a LoRA trained on those photos.</p>
   <div class="flow">
     <div style="background:var(--soft-violet)"><i>1</i><b>Character sheet</b><small>Face, eyes, hair, skin, age 21+, build, one distinguishing mark. Saved as a Character.</small></div>
@@ -125,55 +139,87 @@
 <section class="page">
   <div class="kicker">Contents</div>
   <h2>What is in this guide</h2>
+  <div class="simple"><b>In plain words</b>This is the map of the guide. Each part is one big job. Start at Part A and go in order.</div>
   <ul class="toc">
     <li style="border:none;padding-top:2.2mm"><b>Part A · Start</b><span></span></li>
+    <li><span>How to read this guide (start here)</span><span>4</span></li>
     <li><span>The whole pipeline on one page</span><span>2</span></li>
-    <li><span>Before you start: open the studio, the rules</span><span>4</span></li>
-    <li><span>The easy way: Artifix does the ComfyUI work</span><span>5</span></li>
+    <li><span>Before you start: open the studio, the rules</span><span>5</span></li>
+    <li><span>The easy way: Artifix does the ComfyUI work</span><span>6</span></li>
     <li style="border:none;padding-top:2.2mm"><b>Part B · Create a consistent character</b><span></span></li>
-    <li><span>Design the character</span><span>6</span></li>
-    <li><span>The hero photo (Z-Image)</span><span>7</span></li>
-    <li><span>Same person, new scenes</span><span>8</span></li>
-    <li><span>Build the training set</span><span>9</span></li>
-    <li><span>Train from photos in the studio</span><span>10</span></li>
-    <li><span>Training chapter: by hand, settings, versions</span><span>11</span></li>
+    <li><span>Design the character</span><span>7</span></li>
+    <li><span>The hero photo (Z-Image)</span><span>8</span></li>
+    <li><span>Same person, new scenes</span><span>9</span></li>
+    <li><span>Build the training set</span><span>10</span></li>
+    <li><span>Train from photos in the studio</span><span>11</span></li>
+    <li><span>Training chapter: by hand, settings, versions</span><span>12</span></li>
     <li style="border:none;padding-top:2.2mm"><b>Part C · Make content</b><span></span></li>
-    <li><span>Use the LoRA every day</span><span>15</span></li>
-    <li><span>Overnight batch production</span><span>16</span></li>
-    <li><span>Photos into video, and her face in video</span><span>17</span></li>
-    <li><span>All the ways to make video</span><span>19</span></li>
-    <li><span>Her voice and talking video</span><span>20</span></li>
-    <li><span>The prompt assistant</span><span>21</span></li>
-    <li><span>The link page and the posting routine</span><span>22</span></li>
+    <li><span>Use the LoRA every day</span><span>16</span></li>
+    <li><span>Overnight batch production</span><span>17</span></li>
+    <li><span>Photos into video, and her face in video</span><span>18</span></li>
+    <li><span>All the ways to make video</span><span>20</span></li>
+    <li><span>Her voice and talking video</span><span>21</span></li>
+    <li><span>The prompt assistant</span><span>22</span></li>
+    <li><span>The link page and the posting routine</span><span>23</span></li>
     <li style="border:none;padding-top:2.2mm"><b>Part D · Tools</b><span></span></li>
-    <li><span>Master ComfyUI: basics, nodes, Maya by hand, training, add-ons</span><span>23</span></li>
-    <li><span>Restore points: change anything safely</span><span>28</span></li>
-    <li><span>Coding for ComfyUI</span><span>29</span></li>
-    <li><span>RunPod: training and video on a rented GPU</span><span>30</span></li>
-    <li><span>The clipper: shorts from long videos</span><span>32</span></li>
-    <li><span>The movie creator and long-form</span><span>33</span></li>
-    <li><span>MiniMax H3: video with sound</span><span>34</span></li>
+    <li><span>Master ComfyUI: basics, nodes, Maya by hand, training, add-ons</span><span>24</span></li>
+    <li><span>Restore points: change anything safely</span><span>29</span></li>
+    <li><span>Coding for ComfyUI</span><span>30</span></li>
+    <li><span>RunPod: training and video on a rented GPU</span><span>31</span></li>
+    <li><span>The clipper: shorts from long videos</span><span>33</span></li>
+    <li><span>The movie creator and long-form</span><span>34</span></li>
+    <li><span>MiniMax H3: video with sound</span><span>35</span></li>
     <li style="border:none;padding-top:2.2mm"><b>Part E · Business and hardware</b><span></span></li>
-    <li><span>How Artifix makes money</span><span>35</span></li>
-    <li><span>Launch and run it</span><span>36</span></li>
-    <li><span>Lock every account (Paddle 2FA and more)</span><span>37</span></li>
-    <li><span>Why Artifix: the pitch</span><span>38</span></li>
-    <li><span>Marketing plan: the first 30 days</span><span>39</span></li>
-    <li><span>Your PC, speed and upgrades</span><span>40</span></li>
-    <li><span>Make production faster</span><span>41</span></li>
-    <li><span>What to upgrade, and how much</span><span>42</span></li>
-    <li><span>External GPUs: worth it?</span><span>43</span></li>
+    <li><span>How Artifix makes money</span><span>36</span></li>
+    <li><span>Launch and run it</span><span>37</span></li>
+    <li><span>Lock every account (Paddle 2FA and more)</span><span>38</span></li>
+    <li><span>Why Artifix: the pitch</span><span>39</span></li>
+    <li><span>Marketing plan: the first 30 days</span><span>40</span></li>
+    <li><span>Your PC, speed and upgrades</span><span>41</span></li>
+    <li><span>Make production faster</span><span>42</span></li>
+    <li><span>What to upgrade, and how much</span><span>43</span></li>
+    <li><span>External GPUs: worth it?</span><span>44</span></li>
     <li style="border:none;padding-top:2.2mm"><b>Appendix</b><span></span></li>
-    <li><span>Troubleshooting</span><span>44</span></li>
-    <li><span>Glossary</span><span>45</span></li>
+    <li><span>Troubleshooting</span><span>45</span></li>
+    <li><span>Glossary</span><span>46</span></li>
   </ul>
   <div class="foot"><span>Artifix Master Guide</span><span>3</span></div>
 </section>
 
-<!-- BEFORE YOU START -->
+<!-- HOW TO READ -->
 <section class="page">
+  <div class="kicker">Start here</div>
+  <h2>How to read this guide</h2>
+  <div class="simple"><b>In plain words</b>Every page starts with a yellow box like this one. Read the yellow box first: it tells you the whole idea in a few easy sentences. The rest of the page shows you exactly what to press and type.</div>
+  <h3>The big ideas, explained simply</h3>
+  <table>
+    <tr><th style="width:28%">Word</th><th>What it is, like you are ten</th></tr>
+    <tr><td><b>AI model</b></td><td>A computer brain that has seen millions of pictures and can draw new ones from your words.</td></tr>
+    <tr><td><b>Prompt</b></td><td>The words you type to tell it what to make, like ordering food.</td></tr>
+    <tr><td><b>Character</b></td><td>The pretend person you invent, like Maya.</td></tr>
+    <tr><td><b>LoRA</b></td><td>A small memory file of her face. Give it to the computer and it remembers what she looks like.</td></tr>
+    <tr><td><b>Training</b></td><td>The computer studying her photos overnight to make that memory.</td></tr>
+    <tr><td><b>Trigger word</b></td><td>Her secret name, like <code>mayaxr woman</code>. Say it, and the computer draws her.</td></tr>
+    <tr><td><b>Seed</b></td><td>A dice roll. Same dice roll and same words give the same picture.</td></tr>
+    <tr><td><b>ComfyUI</b></td><td>The engine under the hood. Artifix drives it for you.</td></tr>
+    <tr><td><b>GPU</b></td><td>The graphics card: the part of your computer that does the drawing.</td></tr>
+    <tr><td><b>RAM / VRAM</b></td><td>The computer's short-term memory / the graphics card's own memory. More means faster.</td></tr>
+    <tr><td><b>Restore point</b></td><td>A save point, like in a video game.</td></tr>
+    <tr><td><b>Credits</b></td><td>The website's coins. Customers buy them and spend them to make things.</td></tr>
+  </table>
+  <h3>The colored boxes</h3>
+  <ul>
+    <li><b style="color:#5b9b12">Green</b>: a helpful tip. <b style="color:#c98400">Orange</b>: be careful. <b style="color:#0e8fb0">Blue</b>: good to know. <b style="color:#d6336c">Pink</b>: a rule you must follow.</li>
+    <li>Gray code boxes: words you can copy exactly.</li>
+  </ul>
+  <div class="foot"><span>Artifix Master Guide</span><span>4</span></div>
+</section>
+
+<!-- BEFORE YOU START -->
+<section class="page tight">
   <div class="kicker">Before you start</div>
   <h2>Open the studio</h2>
+  <div class="simple"><b>In plain words</b>Turn on the two helper programs, then open the Artifix studio on your computer. Always follow the rules on this page: only made-up adults, never real people, and always say it is AI.</div>
   <ol>
     <li><b>Start ComfyUI</b> (the image and video engine) and <b>Ollama</b> (the local assistant, in the system tray).</li>
     <li>Start Artifix on your PC and sign in with your admin account (two-factor code included).</li>
@@ -196,13 +242,14 @@
   </div>
   <div class="tip"><b>Why the rules help you earn</b>
     Accounts that disclose AI and stay inside platform rules keep their reach. Banned accounts lose every follower overnight, and a new account starts from zero.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>4</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>5</span></div>
 </section>
 
 <!-- STUDIO EASY -->
 <section class="page">
   <div class="kicker">The easy way</div>
   <h2>Artifix does the ComfyUI work for you</h2>
+  <div class="simple"><b>In plain words</b>Artifix is like a TV remote: you press simple buttons and type what you want. It does all the hard work inside by itself.</div>
   <p class="lead">You never have to wire nodes. In <b>Admin → Local GPU studio</b> you pick what you want, type a prompt and press Generate; Artifix builds the full ComfyUI workflow (models, LoRA, sizes, upscale, labels) and runs it.</p>
   <h3>Your everyday flow</h3>
   <ol>
@@ -223,12 +270,13 @@
   </table>
   <div class="tip"><b>When to open ComfyUI itself</b>
     Only to learn, experiment or try a new community workflow (Master ComfyUI chapter). For daily content, the studio is faster and safer.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>5</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>6</span></div>
 </section>
 
 <!-- STEP 1 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--violet)">1</span><h2>Design the character</h2></div>
+  <div class="simple"><b>In plain words</b>Decide what she looks like, like drawing a character for a game. Write it down once and always use the same words.</div>
   <p class="lead">Write the identity once, in plain words, and reuse it <b>word for word</b> in every photo prompt until the LoRA is trained.</p>
   <div class="grid2">
     <div>
@@ -254,12 +302,13 @@
   </ol>
   <div class="tip"><b>Make her unique</b>
     Combine traits that do not belong to one real person, and avoid celebrity names in prompts. A distinctive but natural mark (a mole, a small scar on the eyebrow) makes the character recognisable and makes drift easy to see.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>6</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>7</span></div>
 </section>
 
 <!-- STEP 2 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--cyan)">2</span><h2>The hero photo (Z-Image)</h2></div>
+  <div class="simple"><b>In plain words</b>Make one really good photo of her. Every other photo and video will copy her face from this one, so take your time.</div>
   <p class="lead">One great photo becomes the anchor for everything else. Make several, keep the best one.</p>
   <div class="grid2">
     <div>
@@ -279,12 +328,13 @@
     amateur smartphone photo · front camera selfie · natural daylight · slight motion blur · unedited · visible skin texture and pores · matching eye color. Avoid "8k, masterpiece, ultra detailed": they make skin look plastic.</div>
   <div class="note"><b>The tuned negative prompt</b>
     Each workflow comes with its own negative prompt (plastic skin, mismatched eyes, extra fingers and more). Leave it as it is and add to it only when you see a specific problem.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>7</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>8</span></div>
 </section>
 
 <!-- STEP 3 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--cyan)">3</span><h2>Same person, new scenes</h2></div>
+  <div class="simple"><b>In plain words</b>Use the good photo to show her in new places and new clothes. The computer keeps her face and only changes what you ask.</div>
   <p class="lead"><b>Qwen Image Edit</b> takes the hero photo as image 1 and changes only what you ask. This is how the face stays the same before you have a LoRA.</p>
   <h3>The edit instruction template</h3>
   <div class="prompt"><span class="hl">Keep the same person from image 1: same face, eyes, hair and skin.</span> Put her at a cafe window table in a cream knit sweater, holding a latte, soft morning light, smartphone photo. Keep her mole and earrings.</div>
@@ -298,12 +348,13 @@
     <li>Always edit <b>from the hero</b>, not from an edit of an edit: copies of copies lose detail.</li>
     <li>Each edit takes about 10 minutes at 40 steps. Run a list of them as a batch (Step 7).</li>
   </ul>
-  <div class="foot"><span>Artifix Master Guide</span><span>8</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>9</span></div>
 </section>
 
 <!-- STEP 4 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:#6fb81c">4</span><h2>Build the training set</h2></div>
+  <div class="simple"><b>In plain words</b>Gather 20 to 30 good photos of her: different clothes, places and light, but always her face. These are the lessons the computer will study.</div>
   <p class="lead">A LoRA learns what is the <b>same</b> in every photo (the face) and ignores what <b>changes</b>. So the photos must vary in everything except the face.</p>
   <table>
     <tr><th>Vary this</th><th>How many</th><th>Examples</th></tr>
@@ -325,12 +376,13 @@
 <span class="hl">mayaxr woman</span>, sitting by a cafe window in a cream knit sweater holding a latte</div>
   <div class="note"><b>Maya's set</b>
     Maya's 18 photos (hero, studio reference and 16 edits) are being made in <code>C:\Users\josia\AI\datasets\maya</code>, captions included. For a new character, make a folder like <code>datasets\lena</code> the same way.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>9</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>10</span></div>
 </section>
 
 <!-- STEP 5 PANEL -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:#6fb81c">5</span><h2>Train from photos in the studio</h2></div>
+  <div class="simple"><b>In plain words</b>Give the studio her photos and press one button. Overnight, the computer learns her face and saves it as a small file, like a memory of her.</div>
   <p class="lead">The easy way: the <b>Train a character LoRA from photos</b> panel in the Local GPU studio turns your photos into a LoRA. No files to edit.</p>
   <ol>
     <li><b>Name, trigger word, class.</b> A short name (<code>lena</code>), a made-up trigger word (<code>lenaxr</code>), and woman, man or person.</li>
@@ -349,12 +401,13 @@
   </ol>
   <div class="warn"><b>If it stops</b>
     Out of memory: the panel says what to change; press <b>Retry</b>. A training cut off by a restart shows as interrupted and can be retried.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>10</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>11</span></div>
 </section>
 
 <!-- STEP 5 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:#6fb81c">5</span><h2>Training by hand</h2></div>
+  <div class="simple"><b>In plain words</b>The same lesson as the page before, but you start it yourself with one command. Use this if the studio button is not available.</div>
   <div class="kicker" style="margin-top:-2mm">Training chapter · part 1 · the manual way (the studio panel on the page before does all of this for you)</div>
   <p class="lead">AI Toolkit trains the LoRA on your own GPU. It runs for a few hours; overnight is safest. RunPod (a rented cloud GPU) stays an option for when you choose it.</p>
   <h3>First time only</h3>
@@ -378,13 +431,14 @@
   </ol>
   <div class="tip"><b>A new character</b>
     Copy <code>maya_zimage.yaml</code> to <code>lena_zimage.yaml</code>, change the three lines with the name, the dataset folder and the trigger word, then run <code>Train-Character.cmd lena</code>. Train v2 later with your best new photos added: the LoRA keeps getting better.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>11</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>12</span></div>
 </section>
 
 <!-- TRAINING DEEP DIVE A -->
-<section class="page dense">
+<section class="page dense tight">
   <div class="kicker">Training chapter · part 2</div>
   <h2>A new character from zero</h2>
+  <div class="simple"><b>In plain words</b>Making another person? Copy what you did for Maya, change her name and her secret word, and train again.</div>
   <p class="lead">The full routine for every character after Maya. Plan one evening for the photos and one night for the training.</p>
   <h3>1 · What you can train</h3>
   <table>
@@ -420,13 +474,14 @@
   </ol>
   <div class="tip"><b>Ignore the loss number</b>
     The log shows a "loss" value that jumps around. It does not tell you which checkpoint is best: the sample photos do.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>12</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>13</span></div>
 </section>
 
 <!-- TRAINING DEEP DIVE B -->
 <section class="page dense">
   <div class="kicker">Training chapter · part 3</div>
   <h2>Settings and testing</h2>
+  <div class="simple"><b>In plain words</b>These are the knobs for training. Mostly leave them alone. Then test: does every new photo really look like her?</div>
   <h3>The settings that matter</h3>
   <table>
     <tr><th style="width:24%">Setting</th><th style="width:22%">Ours</th><th>What it does, and when to change it</th></tr>
@@ -446,13 +501,14 @@
     <div class="card" style="background:var(--soft-pink);border:none"><b>Overfit</b>: same pose, background or outfit as her training photos, waxy skin. Use an earlier checkpoint or strength 0.7.</div>
   </div>
 
-  <div class="foot"><span>Artifix Master Guide</span><span>13</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>14</span></div>
 </section>
 
 <!-- TRAINING DEEP DIVE C -->
 <section class="page dense">
   <div class="kicker">Training chapter · part 4</div>
   <h2>Better versions and the videos' tips</h2>
+  <div class="simple"><b>In plain words</b>Each time you get more great photos of her, teach the computer again and it gets even better. The tips from the videos you sent are here.</div>
   <h3>Version 2 and beyond</h3>
   <ol>
     <li>Collect her best new LoRA photos: sharp, clearly her, in places and outfits the first set did not have.</li>
@@ -471,13 +527,14 @@
   <p>The same config runs on a rented cloud GPU (24-48 GB), usually in well under an hour. Upload the dataset folder and the config, run AI Toolkit there, download the <code>.safetensors</code> into your LoRA folder. It costs money per hour, so it stays off until you decide to use it.</p>
   <div class="rule"><b>Train only on characters you made</b>
     Never train on photos of a real person, a celebrity or someone you know without their written consent. A character LoRA is for the fictional adult character you designed in Step 1.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>14</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>15</span></div>
 </section>
 
 
 <!-- STEP 6 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--amber)">6</span><h2>Use the LoRA every day</h2></div>
+  <div class="simple"><b>In plain words</b>Now just type her secret word and what she is doing. The computer remembers her face by itself.</div>
   <p class="lead">With the LoRA, prompts get short: the trigger word brings the face, you describe the moment.</p>
   <ol>
     <li>Workflow <b>Z-Image photo</b>.</li>
@@ -491,12 +548,13 @@
   <p>Press <b>Refresh</b> and <b>Inspect</b> in the <b>LoRA library</b> to confirm it is a Z-Image LoRA, then add it to Maya's character preset (<code>maya_zimage_v1.safetensors:0.85</code>) and press <b>Use by default</b>. From then on every form starts with her, and the assistant writes prompts that start with the trigger word.</p>
   <div class="note"><b>LoRAs work with their own model</b>
     A Z-Image LoRA only works with Z-Image. For video, make the photo with Z-Image + LoRA, then animate that photo (Step 8). The studio refuses a LoRA from another model family and tells you what to do instead.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>15</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>16</span></div>
 </section>
 
 <!-- STEP 7 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--amber)">7</span><h2>Overnight batch production</h2></div>
+  <div class="simple"><b>In plain words</b>Give the computer a list of photos to make while you sleep. In the morning, keep the best ones.</div>
   <p class="lead">A week of posts in one night: one prompt per line, a few variations each, run one after another while you sleep.</p>
   <ol>
     <li>Open <b>Batch production (overnight)</b>.</li>
@@ -514,12 +572,13 @@ mayaxr woman, reading on a train, window light, cozy sweater
 mayaxr woman, sunday market, holding flowers, film photo look</div>
   <div class="tip"><b>Failures cost nothing</b>
     If a variation fails, the batch skips it and keeps going. Press retry and only the failed ones run again; finished photos are kept. The batch needs 5 GB free on the drive.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>16</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>17</span></div>
 </section>
 
 <!-- STEP 8 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--pink)">8</span><h2>Turn photos into video</h2></div>
+  <div class="simple"><b>In plain words</b>Pick a photo of her and say how she moves. The computer turns the photo into a short video.</div>
   <p class="lead">In the <b>Generate</b> panel, choose <b>Image to video</b>, give it her photo and describe the motion. <b>Wan 2.2 14B</b> animates it into a ~5 s clip and upscales it to 1080p. The face comes from the photo, so it stays hers.</p>
   <table>
     <tr><th>Version</th><th>Time on your PC</th><th>Use it for</th></tr>
@@ -537,13 +596,14 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </ul>
   <div class="note"><b>Coming later</b>
     MiniMax H3 (video with sound) is installed but needs a stronger PC to be practical. It is not allowed for users in the EU, UK, US or South Korea under its license.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>17</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>18</span></div>
 </section>
 
 <!-- VIDEO CONSISTENCY -->
-<section class="page">
+<section class="page tight">
   <div class="kicker">Step 8 · part 2</div>
   <h2>Keep her face the same in video</h2>
+  <div class="simple"><b>In plain words</b>Videos can change her face if she turns away or covers it. Gentle moves and a clear starting photo keep her looking like herself.</div>
   <p class="lead">Video models rebuild the face in every frame. It stays hers when the model can always see it clearly and never has to guess.</p>
   <h3>Set her up once</h3>
   <ol>
@@ -564,13 +624,14 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   <p><b>Long video (scenes)</b> writes one scene per line, from 30 seconds to 20 minutes. Every few clips it makes a fresh <b>keyframe</b> photo of her (from her reference photo with Qwen Image Edit, or from her image LoRA with Z-Image), so the face is renewed instead of copied from copies. Clips inside a segment continue from the last frame; segments join with a short crossfade.</p>
   <div class="tip"><b>Start with the 30-second check</b>
     Before a long video, render the 30-second length. If her face holds there, the same settings hold for minutes. On your PC, long videos take days: the plan shows the estimate before you queue.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>18</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>19</span></div>
 </section>
 
 <!-- VIDEO ALL -->
 <section class="page dense">
   <div class="kicker">Step 8 · part 3</div>
   <h2>All the ways to make video</h2>
+  <div class="simple"><b>In plain words</b>A list of every video tool, what each one is for, and how long it takes. Fast tools for every day, slow tools for special videos.</div>
   <p class="lead">Every video tool in the engine, what it is for, and how long it takes on your RTX 4060 with 16 GB of RAM.</p>
   <table>
     <tr><th style="width:26%">Tool</th><th style="width:34%">Use it for</th><th>Time on your PC</th></tr>
@@ -597,13 +658,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <li>Weekend: one full-quality hero clip, or a 1-minute Long video.</li>
     <li>Any time: talking clips for Stories, and shorts cut by the clipper.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>19</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>20</span></div>
 </section>
 
 <!-- VOICE -->
 <section class="page">
   <div class="kicker">Step 8 · part 4</div>
   <h2>Her voice and talking video</h2>
+  <div class="simple"><b>In plain words</b>Make her a voice once. Type what she says, and she says it. Then add her photo and she talks in a video.</div>
   <p class="lead">The <b>Voice creator</b> panel (under the Local GPU studio) gives her one voice that never changes, and makes her speak in video. Free and local: Qwen3-TTS and Wan 2.2 S2V, both Apache-2.0.</p>
   <ol>
     <li><b>Design her voice once.</b> Describe it ("warm, playful, mid-twenties, slightly husky, relaxed"), keep the sample line, press <b>Make 3 takes</b>, listen, and save the best one as "Maya".</li>
@@ -621,12 +683,13 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   <p>Face toward the camera, mouth visible and closed or slightly open, good light, nothing covering the face. Keep lines short (under 15 seconds) on your card; each extra 4.8 s adds a chunk of rendering.</p>
   <div class="rule"><b>Voices follow the same rules as faces</b>
     Use only voices designed here. Never copy a real person's voice without their written consent. Label AI voices where you post.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>20</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>21</span></div>
 </section>
 
 <!-- STEP 9 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--violet)">9</span><h2>The local prompt assistant</h2></div>
+  <div class="simple"><b>In plain words</b>A helper you chat with. Ask it for ideas and it writes the words the computer needs.</div>
   <p class="lead">An AI that knows the tools and writes your prompts, running on your own GPU through Ollama (Qwen3-VL 8B): no credits, no tokens.</p>
   <ol>
     <li>Make sure Ollama is running (system tray). The panel says "Ready: qwen3-vl:8b".</li>
@@ -642,12 +705,13 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </div>
   <div class="tip"><b>Attach a photo</b>
     The assistant can read a photo and turn it into a character sheet or check it for drift ("Do the eyes match the sheet?"). Photos of real people are not allowed as references.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>21</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>22</span></div>
 </section>
 
 <!-- STEP 10 -->
 <section class="page">
   <div class="step-head"><span class="step-badge" style="background:var(--pink)">10</span><h2>The link page and the routine</h2></div>
+  <div class="simple"><b>In plain words</b>Make one web page with her links, then post a little every day.</div>
   <p class="lead">Instagram limits outside links, so the Story says "Chat me" and your bio links to a page you make with Artifix.</p>
   <h3>Make the page</h3>
   <ol>
@@ -667,13 +731,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </table>
   <div class="rule"><b>Disclosure</b>
     Use Instagram's "AI info" label on posts and Fanvue's AI creator setting. Being upfront protects the account; followers of AI creators expect it.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>22</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>23</span></div>
 </section>
 
 <!-- COMFY 1 -->
-<section class="page">
+<section class="page tight">
   <div class="kicker">Master ComfyUI · part 1</div>
   <h2>ComfyUI by hand: the basics</h2>
+  <div class="simple"><b>In plain words</b>ComfyUI is the engine under Artifix's hood. Here you can see it and play with it, like opening a toy to see how it works.</div>
   <p class="lead">The Artifix studio drives ComfyUI for you. Opening ComfyUI yourself lets you see and change every step, and every studio workflow is an ordinary ComfyUI graph underneath.</p>
   <h3>Open it</h3>
   <ol>
@@ -701,13 +766,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <tr><td><code>loras</code></td><td>Maya's LoRA and the Lightning add-ons</td></tr>
     <tr><td><code>ComfyUI\input</code> / <code>ComfyUI\output</code></td><td>Photos you load / everything ComfyUI makes</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>23</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>24</span></div>
 </section>
 
 <!-- COMFY 2 -->
 <section class="page dense">
   <div class="kicker">Master ComfyUI · part 2</div>
   <h2>The nodes that matter</h2>
+  <div class="simple"><b>In plain words</b>In ComfyUI, every box does one job and the lines pass the results along. These are the boxes you will use most.</div>
   <table>
     <tr><th style="width:30%">Node</th><th>What to set</th></tr>
     <tr><td><b>Load Diffusion Model</b></td><td>The main model file, e.g. <code>z_image_bf16.safetensors</code>.</td></tr>
@@ -734,13 +800,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <li><b>Read the red outlines.</b> A red node means a missing model or add-on; the message names the file.</li>
     <li><b>Watch memory.</b> On 8 GB, run one thing at a time and keep sizes like the templates'.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>24</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>25</span></div>
 </section>
 
 <!-- COMFY 3 -->
 <section class="page">
   <div class="kicker">Master ComfyUI · part 3</div>
   <h2>Maya by hand: photo, then video</h2>
+  <div class="simple"><b>In plain words</b>Make a photo of Maya and then a video yourself in ComfyUI, step by step.</div>
   <h3>A photo with her LoRA</h3>
   <ol>
     <li>Templates → <b>Z-Image</b> (text to image).</li>
@@ -761,13 +828,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </ol>
   <div class="note"><b>The studio does the same, with extras</b>
     The studio adds the 1080p upscale, AI labels, retries, batches and long videos on top of these same graphs. Use ComfyUI by hand to learn and experiment; use the studio for daily production.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>25</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>26</span></div>
 </section>
 
 <!-- COMFY 4 -->
 <section class="page">
   <div class="kicker">Master ComfyUI · part 4</div>
   <h2>Training a LoRA inside ComfyUI</h2>
+  <div class="simple"><b>In plain words</b>ComfyUI can also learn her face by itself. It is good for practice; for real training, use the studio button.</div>
   <p class="lead">ComfyUI has its own training nodes. They are good for learning and small experiments; for a full character on your 8 GB card, the studio panel (AI Toolkit) is the tested way.</p>
   <h3>The chain</h3>
   <ol>
@@ -788,13 +856,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </table>
   <div class="warn"><b>What we measured on your PC</b>
     Z-Image training needs about 20 GB of RAM at its peak; your 16 GB only worked with the studio's tuned settings (main model on the graphics card first, text encoder unloaded after use, no samples during training). Maya's LoRA took about 7 hours for 2,500 steps that way. ComfyUI's trainer has not been tuned or tested on this PC: try it on a small set first.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>26</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>27</span></div>
 </section>
 
 <!-- COMFY 5 -->
 <section class="page">
   <div class="kicker">Master ComfyUI · part 5</div>
   <h2>Add-ons, updates and staying safe</h2>
+  <div class="simple"><b>In plain words</b>Add-ons give ComfyUI new tricks. Only add well-known ones, because add-ons can change your computer.</div>
   <h3>ComfyUI-Manager</h3>
   <p>Add-ons (custom nodes) add new abilities, such as Smooth motion. ComfyUI-Manager installs and updates them from inside ComfyUI. It is not installed yet; to add it, put the ComfyUI-Manager folder from its GitHub page (Comfy-Org/ComfyUI-Manager) into <code>ComfyUI\custom_nodes</code> and restart ComfyUI. A <b>Manager</b> button appears.</p>
   <ol>
@@ -817,13 +886,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <tr><td>Black or noisy image</td><td>Wrong VAE or text encoder for the model: start again from the official template.</td></tr>
     <tr><td>LoRA does nothing</td><td>It belongs to another model (a Z-Image LoRA on Wan does nothing): check it in the studio's LoRA library.</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>27</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>28</span></div>
 </section>
 
 <!-- RESTORE -->
 <section class="page">
   <div class="kicker">Master ComfyUI · part 6</div>
   <h2>Restore points: change anything safely</h2>
+  <div class="simple"><b>In plain words</b>Before you change anything, take a save point, like in a video game. If something breaks, go back to it.</div>
   <p class="lead">Before you add an add-on, update ComfyUI or edit code, take a snapshot. If anything breaks, roll back in one step. Model files are never touched.</p>
   <h3>The Desktop menu: "Artifix Engine Restore Points"</h3>
   <table>
@@ -846,13 +916,14 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </ul>
   <div class="warn"><b>What a snapshot does not cover</b>
     Model files (add or delete those by hand) and the Artifix app itself (its code is safe in GitHub; every push is also the live site).</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>28</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>29</span></div>
 </section>
 
 <!-- CODE -->
-<section class="page dense">
+<section class="page dense tight">
   <div class="kicker">Master ComfyUI · part 7</div>
   <h2>Coding for ComfyUI</h2>
+  <div class="simple"><b>In plain words</b>You can write your own small programs for ComfyUI. Take a save point first.</div>
   <p class="lead">Two kinds of code: <b>your own nodes</b> (Python, inside ComfyUI) and <b>scripts that drive ComfyUI</b> (send a workflow, get the result). Snapshot first.</p>
   <h3>1. Your own node</h3>
   <p>Make a folder in <code>ComfyUI\custom_nodes</code> (e.g. <code>my_nodes</code>) with an <code>__init__.py</code>, then restart ComfyUI. This is the same shape as Artifix's own upscale node:</p>
@@ -891,13 +962,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   <p>That is exactly how the Artifix studio works: its templates (<code>lib\local-gpu\templates</code>) are API-format JSON files it fills in and sends.</p>
   <div class="rule"><b>Your code runs with full access to your PC</b>
     Keep it to your own nodes and well-known add-ons; never paste code you do not understand from strangers.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>29</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>30</span></div>
 </section>
 
 <!-- RUNPOD 1 -->
 <section class="page">
   <div class="kicker">RunPod · part 1</div>
   <h2>When and how to rent a GPU</h2>
+  <div class="simple"><b>In plain words</b>You can rent a super-fast computer on the internet by the hour. Rent it only when you are in a hurry, and turn it off when you finish.</div>
   <p class="lead">RunPod rents you a powerful graphics card by the hour. Your PC does everything already, just slowly; rent only when time matters more than money.</p>
   <table>
     <tr><th>Job</th><th>Your PC</th><th>Rented 24-48 GB GPU</th></tr>
@@ -919,13 +991,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <li>Run <code>python run.py config/maya_zimage.yaml</code>. Download the <code>.safetensors</code> checkpoints into your LoRA folder.</li>
     <li><b>Terminate the pod</b> as soon as you have the files. A stopped pod still costs storage; a forgotten running pod costs every hour.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>30</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>31</span></div>
 </section>
 
 <!-- RUNPOD 2 -->
 <section class="page">
   <div class="kicker">RunPod · part 2</div>
   <h2>Make videos on a rented GPU from your studio</h2>
+  <div class="simple"><b>In plain words</b>Your studio can send its work to the rented computer and get the videos back. Connect it safely and always turn it off after.</div>
   <p class="lead">The Artifix studio can drive a ComfyUI on RunPod exactly like the one on your PC. Prompts go up, finished videos come down to your disk.</p>
   <ol>
     <li>Deploy a pod from a <b>ComfyUI</b> template with 24-48 GB. Attach a <b>network volume</b> if you want the models to stay between rentals (otherwise every new pod downloads them again).</li>
@@ -941,13 +1014,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     Instead of a tunnel, put a reverse proxy with HTTPS and a long secret token in front of ComfyUI, then set <code>LOCAL_GPU_URL</code> to its address and <code>LOCAL_GPU_TOKEN</code> to the secret (docs/local-gpu.md, "Rented GPU server").</div>
   <div class="tip"><b>Make every rented hour count</b>
     Prepare everything on your PC first: the photos, the prompts, a batch list. Rent, run the whole list, download, terminate. Never debug a new workflow on a rented card.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>31</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>32</span></div>
 </section>
 
 <!-- CLIPPER -->
 <section class="page">
   <div class="kicker">More tools · part 1</div>
   <h2>The clipper: shorts from long videos</h2>
+  <div class="simple"><b>In plain words</b>Give it a long video and it cuts out the best short moments, adds words, music and a title, ready for TikTok.</div>
   <p class="lead">One long video becomes ranked, edited vertical shorts with captions, music and a headline, for clipping campaigns (Whop and others). Admin → <b>Clipper</b>.</p>
   <ol>
     <li><b>Source:</b> upload an MP4, MOV or WebM (up to 4 GB), or paste a Google Drive or Dropbox share link. YouTube, TikTok and Instagram links are refused. Tick "I own this content or the creator authorized clipping".</li>
@@ -963,13 +1037,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ul>
   <div class="tip"><b>Single moments beat compilations</b>
     For 10-20 s shorts, one clear moment (a reaction, a punchline) works better than a "best of". Use "Best moments" for 60 s compilations.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>32</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>33</span></div>
 </section>
 
 <!-- MOVIES -->
 <section class="page">
   <div class="kicker">More tools · part 2</div>
   <h2>The movie creator and long-form</h2>
+  <div class="simple"><b>In plain words</b>Write one idea and it makes a short movie: many scenes joined together, with a voice and music.</div>
   <p class="lead">Admin → <b>Movies</b> turns one idea into a short film: scenes, shots, narration, music and captions, joined into one MP4.</p>
   <ol>
     <li>Write a one-line idea and a target length. It plans the scenes (prompt, length, camera, narration). Edit any scene before generating.</li>
@@ -985,13 +1060,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </table>
   <div class="warn"><b>Time</b>
     Minutes of video are days of rendering on your PC. Plan them for weekends, or rent a GPU for them (RunPod chapter).</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>33</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>34</span></div>
 </section>
 
 <!-- H3 -->
 <section class="page">
   <div class="kicker">More tools · part 3</div>
   <h2>MiniMax H3: video with sound</h2>
+  <div class="simple"><b>In plain words</b>A video maker that also makes the sound. It is very heavy for your computer, so a bigger computer or a rented one works better.</div>
   <p class="lead">MiniMax H3 makes video and its sound together (text or photo to video, 4-15 s). The studio already has its workflows (MiniMax H3 text to video, photo to video and H3 long-form); it needs its model files and a lot of memory.</p>
   <table>
     <tr><th>File</th><th>Size</th><th>On your PC</th></tr>
@@ -1014,13 +1090,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ol>
   <div class="rule"><b>Licence</b>
     The MiniMax H3 Community License allows commercial use <b>except</b> for users in the EU, UK, US and South Korea, and asks that "MiniMax H3" is shown on products that use it. Companies over $20M a year need permission. Check it before selling H3 videos to customers there.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>34</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>35</span></div>
 </section>
 
 <!-- BUSINESS 1 -->
 <section class="page">
   <div class="kicker">The business · part 1</div>
   <h2>How Artifix makes money</h2>
+  <div class="simple"><b>In plain words</b>People buy credits on the website and spend them to make pictures and videos. Every picture earns a little more than it costs.</div>
   <p class="lead">Two businesses in one: the website sells AI generations for credits; your local engine makes your own characters' content for free.</p>
   <h3>The website (artifix-studio.vercel.app)</h3>
   <ol>
@@ -1038,13 +1115,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   <p>Annual billing is 20% off. Lower-income countries pay up to about 20% less, never below the no-loss floor. Packs: $10, $25, $50.</p>
   <h3>Your own content</h3>
   <p>Your characters' photos, videos and voice are free to make on your PC. They earn through Instagram growth, your link page and Fanvue.</p>
-  <div class="foot"><span>Artifix Master Guide</span><span>35</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>36</span></div>
 </section>
 
 <!-- BUSINESS 2 -->
 <section class="page">
   <div class="kicker">The business · part 2</div>
   <h2>Launch and run it</h2>
+  <div class="simple"><b>In plain words</b>A short list of things only you can do to open the shop, and what to check every week.</div>
   <h3>Launch checklist (only you can do these)</h3>
   <table>
     <tr><th style="width:36%">Task</th><th>Why</th></tr>
@@ -1064,13 +1142,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   <p>Code changes pushed to GitHub (main) deploy to the website automatically through Vercel. The local engine (ComfyUI, training, voice, clipper) always stays on your PC and is never exposed on the website.</p>
   <div class="rule"><b>Stay inside the rules</b>
     Fictional adults only, no real people without written consent, AI labels on posts, link pages and voices, non-explicit content on the engine and the website, and each platform's own rules.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>36</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>37</span></div>
 </section>
 
 <!-- SECURITY -->
 <section class="page dense">
   <div class="kicker">The business · part 3</div>
   <h2>Lock every account</h2>
+  <div class="simple"><b>In plain words</b>Put a second lock on every account: a code from your phone. Then even someone who steals your password cannot get in.</div>
   <p class="lead">Artifix is only as safe as the accounts behind it. Turn on two-factor sign-in (an authenticator app, not SMS where you can choose) on every one, and store the recovery codes on paper or in a password manager, never in a chat or a screenshot.</p>
   <table>
     <tr><th style="width:22%">Account</th><th style="width:30%">Why it matters</th><th>Do</th></tr>
@@ -1091,13 +1170,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <li>Passwords you once typed into a chat count as leaked: change them.</li>
     <li>Paddle's webhook secret and the owner secret are keys too.</li>
   </ul>
-  <div class="foot"><span>Artifix Master Guide</span><span>37</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>38</span></div>
 </section>
 
 <!-- MARKETING 1 -->
 <section class="page dense">
   <div class="kicker">The business · part 4</div>
   <h2>Why Artifix: the pitch</h2>
+  <div class="simple"><b>In plain words</b>Tell people what makes Artifix special, and only say things that are true.</div>
   <p class="lead">Sell what is true and different. Artifix is not the cheapest place for every model (Higgsfield's own app is cheaper for most of them), so never claim "cheaper than Higgsfield". Win on what creators get around the models.</p>
   <table>
     <tr><th style="width:34%">What Artifix gives</th><th>How to say it</th></tr>
@@ -1118,13 +1198,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ol>
   <div class="rule"><b>Truthful comparisons only</b>
     You may compare with Higgsfield if every statement is true and checkable today. No "cheaper than", no "better than" without proof, no Higgsfield logo, and keep it fair. Regulators and Paddle both act on misleading ads.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>38</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>39</span></div>
 </section>
 
 <!-- MARKETING 2 -->
 <section class="page">
   <div class="kicker">The business · part 5</div>
   <h2>Marketing plan: the first 30 days</h2>
+  <div class="simple"><b>In plain words</b>A plan for your first month: show what Artifix can make, help people, and count what works.</div>
   <h3>Show, don't tell</h3>
   <ul>
     <li><b>Maya is your best ad.</b> Her account shows what Artifix makes: the same face every day, real-looking photos and video, labelled as AI. Mention "made with Artifix" in her bio.</li>
@@ -1145,13 +1226,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ul>
   <div class="tip"><b>Keep it honest, keep the account</b>
     Disclose AI on every character post, follow each platform's rules on links and adult content, and use only real discounts. A banned or reported account costs more than any ad.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>39</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>40</span></div>
 </section>
 
 <!-- HARDWARE -->
 <section class="page">
   <div class="kicker">Hardware · part 1</div>
   <h2>Your PC, speed and upgrades</h2>
+  <div class="simple"><b>In plain words</b>How fast your computer is now, and how to use it without it getting stuck.</div>
   <p class="lead">Quality never drops on a slower PC; only time changes. Here is what your RTX 4060 (8 GB) with 16 GB of RAM does today.</p>
   <table>
     <tr><th>Job</th><th>Time measured or expected</th></tr>
@@ -1174,13 +1256,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <li><b>A 16-24 GB graphics card:</b> video and training several times faster.</li>
     <li><b>A fast NVMe drive</b> for the models folder.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>40</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>41</span></div>
 </section>
 
 <!-- SPEED -->
 <section class="page dense">
   <div class="kicker">Hardware · part 2</div>
   <h2>Make production faster, today</h2>
+  <div class="simple"><b>In plain words</b>Tricks to get more done without buying anything: plan, batch overnight, and do one big job at a time.</div>
   <p class="lead">Speed comes from planning more than from settings. These help on the PC you have now, without lowering quality.</p>
   <table>
     <tr><th style="width:34%">Do this</th><th>Why it is faster</th></tr>
@@ -1203,13 +1286,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <tr><td>Fri night</td><td>Voice lines + one talking video</td><td>Stories for the weekend</td></tr>
     <tr><td>Weekend</td><td>One full-quality hero clip or a long video</td><td>Clipper shorts, link page</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>41</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>42</span></div>
 </section>
 
 <!-- BUY -->
 <section class="page dense">
   <div class="kicker">Hardware · part 3</div>
   <h2>What to upgrade, and how much</h2>
+  <div class="simple"><b>In plain words</b>If you buy one thing, buy more memory (RAM). Later, a graphics card with more memory makes everything much faster.</div>
   <h3>RAM: the first and cheapest upgrade</h3>
   <table>
     <tr><th>RAM</th><th>What changes</th></tr>
@@ -1235,13 +1319,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ul>
   <div class="tip"><b>Best order for your money</b>
     1) 32-64 GB RAM. 2) A second drive for models. 3) A 24 GB graphics card. Until then, rent RunPod for the rare big jobs.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>42</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>43</span></div>
 </section>
 
 <!-- EGPU -->
 <section class="page">
   <div class="kicker">Hardware · part 4</div>
   <h2>External GPUs: worth it?</h2>
+  <div class="simple"><b>In plain words</b>An outside graphics card in a box. It is worth it only if it is a big one (24 GB or more), and mostly for laptops.</div>
   <p class="lead">An external GPU (eGPU) is a desktop graphics card in a box, connected by a cable. Whether it helps depends on the cable and on whether the model fits in the card.</p>
   <table>
     <tr><th>Connection</th><th>Speed to the PC</th><th>For AI</th></tr>
@@ -1258,13 +1343,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ul>
   <div class="note"><b>Laptop or desktop?</b>
     On a desktop, an internal card is cheaper and faster than any eGPU box. On a laptop, a 24 GB card in an OCuLink or Thunderbolt 4 enclosure is the realistic upgrade, together with RAM if your laptop allows it.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>43</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>44</span></div>
 </section>
 
 <!-- TROUBLESHOOTING -->
 <section class="page">
   <div class="kicker">Fix it fast</div>
   <h2>Troubleshooting</h2>
+  <div class="simple"><b>In plain words</b>When something goes wrong, find what you see on the left and do what it says on the right.</div>
   <table>
     <tr><th style="width:32%">What you see</th><th>Why</th><th style="width:38%">Fix</th></tr>
     <tr><td>The face slowly changes between photos</td><td>Prompts from text alone, or edits of edits</td><td>Edit from the hero photo only; after training, raise LoRA strength to 0.9-1.0.</td></tr>
@@ -1285,13 +1371,14 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix Master Guide</span><span>44</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>45</span></div>
 </section>
 
 <!-- GLOSSARY -->
 <section class="page dense">
   <div class="kicker">Appendix</div>
   <h2>Glossary</h2>
+  <div class="simple"><b>In plain words</b>A small dictionary of the computer words used in this guide.</div>
   <table>
     <tr><th style="width:24%">Word</th><th>Meaning</th></tr>
     <tr><td><b>LoRA</b></td><td>A small add-on file (about 170 MB for Maya) that teaches a model one character or style.</td></tr>
@@ -1318,7 +1405,7 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <tr><td><b>Pod</b></td><td>A rented GPU computer on RunPod, billed per hour.</td></tr>
     <tr><td><b>Credits</b></td><td>What website customers spend per generation.</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>45</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>46</span></div>
 </section>
 
 </body>
