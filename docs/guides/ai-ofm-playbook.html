@@ -71,7 +71,9 @@
   .toc a { color: inherit; text-decoration: none; }
   .toc li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 1.6mm 0; margin: 0; list-style: none; }
   .toc { padding: 0; }
-  .toc li { padding: 0.75mm 0; }
+  .toc { font-size: 9.4pt; line-height: 1.4; }
+  .toc li { padding: 0.5mm 0; }
+  .dense .prompt { font-size: 8.6pt; padding: 2.8mm 4mm; }
   .big-num { font: 900 26pt "Segoe UI Black", sans-serif; line-height: 1; }
   /* Denser pages (the training chapter's tables). */
   .dense { font-size: 9.9pt; line-height: 1.42; }
@@ -97,7 +99,7 @@
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · 36 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 42 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
@@ -124,18 +126,18 @@
   <div class="kicker">Contents</div>
   <h2>What is in this guide</h2>
   <ul class="toc">
-    <li style="border:none;padding-top:1.6mm"><b>Part A · Start</b><span></span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Part A · Start</b><span></span></li>
     <li><span>The whole pipeline on one page</span><span>2</span></li>
     <li><span>Before you start: open the studio, the rules</span><span>4</span></li>
     <li><span>The easy way: Artifix does the ComfyUI work</span><span>5</span></li>
-    <li style="border:none;padding-top:1.6mm"><b>Part B · Create a consistent character</b><span></span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Part B · Create a consistent character</b><span></span></li>
     <li><span>Design the character</span><span>6</span></li>
     <li><span>The hero photo (Z-Image)</span><span>7</span></li>
     <li><span>Same person, new scenes</span><span>8</span></li>
     <li><span>Build the training set</span><span>9</span></li>
     <li><span>Train from photos in the studio</span><span>10</span></li>
     <li><span>Training chapter: by hand, settings, versions</span><span>11</span></li>
-    <li style="border:none;padding-top:1.6mm"><b>Part C · Make content</b><span></span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Part C · Make content</b><span></span></li>
     <li><span>Use the LoRA every day</span><span>15</span></li>
     <li><span>Overnight batch production</span><span>16</span></li>
     <li><span>Photos into video, and her face in video</span><span>17</span></li>
@@ -143,18 +145,24 @@
     <li><span>Her voice and talking video</span><span>20</span></li>
     <li><span>The prompt assistant</span><span>21</span></li>
     <li><span>The link page and the posting routine</span><span>22</span></li>
-    <li style="border:none;padding-top:1.6mm"><b>Part D · Tools</b><span></span></li>
-    <li><span>Master ComfyUI</span><span>23</span></li>
-    <li><span>RunPod: training and video on a rented GPU</span><span>28</span></li>
-    <li><span>The clipper: shorts from long videos</span><span>30</span></li>
-    <li><span>The movie creator and long-form</span><span>31</span></li>
-    <li style="border:none;padding-top:1.6mm"><b>Part E · The business</b><span></span></li>
-    <li><span>How Artifix makes money</span><span>32</span></li>
-    <li><span>Launch and run it</span><span>33</span></li>
-    <li><span>Your PC, speed and upgrades</span><span>34</span></li>
-    <li style="border:none;padding-top:1.6mm"><b>Appendix</b><span></span></li>
-    <li><span>Troubleshooting</span><span>35</span></li>
-    <li><span>Glossary</span><span>36</span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Part D · Tools</b><span></span></li>
+    <li><span>Master ComfyUI: basics, nodes, Maya by hand, training, add-ons</span><span>23</span></li>
+    <li><span>Restore points: change anything safely</span><span>28</span></li>
+    <li><span>Coding for ComfyUI</span><span>29</span></li>
+    <li><span>RunPod: training and video on a rented GPU</span><span>30</span></li>
+    <li><span>The clipper: shorts from long videos</span><span>32</span></li>
+    <li><span>The movie creator and long-form</span><span>33</span></li>
+    <li><span>MiniMax H3: video with sound</span><span>34</span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Part E · Business and hardware</b><span></span></li>
+    <li><span>How Artifix makes money</span><span>35</span></li>
+    <li><span>Launch and run it</span><span>36</span></li>
+    <li><span>Your PC, speed and upgrades</span><span>37</span></li>
+    <li><span>Make production faster</span><span>38</span></li>
+    <li><span>What to upgrade, and how much</span><span>39</span></li>
+    <li><span>External GPUs: worth it?</span><span>40</span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Appendix</b><span></span></li>
+    <li><span>Troubleshooting</span><span>41</span></li>
+    <li><span>Glossary</span><span>42</span></li>
   </ul>
   <div class="foot"><span>Artifix Master Guide</span><span>3</span></div>
 </section>
@@ -809,6 +817,80 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   <div class="foot"><span>Artifix Master Guide</span><span>27</span></div>
 </section>
 
+<!-- RESTORE -->
+<section class="page">
+  <div class="kicker">Master ComfyUI · part 6</div>
+  <h2>Restore points: change anything safely</h2>
+  <p class="lead">Before you add an add-on, update ComfyUI or edit code, take a snapshot. If anything breaks, roll back in one step. Model files are never touched.</p>
+  <h3>The Desktop menu: "Artifix Engine Restore Points"</h3>
+  <table>
+    <tr><th style="width:8%">#</th><th style="width:30%">Choice</th><th>When</th></tr>
+    <tr><td>1</td><td>Take a snapshot</td><td>Before every change (add-on, update, edit)</td></tr>
+    <tr><td>2</td><td>Check the engine</td><td>After every change, with ComfyUI running: PyTorch on the GPU and every node the studio needs</td></tr>
+    <tr><td>3</td><td>Roll back to the newest snapshot</td><td>When the check fails or ComfyUI will not start. Close ComfyUI first.</td></tr>
+    <tr><td>4</td><td>List snapshots</td><td>To see what you can go back to</td></tr>
+  </table>
+  <h3>The safe-change routine</h3>
+  <ol>
+    <li>Snapshot (1).</li>
+    <li>Make your change; restart ComfyUI.</li>
+    <li>Check (2). OK: keep working. Problems: close ComfyUI, roll back (3), start it, check again.</li>
+  </ol>
+  <ul>
+    <li>A snapshot saves the add-ons folder, the exact Python packages and your ComfyUI settings: under 1 MB each. The newest 12 are kept.</li>
+    <li>Rolling back first saves the broken state as its own snapshot, so even a rollback can be undone.</li>
+    <li>The first snapshot, "sealed baseline", is today's working engine with Maya's LoRA, the voice models and the talking-video model.</li>
+  </ul>
+  <div class="warn"><b>What a snapshot does not cover</b>
+    Model files (add or delete those by hand) and the Artifix app itself (its code is safe in GitHub; every push is also the live site).</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>28</span></div>
+</section>
+
+<!-- CODE -->
+<section class="page dense">
+  <div class="kicker">Master ComfyUI · part 7</div>
+  <h2>Coding for ComfyUI</h2>
+  <p class="lead">Two kinds of code: <b>your own nodes</b> (Python, inside ComfyUI) and <b>scripts that drive ComfyUI</b> (send a workflow, get the result). Snapshot first.</p>
+  <h3>1. Your own node</h3>
+  <p>Make a folder in <code>ComfyUI\custom_nodes</code> (e.g. <code>my_nodes</code>) with an <code>__init__.py</code>, then restart ComfyUI. This is the same shape as Artifix's own upscale node:</p>
+  <div class="prompt">import torch
+
+class WarmTone:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "image": ("IMAGE",),
+            "amount": ("FLOAT", {"default": 0.05, "min": 0.0, "max": 0.3, "step": 0.01}),
+        }}
+    RETURN_TYPES = ("IMAGE",)      <span class="c"># what it outputs</span>
+    FUNCTION = "apply"             <span class="c"># the method ComfyUI calls</span>
+    CATEGORY = "my_nodes"          <span class="c"># where it appears in the menu</span>
+
+    def apply(self, image, amount):
+        <span class="c"># images are tensors [batch, height, width, 3], values 0-1</span>
+        out = image.clone()
+        out[..., 0] = (out[..., 0] + amount).clamp(0, 1)   <span class="c"># a bit more red</span>
+        return (out,)
+
+NODE_CLASS_MAPPINGS = {"WarmTone": WarmTone}
+NODE_DISPLAY_NAME_MAPPINGS = {"WarmTone": "My: Warm tone"}</div>
+  <h3>2. Drive ComfyUI from a script</h3>
+  <ol>
+    <li>Build the workflow on the canvas, then Workflow → <b>Export (API)</b>: a JSON file where every node has an id, a <code>class_type</code> and its <code>inputs</code>.</li>
+    <li>Change values in the JSON (prompt, seed) and send it:</li>
+  </ol>
+  <div class="prompt">import json, urllib.request
+wf = json.load(open("my_workflow_api.json"))
+wf["6"]["inputs"]["text"] = "mayaxr woman, at the beach at sunset"   <span class="c"># node 6 = prompt</span>
+req = urllib.request.Request("http://127.0.0.1:8188/prompt",
+    data=json.dumps({"prompt": wf}).encode(), headers={"Content-Type": "application/json"})
+print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}; results land in ComfyUI\output</span></div>
+  <p>That is exactly how the Artifix studio works: its templates (<code>lib\local-gpu\templates</code>) are API-format JSON files it fills in and sends.</p>
+  <div class="rule"><b>Your code runs with full access to your PC</b>
+    Keep it to your own nodes and well-known add-ons; never paste code you do not understand from strangers.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>29</span></div>
+</section>
+
 <!-- RUNPOD 1 -->
 <section class="page">
   <div class="kicker">RunPod · part 1</div>
@@ -834,7 +916,7 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <li>Run <code>python run.py config/maya_zimage.yaml</code>. Download the <code>.safetensors</code> checkpoints into your LoRA folder.</li>
     <li><b>Terminate the pod</b> as soon as you have the files. A stopped pod still costs storage; a forgotten running pod costs every hour.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>28</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>30</span></div>
 </section>
 
 <!-- RUNPOD 2 -->
@@ -856,7 +938,7 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     Instead of a tunnel, put a reverse proxy with HTTPS and a long secret token in front of ComfyUI, then set <code>LOCAL_GPU_URL</code> to its address and <code>LOCAL_GPU_TOKEN</code> to the secret (docs/local-gpu.md, "Rented GPU server").</div>
   <div class="tip"><b>Make every rented hour count</b>
     Prepare everything on your PC first: the photos, the prompts, a batch list. Rent, run the whole list, download, terminate. Never debug a new workflow on a rented card.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>29</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>31</span></div>
 </section>
 
 <!-- CLIPPER -->
@@ -878,7 +960,7 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </ul>
   <div class="tip"><b>Single moments beat compilations</b>
     For 10-20 s shorts, one clear moment (a reaction, a punchline) works better than a "best of". Use "Best moments" for 60 s compilations.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>30</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>32</span></div>
 </section>
 
 <!-- MOVIES -->
@@ -900,7 +982,29 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   </table>
   <div class="warn"><b>Time</b>
     Minutes of video are days of rendering on your PC. Plan them for weekends, or rent a GPU for them (RunPod chapter).</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>31</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>33</span></div>
+</section>
+
+<!-- H3 -->
+<section class="page">
+  <div class="kicker">More tools · part 3</div>
+  <h2>MiniMax H3: video with sound</h2>
+  <p class="lead">MiniMax H3 makes video and its sound together (text or photo to video, 4-15 s). The studio already has its workflows (MiniMax H3 text to video, photo to video and H3 long-form); it needs its model files and a lot of memory.</p>
+  <table>
+    <tr><th>File</th><th>Size</th><th>On your PC</th></tr>
+    <tr><td>Audio and video decoders</td><td>3.4 GB</td><td>downloaded</td></tr>
+    <tr><td>Text encoder (Qwen3-VL 32B, NVFP4)</td><td>15.7 GB</td><td>partly downloaded</td></tr>
+    <tr><td>H3 model (pruned int8)</td><td>about 21 GB</td><td>partly downloaded</td></tr>
+  </table>
+  <h3>Three ways to use it</h3>
+  <ol>
+    <li><b>On your PC, slowly:</b> finish the download (about 30 GB more; free disk space first), then pick a MiniMax H3 workflow in the studio's Generate panel. Expect hours per clip on 16 GB RAM, with a real risk of running out of memory. Run one at a time, overnight, everything else closed.</li>
+    <li><b>After a RAM upgrade:</b> with 64 GB RAM it becomes practical on your card.</li>
+    <li><b>On RunPod (recommended now):</b> a 48 GB pod with the H3 files on a network volume, driven from your studio through the SSH tunnel (RunPod chapter). Minutes per clip.</li>
+  </ol>
+  <div class="rule"><b>Licence</b>
+    The MiniMax H3 Community License allows commercial use <b>except</b> for users in the EU, UK, US and South Korea, and asks that "MiniMax H3" is shown on products that use it. Companies over $20M a year need permission. Check it before selling H3 videos to customers there.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>34</span></div>
 </section>
 
 <!-- BUSINESS 1 -->
@@ -924,7 +1028,7 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   <p>Annual billing is 20% off. Lower-income countries pay up to about 20% less, never below the no-loss floor. Packs: $10, $25, $50.</p>
   <h3>Your own content</h3>
   <p>Your characters' photos, videos and voice are free to make on your PC. They earn through Instagram growth, your link page and Fanvue.</p>
-  <div class="foot"><span>Artifix Master Guide</span><span>32</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>35</span></div>
 </section>
 
 <!-- BUSINESS 2 -->
@@ -950,12 +1054,12 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
   <p>Code changes pushed to GitHub (main) deploy to the website automatically through Vercel. The local engine (ComfyUI, training, voice, clipper) always stays on your PC and is never exposed on the website.</p>
   <div class="rule"><b>Stay inside the rules</b>
     Fictional adults only, no real people without written consent, AI labels on posts, link pages and voices, non-explicit content on the engine and the website, and each platform's own rules.</div>
-  <div class="foot"><span>Artifix Master Guide</span><span>33</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>36</span></div>
 </section>
 
 <!-- HARDWARE -->
 <section class="page">
-  <div class="kicker">Hardware</div>
+  <div class="kicker">Hardware · part 1</div>
   <h2>Your PC, speed and upgrades</h2>
   <p class="lead">Quality never drops on a slower PC; only time changes. Here is what your RTX 4060 (8 GB) with 16 GB of RAM does today.</p>
   <table>
@@ -979,7 +1083,91 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <li><b>A 16-24 GB graphics card:</b> video and training several times faster.</li>
     <li><b>A fast NVMe drive</b> for the models folder.</li>
   </ol>
-  <div class="foot"><span>Artifix Master Guide</span><span>34</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>37</span></div>
+</section>
+
+<!-- SPEED -->
+<section class="page dense">
+  <div class="kicker">Hardware · part 2</div>
+  <h2>Make production faster, today</h2>
+  <p class="lead">Speed comes from planning more than from settings. These help on the PC you have now, without lowering quality.</p>
+  <table>
+    <tr><th style="width:34%">Do this</th><th>Why it is faster</th></tr>
+    <tr><td><b>Lightning for everyday video</b></td><td>4 steps instead of 40: 82 minutes instead of about 1.5 days for 5 s. Keep full quality for one hero clip a week.</td></tr>
+    <tr><td><b>Batch overnight, review in the morning</b></td><td>The GPU works 8 hours while you sleep. One batch list beats 20 single jobs you start by hand.</td></tr>
+    <tr><td><b>One kind of job at a time</b></td><td>Photos, then video, then training. Switching models reloads 10-20 GB each time.</td></tr>
+    <tr><td><b>Keep ComfyUI running</b></td><td>Models stay cached in RAM between jobs of the same kind.</td></tr>
+    <tr><td><b>Short prompts with the LoRA</b></td><td>No Qwen edit chain per photo: one Z-Image photo is a few minutes instead of 10-13.</td></tr>
+    <tr><td><b>Make the start photo right first</b></td><td>A video from a weak photo is hours wasted. Pick the best photo, then animate.</td></tr>
+    <tr><td><b>Test short, then go long</b></td><td>The 30-second check before any long video; a 5 s clip before a series.</td></tr>
+    <tr><td><b>Close what you are not using</b></td><td>The browser, games and the clipper all take RAM the engine needs.</td></tr>
+    <tr><td><b>RunPod for deadlines</b></td><td>Rent 24-48 GB for an afternoon and run the whole list (RunPod chapter).</td></tr>
+    <tr><td><b>Restore point before every change</b></td><td>A broken engine costs a day; a snapshot takes seconds (next pages).</td></tr>
+  </table>
+  <h3>A production week on your PC</h3>
+  <table>
+    <tr><th>When</th><th>GPU job</th><th>You</th></tr>
+    <tr><td>Mon night</td><td>Batch: 20 LoRA photos</td><td>Pick the best 6 on Tuesday</td></tr>
+    <tr><td>Tue-Thu nights</td><td>Lightning clips of the best photos</td><td>Write captions, plan posts</td></tr>
+    <tr><td>Fri night</td><td>Voice lines + one talking video</td><td>Stories for the weekend</td></tr>
+    <tr><td>Weekend</td><td>One full-quality hero clip or a long video</td><td>Clipper shorts, link page</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Master Guide</span><span>38</span></div>
+</section>
+
+<!-- BUY -->
+<section class="page dense">
+  <div class="kicker">Hardware · part 3</div>
+  <h2>What to upgrade, and how much</h2>
+  <h3>RAM: the first and cheapest upgrade</h3>
+  <table>
+    <tr><th>RAM</th><th>What changes</th></tr>
+    <tr><td>16 GB (now)</td><td>Works with tricks: one job at a time, training closes other tools, crashes if two heavy jobs overlap.</td></tr>
+    <tr><td><b>32 GB</b> (minimum recommended)</td><td>No more out-of-memory crashes; training without closing ComfyUI; video models stay loaded.</td></tr>
+    <tr><td><b>64 GB</b> (ideal)</td><td>MiniMax H3 becomes usable; full-quality Wan 14B much faster because weights stay in memory; two tools at once.</td></tr>
+  </table>
+  <p>Buy the same speed and type as your current sticks (check your PC's manual or Task Manager → Performance → Memory). Two matching sticks are better than four mixed ones.</p>
+  <h3>Graphics card: the biggest speed jump</h3>
+  <table>
+    <tr><th>VRAM</th><th>Examples</th><th>What it unlocks</th></tr>
+    <tr><td>8 GB (now)</td><td>RTX 4060</td><td>Everything, slowly; weights stream from RAM</td></tr>
+    <tr><td>16 GB</td><td>RTX 4060 Ti 16 GB, 5060 Ti 16 GB, 4070 Ti Super</td><td>Training and Lightning video roughly 2-3× faster</td></tr>
+    <tr><td><b>24 GB</b></td><td>RTX 3090 (used, best value), RTX 4090</td><td>Wan 14B fits; full-quality clips in hours, training in about an hour</td></tr>
+    <tr><td>32 GB</td><td>RTX 5090</td><td>MiniMax H3 and the biggest models comfortably</td></tr>
+  </table>
+  <p>NVIDIA only (the engine uses CUDA). More VRAM matters more than a newer generation. A bigger card needs a strong enough power supply (850 W for a 3090/4090/5090) and room in the case.</p>
+  <h3>The rest</h3>
+  <ul>
+    <li><b>Storage:</b> a 2 TB NVMe drive for the models folder. Your C: drive has about 50 GB free now: models, LoRAs and videos fill it fast.</li>
+    <li><b>CPU:</b> matters little for generation; any modern 6-8 core is fine.</li>
+    <li><b>Cooling:</b> overnight jobs run the GPU at full power for hours; keep the PC ventilated.</li>
+  </ul>
+  <div class="tip"><b>Best order for your money</b>
+    1) 32-64 GB RAM. 2) A second drive for models. 3) A 24 GB graphics card. Until then, rent RunPod for the rare big jobs.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>39</span></div>
+</section>
+
+<!-- EGPU -->
+<section class="page">
+  <div class="kicker">Hardware · part 4</div>
+  <h2>External GPUs: worth it?</h2>
+  <p class="lead">An external GPU (eGPU) is a desktop graphics card in a box, connected by a cable. Whether it helps depends on the cable and on whether the model fits in the card.</p>
+  <table>
+    <tr><th>Connection</th><th>Speed to the PC</th><th>For AI</th></tr>
+    <tr><td>Inside a desktop (PCIe x16)</td><td>fastest</td><td>Best. If you have a desktop, put the card inside.</td></tr>
+    <tr><td>OCuLink</td><td>about PCIe 4.0 x4</td><td>Good when the model fits fully in the card's VRAM</td></tr>
+    <tr><td>Thunderbolt 4 / USB4</td><td>about 1/4 of a desktop slot</td><td>Fine if everything fits in VRAM; slow if weights must stream</td></tr>
+    <tr><td>Thunderbolt 3 / older</td><td>slower</td><td>Avoid for video models</td></tr>
+  </table>
+  <h3>The rule that decides it</h3>
+  <p>Generating is fast over a thin cable <b>once the model is inside the card</b>. Your engine streams weights from RAM when they do not fit ("dynamic VRAM"), and that streaming crosses the cable every step. So:</p>
+  <ul>
+    <li><b>eGPU with 24 GB or more:</b> Wan 14B and Z-Image fit, the cable matters little after loading: worth it, especially for a laptop.</li>
+    <li><b>eGPU with 8-12 GB:</b> models do not fit, weights stream through the cable every step: often slower than what you have now. Not worth it.</li>
+  </ul>
+  <div class="note"><b>Laptop or desktop?</b>
+    On a desktop, an internal card is cheaper and faster than any eGPU box. On a laptop, a 24 GB card in an OCuLink or Thunderbolt 4 enclosure is the realistic upgrade, together with RAM if your laptop allows it.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>40</span></div>
 </section>
 
 <!-- TROUBLESHOOTING -->
@@ -1006,7 +1194,7 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix Master Guide</span><span>35</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>41</span></div>
 </section>
 
 <!-- GLOSSARY -->
@@ -1039,7 +1227,7 @@ camera with subtle natural shake; soft overcast daylight; realistic natural moti
     <tr><td><b>Pod</b></td><td>A rented GPU computer on RunPod, billed per hour.</td></tr>
     <tr><td><b>Credits</b></td><td>What website customers spend per generation.</td></tr>
   </table>
-  <div class="foot"><span>Artifix Master Guide</span><span>36</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>42</span></div>
 </section>
 
 </body>
