@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Artifix AI OFM Playbook</title>
+<title>Artifix Master Guide</title>
 <style>
   @page { size: A4; margin: 0; }
   :root {
@@ -71,7 +71,7 @@
   .toc a { color: inherit; text-decoration: none; }
   .toc li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 1.6mm 0; margin: 0; list-style: none; }
   .toc { padding: 0; }
-  .toc li { padding: 1.1mm 0; }
+  .toc li { padding: 0.75mm 0; }
   .big-num { font: 900 26pt "Segoe UI Black", sans-serif; line-height: 1; }
   /* Denser pages (the training chapter's tables). */
   .dense { font-size: 9.9pt; line-height: 1.42; }
@@ -87,17 +87,17 @@
 <!-- COVER -->
 <section class="page cover">
   <div class="brand"><div class="logo">A</div> ARTIFIX STUDIO</div>
-  <h1>The AI OFM<br><span>Playbook</span></h1>
-  <p class="sub">Create a fictional AI character, keep her face the same in every photo and video, train her own LoRA on your PC, and publish her with a link page.</p>
+  <h1>The Artifix<br><span>Master Guide</span></h1>
+  <p class="sub">Everything about Artifix: create a consistent AI character, train her LoRA, make photos, videos and her voice, master ComfyUI, rent GPUs on RunPod, cut shorts, and run the business.</p>
   <div class="chips">
-    <span>Character design</span><span>Z-Image photos</span><span>Qwen Image Edit</span><span>LoRA training</span><span>Overnight batches</span><span>Wan 2.2 video</span><span>Link pages</span>
+    <span>Character design</span><span>Z-Image photos</span><span>Qwen Image Edit</span><span>LoRA training</span><span>Overnight batches</span><span>Wan 2.2 video</span><span>Voice</span><span>ComfyUI</span><span>RunPod</span><span>Clipper</span><span>Business</span>
   </div>
   <div class="faces">
     <img src="img/maya-hero.jpg" alt="Maya, hero photo">
     <img src="img/maya-edit-1-cafe.jpg" alt="Maya at a cafe">
     <img src="img/maya-edit-3-gym.jpg" alt="Maya at the gym">
   </div>
-  <div class="meta">Owner edition · October 2026 · 24 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
+  <div class="meta">Owner edition · October 2026 · 36 pages · Everything here runs on your own PC: no credits, no tokens.<br>Example character: Maya (fictional, AI-generated).</div>
 </section>
 
 <!-- BIG PICTURE -->
@@ -115,24 +115,48 @@
     <div style="background:var(--soft-amber)"><i>7</i><b>Video</b><small>Wan 2.2 14B animates a photo: Lightning in hours, full quality overnight.</small></div>
     <div style="background:var(--soft-pink)"><i>8</i><b>Publish</b><small>Instagram post + Story "Chat me" → bio link → your link page → Fanvue.</small></div>
   </div>
-  <h3>Contents</h3>
+
+  <div class="foot"><span>Artifix Master Guide</span><span>2</span></div>
+</section>
+
+<!-- CONTENTS -->
+<section class="page">
+  <div class="kicker">Contents</div>
+  <h2>What is in this guide</h2>
   <ul class="toc">
-    <li><span>Before you start: open the studio, the rules</span><span>3</span></li>
-    <li><span>Step 1 · Design the character</span><span>4</span></li>
-    <li><span>Step 2 · The hero photo (Z-Image)</span><span>5</span></li>
-    <li><span>Step 3 · Same person, new scenes (Qwen Image Edit)</span><span>6</span></li>
-    <li><span>Step 4 · Build the training set</span><span>7</span></li>
-    <li><span>Step 5 · Train from photos in the studio</span><span>8</span></li>
-    <li><span>Training chapter · by hand, a new character, settings, versions</span><span>9</span></li>
-    <li><span>Step 6 · Use the LoRA every day</span><span>13</span></li>
-    <li><span>Step 7 · Overnight batch production</span><span>14</span></li>
-    <li><span>Step 8 · Photos into video, and her face in video</span><span>15</span></li>
-    <li><span>Step 9 · The local prompt assistant</span><span>17</span></li>
-    <li><span>Step 10 · The link page and the posting routine</span><span>18</span></li>
-    <li><span>Master ComfyUI · basics, nodes, Maya by hand, training, add-ons</span><span>19</span></li>
-    <li><span>Fix it fast: troubleshooting</span><span>24</span></li>
+    <li style="border:none;padding-top:1.6mm"><b>Part A · Start</b><span></span></li>
+    <li><span>The whole pipeline on one page</span><span>2</span></li>
+    <li><span>Before you start: open the studio, the rules</span><span>4</span></li>
+    <li><span>The easy way: Artifix does the ComfyUI work</span><span>5</span></li>
+    <li style="border:none;padding-top:1.6mm"><b>Part B · Create a consistent character</b><span></span></li>
+    <li><span>Design the character</span><span>6</span></li>
+    <li><span>The hero photo (Z-Image)</span><span>7</span></li>
+    <li><span>Same person, new scenes</span><span>8</span></li>
+    <li><span>Build the training set</span><span>9</span></li>
+    <li><span>Train from photos in the studio</span><span>10</span></li>
+    <li><span>Training chapter: by hand, settings, versions</span><span>11</span></li>
+    <li style="border:none;padding-top:1.6mm"><b>Part C · Make content</b><span></span></li>
+    <li><span>Use the LoRA every day</span><span>15</span></li>
+    <li><span>Overnight batch production</span><span>16</span></li>
+    <li><span>Photos into video, and her face in video</span><span>17</span></li>
+    <li><span>All the ways to make video</span><span>19</span></li>
+    <li><span>Her voice and talking video</span><span>20</span></li>
+    <li><span>The prompt assistant</span><span>21</span></li>
+    <li><span>The link page and the posting routine</span><span>22</span></li>
+    <li style="border:none;padding-top:1.6mm"><b>Part D · Tools</b><span></span></li>
+    <li><span>Master ComfyUI</span><span>23</span></li>
+    <li><span>RunPod: training and video on a rented GPU</span><span>28</span></li>
+    <li><span>The clipper: shorts from long videos</span><span>30</span></li>
+    <li><span>The movie creator and long-form</span><span>31</span></li>
+    <li style="border:none;padding-top:1.6mm"><b>Part E · The business</b><span></span></li>
+    <li><span>How Artifix makes money</span><span>32</span></li>
+    <li><span>Launch and run it</span><span>33</span></li>
+    <li><span>Your PC, speed and upgrades</span><span>34</span></li>
+    <li style="border:none;padding-top:1.6mm"><b>Appendix</b><span></span></li>
+    <li><span>Troubleshooting</span><span>35</span></li>
+    <li><span>Glossary</span><span>36</span></li>
   </ul>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>2</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>3</span></div>
 </section>
 
 <!-- BEFORE YOU START -->
@@ -161,7 +185,34 @@
   </div>
   <div class="tip"><b>Why the rules help you earn</b>
     Accounts that disclose AI and stay inside platform rules keep their reach. Banned accounts lose every follower overnight, and a new account starts from zero.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>3</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>4</span></div>
+</section>
+
+<!-- STUDIO EASY -->
+<section class="page">
+  <div class="kicker">The easy way</div>
+  <h2>Artifix does the ComfyUI work for you</h2>
+  <p class="lead">You never have to wire nodes. In <b>Admin → Local GPU studio</b> you pick what you want, type a prompt and press Generate; Artifix builds the full ComfyUI workflow (models, LoRA, sizes, upscale, labels) and runs it.</p>
+  <h3>Your everyday flow</h3>
+  <ol>
+    <li><b>Once:</b> in <b>Character presets</b>, open Maya, check her LoRA and trigger word, press <b>Use by default</b>. Every form now starts with her.</li>
+    <li><b>Ask the assistant</b> (Prompt assistant panel): "Write 10 Instagram photo prompts for Maya, cozy autumn week." Copy the batch.</li>
+    <li><b>Photos:</b> Generate → <b>Image</b> mode → Z-Image photo → paste a prompt → <b>Generate</b>. Or paste all of them into <b>Batch production</b> and let it run overnight.</li>
+    <li><b>Video:</b> Generate → <b>Image to video</b> → pick her photo from your results → describe the motion, pick a camera move → <b>Generate</b>.</li>
+    <li><b>Voice:</b> Voice creator → her saved voice → type the line → <b>Speak</b>; then <b>Make talking video</b>.</li>
+    <li><b>Results:</b> Queue and results shows progress (step 12/40…), previews, Download and Export. Failed jobs have <b>Retry</b>.</li>
+  </ol>
+  <table>
+    <tr><th style="width:35%">In the studio</th><th>What it does in ComfyUI for you</th></tr>
+    <tr><td>Pick a workflow</td><td>Loads the right model, text encoder, decoder and settings</td></tr>
+    <tr><td>Character preset</td><td>Adds her LoRA at the right strength and her identity text</td></tr>
+    <tr><td>Motion + camera fields</td><td>Writes the video prompt the way Wan understands it</td></tr>
+    <tr><td>1080p, Smooth motion boxes</td><td>Adds the upscale and frame interpolation nodes</td></tr>
+    <tr><td>Batch, Long video</td><td>Queues many jobs, seeds, keyframes and stitching</td></tr>
+  </table>
+  <div class="tip"><b>When to open ComfyUI itself</b>
+    Only to learn, experiment or try a new community workflow (Master ComfyUI chapter). For daily content, the studio is faster and safer.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>5</span></div>
 </section>
 
 <!-- STEP 1 -->
@@ -192,7 +243,7 @@
   </ol>
   <div class="tip"><b>Make her unique</b>
     Combine traits that do not belong to one real person, and avoid celebrity names in prompts. A distinctive but natural mark (a mole, a small scar on the eyebrow) makes the character recognisable and makes drift easy to see.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>4</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>6</span></div>
 </section>
 
 <!-- STEP 2 -->
@@ -217,7 +268,7 @@
     amateur smartphone photo · front camera selfie · natural daylight · slight motion blur · unedited · visible skin texture and pores · matching eye color. Avoid "8k, masterpiece, ultra detailed": they make skin look plastic.</div>
   <div class="note"><b>The tuned negative prompt</b>
     Each workflow comes with its own negative prompt (plastic skin, mismatched eyes, extra fingers and more). Leave it as it is and add to it only when you see a specific problem.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>5</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>7</span></div>
 </section>
 
 <!-- STEP 3 -->
@@ -236,7 +287,7 @@
     <li>Always edit <b>from the hero</b>, not from an edit of an edit: copies of copies lose detail.</li>
     <li>Each edit takes about 10 minutes at 40 steps. Run a list of them as a batch (Step 7).</li>
   </ul>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>6</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>8</span></div>
 </section>
 
 <!-- STEP 4 -->
@@ -263,7 +314,7 @@
 <span class="hl">mayaxr woman</span>, sitting by a cafe window in a cream knit sweater holding a latte</div>
   <div class="note"><b>Maya's set</b>
     Maya's 18 photos (hero, studio reference and 16 edits) are being made in <code>C:\Users\josia\AI\datasets\maya</code>, captions included. For a new character, make a folder like <code>datasets\lena</code> the same way.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>7</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>9</span></div>
 </section>
 
 <!-- STEP 5 PANEL -->
@@ -287,7 +338,7 @@
   </ol>
   <div class="warn"><b>If it stops</b>
     Out of memory: the panel says what to change; press <b>Retry</b>. A training cut off by a restart shows as interrupted and can be retried.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>8</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>10</span></div>
 </section>
 
 <!-- STEP 5 -->
@@ -316,7 +367,7 @@
   </ol>
   <div class="tip"><b>A new character</b>
     Copy <code>maya_zimage.yaml</code> to <code>lena_zimage.yaml</code>, change the three lines with the name, the dataset folder and the trigger word, then run <code>Train-Character.cmd lena</code>. Train v2 later with your best new photos added: the LoRA keeps getting better.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>9</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>11</span></div>
 </section>
 
 <!-- TRAINING DEEP DIVE A -->
@@ -358,7 +409,7 @@
   </ol>
   <div class="tip"><b>Ignore the loss number</b>
     The log shows a "loss" value that jumps around. It does not tell you which checkpoint is best: the sample photos do.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>10</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>12</span></div>
 </section>
 
 <!-- TRAINING DEEP DIVE B -->
@@ -384,7 +435,7 @@
     <div class="card" style="background:var(--soft-pink);border:none"><b>Overfit</b>: same pose, background or outfit as her training photos, waxy skin. Use an earlier checkpoint or strength 0.7.</div>
   </div>
 
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>11</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>13</span></div>
 </section>
 
 <!-- TRAINING DEEP DIVE C -->
@@ -409,7 +460,7 @@
   <p>The same config runs on a rented cloud GPU (24-48 GB), usually in well under an hour. Upload the dataset folder and the config, run AI Toolkit there, download the <code>.safetensors</code> into your LoRA folder. It costs money per hour, so it stays off until you decide to use it.</p>
   <div class="rule"><b>Train only on characters you made</b>
     Never train on photos of a real person, a celebrity or someone you know without their written consent. A character LoRA is for the fictional adult character you designed in Step 1.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>12</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>14</span></div>
 </section>
 
 
@@ -429,7 +480,7 @@
   <p>Press <b>Refresh</b> and <b>Inspect</b> in the <b>LoRA library</b> to confirm it is a Z-Image LoRA, then add it to Maya's character preset (<code>maya_zimage_v1.safetensors:0.85</code>) and press <b>Use by default</b>. From then on every form starts with her, and the assistant writes prompts that start with the trigger word.</p>
   <div class="note"><b>LoRAs work with their own model</b>
     A Z-Image LoRA only works with Z-Image. For video, make the photo with Z-Image + LoRA, then animate that photo (Step 8). The studio refuses a LoRA from another model family and tells you what to do instead.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>13</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>15</span></div>
 </section>
 
 <!-- STEP 7 -->
@@ -452,7 +503,7 @@ mayaxr woman, reading on a train, window light, cozy sweater
 mayaxr woman, sunday market, holding flowers, film photo look</div>
   <div class="tip"><b>Failures cost nothing</b>
     If a variation fails, the batch skips it and keeps going. Press retry and only the failed ones run again; finished photos are kept. The batch needs 5 GB free on the drive.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>14</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>16</span></div>
 </section>
 
 <!-- STEP 8 -->
@@ -475,7 +526,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </ul>
   <div class="note"><b>Coming later</b>
     MiniMax H3 (video with sound) is installed but needs a stronger PC to be practical. It is not allowed for users in the EU, UK, US or South Korea under its license.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>15</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>17</span></div>
 </section>
 
 <!-- VIDEO CONSISTENCY -->
@@ -502,7 +553,64 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   <p><b>Long video (scenes)</b> writes one scene per line, from 30 seconds to 20 minutes. Every few clips it makes a fresh <b>keyframe</b> photo of her (from her reference photo with Qwen Image Edit, or from her image LoRA with Z-Image), so the face is renewed instead of copied from copies. Clips inside a segment continue from the last frame; segments join with a short crossfade.</p>
   <div class="tip"><b>Start with the 30-second check</b>
     Before a long video, render the 30-second length. If her face holds there, the same settings hold for minutes. On your PC, long videos take days: the plan shows the estimate before you queue.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>16</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>18</span></div>
+</section>
+
+<!-- VIDEO ALL -->
+<section class="page dense">
+  <div class="kicker">Step 8 · part 3</div>
+  <h2>All the ways to make video</h2>
+  <p class="lead">Every video tool in the engine, what it is for, and how long it takes on your RTX 4060 with 16 GB of RAM.</p>
+  <table>
+    <tr><th style="width:26%">Tool</th><th style="width:34%">Use it for</th><th>Time on your PC</th></tr>
+    <tr><td><b>Wan 2.2 14B Lightning</b> (Image to video)</td><td>Everyday 5 s clips of her from a photo</td><td>82 min for 5 s at 1080p (measured on Maya)</td></tr>
+    <tr><td><b>Wan 2.2 14B full quality</b> (40 steps)</td><td>Hero clips with the most detail</td><td>about 1.5 days per 5 s clip</td></tr>
+    <tr><td><b>Wan 2.2 Text to video</b></td><td>Scenery and B-roll without her face</td><td>like Image to video</td></tr>
+    <tr><td><b>Long video (scenes)</b></td><td>30 s to 20 min stories; her face renewed from keyframes every few clips</td><td>days for minutes; run the 30 s check first</td></tr>
+    <tr><td><b>Long-form builder</b></td><td>Simple chains of clips, each from the last frame</td><td>clip time × number of clips</td></tr>
+    <tr><td><b>Talking video</b> (Voice panel)</td><td>Her speaking a line, lip-synced</td><td>hours per short clip</td></tr>
+    <tr><td><b>Smooth motion</b> (box on every video)</td><td>32 fps instead of 16 for smoother movement</td><td>small extra; needs the Frame-Interpolation add-on</td></tr>
+    <tr><td><b>1080p upscale</b></td><td>Sharp 1080×1920 output; on by default for Wan 2.2</td><td>included above</td></tr>
+    <tr><td><b>MiniMax H3</b></td><td>Video with sound</td><td>impractical on 8 GB; RunPod or a stronger PC</td></tr>
+  </table>
+  <h3>The settings that worked for Maya</h3>
+  <div class="prompt"><span class="c">Wan 2.2 14B Lightning, Image to video</span>
+start photo: her hero photo · 720×1280 → 1080p · 81 frames at 16 fps (5.06 s)
+4 steps · CFG 1 · seed 260627 · motion: "She slowly turns her head toward the camera
+and gives a soft smile, then tucks a strand of hair behind her ear; handheld phone
+camera with subtle natural shake; soft overcast daylight; realistic natural motion"</div>
+  <h3>A week of video, the practical way</h3>
+  <ol>
+    <li>Night 1: an overnight batch of 10-20 LoRA photos (Step 7).</li>
+    <li>Nights 2-4: the best 3-5 of them as Lightning clips (one or two per night).</li>
+    <li>Weekend: one full-quality hero clip, or a 1-minute Long video.</li>
+    <li>Any time: talking clips for Stories, and shorts cut by the clipper.</li>
+  </ol>
+  <div class="foot"><span>Artifix Master Guide</span><span>19</span></div>
+</section>
+
+<!-- VOICE -->
+<section class="page">
+  <div class="kicker">Step 8 · part 4</div>
+  <h2>Her voice and talking video</h2>
+  <p class="lead">The <b>Voice creator</b> panel (under the Local GPU studio) gives her one voice that never changes, and makes her speak in video. Free and local: Qwen3-TTS and Wan 2.2 S2V, both Apache-2.0.</p>
+  <ol>
+    <li><b>Design her voice once.</b> Describe it ("warm, playful, mid-twenties, slightly husky, relaxed"), keep the sample line, press <b>Make 3 takes</b>, listen, and save the best one as "Maya".</li>
+    <li><b>Speak a line.</b> Pick her voice, type what she says, keep <b>Phone mic + room tone</b> on, press <b>Speak</b>. Every line uses the saved take, so she always sounds the same.</li>
+    <li><b>Make a talking video.</b> Upload a clear front-facing photo of her, describe the scene and motion, tick the attestation, press <b>Make talking video</b>. It renders in the background; <b>Check progress</b> shows it when done.</li>
+  </ol>
+  <h3>What makes a voice sound human</h3>
+  <div class="grid2">
+    <div class="card"><b>Write how people talk.</b> Short sentences, "like", "honestly", a laugh, a pause. Polished script language is what sounds robotic.</div>
+    <div class="card"><b>Keep the phone finish.</b> A phone's mic range, a little compression and quiet room sound. Studio-clean audio gives it away.</div>
+    <div class="card"><b>One voice, forever.</b> Never switch voices between posts: her voice is part of her identity, like her mole.</div>
+    <div class="card"><b>Match the scene.</b> Calm lines for a quiet room, more energy outdoors. Same energy inside one clip.</div>
+  </div>
+  <h3>Best talking-video photos</h3>
+  <p>Face toward the camera, mouth visible and closed or slightly open, good light, nothing covering the face. Keep lines short (under 15 seconds) on your card; each extra 4.8 s adds a chunk of rendering.</p>
+  <div class="rule"><b>Voices follow the same rules as faces</b>
+    Use only voices designed here. Never copy a real person's voice without their written consent. Label AI voices where you post.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>20</span></div>
 </section>
 
 <!-- STEP 9 -->
@@ -523,7 +631,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </div>
   <div class="tip"><b>Attach a photo</b>
     The assistant can read a photo and turn it into a character sheet or check it for drift ("Do the eyes match the sheet?"). Photos of real people are not allowed as references.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>17</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>21</span></div>
 </section>
 
 <!-- STEP 10 -->
@@ -548,7 +656,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </table>
   <div class="rule"><b>Disclosure</b>
     Use Instagram's "AI info" label on posts and Fanvue's AI creator setting. Being upfront protects the account; followers of AI creators expect it.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>18</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>22</span></div>
 </section>
 
 <!-- COMFY 1 -->
@@ -582,7 +690,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
     <tr><td><code>loras</code></td><td>Maya's LoRA and the Lightning add-ons</td></tr>
     <tr><td><code>ComfyUI\input</code> / <code>ComfyUI\output</code></td><td>Photos you load / everything ComfyUI makes</td></tr>
   </table>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>19</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>23</span></div>
 </section>
 
 <!-- COMFY 2 -->
@@ -615,7 +723,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
     <li><b>Read the red outlines.</b> A red node means a missing model or add-on; the message names the file.</li>
     <li><b>Watch memory.</b> On 8 GB, run one thing at a time and keep sizes like the templates'.</li>
   </ol>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>20</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>24</span></div>
 </section>
 
 <!-- COMFY 3 -->
@@ -642,7 +750,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </ol>
   <div class="note"><b>The studio does the same, with extras</b>
     The studio adds the 1080p upscale, AI labels, retries, batches and long videos on top of these same graphs. Use ComfyUI by hand to learn and experiment; use the studio for daily production.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>21</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>25</span></div>
 </section>
 
 <!-- COMFY 4 -->
@@ -669,7 +777,7 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
   </table>
   <div class="warn"><b>What we measured on your PC</b>
     Z-Image training needs about 20 GB of RAM at its peak; your 16 GB only worked with the studio's tuned settings (main model on the graphics card first, text encoder unloaded after use, no samples during training). Maya's LoRA took about 7 hours for 2,500 steps that way. ComfyUI's trainer has not been tuned or tested on this PC: try it on a small set first.</div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>22</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>26</span></div>
 </section>
 
 <!-- COMFY 5 -->
@@ -698,7 +806,180 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
     <tr><td>Black or noisy image</td><td>Wrong VAE or text encoder for the model: start again from the official template.</td></tr>
     <tr><td>LoRA does nothing</td><td>It belongs to another model (a Z-Image LoRA on Wan does nothing): check it in the studio's LoRA library.</td></tr>
   </table>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>23</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>27</span></div>
+</section>
+
+<!-- RUNPOD 1 -->
+<section class="page">
+  <div class="kicker">RunPod · part 1</div>
+  <h2>When and how to rent a GPU</h2>
+  <p class="lead">RunPod rents you a powerful graphics card by the hour. Your PC does everything already, just slowly; rent only when time matters more than money.</p>
+  <table>
+    <tr><th>Job</th><th>Your PC</th><th>Rented 24-48 GB GPU</th></tr>
+    <tr><td>Character LoRA (2,500 steps)</td><td>about 7 hours</td><td>usually under an hour</td></tr>
+    <tr><td>5 s Lightning clip</td><td>about 82 minutes</td><td>minutes</td></tr>
+    <tr><td>Full-quality or MiniMax H3 video</td><td>a day or more / impractical</td><td>practical</td></tr>
+  </table>
+  <h3>Before you rent</h3>
+  <ul>
+    <li><b>Your account and your money.</b> You create the RunPod account and add credit yourself. You pay per hour while a pod runs, plus a monthly fee for any storage you keep.</li>
+    <li><b>Pick a card with enough memory:</b> 24 GB (e.g. RTX 4090) for training and Lightning video; 48 GB (e.g. A40, RTX 6000 Ada) for full-quality video and MiniMax H3.</li>
+    <li><b>Read their terms.</b> The content you make must be allowed by RunPod. Never upload photos of real people.</li>
+  </ul>
+  <h3>Train a LoRA on RunPod</h3>
+  <ol>
+    <li>Deploy a pod from an <b>AI Toolkit</b> template (search "ai-toolkit" in RunPod's templates), or a PyTorch template and install AI Toolkit from its GitHub page.</li>
+    <li>Upload her dataset folder (photos + captions) and your config file.</li>
+    <li>In the config, change only: <code>folder_path</code> to the pod's dataset folder; <code>name_or_path</code> to <code>"Tongyi-MAI/Z-Image"</code> (the pod downloads it); and, on 24 GB or more, <code>low_vram: false</code>. Samples can stay on there: big cards make them fast.</li>
+    <li>Run <code>python run.py config/maya_zimage.yaml</code>. Download the <code>.safetensors</code> checkpoints into your LoRA folder.</li>
+    <li><b>Terminate the pod</b> as soon as you have the files. A stopped pod still costs storage; a forgotten running pod costs every hour.</li>
+  </ol>
+  <div class="foot"><span>Artifix Master Guide</span><span>28</span></div>
+</section>
+
+<!-- RUNPOD 2 -->
+<section class="page">
+  <div class="kicker">RunPod · part 2</div>
+  <h2>Make videos on a rented GPU from your studio</h2>
+  <p class="lead">The Artifix studio can drive a ComfyUI on RunPod exactly like the one on your PC. Prompts go up, finished videos come down to your disk.</p>
+  <ol>
+    <li>Deploy a pod from a <b>ComfyUI</b> template with 24-48 GB. Attach a <b>network volume</b> if you want the models to stay between rentals (otherwise every new pod downloads them again).</li>
+    <li>Put the same model files your workflows use into the pod's ComfyUI <code>models</code> folders (the studio's error message names any missing file).</li>
+    <li><b>Connect safely.</b> ComfyUI has no password, so never open its port to the internet. Use an SSH tunnel from your PC:</li>
+  </ol>
+  <div class="prompt">ssh -L 8188:127.0.0.1:8188 root@&lt;pod address&gt; -p &lt;pod SSH port&gt; -i &lt;your SSH key&gt;</div>
+  <ol start="4">
+    <li>Stop your own ComfyUI (both cannot use port 8188), keep the tunnel window open, and in <code>.env.local</code> keep <code>LOCAL_GPU_URL=http://127.0.0.1:8188</code>. The studio now talks to the rented card.</li>
+    <li>Queue your videos as usual. When done, close the tunnel, start your own ComfyUI again, and <b>terminate the pod</b>.</li>
+  </ol>
+  <div class="note"><b>For a permanent server</b>
+    Instead of a tunnel, put a reverse proxy with HTTPS and a long secret token in front of ComfyUI, then set <code>LOCAL_GPU_URL</code> to its address and <code>LOCAL_GPU_TOKEN</code> to the secret (docs/local-gpu.md, "Rented GPU server").</div>
+  <div class="tip"><b>Make every rented hour count</b>
+    Prepare everything on your PC first: the photos, the prompts, a batch list. Rent, run the whole list, download, terminate. Never debug a new workflow on a rented card.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>29</span></div>
+</section>
+
+<!-- CLIPPER -->
+<section class="page">
+  <div class="kicker">More tools · part 1</div>
+  <h2>The clipper: shorts from long videos</h2>
+  <p class="lead">One long video becomes ranked, edited vertical shorts with captions, music and a headline, for clipping campaigns (Whop and others). Admin → <b>Clipper</b>.</p>
+  <ol>
+    <li><b>Source:</b> upload an MP4, MOV or WebM (up to 4 GB), or paste a Google Drive or Dropbox share link. YouTube, TikTok and Instagram links are refused. Tick "I own this content or the creator authorized clipping".</li>
+    <li><b>Planning:</b> it transcribes the speech on your GPU (faster-whisper), finds hooks, questions and loud moments, and lists clips with a score. Set the length (10-20 s works best now) and how many.</li>
+    <li><b>Edit style:</b> "Edited short" with the big square framing over blur, jump cuts, captions word by word, a tone (hype, funny, cinematic, emotional) and matching music ducked under the voice.</li>
+    <li><b>Render</b> the clips you like; download each one or a zip with titles, reasons and hashtags.</li>
+  </ol>
+  <h3>What the editor does by itself</h3>
+  <ul>
+    <li>Opens on the strongest line; cuts pauses and filler words ("um", "uh").</li>
+    <li>A short headline written by the local AI for the first 3 seconds, never a copy of the dialogue.</li>
+    <li>Zoom punches on key words, quiet whooshes only on scene changes, loudness for TikTok, Reels and Shorts.</li>
+  </ul>
+  <div class="tip"><b>Single moments beat compilations</b>
+    For 10-20 s shorts, one clear moment (a reaction, a punchline) works better than a "best of". Use "Best moments" for 60 s compilations.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>30</span></div>
+</section>
+
+<!-- MOVIES -->
+<section class="page">
+  <div class="kicker">More tools · part 2</div>
+  <h2>The movie creator and long-form</h2>
+  <p class="lead">Admin → <b>Movies</b> turns one idea into a short film: scenes, shots, narration, music and captions, joined into one MP4.</p>
+  <ol>
+    <li>Write a one-line idea and a target length. It plans the scenes (prompt, length, camera, narration). Edit any scene before generating.</li>
+    <li>Pick the shot model. On your PC: the free local engine. With paid APIs turned on (<code>LOCAL_TOOLS_PAID_APIS=1</code>) and a Higgsfield balance: the site's cloud video models.</li>
+    <li>Each shot starts from the last frame of the one before, so the story flows. Narration and music are mixed in, music ducked under the voice, captions optional.</li>
+  </ol>
+  <h3>Which long tool when</h3>
+  <table>
+    <tr><th>You want</th><th>Use</th></tr>
+    <tr><td>Her, consistent, for minutes</td><td><b>Long video (scenes)</b>: fresh keyframes of her every few clips</td></tr>
+    <tr><td>A story with narration and music</td><td><b>Movie creator</b></td></tr>
+    <tr><td>A simple continuous chain</td><td><b>Long-form builder</b></td></tr>
+  </table>
+  <div class="warn"><b>Time</b>
+    Minutes of video are days of rendering on your PC. Plan them for weekends, or rent a GPU for them (RunPod chapter).</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>31</span></div>
+</section>
+
+<!-- BUSINESS 1 -->
+<section class="page">
+  <div class="kicker">The business · part 1</div>
+  <h2>How Artifix makes money</h2>
+  <p class="lead">Two businesses in one: the website sells AI generations for credits; your local engine makes your own characters' content for free.</p>
+  <h3>The website (artifix-studio.vercel.app)</h3>
+  <ol>
+    <li>Customers buy a plan or credit pack through <b>Paddle</b> (they handle cards, taxes and receipts).</li>
+    <li>Each generation runs on <b>Higgsfield's API</b>, paid from your prepaid Higgsfield balance in dollars.</li>
+    <li>The price in credits is set so every generation earns at least <b>15%</b> over its API cost even in the worst case (cheapest credit, through an affiliate, after Paddle's 5% + 50¢). A normal Starter customer earns about 78%.</li>
+    <li>Failed, blocked or cancelled generations refund the customer's credits, and Higgsfield refunds you.</li>
+  </ol>
+  <table>
+    <tr><th>Plan</th><th>Monthly</th><th>Credits / month</th></tr>
+    <tr><td>Starter</td><td>$8.99</td><td>900</td></tr>
+    <tr><td>Plus (most popular)</td><td>$26.99</td><td>2,780</td></tr>
+    <tr><td>Ultra</td><td>$71.99</td><td>7,630</td></tr>
+  </table>
+  <p>Annual billing is 20% off. Lower-income countries pay up to about 20% less, never below the no-loss floor. Packs: $10, $25, $50.</p>
+  <h3>Your own content</h3>
+  <p>Your characters' photos, videos and voice are free to make on your PC. They earn through Instagram growth, your link page and Fanvue.</p>
+  <div class="foot"><span>Artifix Master Guide</span><span>32</span></div>
+</section>
+
+<!-- BUSINESS 2 -->
+<section class="page">
+  <div class="kicker">The business · part 2</div>
+  <h2>Launch and run it</h2>
+  <h3>Launch checklist (only you can do these)</h3>
+  <table>
+    <tr><th style="width:36%">Task</th><th>Why</th></tr>
+    <tr><td>Top up your <b>Higgsfield</b> balance</td><td>Without it every site generation fails (customers get their credits back, but you sell nothing).</td></tr>
+    <tr><td><b>Paddle live</b> verification</td><td>Real payments. Then <code>pnpm paddle:catalog --live</code> and the live keys in Vercel.</td></tr>
+    <tr><td><b>Owner secret</b> (Desktop shortcut)</td><td>Unlocks the owner package for installing Artifix on another PC.</td></tr>
+    <tr><td>Domain (optional)</td><td>e.g. artifixstudio.com instead of the vercel.app address.</td></tr>
+  </table>
+  <h3>Every week</h3>
+  <ul>
+    <li><b>Higgsfield balance:</b> top it up from sales before it runs low. Paddle pays you out later than customers pay, so keep a small float.</li>
+    <li><b>Admin → Revenue:</b> sales, credits used, margins. <b>Admin → Moderation</b> and <b>Link pages:</b> anything reported or misused.</li>
+    <li><b>Your characters:</b> post daily, retrain a v2 LoRA when you have 10+ great new photos.</li>
+    <li><b>Backups:</b> your LoRAs, character presets, voices and saved ComfyUI workflows to a second drive.</li>
+  </ul>
+  <h3>Every change goes live by itself</h3>
+  <p>Code changes pushed to GitHub (main) deploy to the website automatically through Vercel. The local engine (ComfyUI, training, voice, clipper) always stays on your PC and is never exposed on the website.</p>
+  <div class="rule"><b>Stay inside the rules</b>
+    Fictional adults only, no real people without written consent, AI labels on posts, link pages and voices, non-explicit content on the engine and the website, and each platform's own rules.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>33</span></div>
+</section>
+
+<!-- HARDWARE -->
+<section class="page">
+  <div class="kicker">Hardware</div>
+  <h2>Your PC, speed and upgrades</h2>
+  <p class="lead">Quality never drops on a slower PC; only time changes. Here is what your RTX 4060 (8 GB) with 16 GB of RAM does today.</p>
+  <table>
+    <tr><th>Job</th><th>Time measured or expected</th></tr>
+    <tr><td>Z-Image photo</td><td>a few minutes</td></tr>
+    <tr><td>Qwen Image Edit (same person, new scene)</td><td>about 10-13 minutes</td></tr>
+    <tr><td>Character LoRA, 2,500 steps</td><td>about 7 hours (measured, Maya)</td></tr>
+    <tr><td>Lightning video, 5 s at 1080p</td><td>82 minutes (measured, Maya)</td></tr>
+    <tr><td>Full-quality video, 5 s</td><td>about 1.5 days</td></tr>
+    <tr><td>Clipper, 2 shorts from a 2-minute 4K video</td><td>about 3-5 minutes</td></tr>
+  </table>
+  <h3>Rules for a 16 GB PC</h3>
+  <ul>
+    <li><b>One heavy job at a time.</b> Training, a Qwen edit and the clipper together run out of memory (Windows error 1450 or a crash).</li>
+    <li><b>Training closes ComfyUI and the dev server</b> while it runs, then starts them again.</li>
+    <li>Keep at least 30 GB free on the drive.</li>
+  </ul>
+  <h3>Upgrades, best value first</h3>
+  <ol>
+    <li><b>RAM to 32-64 GB:</b> the biggest win. Models stay in memory; training and video get much faster; MiniMax H3 becomes possible.</li>
+    <li><b>A 16-24 GB graphics card:</b> video and training several times faster.</li>
+    <li><b>A fast NVMe drive</b> for the models folder.</li>
+  </ol>
+  <div class="foot"><span>Artifix Master Guide</span><span>34</span></div>
 </section>
 
 <!-- TROUBLESHOOTING -->
@@ -725,7 +1006,40 @@ mayaxr woman, sunday market, holding flowers, film photo look</div>
       <li><b>A life, not a photoshoot:</b> coffee, gym, errands, friends' photos, the same favourite earrings.</li>
     </ol>
   </div>
-  <div class="foot"><span>Artifix AI OFM Playbook</span><span>24</span></div>
+  <div class="foot"><span>Artifix Master Guide</span><span>35</span></div>
+</section>
+
+<!-- GLOSSARY -->
+<section class="page dense">
+  <div class="kicker">Appendix</div>
+  <h2>Glossary</h2>
+  <table>
+    <tr><th style="width:24%">Word</th><th>Meaning</th></tr>
+    <tr><td><b>LoRA</b></td><td>A small add-on file (about 170 MB for Maya) that teaches a model one character or style.</td></tr>
+    <tr><td><b>Checkpoint</b></td><td>A saved stage of training (step 1,500, 2,000…). You pick the best one.</td></tr>
+    <tr><td><b>Trigger word</b></td><td>The made-up word that calls the character, e.g. <code>mayaxr woman</code>.</td></tr>
+    <tr><td><b>Dataset</b></td><td>The photos (with captions) a LoRA learns from.</td></tr>
+    <tr><td><b>Caption</b></td><td>The text next to each training photo: trigger word, then what changes.</td></tr>
+    <tr><td><b>Strength</b></td><td>How strongly a LoRA applies (0.85 for Maya).</td></tr>
+    <tr><td><b>Seed</b></td><td>The random starting point. Same seed + same settings = same result.</td></tr>
+    <tr><td><b>Steps</b></td><td>How many passes the model makes. More is slower, usually finer.</td></tr>
+    <tr><td><b>CFG</b></td><td>How strictly the model follows the prompt.</td></tr>
+    <tr><td><b>VAE</b></td><td>Turns the model's internal result into pixels (and back).</td></tr>
+    <tr><td><b>Text encoder</b></td><td>Reads your prompt for the model.</td></tr>
+    <tr><td><b>I2V / T2V / S2V</b></td><td>Image to video / text to video / speech to video (talking).</td></tr>
+    <tr><td><b>Lightning</b></td><td>An add-on that makes Wan video in 4 steps instead of 40.</td></tr>
+    <tr><td><b>Upscale</b></td><td>Enlarging frames to 1080p with a sharpening model.</td></tr>
+    <tr><td><b>RIFE / Smooth motion</b></td><td>Draws in-between frames: 16 fps becomes 32 fps.</td></tr>
+    <tr><td><b>Keyframe</b></td><td>A fresh photo of her that starts a new segment of a long video.</td></tr>
+    <tr><td><b>Voice design / voice clone</b></td><td>Creating a voice from a description / speaking new lines in a saved voice.</td></tr>
+    <tr><td><b>RefMod</b></td><td>A community idea: reference photos baked into a small file for edit models. Not in Artifix; the LoRA and reference photos cover it.</td></tr>
+    <tr><td><b>ComfyUI</b></td><td>The node-based engine that runs the image and video models.</td></tr>
+    <tr><td><b>AI Toolkit</b></td><td>The program that trains LoRAs.</td></tr>
+    <tr><td><b>VRAM / RAM</b></td><td>Graphics-card memory (8 GB) / system memory (16 GB).</td></tr>
+    <tr><td><b>Pod</b></td><td>A rented GPU computer on RunPod, billed per hour.</td></tr>
+    <tr><td><b>Credits</b></td><td>What website customers spend per generation.</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Master Guide</span><span>36</span></div>
 </section>
 
 </body>
