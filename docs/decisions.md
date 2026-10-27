@@ -2826,3 +2826,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Restore:** refuses while ComfyUI runs; saves the current state as its own restore point first (so a restore is undoable), swaps `custom_nodes` back, reinstalls only packages whose version differs (`--no-deps`) and removes packages added since (never pip, setuptools or wheel).
 - **Check:** PyTorch sees the GPU, ComfyUI answers, and the ten nodes the studio needs exist (UNETLoader … ArtifixUpscaleFrames).
 - **Status:** Tested on the owner's PC 2026-10-27: baseline snapshot (544 KB), a full restore with ComfyUI stopped, restart and a passing check.
+
+### 13.72 "Why creators choose Artifix" on the pricing page; direct-provider audit
+
+- **Owner's ask:** make Artifix a better alternative to Higgsfield without hurting profits, and easier to promote.
+- **Finding (13.63):** Higgsfield's consumer app sells most models below its own API price, which Artifix pays. Artifix therefore never claims to be cheaper than Higgsfield. It wins on cheaper supply (direct providers, own GPUs) and on what creators get around the models.
+- **What:** `components/billing/why-artifix.tsx` on /pricing, above the FAQ: every top model in one account, credits back on failed or blocked runs, packs that never expire, local prices by country, link pages for creators, and the affiliate program. Every line is true on the site today.
+- **Next:** a per-model audit of direct provider prices (Kling, BytePlus Seedance, Alibaba Wan and Qwen, MiniMax, LTX, PixVerse, xAI, Ideogram, Recraft) against Higgsfield's API cost, to move each model to its cheapest verified source once the owner has an account and key there.

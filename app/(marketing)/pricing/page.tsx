@@ -4,6 +4,7 @@ import Link from "next/link"
 import { AffiliateCodeBar } from "@/components/affiliates/code-bar"
 import { PlanComparison } from "@/components/billing/comparison"
 import { PricingFaq, type FaqItem } from "@/components/billing/faq"
+import { WhyArtifix } from "@/components/billing/why-artifix"
 import { PlanCards } from "@/components/billing/plan-cards"
 import { TopupSection } from "@/components/billing/topup-packs"
 import { Atmosphere, Aurora } from "@/components/site/atmosphere"
@@ -183,6 +184,7 @@ export default async function PricingPage() {
           plan={plan}
           offers={offers.billingEnabled ? offers.packs : null}
         />
+        <WhyArtifix />
         <PricingFaq items={faq()} />
         <section className="flex flex-col items-center gap-4 text-center">
           <p className="font-heading text-[22px] leading-7 font-bold uppercase md:text-[28px] md:leading-8">
