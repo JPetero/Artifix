@@ -1,0 +1,189 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+
+import type { GenerationPlane } from "@/generation/catalog"
+import { watchGeneration } from "@/generation/poll"
+import { useAuthGate } from "@/components/auth/auth-gate"
+import type { StudioRunner } from "@/components/studios/use-studio-runner"
+import { runLocalJob, type LocalProgress } from "@/lib/engines/comfy-browser"
+import { localJobFor } from "@/lib/engines/local-plan"
+import { useEnginePrefs } from "@/lib/engines/prefs"
+import { normalizeEngineUrl } from "@/lib/engines/local-plan"
+import { uploadAsset } from "@/lib/studio/uploads"
+
+export type LocalResult = {
+  id: string
+  url: string
+  kind: "image" | "video"
+  label: string
+}
+
+/** A finished run: its output URL, or why there is none. */
+export type Outcome = { url: string | null; error: string | null }
+
+export type LocalRun = { label: string; step: LocalProgress | "saving" }
+
+const STEP_LABELS: Record<LocalRun["step"], string> = {
+  uploading: "Sending the reference to your PC…",
+  queued: "Queued on your PC…",
+  running: "Your PC is generating…",
+  downloading: "Bringing it back…",
+  saving: "Saving to your library…",
+}
+
+export function localStepLabel(step: LocalRun["step"]): string {
+  return STEP_LABELS[step]
+}
+
+/**
+ * The engine a Cast or film page generates with (decision 13.81): the
+ * viewer's choice, the Your PC runs (one at a time, a hardware queue, not a
+ * limit) and their results, which are uploaded to the user's library so
+ * they are owned media like any other. `runAndWait` gives the film flow one
+ * call per step on either engine.
+ */
+export function useEngine(runner: StudioRunner) {
+  const prefs = useEnginePrefs()
+  const gate = useAuthGate()
+  const [results, setResults] = useState<LocalResult[]>([])
+  const [run, setRun] = useState<LocalRun | null>(null)
+  const [error, setError] = useState<{ source: string; text: string } | null>(
+    null
+  )
+  const [source, setSource] = useState<string | null>(null)
+  const abort = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (!useEnginePrefs.getState().hydrated)
+      void useEnginePrefs.persist.rehydrate()
+  }, [])
+  useEffect(() => () => abort.current?.abort(), [])
+
+  const engine = prefs.hydrated ? prefs.engine : "higgsfield"
+  const base = normalizeEngineUrl(prefs.url)
+
+  /** One plane on the user's PC; answers the uploaded result's URL. */
+  const runLocal = useCallback(
+    async (
+      plane: GenerationPlane,
+      surface: "image" | "video",
+      aspect: string,
+      label: string,
+      from: string
+    ): Promise<Outcome> => {
+      if (!gate.signedIn) {
+        gate.openSignIn("Sign in to save what your PC makes.")
+        return { url: null, error: "Sign in first." }
+      }
+      setSource(from)
+      setError(null)
+      const fail = (text: string): Outcome => {
+        setError({ source: from, text })
+        return { url: null, error: text }
+      }
+      if (!base) return fail("Enter your PC's ComfyUI address.")
+      const job = localJobFor(plane, {
+        surface,
+        aspect,
+        quality: prefs.quality,
+      })
+      if ("error" in job) return fail(job.error)
+      const controller = new AbortController()
+      abort.current = controller
+      try {
+        setRun({ label, step: "queued" })
+        const file = await runLocalJob(base, job, {
+          signal: controller.signal,
+          onProgress: (step) => setRun({ label, step }),
+        })
+        setRun({ label, step: "saving" })
+        const item = await uploadAsset(file)
+        const result: LocalResult = {
+          id: item.id,
+          url: item.src,
+          kind: surface,
+          label,
+        }
+        setResults((current) => [result, ...current].slice(0, 24))
+        return { url: result.url, error: null }
+      } catch (caught) {
+        if (controller.signal.aborted) return { url: null, error: "Canceled." }
+        return fail(
+          caught instanceof Error ? caught.message : "Your PC run failed."
+        )
+      } finally {
+        if (abort.current === controller) abort.current = null
+        setRun(null)
+      }
+    },
+    [base, gate, prefs.quality]
+  )
+
+  const cancelLocal = useCallback(() => abort.current?.abort(), [])
+
+  /** One plane on Artifix cloud (Higgsfield, credits), waited for. */
+  const runCloud = useCallback(
+    async (
+      plane: GenerationPlane,
+      surface: "image" | "video" | "audio",
+      label: string,
+      from: string
+    ): Promise<Outcome> => {
+      setSource(from)
+      setError(null)
+      const record = await runner.runs.submit(plane)
+      if (!record) {
+        const text = "It was not accepted. Check your credits and try again."
+        setError({ source: from, text })
+        return { url: null, error: text }
+      }
+      const item = await watchGeneration(record.id).catch(() => null)
+      const url =
+        item?.status === "completed"
+          ? (item.outputs.find((output) => output.kind === surface)?.url ??
+            null)
+          : null
+      if (url) return { url, error: null }
+      const text = item?.error ?? `${label} did not finish.`
+      setError({ source: from, text })
+      return { url: null, error: text }
+    },
+    [runner.runs]
+  )
+
+  /**
+   * Runs a plane on the chosen engine and waits for its first output URL
+   * (null with the reason when it failed or was refused).
+   */
+  const runAndWait = useCallback(
+    async (
+      plane: GenerationPlane,
+      surface: "image" | "video",
+      aspect: string,
+      label: string,
+      from: string
+    ): Promise<Outcome> =>
+      engine === "local"
+        ? runLocal(plane, surface, aspect, label, from)
+        : runCloud(plane, surface, label, from),
+    [engine, runCloud, runLocal]
+  )
+
+  return {
+    engine,
+    prefs,
+    base,
+    results,
+    run,
+    error,
+    source,
+    runLocal,
+    cancelLocal,
+    runAndWait,
+    runCloud,
+    clearError: () => setError(null),
+  }
+}
+
+export type Engine = ReturnType<typeof useEngine>

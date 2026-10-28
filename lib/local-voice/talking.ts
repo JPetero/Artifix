@@ -5,7 +5,7 @@ import type { ApiWorkflow } from "@/lib/local-gpu/workflows"
  * photo from a voice line, lip-synced. Follows ComfyUI's official
  * `video_wan2_2_14B_s2v` template (comfyui-workflow-templates): the fp8 S2V
  * model, shift 8, wav2vec2 audio features, 77-frame chunks at 16 fps (one
- * per 4.8 s of speech, each started fresh from the photo, 13.78), the first
+ * per 4.8 s of speech, each started fresh from the photo, 13.84), the first
  * latent frame repeated and three frames dropped after decoding, as the
  * template does. Quality first (13.50): the template's full branch,
  * 20 steps at CFG 6, uni_pc / simple, instead of its Lightning branch.
@@ -58,7 +58,7 @@ export function buildTalkingVideo(o: {
     photo: { class_type: "LoadImage", inputs: { image: o.image } },
   }
   // Each chunk starts fresh from the photo with its own slice of the voice
-  // (decision 13.78). The official template's Extend node continues from the
+  // (decision 13.84). The official template's Extend node continues from the
   // previous chunk's motion instead, and on our runs that drifted: the head
   // jumped, held objects vanished and the face changed after 4.8 s. A fresh
   // start keeps the person identical in every chunk; the joins are cuts.

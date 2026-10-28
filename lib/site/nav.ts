@@ -12,6 +12,7 @@ export type NavItemId =
   | "audio"
   | "effects"
   | "studios"
+  | "cast"
   | "community"
   | "pricing"
 
@@ -33,7 +34,7 @@ export type NavItem = {
   description: string
 }
 
-/** Top nav order: logo · Explore · Image · Video · Audio · Effects · Studios · Community · Pricing. */
+/** Top nav order: logo · Explore · Image · Video · Audio · Effects · Studios · Cast · Community · Pricing. */
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     id: "explore",
@@ -78,6 +79,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/studios",
     match: ["/studios"],
     description: "Guided workflows for shots, ads, personas and remakes",
+  },
+  {
+    // The Cast library (decision 13.78).
+    id: "cast",
+    label: "Cast",
+    href: "/cast",
+    // The Video Studio (decision 13.79) lives under the Cast item.
+    match: ["/cast", "/films"],
+    description: "Characters, places and products, and films made with them",
   },
   {
     id: "community",
@@ -177,6 +187,8 @@ export function footerColumns(supportEmail: string): FooterColumn[] {
         { kind: "link", label: "Help & support", href: "/support" },
         // The MCP setup guide (decision 13.73).
         { kind: "link", label: "AI assistants (MCP)", href: "/developers" },
+        // The free engine on a PC, RunPod or Colab (decision 13.83).
+        { kind: "link", label: "Free engine", href: "/engine" },
         { kind: "mail", label: "Support", address: supportEmail },
       ],
     },

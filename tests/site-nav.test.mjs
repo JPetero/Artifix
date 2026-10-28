@@ -43,7 +43,7 @@ function routeExists(href) {
   return routeRoots.some((dir) => existsSync(path(`${dir}${pathname}/page.tsx`)))
 }
 
-test("the top nav lists our eight items in the brief's order", () => {
+test("the top nav lists our nine items in the brief's order", () => {
   assert.deepEqual(
     nav.NAV_ITEMS.map((item) => [item.label, item.href]),
     [
@@ -53,6 +53,7 @@ test("the top nav lists our eight items in the brief's order", () => {
       ["Audio", "/audio"],
       ["Effects", "/effects"],
       ["Studios", "/studios"],
+      ["Cast", "/cast"],
       ["Community", "/community"],
       ["Pricing", "/pricing"],
     ]
@@ -78,6 +79,8 @@ test("active matching: exact home, prefixes below, query and trailing slash igno
     ["/effects/neon-glow", "effects"],
     ["/studios", "studios"],
     ["/studios/recast", "studios"],
+    ["/cast/1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c11", "cast"],
+    ["/films", "cast"],
     ["/community", "community"],
     ["/g/1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c11", "community"],
     ["/pricing", "pricing"],
@@ -103,7 +106,7 @@ test("footer: Product, Company and Legal columns with our links only", () => {
   )
   assert.deepEqual(
     columns[0].links.map((l) => l.label),
-    ["Image", "Video", "Audio", "Effects", "Studios", "Community", "Pricing"]
+    ["Image", "Video", "Audio", "Effects", "Studios", "Cast", "Community", "Pricing"]
   )
   assert.ok(columns[1].links.some((l) => l.kind === "mail" && l.address === "support@artifix.ai"))
   assert.ok(columns[1].links.some((l) => l.kind === "link" && l.href === "/developers"))

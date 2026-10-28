@@ -370,6 +370,19 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     name: "user_recent",
     key: { userId: 1, createdAt: -1 },
   },
+  // The Cast library (decision 13.78): a user's members by kind, newest edit
+  // first.
+  {
+    collection: COLLECTION_NAMES.castMembers,
+    name: "user_kind_updated",
+    key: { userId: 1, kind: 1, updatedAt: -1 },
+  },
+  // Video Studio films (decision 13.79): a user's films, newest edit first.
+  {
+    collection: COLLECTION_NAMES.films,
+    name: "user_updated",
+    key: { userId: 1, updatedAt: -1 },
+  },
 ]
 
 /** Thrown when an index with our name or key exists with different options. */

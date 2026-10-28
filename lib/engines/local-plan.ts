@@ -1,0 +1,167 @@
+import type { GenerationPlane } from "@/generation/catalog"
+import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
+import {
+  buildWorkflow,
+  resolveParams,
+  type ApiWorkflow,
+  type WorkflowId,
+} from "@/lib/local-gpu/workflows"
+
+/**
+ * The "Your PC" engine (decision 13.81): a Cast or film plane, meant for a
+ * Higgsfield model, mapped to one of Artifix's bundled ComfyUI workflows
+ * (decision 13.41) that runs on the user's own computer for free.
+ *
+ * - an image with no references → Z-Image (text to photo);
+ * - an image with references → Qwen Image Edit 2511 from the first
+ *   reference (the character's identity or the previous frame);
+ * - a video → Wan 2.2 5B image to video from the start frame.
+ *
+ * Pure: the browser runner (comfy-browser.ts) uploads the image, submits
+ * the workflow and brings the result back.
+ */
+
+export type LocalQuality = "fast" | "best"
+
+export type LocalJob = {
+  workflow: WorkflowId
+  output: "image" | "video"
+  prompt: string
+  /** The image ComfyUI loads (a reference or the start frame), if any. */
+  imageUrl: string | null
+  width: number
+  height: number
+  /** Video only. */
+  frames: number
+  fps: number
+  quality: LocalQuality
+  /** The references the local model cannot use (it takes one image). */
+  droppedReferences: number
+}
+
+const IMAGE_SIZES: Record<string, [number, number]> = {
+  "1:1": [1024, 1024],
+  "3:4": [896, 1152],
+  "4:3": [1152, 896],
+  "2:3": [832, 1248],
+  "3:2": [1248, 832],
+  "4:5": [928, 1152],
+  "5:4": [1152, 928],
+  "9:16": [768, 1360],
+  "16:9": [1360, 768],
+  "21:9": [1536, 656],
+}
+
+/** Wan 2.2 5B's 720p sizes (and a square one), by the frame's aspect. */
+const VIDEO_SIZES: Record<string, [number, number]> = {
+  "16:9": [1280, 704],
+  "9:16": [704, 1280],
+  "1:1": [960, 960],
+}
+
+const WAN22_FPS = 24
+/** Wan's longest clip: 121 frames, about 5 s at 24 fps. */
+const WAN22_MAX_FRAMES = 121
+
+/** Frames for a duration: 4n+1, at most 121 (Wan's latent grid). */
+export function wanFrames(seconds: number, quality: LocalQuality): number {
+  const wanted = Math.round(seconds * WAN22_FPS) + 1
+  const cap = quality === "fast" ? 73 : WAN22_MAX_FRAMES
+  const frames = Math.min(cap, Math.max(25, wanted))
+  return Math.floor((frames - 1) / 4) * 4 + 1
+}
+
+export function localJobFor(
+  plane: GenerationPlane,
+  options: { surface: "image" | "video"; aspect: string; quality: LocalQuality }
+): LocalJob | { error: string } {
+  const prompt = plane.prompt.text.trim()
+  const check = checkPromptForMinors(prompt)
+  if (!check.ok) return { error: check.reason }
+  if (options.surface === "video") {
+    const start = plane.media.start?.[0]?.url
+    if (!start) return { error: "Pick the frame to animate." }
+    const [width, height] = VIDEO_SIZES[options.aspect] ?? VIDEO_SIZES["9:16"]!
+    const duration = Number(plane.settings.duration ?? 5)
+    return {
+      workflow: "wan22-i2v",
+      output: "video",
+      prompt,
+      imageUrl: start,
+      width,
+      height,
+      frames: wanFrames(
+        Number.isFinite(duration) ? duration : 5,
+        options.quality
+      ),
+      fps: WAN22_FPS,
+      quality: options.quality,
+      droppedReferences: 0,
+    }
+  }
+  const references = plane.media.reference ?? []
+  const [width, height] = IMAGE_SIZES[options.aspect] ?? IMAGE_SIZES["3:4"]!
+  return {
+    workflow: references.length ? "qwen-edit" : "z-image",
+    output: "image",
+    prompt,
+    imageUrl: references[0]?.url ?? null,
+    width,
+    height,
+    frames: 1,
+    fps: WAN22_FPS,
+    quality: options.quality,
+    droppedReferences: Math.max(0, references.length - 1),
+  }
+}
+
+/** Fewer steps on "fast": usable on modest GPUs and CPUs. */
+const FAST_STEPS: Partial<Record<WorkflowId, number>> = {
+  "z-image": 12,
+  "qwen-edit": 20,
+  "wan22-i2v": 20,
+}
+
+/**
+ * The API workflow for a job, once its image is in ComfyUI's input folder
+ * (`image` is the name /upload/image answered). Extra passes that need
+ * Artifix's own nodes (1080p upscale) stay off, so a stock ComfyUI with
+ * the models runs it.
+ */
+export function localWorkflow(
+  job: LocalJob,
+  image: string | null,
+  seed: number,
+  jobId: string
+): ApiWorkflow {
+  const params = resolveParams(job.workflow, {
+    prompt: job.prompt,
+    seed,
+    width: job.width,
+    height: job.height,
+    ...(job.output === "video" ? { frames: job.frames, fps: job.fps } : {}),
+    ...(job.quality === "fast" && FAST_STEPS[job.workflow]
+      ? { steps: FAST_STEPS[job.workflow], refine: false }
+      : {}),
+    upscale1080: false,
+    ...(image ? { image } : {}),
+  })
+  return buildWorkflow(job.workflow, params, jobId)
+}
+
+/** A ComfyUI address the browser may call: http(s) on this computer or LAN. */
+export function normalizeEngineUrl(value: string): string | null {
+  const text = value.trim().replace(/\/+$/, "")
+  let url: URL
+  try {
+    if (text.includes("://") && !/^https?:\/\//i.test(text)) return null
+    url = new URL(/^https?:\/\//i.test(text) ? text : `http://${text}`)
+  } catch {
+    return null
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null
+  if (url.username || url.password || url.search || url.hash) return null
+  return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, "")}`
+}
+
+export const DEFAULT_ENGINE_URL = "http://127.0.0.1:8188"

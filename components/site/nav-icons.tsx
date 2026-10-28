@@ -16,6 +16,7 @@ import {
   Users,
   WandSparkles,
   Zap,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react"
 
@@ -48,6 +49,7 @@ export const NAV_ITEM_ICONS: Record<NavItemId, LucideIcon> = {
   audio: AudioLines,
   effects: WandSparkles,
   studios: LayoutGrid,
+  cast: UsersRound,
   community: Users,
   pricing: Gem,
 }
