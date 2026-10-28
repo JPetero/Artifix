@@ -9,6 +9,16 @@ import {
   isValidSlug,
   MAX_BUTTONS,
 } from "../link-pages/validate"
+import {
+  CAST_KINDS,
+  DESCRIPTION_MAX as CAST_DESCRIPTION_MAX,
+  IMAGE_LABEL_MAX as CAST_IMAGE_LABEL_MAX,
+  LOOK_OUTFIT_MAX,
+  MAX_IMAGES as CAST_MAX_IMAGES,
+  MAX_LOOK_IMAGES,
+  MAX_LOOKS,
+  NAME_MAX as CAST_NAME_MAX,
+} from "../cast/limits"
 
 /**
  * Document shapes for every collection in build brief §6. Validate with these
@@ -1112,3 +1122,40 @@ export type BillingPaymentDocument = z.infer<typeof billingPaymentSchema>
 export type PayoutMethodDocument = z.infer<typeof payoutMethodSchema>
 export type PayoutRequestDocument = z.infer<typeof payoutRequestSchema>
 export type AffiliateAccountDocument = z.infer<typeof affiliateAccountSchema>
+
+// cast_members (decision 13.75) ----------------------------------------------
+
+const castImageSchema = z.object({
+  url: mediaUrlSchema,
+  label: z.string().max(CAST_IMAGE_LABEL_MAX),
+})
+
+/**
+ * One member of a user's Cast library: a character, outfit, location or
+ * product with its reference images (the user's own outputs or uploads,
+ * checked when added). `traits` and `looks` are a character's only.
+ */
+export const castMemberSchema = z.object({
+  _id: uuidV4,
+  userId: id,
+  kind: z.enum(CAST_KINDS),
+  name: z.string().trim().min(1).max(CAST_NAME_MAX),
+  description: z.string().max(CAST_DESCRIPTION_MAX),
+  traits: z.record(z.string(), z.string()),
+  images: z.array(castImageSchema).max(CAST_MAX_IMAGES),
+  looks: z
+    .array(
+      z.object({
+        id: uuidV4,
+        name: z.string().trim().min(1).max(CAST_NAME_MAX),
+        outfit: z.string().max(LOOK_OUTFIT_MAX),
+        outfitId: uuidV4.nullable(),
+        images: z.array(castImageSchema).max(MAX_LOOK_IMAGES),
+      })
+    )
+    .max(MAX_LOOKS),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+
+export type CastMemberDocument = z.infer<typeof castMemberSchema>

@@ -12,6 +12,7 @@ export type NavItemId =
   | "audio"
   | "effects"
   | "studios"
+  | "cast"
   | "community"
   | "pricing"
 
@@ -33,7 +34,7 @@ export type NavItem = {
   description: string
 }
 
-/** Top nav order: logo · Explore · Image · Video · Audio · Effects · Studios · Community · Pricing. */
+/** Top nav order: logo · Explore · Image · Video · Audio · Effects · Studios · Cast · Community · Pricing. */
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     id: "explore",
@@ -78,6 +79,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/studios",
     match: ["/studios"],
     description: "Guided workflows for shots, ads, personas and remakes",
+  },
+  {
+    // The Cast library (decision 13.75).
+    id: "cast",
+    label: "Cast",
+    href: "/cast",
+    match: ["/cast"],
+    description:
+      "Characters, outfits, places and products that stay consistent",
   },
   {
     id: "community",
