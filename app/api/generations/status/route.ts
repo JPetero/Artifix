@@ -2,12 +2,20 @@ import { NextResponse } from "next/server"
 
 import { getCurrentUserId, SIGN_IN_REQUIRED } from "@/lib/auth/current-user"
 import { isDatabaseConfigured } from "@/lib/db/mongo"
-import { uuidV4 } from "@/lib/db/schemas"
+import { TERMINAL_STATUSES, uuidV4 } from "@/lib/db/schemas"
 import { MAX_STATUS_IDS } from "@/lib/generations/config"
+import { runAfterResponse } from "@/lib/generations/defer"
+import { reconcile } from "@/lib/generations/reconcile"
 import { readGenerationStatuses } from "@/lib/generations/status"
 import { consumeRateLimit, USER_RATE_LIMITS } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
+
+const RECONCILE_NUDGE = {
+  scope: "generation:reconcile-nudge",
+  limit: 1,
+  windowMs: 60_000,
+}
 export const dynamic = "force-dynamic"
 
 /**
@@ -51,6 +59,17 @@ export async function GET(request: Request): Promise<NextResponse> {
         }
       )
     const result = await readGenerationStatuses(userId, ids)
+    // Runs in flight wait on a webhook; when one does not come, Vercel's
+    // Hobby cron would only recheck them once a day. A poll for a run in
+    // flight nudges the reconciler instead, at most once a minute for the
+    // whole site; it asks Higgsfield only about runs past its own age
+    // thresholds (decision 13.74).
+    const terminal: readonly string[] = TERMINAL_STATUSES
+    if (result.items.some((item) => !terminal.includes(item.status))) {
+      const nudge = await consumeRateLimit(RECONCILE_NUDGE, "site")
+      if (nudge.allowed)
+        runAfterResponse("status-reconcile", () => reconcile())
+    }
     if (result.items.length === 0)
       return reply(404, { error: "Generation not found.", ...result })
     return reply(200, result)
