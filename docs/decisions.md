@@ -2866,3 +2866,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** the owner found the site bland and picked three photos of Maya, Artifix's own AI character made on our engine (car selfie, gym mirror, night market). No third-party or template images (13.34 stands).
 - **Decision:** the photos ship as WebP (900 px, 50–130 KB) in `public/showcase/` and fill the hero's two image cards (the right one now titled "Lifestyle"; the centre video card waits for a real clip), the sign-up banner and the sign-in image slide through `getSiteMedia`, under any `site_media` document for the same slot. Alt text names Maya as an AI character. Maya's videos are not used.
 - **Status:** Built.
+
+### 13.77 Krea 2 Turbo on the local engine
+
+- **Date:** 2026-10-28
+- **Why:** the owner asked for Krea 2; its files (`krea2_turbo_fp8_scaled`, `qwen3vl_4b_fp8_scaled`, `qwen_image_vae`) are installed in ComfyUI.
+- **Decision:** workflow `krea2` (admin engine only, not the public studio) from Comfy-Org's `image_krea2_turbo_t2i` template: UNET + CLIP type `krea2` + Qwen Image VAE, the prompt's conditioning zeroed as the negative, 8 steps, CFG 1, euler / simple, 896×1152. New LoRA family and architecture "Krea 2" (file names containing "krea"), so a Z-Image LoRA is refused on it. No `REQUIRED_FILES` entry: no download source verified.
+- **Status:** Built; a test run on the RTX 4060 made a 896×1152 photo in 51 s. Tests cover the graph and LoRA family.

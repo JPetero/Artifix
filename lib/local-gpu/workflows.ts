@@ -13,6 +13,7 @@ import wan22T2v from "./templates/wan22-t2v.json" with { type: "json" }
 import wan22I2v14b from "./templates/wan22-14b-i2v.json" with { type: "json" }
 import wan22T2v14b from "./templates/wan22-14b-t2v.json" with { type: "json" }
 import zImage from "./templates/z-image-t2i.json" with { type: "json" }
+import krea2 from "./templates/krea2-t2i.json" with { type: "json" }
 
 import { modelArchitecture, type Architecture } from "./lora-compat"
 
@@ -39,6 +40,7 @@ export type WorkflowId =
   | "wan22-t2v"
   | "wan22-i2v"
   | "z-image"
+  | "krea2"
   | "qwen-edit"
   | "wan22-14b-i2v"
   | "wan22-14b-i2v-lightning"
@@ -108,7 +110,14 @@ type WorkflowSpec = {
   loraAlso?: string[]
   /** The model architecture, for LoRA compatibility (decision 13.65). */
   architecture: {
-    family: "sdxl" | "flux" | "wan" | "z-image" | "qwen-image" | "minimax-h3"
+    family:
+      | "sdxl"
+      | "flux"
+      | "wan"
+      | "z-image"
+      | "qwen-image"
+      | "minimax-h3"
+      | "krea2"
     default: Architecture
   }
   /** The hires pass (applyRefine); defaults to the FaceDetailer flag. */
@@ -228,6 +237,20 @@ const Z_IMAGE_DEFAULTS: Partial<WorkflowParams> = {
   scheduler: "simple",
   negative: REALISM_NEGATIVE,
   model: "z_image_bf16.safetensors",
+}
+
+/**
+ * Krea 2 Turbo (Comfy-Org's image_krea2_turbo_t2i template): a distilled
+ * model, so 8 steps at CFG 1 with a zeroed negative; euler / simple.
+ */
+const KREA2_DEFAULTS: Partial<WorkflowParams> = {
+  width: 896,
+  height: 1152,
+  steps: 8,
+  cfg: 1,
+  sampler: "euler",
+  scheduler: "simple",
+  model: "krea2_turbo_fp8_scaled.safetensors",
 }
 
 const QWEN_EDIT_DEFAULTS: Partial<WorkflowParams> = {
@@ -401,6 +424,20 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     refine: true,
     size: { step: 16, max: 2048 },
     defaults: Z_IMAGE_DEFAULTS,
+  },
+  krea2: {
+    id: "krea2",
+    label: "Krea 2 Turbo (fast, natural photos)",
+    output: "image",
+    template: krea2 as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "unet",
+    faceReference: false,
+    lora: { node: "10", clip: false },
+    architecture: { family: "krea2", default: "krea2" },
+    faceDetail: false,
+    size: { step: 16, max: 2048 },
+    defaults: KREA2_DEFAULTS,
   },
   "qwen-edit": {
     id: "qwen-edit",
@@ -864,6 +901,7 @@ export type ModelFamily =
   | "wan22-5b"
   | "wan22-14b"
   | "zimage"
+  | "krea2"
   | "qwen-image"
   | "h3"
 
@@ -877,6 +915,7 @@ export const WORKFLOW_FAMILY: Record<WorkflowId, ModelFamily | null> = {
   "wan22-t2v": "wan22-5b",
   "wan22-i2v": "wan22-5b",
   "z-image": "zimage",
+  krea2: "krea2",
   "qwen-edit": "qwen-image",
   "wan22-14b-i2v": "wan22-14b",
   "wan22-14b-i2v-lightning": "wan22-14b",
@@ -894,6 +933,7 @@ const FAMILY_NAMES: Record<ModelFamily, string> = {
   "wan22-5b": "Wan 2.2 5B",
   "wan22-14b": "Wan 2.2 14B",
   zimage: "Z-Image",
+  krea2: "Krea 2",
   "qwen-image": "Qwen Image",
   h3: "MiniMax H3",
 }
@@ -901,6 +941,7 @@ const FAMILY_NAMES: Record<ModelFamily, string> = {
 export function loraFamily(name: string): ModelFamily | null {
   const n = name.toLowerCase()
   if (/z[-_ ]?image/.test(n)) return "zimage"
+  if (/krea/.test(n)) return "krea2"
   if (/minimax|(^|[^a-z])h3([^a-z0-9]|$)/.test(n)) return "h3"
   if (/qwen/.test(n)) return "qwen-image"
   if (/wan[-_ ]?2\.?2.*14b|[it]2v_lightx2v|wan22[-_]?14b/.test(n))
