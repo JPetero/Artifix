@@ -20,7 +20,10 @@ param(
   [switch]$WithH3,
   [string[]]$CacheDir = @(),
   [switch]$Yes,
-  [switch]$VerifyOnly
+  [switch]$VerifyOnly,
+  # The one website allowed to drive this PC's engine from the browser
+  # ("Your PC" engine, decision 13.78). Never "*": any site could use it.
+  [string]$SiteOrigin = "https://artifix-studio.vercel.app"
 )
 
 $ErrorActionPreference = "Stop"
@@ -298,6 +301,7 @@ if (-not $VerifyOnly) {
   # Engine launcher with memory settings for this PC (quality is the same on
   # every PC; more VRAM/RAM only makes it faster, decision 13.50).
   $flags = "--listen 127.0.0.1 --port 8188 --disable-partner-nodes --cache-ram 4"
+  if ($SiteOrigin -match '^https://[A-Za-z0-9.-]+(:[0-9]+)?$') { $flags += " --enable-cors-header $SiteOrigin" }
   if ($gpu) { $flags += " --enable-dynamic-vram --async-offload 2 --reserve-vram 0.6" } else { $flags += " --cpu" }
   Set-Content -Path (Join-Path $Root "Start-Artifix-Engine.cmd") -Encoding ascii -Value @(
     "@echo off",

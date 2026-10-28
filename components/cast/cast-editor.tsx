@@ -16,7 +16,12 @@ import {
   TextBlock,
   TextLine,
 } from "@/components/studios/controls"
-import { GenerateBar } from "@/components/studios/generate-bar"
+import {
+  EngineGenerate,
+  LocalResults,
+} from "@/components/engines/engine-generate"
+import { EnginePanel } from "@/components/engines/engine-panel"
+import { useEngine, type Engine } from "@/components/engines/use-engine"
 import { RunsOn, StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
@@ -43,6 +48,7 @@ import {
   type CastLook,
   type CastMember,
 } from "@/lib/cast/model"
+import { getStyle, STYLE_PACKS } from "@/lib/cast/styles"
 import { enumOptions } from "@/lib/studios/fields"
 import { finish, type StudioAsset } from "@/lib/studios/plane"
 import { runToLibraryItems } from "@/lib/studio/gallery-items"
@@ -85,8 +91,8 @@ function addImage(images: readonly CastImage[], url: string, max: number) {
   return [...images, { url, label: "" }].slice(-max)
 }
 
-function resultAsset(record: RunRecord, url: string): StudioAsset {
-  return { id: `${record.id}:${record.urls.indexOf(url)}`, url, kind: "image" }
+function resultAsset(url: string): StudioAsset {
+  return { id: url, url, kind: "image" }
 }
 
 /**
@@ -106,6 +112,7 @@ export function CastEditor({
 }) {
   const router = useRouter()
   const runner = useStudioRunner(CAST_MODELS)
+  const engine = useEngine(runner)
   const [member, setMember] = useState<CastMember>(saved)
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(
@@ -160,6 +167,7 @@ export function CastEditor({
     scene: "",
     aspectRatio: "9:16",
     imageSize: "1K",
+    styleId: "",
   })
   const shotBuild = useMemo(() => {
     if (!isCharacter) return finish([])
@@ -182,6 +190,7 @@ export function CastEditor({
             location,
             products: products.filter((p) => shot.productIds.includes(p.id)),
             scene: shot.scene,
+            style: getStyle(shot.styleId),
           },
           { aspectRatio: shot.aspectRatio, imageSize: shot.imageSize }
         ),
@@ -218,8 +227,8 @@ export function CastEditor({
     [runner.results]
   )
 
-  const actions = (record: RunRecord, url: string): CardAction[] => {
-    if (record.surface !== "image") return []
+  const actionsFor = (kind: "image" | "video", url: string): CardAction[] => {
+    if (kind !== "image") return []
     const list: CardAction[] = [
       {
         id: "add-member",
@@ -250,11 +259,15 @@ export function CastEditor({
         onSelect: () =>
           setMove((current) => ({
             ...current,
-            image: resultAsset(record, url),
+            image: resultAsset(url),
           })),
       })
     return list
   }
+  const actions = (record: RunRecord, url: string) =>
+    record.surface === "image" || record.surface === "video"
+      ? actionsFor(record.surface, url)
+      : []
 
   const save = () =>
     start(async () => {
@@ -336,6 +349,7 @@ export function CastEditor({
         </Button>
       </header>
 
+      <EnginePanel engine={engine} />
       <StudioFrame runner={runner} actions={actions}>
         <Step
           index={++index}
@@ -431,9 +445,12 @@ export function CastEditor({
                 : "from the details above"
             }
           />
-          <GenerateBar
+          <EngineGenerate
             runner={runner}
+            engine={engine}
             build={baseBuild}
+            surface="image"
+            aspect={base.aspectRatio}
             label={isCharacter ? "Generate portrait" : "Generate reference"}
             note="Then use “Add to” on the result and save."
           />
@@ -449,6 +466,7 @@ export function CastEditor({
               <LookEditor
                 key={look.id}
                 runner={runner}
+                engine={engine}
                 member={member}
                 look={look}
                 outfits={outfits}
@@ -563,8 +581,27 @@ export function CastEditor({
                 setShot((current) => ({ ...current, aspectRatio }))
               }
             />
+            <ChoiceChips
+              label="Style"
+              auto
+              options={STYLE_PACKS.map((style) => ({
+                value: style.id,
+                label: style.name,
+              }))}
+              value={shot.styleId}
+              onChange={(styleId) =>
+                setShot((current) => ({ ...current, styleId }))
+              }
+            />
             <RunsOn model={CAST_IMAGE_MODEL} detail="up to 10 references" />
-            <GenerateBar runner={runner} build={shotBuild} label="Shoot" />
+            <EngineGenerate
+              runner={runner}
+              engine={engine}
+              build={shotBuild}
+              surface="image"
+              aspect={shot.aspectRatio}
+              label="Shoot"
+            />
           </Step>
         ) : null}
 
@@ -606,20 +643,25 @@ export function CastEditor({
               }
             />
             <RunsOn model={CAST_VIDEO_MODEL} />
-            <GenerateBar
+            <EngineGenerate
               runner={runner}
+              engine={engine}
               build={moveBuild}
+              surface="video"
+              aspect={shot.aspectRatio}
               label="Make it move"
             />
           </Step>
         ) : null}
       </StudioFrame>
+      <LocalResults engine={engine} actions={actionsFor} />
     </div>
   )
 }
 
 function LookEditor({
   runner,
+  engine,
   member,
   look,
   outfits,
@@ -628,6 +670,7 @@ function LookEditor({
   onRemove,
 }: {
   runner: ReturnType<typeof useStudioRunner>
+  engine: Engine
   member: CastMember
   look: CastLook
   outfits: readonly CastMember[]
@@ -719,7 +762,14 @@ function LookEditor({
         value={imageSize}
         onChange={setImageSize}
       />
-      <GenerateBar runner={runner} build={build} label="Generate look" />
+      <EngineGenerate
+        runner={runner}
+        engine={engine}
+        build={build}
+        surface="image"
+        aspect="3:4"
+        label="Generate look"
+      />
     </div>
   )
 }

@@ -102,3 +102,25 @@ test("the player plays finished clips in order; lengths add up", () => {
   assert.equal(films.filmSeconds(film), 12)
   assert.equal(films.filmSeconds(film, true), 5)
 })
+
+test("narration and music: voice ids checked, music fits the film", () => {
+  const check = films.validateFilm({ title: "x", aspect: "9:16", voiceId: "21m00Tcm4TlvDq8ikWAM", musicPrompt: " lo-fi ", clips: [clip(C1, { narration: " Once. " })] })
+  assert.equal(check.value.voiceId, "21m00Tcm4TlvDq8ikWAM")
+  assert.equal(check.value.musicPrompt, "lo-fi")
+  assert.equal(check.value.clips[0].narration, "Once.")
+  assert.equal(films.validateFilm({ title: "x", aspect: "9:16", voiceId: "bad id!", clips: [] }).value.voiceId, null)
+  assert.equal(films.validateFilm({ title: "x", aspect: "9:16", clips: [clip(C1, { narration: "x".repeat(films.NARRATION_MAX + 1) })] }).ok, false)
+
+  assert.match(films.narrationPlane(clip(C1, { narration: "Hi" }), null).error, /voice/)
+  assert.match(films.narrationPlane(clip(C1), "21m00Tcm4TlvDq8ikWAM").error, /line/)
+  const voice = films.narrationPlane(clip(C1, { narration: "Hi there." }), "21m00Tcm4TlvDq8ikWAM")
+  assert.equal(voice.model, "elevenlabs-tts")
+  assert.doesNotThrow(() => resolvePlane(voice))
+
+  const film = { ...check.value, clips: [clip(C1, { duration: 15 }), clip(C2, { duration: 10 })] }
+  const music = films.musicPlane(film)
+  assert.equal(music.settings.duration, 25)
+  assert.equal(music.settings.instrumental, true)
+  assert.doesNotThrow(() => resolvePlane(music))
+  assert.match(films.musicPlane({ ...film, musicPrompt: "" }).error, /Describe/)
+})

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, useTransition } from "react"
+import { useMemo, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -19,12 +19,18 @@ import { SingleAssetField } from "@/components/studios/asset-field"
 import {
   ChoiceChips,
   ChoiceSelect,
+  LookupChoice,
   Stepper,
   TextBlock,
   TextLine,
   ToggleRow,
 } from "@/components/studios/controls"
-import { GenerateBar } from "@/components/studios/generate-bar"
+import {
+  EngineGenerate,
+  LocalResults,
+} from "@/components/engines/engine-generate"
+import { EnginePanel } from "@/components/engines/engine-panel"
+import { useEngine, type Engine } from "@/components/engines/use-engine"
 import { RunsOn, StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
@@ -37,17 +43,24 @@ import {
   FILM_ASPECTS,
   FILM_MODELS,
   filmSeconds,
+  flowStepsLeft,
+  musicPlane,
+  MUSIC_PROMPT_MAX,
+  NARRATION_MAX,
+  narrationPlane,
   framePlane,
   MAX_CLIP_PRODUCTS,
   MAX_CLIPS,
   MAX_DURATION,
   MIN_DURATION,
+  nextFlowStep,
   playableClips,
   TITLE_MAX,
   type Film,
   type FilmClip,
 } from "@/lib/films/model"
 import { CAST_IMAGE_MODEL, CAST_VIDEO_MODEL } from "@/lib/cast/model"
+import { getStyle, STYLE_PACKS } from "@/lib/cast/styles"
 import { finish, type StudioAsset, type StudioBuild } from "@/lib/studios/plane"
 import { runToLibraryItems } from "@/lib/studio/gallery-items"
 import type { RunRecord } from "@/lib/studio/history"
@@ -93,6 +106,7 @@ export function FilmEditor({
 }) {
   const router = useRouter()
   const runner = useStudioRunner(FILM_MODELS)
+  const engine = useEngine(runner)
   const [film, setFilm] = useState<Film>(saved)
   const [dirty, setDirty] = useState(false)
   const [selected, setSelected] = useState<string | null>(
@@ -126,10 +140,10 @@ export function FilmEditor({
   )
   const selectedIndex = film.clips.findIndex((clip) => clip.id === selected)
 
-  const actions = (record: RunRecord, url: string): CardAction[] => {
+  const actionsFor = (kind: "image" | "video", url: string): CardAction[] => {
     if (selectedIndex < 0) return []
     const number = selectedIndex + 1
-    return record.surface === "image"
+    return kind === "image"
       ? [
           {
             id: "frame",
@@ -139,7 +153,7 @@ export function FilmEditor({
               editClip(selected!, (clip) => ({ ...clip, frameUrl: url })),
           },
         ]
-      : record.surface === "video"
+      : kind === "video"
         ? [
             {
               id: "video",
@@ -193,6 +207,99 @@ export function FilmEditor({
       router.push("/films")
       router.refresh()
     })
+  }
+
+  const actions = (record: RunRecord, url: string) =>
+    record.surface === "image" || record.surface === "video"
+      ? actionsFor(record.surface, url)
+      : []
+
+  const style = getStyle(film.styleId)
+  const settings = { aspectRatio: film.aspect, imageSize: "1K" }
+
+  // "Make the whole film" (decision 13.77): every missing frame, then its
+  // clip, in order, on the chosen engine; the film is saved after each step
+  // so nothing made is lost. Stop ends it after the current step.
+  const [flow, setFlow] = useState<{ done: number; total: number } | null>(null)
+  const [flowError, setFlowError] = useState<string | null>(null)
+  const stopFlow = useRef(false)
+  const makeFilm = async () => {
+    if (dirty) {
+      const saved = await updateFilm(film)
+      if (!saved.ok) {
+        setFlowError(saved.error)
+        return
+      }
+    }
+    stopFlow.current = false
+    setFlowError(null)
+    let working: Film = film
+    const total = flowStepsLeft(working)
+    setFlow({ done: 0, total })
+    try {
+      for (let done = 0; !stopFlow.current; done += 1) {
+        const step = nextFlowStep(working)
+        if (!step) break
+        setFlow({ done, total })
+        const clip = working.clips[step.index]!
+        setSelected(clip.id)
+        const label = `Clip ${step.index + 1} ${step.kind === "frame" ? "frame" : "video"}`
+        const plane =
+          step.kind === "frame"
+            ? framePlane(
+                clip,
+                cast,
+                working.clips[step.index - 1] ?? null,
+                settings,
+                style
+              )
+            : clipPlane(clip)
+        if ("error" in plane) {
+          setFlowError(`Clip ${step.index + 1}: ${plane.error}`)
+          return
+        }
+        const outcome = await engine.runAndWait(
+          plane,
+          step.kind === "frame" ? "image" : "video",
+          film.aspect,
+          label,
+          "flow"
+        )
+        const url = outcome.url
+        if (!url) {
+          setFlowError(
+            `${label} did not finish: ${outcome.error ?? "unknown error"} Fix it and press Make the whole film again to carry on.`
+          )
+          return
+        }
+        working = {
+          ...working,
+          clips: working.clips.map((c) =>
+            c.id === clip.id
+              ? {
+                  ...c,
+                  ...(step.kind === "frame"
+                    ? { frameUrl: url }
+                    : { videoUrl: url }),
+                }
+              : c
+          ),
+        }
+        setFilm(working)
+        const saved = await updateFilm(working)
+        if (saved.ok) {
+          working = saved.data
+          setFilm(saved.data)
+          setDirty(false)
+        } else {
+          setDirty(true)
+          setFlowError(saved.error)
+          return
+        }
+      }
+    } finally {
+      setFlow(null)
+    }
   }
 
   const playable = playableClips(film)
@@ -253,6 +360,7 @@ export function FilmEditor({
         </div>
       </header>
 
+      <EnginePanel engine={engine} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <section className="flex flex-col gap-3 rounded-2xl border border-white/8 bg-(--panel-bg) p-4">
@@ -273,6 +381,48 @@ export function FilmEditor({
                 }))
               }
             />
+            <ChoiceChips
+              label="Style"
+              auto
+              options={STYLE_PACKS.map((pack) => ({
+                value: pack.id,
+                label: pack.name,
+              }))}
+              value={film.styleId ?? ""}
+              onChange={(styleId) =>
+                edit((current) => ({ ...current, styleId: styleId || null }))
+              }
+            />
+            <LookupChoice
+              label="Narrator voice"
+              source="elevenlabs-voices"
+              value={film.voiceId}
+              onChange={(voiceId) =>
+                edit((current) => ({ ...current, voiceId }))
+              }
+              signedIn={runner.signedIn}
+              noneLabel="No narrator"
+            />
+            <TextBlock
+              label="Music"
+              optional
+              value={film.musicPrompt}
+              maxLength={MUSIC_PROMPT_MAX}
+              rows={2}
+              placeholder="Warm lo-fi piano, slow and hopeful"
+              onChange={(musicPrompt) =>
+                edit((current) => ({ ...current, musicPrompt }))
+              }
+            />
+            <AudioMaker
+              engine={engine}
+              plane={musicPlane(film)}
+              label="Make music"
+              url={film.musicUrl}
+              onChange={(musicUrl) =>
+                edit((current) => ({ ...current, musicUrl }))
+              }
+            />
             {!cast.length ? (
               <p className="text-xs text-muted-foreground">
                 Tip: add characters, places and products on the{" "}
@@ -287,10 +437,7 @@ export function FilmEditor({
           {film.clips.map((clip, index) => {
             const previous = index > 0 ? film.clips[index - 1]! : null
             const frame = build(
-              framePlane(clip, cast, previous, {
-                aspectRatio: film.aspect,
-                imageSize: "1K",
-              }),
+              framePlane(clip, cast, previous, settings, style),
               `Clip ${index + 1} frame`
             )
             const video = build(clipPlane(clip), `Clip ${index + 1}`)
@@ -480,9 +627,12 @@ export function FilmEditor({
                       extra={results}
                     />
                     <RunsOn model={CAST_IMAGE_MODEL} />
-                    <GenerateBar
+                    <EngineGenerate
                       runner={runner}
+                      engine={engine}
                       build={frame}
+                      surface="image"
+                      aspect={film.aspect}
                       label="Make frame"
                     />
                   </div>
@@ -523,12 +673,37 @@ export function FilmEditor({
                       }
                     />
                     <RunsOn model={CAST_VIDEO_MODEL} />
-                    <GenerateBar
+                    <EngineGenerate
                       runner={runner}
+                      engine={engine}
                       build={video}
+                      surface="video"
+                      aspect={film.aspect}
                       label="Animate"
                     />
                   </div>
+                </div>
+                <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
+                  <TextBlock
+                    label="3 · Narration"
+                    optional
+                    value={clip.narration}
+                    maxLength={NARRATION_MAX}
+                    rows={2}
+                    placeholder="She had waited three years for this night."
+                    onChange={(narration) =>
+                      editClip(clip.id, (c) => ({ ...c, narration }))
+                    }
+                  />
+                  <AudioMaker
+                    engine={engine}
+                    plane={narrationPlane(clip, film.voiceId)}
+                    label="Make voice"
+                    url={clip.narrationUrl}
+                    onChange={(narrationUrl) =>
+                      editClip(clip.id, (c) => ({ ...c, narrationUrl }))
+                    }
+                  />
                 </div>
               </section>
             )
@@ -554,16 +729,128 @@ export function FilmEditor({
             <Clapperboard aria-hidden className="size-4" />
             Preview
           </h2>
-          <FilmPlayer clips={playable} aspect={film.aspect} />
+          <FilmPlayer
+            clips={playable}
+            aspect={film.aspect}
+            musicUrl={film.musicUrl}
+          />
+          <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
+            <span className="text-sm font-semibold">Make the whole film</span>
+            <p className="text-xs text-muted-foreground">
+              Makes every missing frame and clip in order, saving after each
+              one. {flowStepsLeft(film)} left.
+            </p>
+            {flow ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span role="status" className="text-xs tabular-nums">
+                  Step {Math.min(flow.done + 1, flow.total)} of {flow.total}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    stopFlow.current = true
+                  }}
+                >
+                  Stop after this step
+                </Button>
+              </div>
+            ) : (
+              <Button
+                onClick={() => void makeFilm()}
+                disabled={!flowStepsLeft(film) || pending}
+              >
+                <Clapperboard aria-hidden />
+                Make the whole film
+              </Button>
+            )}
+            {flowError ? (
+              <p role="alert" className="text-xs text-[#ff8a8a]">
+                {flowError}
+              </p>
+            ) : null}
+          </div>
           <p className="text-xs text-muted-foreground">
             Each clip downloads from its card in the results or your library.
           </p>
         </aside>
       </div>
 
+      <LocalResults engine={engine} actions={actionsFor} />
       <StudioFrame runner={runner} actions={actions}>
         {null}
       </StudioFrame>
+    </div>
+  )
+}
+
+/**
+ * Makes a narration line or the music on Artifix cloud and attaches it
+ * (decision 13.77): voice and music models run there on every engine.
+ */
+function AudioMaker({
+  engine,
+  plane,
+  label,
+  url,
+  onChange,
+}: {
+  engine: Engine
+  plane: ReturnType<typeof musicPlane>
+  label: string
+  url: string | null
+  onChange: (url: string | null) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const ready = !("error" in plane)
+  const make = async () => {
+    if (!ready) return
+    setBusy(true)
+    setError(null)
+    const outcome = await engine.runCloud(plane, "audio", label, label)
+    setBusy(false)
+    if (outcome.url) onChange(outcome.url)
+    else setError(outcome.error)
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {url ? (
+        <div className="flex items-center gap-2">
+          <audio src={url} controls preload="none" className="h-9 w-full" />
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Remove ${label.replace("Make ", "")}`}
+            onClick={() => onChange(null)}
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void make()}
+          disabled={!ready || busy}
+        >
+          {label}
+        </Button>
+        <span
+          role={error ? "alert" : "status"}
+          className={
+            error ? "text-xs text-[#ff8a8a]" : "text-xs text-muted-foreground"
+          }
+        >
+          {busy
+            ? "Making it…"
+            : (error ??
+              ("error" in plane
+                ? plane.error
+                : "Artifix cloud · uses credits"))}
+        </span>
+      </div>
     </div>
   )
 }

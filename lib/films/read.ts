@@ -17,9 +17,15 @@ export function toFilm(doc: FilmDocument): Film {
     id: doc._id,
     title: doc.title,
     aspect: doc.aspect,
+    styleId: doc.styleId ?? null,
+    voiceId: doc.voiceId ?? null,
+    musicPrompt: doc.musicPrompt ?? "",
+    musicUrl: doc.musicUrl ?? null,
     clips: doc.clips.map((clip) => ({
       ...clip,
       productIds: [...clip.productIds],
+      narration: clip.narration ?? "",
+      narrationUrl: clip.narrationUrl ?? null,
     })),
     updatedAt: doc.updatedAt.getTime(),
   }
@@ -53,7 +59,7 @@ export async function isOwnedMedia(
   collections: Pick<Collections, "generations" | "uploads">,
   userId: string,
   url: string,
-  kind: "image" | "video"
+  kind: "image" | "video" | "audio"
 ): Promise<boolean> {
   const output = await collections.generations.countDocuments(
     {

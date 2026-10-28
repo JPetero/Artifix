@@ -12,6 +12,7 @@ import {
   NAME_MAX,
   type CastKind,
 } from "./limits"
+import { withStyle, type StylePack } from "./styles"
 
 /**
  * The Cast library (decision 13.75): reusable characters, outfits, locations
@@ -475,6 +476,8 @@ export type ShotInput = {
   location: CastMember | null
   products: readonly CastMember[]
   scene: string
+  /** A style pack's direction (decision 13.77). */
+  style?: StylePack | null
 }
 
 /**
@@ -495,7 +498,7 @@ export function shotPlane(
   ].slice(0, MAX_REFERENCES)
   return makePlane({
     model: CAST_IMAGE_MODEL,
-    prompt: shotPrompt(shot),
+    prompt: withStyle(shotPrompt(shot), shot.style ?? null),
     settings,
     media: { reference: references },
   })

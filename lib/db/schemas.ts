@@ -26,6 +26,8 @@ import {
   MAX_CLIPS,
   MAX_DURATION,
   MIN_DURATION,
+  MUSIC_PROMPT_MAX,
+  NARRATION_MAX,
   TITLE_MAX as FILM_TITLE_MAX,
 } from "../films/limits"
 
@@ -1181,6 +1183,12 @@ export const filmSchema = z.object({
   userId: id,
   title: z.string().trim().min(1).max(FILM_TITLE_MAX),
   aspect: z.enum(FILM_ASPECTS),
+  /** A style pack id (decision 13.77); absent on films made before it. */
+  styleId: z.string().max(40).nullable().optional(),
+  /** Film audio (decision 13.77); absent on films made before it. */
+  voiceId: z.string().max(40).nullable().optional(),
+  musicPrompt: z.string().max(MUSIC_PROMPT_MAX).optional(),
+  musicUrl: mediaUrlSchema.nullable().optional(),
   clips: z
     .array(
       z.object({
@@ -1195,6 +1203,9 @@ export const filmSchema = z.object({
         continueFromPrevious: z.boolean(),
         frameUrl: mediaUrlSchema.nullable(),
         videoUrl: mediaUrlSchema.nullable(),
+        // Narration (decision 13.77); absent on clips made before it.
+        narration: z.string().max(NARRATION_MAX).optional(),
+        narrationUrl: mediaUrlSchema.nullable().optional(),
       })
     )
     .max(MAX_CLIPS),

@@ -82,7 +82,7 @@ test("frames and clips must be the owner's own media; Cast ids are checked", SLO
   const { id } = unwrapOk(await actions.createFilm({ title: "Night", aspect: "9:16" }));
   const base = { id, title: "Night", aspect: "9:16" };
 
-  assert.deepEqual(await actions.updateFilm({ ...base, clips: [clip({ frameUrl: bobsFrame })] }), { ok: false, error: "Use frames and clips from your own library." });
+  assert.deepEqual(await actions.updateFilm({ ...base, clips: [clip({ frameUrl: bobsFrame })] }), { ok: false, error: "Use frames, clips and audio from your own library." });
   assert.equal((await actions.updateFilm({ ...base, clips: [clip({ videoUrl: frame })] })).ok, false, "an image is not a clip");
 
   const saved = unwrapOk(await actions.updateFilm({ ...base, clips: [clip({ frameUrl: frame, videoUrl: video, characterId: bobsCharacter.id, locationId: maya.id })] }));

@@ -64,6 +64,10 @@ export async function createFilm(
       userId,
       title: title.value,
       aspect: record.aspect,
+      styleId: null,
+      voiceId: null,
+      musicPrompt: "",
+      musicUrl: null,
       clips: [],
       createdAt: now,
       updatedAt: now,
@@ -95,21 +99,36 @@ export async function updateFilm(
     const film = check.value
 
     const known = new Set(
-      current.clips.flatMap((clip) =>
-        [clip.frameUrl, clip.videoUrl].filter((url): url is string => !!url)
-      )
+      [
+        current.musicUrl,
+        ...current.clips.flatMap((clip) => [
+          clip.frameUrl,
+          clip.videoUrl,
+          clip.narrationUrl,
+        ]),
+      ].filter((url): url is string => !!url)
     )
-    for (const clip of film.clips) {
-      for (const [url, kind] of [
-        [clip.frameUrl, "image"],
-        [clip.videoUrl, "video"],
-      ] as const) {
+    const media: [string | null, "image" | "video" | "audio"][] = [
+      [film.musicUrl, "audio"],
+      ...film.clips.flatMap(
+        (clip) =>
+          [
+            [clip.frameUrl, "image"],
+            [clip.videoUrl, "video"],
+            [clip.narrationUrl, "audio"],
+          ] as [string | null, "image" | "video" | "audio"][]
+      ),
+    ]
+    {
+      for (const [url, kind] of media) {
         if (!url || known.has(url)) continue
         const owned =
           mediaUrlSchema.safeParse(url).success &&
           (await isOwnedMedia(collections, userId, url, kind))
         if (!owned)
-          throw new UserError("Use frames and clips from your own library.")
+          throw new UserError(
+            "Use frames, clips and audio from your own library."
+          )
         known.add(url)
       }
     }
@@ -159,6 +178,10 @@ export async function updateFilm(
         $set: {
           title: film.title,
           aspect: film.aspect,
+          styleId: film.styleId,
+          voiceId: film.voiceId,
+          musicPrompt: film.musicPrompt,
+          musicUrl: film.musicUrl,
           clips,
           updatedAt: new Date(),
         },

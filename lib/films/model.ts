@@ -7,6 +7,7 @@ import {
   shotPlane,
   type CastMember,
 } from "@/lib/cast/model"
+import { getStyle, withStyle, type StylePack } from "@/lib/cast/styles"
 import { makePlane, type StudioAsset } from "@/lib/studios/plane"
 
 import {
@@ -16,6 +17,10 @@ import {
   MAX_CLIPS,
   MAX_DURATION,
   MIN_DURATION,
+  MUSIC_MAX_SECONDS,
+  MUSIC_MIN_SECONDS,
+  MUSIC_PROMPT_MAX,
+  NARRATION_MAX,
   TITLE_MAX,
   type FilmAspect,
 } from "./limits"
@@ -37,6 +42,8 @@ export {
   MAX_DURATION,
   MAX_FILMS_PER_USER,
   MIN_DURATION,
+  MUSIC_PROMPT_MAX,
+  NARRATION_MAX,
   TITLE_MAX,
   type FilmAspect,
 } from "./limits"
@@ -56,11 +63,21 @@ export type FilmClip = {
   continueFromPrevious: boolean
   frameUrl: string | null
   videoUrl: string | null
+  /** A line the narrator reads over this clip (decision 13.77). */
+  narration: string
+  narrationUrl: string | null
 }
 
 export type FilmInput = {
   title: string
   aspect: FilmAspect
+  /** The film's style pack (decision 13.77), applied to every frame. */
+  styleId: string | null
+  /** The narrator's voice (an ElevenLabs voice id). */
+  voiceId: string | null
+  /** What the film's music sounds like, and the made track. */
+  musicPrompt: string
+  musicUrl: string | null
   clips: FilmClip[]
 }
 
@@ -81,6 +98,13 @@ function uuidOrNull(value: unknown): string | null {
 
 function urlOrNull(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null
+}
+
+/** An ElevenLabs voice id: letters and digits only. */
+function voiceId(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Za-z0-9]{8,40}$/.test(value)
+    ? value
+    : null
 }
 
 export function isFilmAspect(value: unknown): value is FilmAspect {
@@ -110,6 +134,8 @@ export function emptyClip(id: string, previous?: FilmClip): FilmClip {
     continueFromPrevious: Boolean(previous),
     frameUrl: null,
     videoUrl: null,
+    narration: "",
+    narrationUrl: null,
   }
 }
 
@@ -154,6 +180,13 @@ export function validateFilm(data: unknown): Check<FilmInput> {
         ok: false,
         error: `Pick up to ${MAX_CLIP_PRODUCTS} products per clip.`,
       }
+    const narration =
+      typeof raw.narration === "string" ? raw.narration.trim() : ""
+    if (narration.length > NARRATION_MAX)
+      return {
+        ok: false,
+        error: `Keep each narration under ${NARRATION_MAX} characters.`,
+      }
     const characterId = uuidOrNull(raw.characterId)
     clips.push({
       id: raw.id,
@@ -168,11 +201,31 @@ export function validateFilm(data: unknown): Check<FilmInput> {
         clips.length > 0 && raw.continueFromPrevious === true,
       frameUrl: urlOrNull(raw.frameUrl),
       videoUrl: urlOrNull(raw.videoUrl),
+      narration,
+      narrationUrl: urlOrNull(raw.narrationUrl),
     })
   }
+  const musicPrompt =
+    typeof data.musicPrompt === "string" ? data.musicPrompt.trim() : ""
+  if (musicPrompt.length > MUSIC_PROMPT_MAX)
+    return {
+      ok: false,
+      error: `Keep the music brief under ${MUSIC_PROMPT_MAX} characters.`,
+    }
   return {
     ok: true,
-    value: { title: title.value, aspect: data.aspect, clips },
+    value: {
+      title: title.value,
+      aspect: data.aspect,
+      styleId:
+        typeof data.styleId === "string"
+          ? (getStyle(data.styleId)?.id ?? null)
+          : null,
+      voiceId: voiceId(data.voiceId),
+      musicPrompt,
+      musicUrl: urlOrNull(data.musicUrl),
+      clips,
+    },
   }
 }
 
@@ -214,7 +267,8 @@ export function framePlane(
   clip: FilmClip,
   cast: readonly CastMember[],
   previous: FilmClip | null,
-  settings: ImageSettings
+  settings: ImageSettings,
+  style: StylePack | null = null
 ): GenerationPlane | { error: string } {
   if (!clip.scene) return { error: "Describe what happens in this clip." }
   const byId = new Map(cast.map((member) => [member.id, member]))
@@ -243,6 +297,7 @@ export function framePlane(
         location: location?.kind === "location" ? location : null,
         products,
         scene: clip.scene,
+        style,
       },
       settings
     )
@@ -257,13 +312,16 @@ export function framePlane(
     }))
     plane = makePlane({
       model: CAST_IMAGE_MODEL,
-      prompt: [
-        clip.scene,
-        location ? `Setting: ${location.name}.` : "",
-        "Photorealistic, cinematic still.",
-      ]
-        .filter(Boolean)
-        .join(" "),
+      prompt: withStyle(
+        [
+          clip.scene,
+          location ? `Setting: ${location.name}.` : "",
+          "Photorealistic, cinematic still.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        style
+      ),
       settings,
       media: { reference: references },
     })
@@ -296,4 +354,69 @@ export function clipPlane(clip: FilmClip): GenerationPlane | { error: string } {
   )
 }
 
-export const FILM_MODELS = [CAST_IMAGE_MODEL, CAST_VIDEO_MODEL] as const
+export const FILM_MODELS = [
+  CAST_IMAGE_MODEL,
+  CAST_VIDEO_MODEL,
+  "elevenlabs-tts",
+  "elevenlabs-music",
+] as const
+
+// the "Make the whole film" flow (decision 13.77) ----------------------------
+
+export type FlowStep = { index: number; kind: "frame" | "video" }
+
+/**
+ * The next thing the film flow makes: the first clip without a frame or
+ * without a video, frame first, in film order (a frame may continue from
+ * the previous clip's, so order matters). Null when every clip is done.
+ */
+export function nextFlowStep(film: Pick<FilmInput, "clips">): FlowStep | null {
+  for (const [index, clip] of film.clips.entries()) {
+    if (!clip.frameUrl) return { index, kind: "frame" }
+    if (!clip.videoUrl) return { index, kind: "video" }
+  }
+  return null
+}
+
+/** How many generations the flow still has to run. */
+export function flowStepsLeft(film: Pick<FilmInput, "clips">): number {
+  return film.clips.reduce(
+    (total, clip) => total + (clip.frameUrl ? 0 : 1) + (clip.videoUrl ? 0 : 1),
+    0
+  )
+}
+
+// audio (decision 13.77) -----------------------------------------------------
+
+export const NARRATION_MODEL = "elevenlabs-tts"
+export const MUSIC_MODEL = "elevenlabs-music"
+
+/** A clip's narration, read in the film's voice. */
+export function narrationPlane(
+  clip: FilmClip,
+  voice: string | null
+): GenerationPlane | { error: string } {
+  if (!clip.narration) return { error: "Write the line to read." }
+  if (!voice) return { error: "Pick the narrator's voice above." }
+  return makePlane({
+    model: NARRATION_MODEL,
+    prompt: clip.narration,
+    settings: { voiceId: voice },
+  })
+}
+
+/** Instrumental music as long as the film's planned clips (3–300 s). */
+export function musicPlane(
+  film: FilmInput
+): GenerationPlane | { error: string } {
+  if (!film.musicPrompt) return { error: "Describe the music." }
+  const seconds = Math.min(
+    MUSIC_MAX_SECONDS,
+    Math.max(MUSIC_MIN_SECONDS, filmSeconds(film) || 30)
+  )
+  return makePlane({
+    model: MUSIC_MODEL,
+    prompt: film.musicPrompt,
+    settings: { duration: seconds, instrumental: true },
+  })
+}

@@ -20,11 +20,16 @@ const ASPECT_CLASS: Record<FilmAspect, string> = {
 export function FilmPlayer({
   clips,
   aspect,
+  musicUrl = null,
 }: {
   clips: readonly FilmClip[]
   aspect: FilmAspect
+  /** Played under the whole film, quieter than the narration. */
+  musicUrl?: string | null
 }) {
   const video = useRef<HTMLVideoElement>(null)
+  const voice = useRef<HTMLAudioElement>(null)
+  const music = useRef<HTMLAudioElement>(null)
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   // Clips can be removed while the player sits on a later one.
@@ -35,7 +40,20 @@ export function FilmPlayer({
     const element = video.current
     if (!element || !playing) return
     void element.play().catch(() => setPlaying(false))
+    const line = voice.current
+    if (line?.src) {
+      line.currentTime = 0
+      void line.play().catch(() => null)
+    }
   }, [at, playing])
+
+  useEffect(() => {
+    const track = music.current
+    if (!track) return
+    track.volume = 0.35
+    if (playing) void track.play().catch(() => null)
+    else track.pause()
+  }, [playing])
 
   if (!current?.videoUrl)
     return (
@@ -54,12 +72,24 @@ export function FilmPlayer({
       void element.play().catch(() => setPlaying(false))
     } else {
       element.pause()
+      voice.current?.pause()
       setPlaying(false)
     }
   }
 
   return (
     <div className="flex flex-col gap-2">
+      {current.narrationUrl ? (
+        <audio
+          ref={voice}
+          key={`voice-${current.id}`}
+          src={current.narrationUrl}
+          preload="auto"
+        />
+      ) : null}
+      {musicUrl ? (
+        <audio ref={music} src={musicUrl} preload="auto" loop />
+      ) : null}
       <video
         ref={video}
         key={current.id}
@@ -72,6 +102,7 @@ export function FilmPlayer({
           else {
             setPlaying(false)
             setIndex(0)
+            if (music.current) music.current.currentTime = 0
           }
         }}
       />
