@@ -5,9 +5,9 @@ import type { ApiWorkflow } from "@/lib/local-gpu/workflows"
  * photo from a voice line, lip-synced. Follows ComfyUI's official
  * `video_wan2_2_14B_s2v` template (comfyui-workflow-templates): the fp8 S2V
  * model, shift 8, wav2vec2 audio features, 77-frame chunks at 16 fps (one
- * WanSoundImageToVideoExtend chunk per further 4.8 s of speech), the first
- * latent frame repeated and three frames dropped after decoding, exactly as
- * the template does. Quality first (13.50): the template's full branch,
+ * per 4.8 s of speech, each started fresh from the photo, 13.78), the first
+ * latent frame repeated and three frames dropped after decoding, as the
+ * template does. Quality first (13.50): the template's full branch,
  * 20 steps at CFG 6, uni_pc / simple, instead of its Lightning branch.
  * The video is written by VHS_VideoCombine with the voice as its audio.
  */
@@ -55,9 +55,29 @@ export function buildTalkingVideo(o: {
     vae: { class_type: "VAELoader", inputs: { vae_name: TALK.vae } },
     audioEncoder: { class_type: "AudioEncoderLoader", inputs: { audio_encoder_name: TALK.audioEncoder } },
     audio: { class_type: "LoadAudio", inputs: { audio: o.audio } },
-    features: { class_type: "AudioEncoderEncode", inputs: { audio_encoder: ["audioEncoder", 0], audio: ["audio", 0] } },
     photo: { class_type: "LoadImage", inputs: { image: o.image } },
-    start: {
+  }
+  // Each chunk starts fresh from the photo with its own slice of the voice
+  // (decision 13.78). The official template's Extend node continues from the
+  // previous chunk's motion instead, and on our runs that drifted: the head
+  // jumped, held objects vanished and the face changed after 4.8 s. A fresh
+  // start keeps the person identical in every chunk; the joins are cuts.
+  const chunkSeconds = TALK.chunkFrames / TALK.fps
+  let video = ""
+  for (let i = 0; i < chunksFor(o.seconds); i++) {
+    // The first chunk reads the whole line, as the template does (a trimmed
+    // first slice rendered as colour noise on our test); later chunks read
+    // their own slice, since a fresh start always reads from the slice's start.
+    if (i > 0)
+      graph[`voice${i}`] = {
+        class_type: "TrimAudioDuration",
+        inputs: { audio: ["audio", 0], start_index: i * chunkSeconds, duration: chunkSeconds },
+      }
+    graph[`features${i}`] = {
+      class_type: "AudioEncoderEncode",
+      inputs: { audio_encoder: ["audioEncoder", 0], audio: [i > 0 ? `voice${i}` : "audio", 0] },
+    }
+    graph[`start${i}`] = {
       class_type: "WanSoundImageToVideo",
       inputs: {
         positive: ["pos", 0],
@@ -67,20 +87,18 @@ export function buildTalkingVideo(o: {
         height: TALK.height,
         length: TALK.chunkFrames,
         batch_size: 1,
-        audio_encoder_output: ["features", 0],
+        audio_encoder_output: [`features${i}`, 0],
         ref_image: ["photo", 0],
       },
-    },
-  }
-  const sample = (id: string, cond: string) => {
-    graph[id] = {
+    }
+    graph[`sample${i}`] = {
       class_type: "KSampler",
       inputs: {
         model: ["model", 0],
-        positive: [cond, 0],
-        negative: [cond, 1],
-        latent_image: [cond, 2],
-        seed: o.seed,
+        positive: [`start${i}`, 0],
+        negative: [`start${i}`, 1],
+        latent_image: [`start${i}`, 2],
+        seed: o.seed + i,
         steps: TALK.steps,
         cfg: TALK.cfg,
         sampler_name: "uni_pc",
@@ -88,37 +106,34 @@ export function buildTalkingVideo(o: {
         denoise: 1,
       },
     }
-  }
-  sample("sample0", "start")
-  let latent = "sample0"
-  for (let i = 1; i < chunksFor(o.seconds); i++) {
-    graph[`extend${i}`] = {
-      class_type: "WanSoundImageToVideoExtend",
-      inputs: {
-        positive: ["pos", 0],
-        negative: ["neg", 0],
-        vae: ["vae", 0],
-        length: TALK.chunkFrames,
-        video_latent: [latent, 0],
-        audio_encoder_output: ["features", 0],
-        ref_image: ["photo", 0],
-      },
+    // The template's decode: repeat the first latent frame, decode, drop the
+    // first three frames; then keep exactly one chunk so the voice stays in sync.
+    graph[`first${i}`] = {
+      class_type: "LatentCut",
+      inputs: { samples: [`sample${i}`, 0], dim: "t", index: 0, amount: 1 },
     }
-    sample(`sample${i}`, `extend${i}`)
-    graph[`joined${i}`] = {
+    graph[`full${i}`] = {
       class_type: "LatentConcat",
-      inputs: { samples1: [latent, 0], samples2: [`sample${i}`, 0], dim: "t" },
+      inputs: { samples1: [`first${i}`, 0], samples2: [`sample${i}`, 0], dim: "t" },
     }
-    latent = `joined${i}`
+    graph[`decode${i}`] = { class_type: "VAEDecode", inputs: { samples: [`full${i}`, 0], vae: ["vae", 0] } }
+    graph[`frames${i}`] = {
+      class_type: "ImageFromBatch",
+      inputs: { image: [`decode${i}`, 0], batch_index: 3, length: TALK.chunkFrames },
+    }
+    if (i === 0) video = "frames0"
+    else {
+      graph[`joined${i}`] = {
+        class_type: "ImageBatch",
+        inputs: { image1: [video, 0], image2: [`frames${i}`, 0] },
+      }
+      video = `joined${i}`
+    }
   }
-  graph.first = { class_type: "LatentCut", inputs: { samples: [latent, 0], dim: "t", index: 0, amount: 1 } }
-  graph.full = { class_type: "LatentConcat", inputs: { samples1: ["first", 0], samples2: [latent, 0], dim: "t" } }
-  graph.decode = { class_type: "VAEDecode", inputs: { samples: ["full", 0], vae: ["vae", 0] } }
-  graph.frames = { class_type: "ImageFromBatch", inputs: { image: ["decode", 0], batch_index: 3, length: 4096 } }
   graph.video = {
     class_type: "VHS_VideoCombine",
     inputs: {
-      images: ["frames", 0],
+      images: [video, 0],
       audio: ["audio", 0],
       frame_rate: TALK.fps,
       loop_count: 0,

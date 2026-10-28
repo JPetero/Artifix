@@ -2873,3 +2873,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** the owner asked for Krea 2; its files (`krea2_turbo_fp8_scaled`, `qwen3vl_4b_fp8_scaled`, `qwen_image_vae`) are installed in ComfyUI.
 - **Decision:** workflow `krea2` (admin engine only, not the public studio) from Comfy-Org's `image_krea2_turbo_t2i` template: UNET + CLIP type `krea2` + Qwen Image VAE, the prompt's conditioning zeroed as the negative, 8 steps, CFG 1, euler / simple, 896×1152. New LoRA family and architecture "Krea 2" (file names containing "krea"), so a Z-Image LoRA is refused on it. No `REQUIRED_FILES` entry: no download source verified.
 - **Status:** Built; a test run on the RTX 4060 made a 896×1152 photo in 51 s. Tests cover the graph and LoRA family.
+
+### 13.78 Talking video: every chunk starts fresh from the photo
+
+- **Date:** 2026-10-29
+- **Why:** with the template's `WanSoundImageToVideoExtend`, every chunk after the first continued from the previous chunk's motion and drifted on our runs: at 4.8 s the head jumped, the held drink vanished and the face changed.
+- **Decision:** each 77-frame chunk is its own `WanSoundImageToVideo` from the photo, seeded `seed + i`. The first chunk reads the whole voice line, as the template does (a trimmed first slice rendered as colour noise in a test); later chunks read their own `TrimAudioDuration` slice (start `i × 77/16 s`). Each chunk is decoded with the template's first-frame trick and cut to exactly 77 frames, so the voice stays in sync; the chunks are joined with `ImageBatch`. The joins are jump cuts.
+- **Status:** Built. A 7.1 s Maya test on the RTX 4060 (20 steps, ~32 min per chunk) kept the same face, outfit and drink across the cut.

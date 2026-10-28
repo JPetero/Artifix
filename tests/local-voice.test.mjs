@@ -44,24 +44,37 @@ test("finishing: phone mic range, compressor, room tone, -16 LUFS; clean is loud
   assert.equal(clean.includes("-filter_complex"), false)
 })
 
-test("talking video: the official S2V graph, one chunk per 4.8 s of speech", async () => {
+test("talking video: one fresh S2V chunk per 4.8 s of speech, each from the photo", async () => {
   const t = await import("../lib/local-voice/talking.ts")
   assert.deepEqual([0.5, 4.8, 4.9, 12, 99].map(t.chunksFor), [1, 1, 2, 3, 8])
   const one = t.buildTalkingVideo({ image: "p.png", audio: "a.wav", prompt: "She talks.", seconds: 3, seed: 7, jobId: "j" })
   assert.equal(one.unet.inputs.unet_name, "wan2.2_s2v_14B_fp8_scaled.safetensors")
   assert.equal(one.model.inputs.shift, 8)
-  assert.deepEqual(one.start.inputs.ref_image, ["photo", 0])
-  assert.deepEqual(one.start.inputs.audio_encoder_output, ["features", 0])
+  assert.deepEqual(one.start0.inputs.ref_image, ["photo", 0])
+  assert.deepEqual(one.start0.inputs.audio_encoder_output, ["features0", 0])
   assert.equal(one.sample0.inputs.steps, 20)
   assert.equal(one.sample0.inputs.cfg, 6)
-  assert.equal(Object.values(one).filter((n) => n.class_type === "WanSoundImageToVideoExtend").length, 0)
-  assert.deepEqual(one.full.inputs.samples2, ["sample0", 0])
+  assert.deepEqual(one.video.inputs.images, ["frames0", 0])
   assert.deepEqual(one.video.inputs.audio, ["audio", 0])
   assert.equal(one.video.inputs.trim_to_audio, true)
   const three = t.buildTalkingVideo({ image: "p.png", audio: "a.wav", prompt: "x", seconds: 12, seed: 7, jobId: "j" })
-  assert.equal(Object.values(three).filter((n) => n.class_type === "WanSoundImageToVideoExtend").length, 2)
-  assert.deepEqual(three.extend2.inputs.video_latent, ["joined1", 0])
-  assert.deepEqual(three.full.inputs.samples2, ["joined2", 0])
+  const types = Object.values(three).map((n) => n.class_type)
+  assert.equal(types.filter((c) => c === "WanSoundImageToVideoExtend").length, 0)
+  assert.equal(types.filter((c) => c === "WanSoundImageToVideo").length, 3)
+  assert.equal(three.voice0, undefined, "the first chunk reads the whole line")
+  assert.deepEqual(three.features0.inputs.audio, ["audio", 0])
+  for (const i of [0, 1, 2]) {
+    assert.deepEqual(three[`start${i}`].inputs.ref_image, ["photo", 0])
+    if (i > 0) {
+      assert.deepEqual(three[`features${i}`].inputs.audio, [`voice${i}`, 0])
+      assert.equal(three[`voice${i}`].inputs.start_index, (i * 77) / 16)
+      assert.equal(three[`voice${i}`].inputs.duration, 77 / 16)
+    }
+    assert.equal(three[`sample${i}`].inputs.seed, 7 + i)
+    assert.equal(three[`frames${i}`].inputs.length, 77)
+  }
+  assert.deepEqual(three.joined2.inputs.image1, ["joined1", 0])
+  assert.deepEqual(three.video.inputs.images, ["joined2", 0])
   // Every link points at a node in the graph.
   for (const node of Object.values(three))
     for (const value of Object.values(node.inputs))
