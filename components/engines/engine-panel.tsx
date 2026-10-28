@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Cpu, Loader2, Plug, Sparkles } from "lucide-react"
 
 import { FIELD } from "@/components/admin/admin-ui"
+import { useAuthGate } from "@/components/auth/auth-gate"
 import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import { checkEngine, type EngineStatus } from "@/lib/engines/comfy-browser"
@@ -38,6 +39,8 @@ const ENGINES: {
  * connection test and Fast/Best.
  */
 export function EnginePanel({ engine }: { engine: Engine }) {
+  // Customers see "Artifix cloud"; the owner sees who bills it (13.81).
+  const isAdmin = useAuthGate().viewer?.role === "admin"
   const [status, setStatus] = useState<EngineStatus | null>(null)
   const [testing, setTesting] = useState(false)
   const origin = typeof window === "undefined" ? "" : window.location.origin
@@ -84,6 +87,12 @@ export function EnginePanel({ engine }: { engine: Engine }) {
                 <span className="text-xs text-muted-foreground">
                   {option.detail}
                 </span>
+                {option.id === "higgsfield" && isAdmin ? (
+                  <span className="mt-1 text-xs text-amber-300">
+                    Admin: runs on Higgsfield. Your own runs cost no credits,
+                    but every run is billed to the Higgsfield API key.
+                  </span>
+                ) : null}
               </span>
             </button>
           )
