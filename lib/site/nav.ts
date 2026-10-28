@@ -187,6 +187,8 @@ export function footerColumns(supportEmail: string): FooterColumn[] {
         { kind: "link", label: "Help & support", href: "/support" },
         // The MCP setup guide (decision 13.73).
         { kind: "link", label: "AI assistants (MCP)", href: "/developers" },
+        // The free engine on a PC, RunPod or Colab (decision 13.83).
+        { kind: "link", label: "Free engine", href: "/engine" },
         { kind: "mail", label: "Support", address: supportEmail },
       ],
     },

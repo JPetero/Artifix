@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Cpu, Loader2, Plug, Sparkles } from "lucide-react"
 
 import { FIELD } from "@/components/admin/admin-ui"
@@ -161,7 +162,12 @@ export function EnginePanel({ engine }: { engine: Engine }) {
             </code>
             . Your PC uses Z-Image for new pictures, Qwen Image Edit to keep a
             face (from the first reference), and Wan 2.2 for clips. Results are
-            saved to your library. No credits are used.
+            saved to your library. No credits are used. No strong PC? Run the
+            engine on a rented RunPod GPU or Google Colab:{" "}
+            <Link href="/engine" className="underline">
+              how to set it up
+            </Link>
+            .
           </p>
         </div>
       ) : null}

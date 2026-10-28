@@ -94,3 +94,10 @@ try:  # The route needs ComfyUI's server; the nodes work without it.
     register_routes(PromptServer.instance, folder_paths, web)
 except Exception as error:  # pragma: no cover - only outside a ComfyUI server
     print(f"[artifix] /artifix/lora_info not registered: {error}")
+
+try:  # Only the allowed site may call the engine (decision 13.83).
+    from .origin_guard import install_from_args
+
+    install_from_args()
+except Exception as error:  # pragma: no cover - only outside a ComfyUI server
+    print(f"[artifix] origin guard not installed: {error}")
