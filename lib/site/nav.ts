@@ -172,6 +172,8 @@ export function footerColumns(supportEmail: string): FooterColumn[] {
       title: "Company",
       links: [
         { kind: "link", label: "Explore", href: "/" },
+        // The public model directory (decision 13.75).
+        { kind: "link", label: "All models", href: "/models" },
         { kind: "link", label: "Help & support", href: "/support" },
         // The MCP setup guide (decision 13.73).
         { kind: "link", label: "AI assistants (MCP)", href: "/developers" },
