@@ -3,7 +3,11 @@ import "server-only"
 import { getCollections } from "@/lib/db/collections"
 import { isFeatureConfigured } from "@/lib/env"
 
-import type { SiteMediaEntry, SiteMediaMap } from "./media-keys"
+import {
+  siteMediaKey,
+  type SiteMediaEntry,
+  type SiteMediaMap,
+} from "./media-keys"
 import { settleWithin } from "./server"
 
 /**
@@ -12,6 +16,36 @@ import { settleWithin } from "./server"
  * root layout asks on every request. A failed or slow read is an empty map,
  * so the site shows its SVG art instead of an error.
  */
+
+/**
+ * Owner-picked photos shipped in `public/showcase` (decision 13.76): Maya,
+ * Artifix's own AI character, made on our engine. They fill these slots
+ * until `site_media` has media for them, so the site never looks empty.
+ * The hero's centre card is the video card and waits for a real clip.
+ */
+const MAYA_ALT = "Maya, an AI character made with Artifix"
+const BUNDLED: SiteMediaMap = {
+  [siteMediaKey.hero("left")]: {
+    url: "/showcase/maya-gym.webp",
+    kind: "image",
+    alt: MAYA_ALT,
+  },
+  [siteMediaKey.hero("right")]: {
+    url: "/showcase/maya-market.webp",
+    kind: "image",
+    alt: MAYA_ALT,
+  },
+  [siteMediaKey.signUp()]: {
+    url: "/showcase/maya-car.webp",
+    kind: "image",
+    alt: MAYA_ALT,
+  },
+  [siteMediaKey.auth("image")]: {
+    url: "/showcase/maya-car.webp",
+    kind: "image",
+    alt: MAYA_ALT,
+  },
+}
 
 const TTL_MS = 60_000
 const TIMEOUT_MS = 2_000
@@ -38,7 +72,11 @@ async function readAll(): Promise<SiteMediaMap> {
 }
 
 export async function getSiteMedia(): Promise<SiteMediaMap> {
-  if (!isFeatureConfigured("database")) return {}
+  if (!isFeatureConfigured("database")) return BUNDLED
+  return { ...BUNDLED, ...(await readCached()) }
+}
+
+async function readCached(): Promise<SiteMediaMap> {
   const state = (globalState.__artifixSiteMedia ??= { at: 0, value: {} })
   if (Date.now() - state.at < TTL_MS) return state.value
   state.pending ??= settleWithin(

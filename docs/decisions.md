@@ -2859,3 +2859,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** growth through search: people look for models by name ("Seedance 2.5 online").
 - **Decision:** `/models` lists every visible model by surface; `/models/[id]` shows the catalog's description and best-for, a "Try" button to `generatorHref`, the honest site-wide reasons (one balance, price shown first, refunds, private library) and related models. Hidden or unverified models 404. `app/sitemap.ts` lists the public pages and model pages; `app/robots.ts` blocks `/api/`, `/account`, `/admin`, `/assets` and `/projects`. Footer link "All models". No prices or competitor claims on these pages.
 - **Status:** Built; checked in the browser at desktop and 375 px width.
+
+### 13.76 Maya photos as bundled site art
+
+- **Date:** 2026-10-28
+- **Why:** the owner found the site bland and picked three photos of Maya, Artifix's own AI character made on our engine (car selfie, gym mirror, night market). No third-party or template images (13.34 stands).
+- **Decision:** the photos ship as WebP (900 px, 50–130 KB) in `public/showcase/` and fill the hero's two image cards (the right one now titled "Lifestyle"; the centre video card waits for a real clip), the sign-up banner and the sign-in image slide through `getSiteMedia`, under any `site_media` document for the same slot. Alt text names Maya as an AI character. Maya's videos are not used.
+- **Status:** Built.
