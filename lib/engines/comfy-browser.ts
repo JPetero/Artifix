@@ -23,7 +23,7 @@ export type EngineStatus =
   | { ok: false; error: string }
 
 const UNREACHABLE =
-  "Cannot reach ComfyUI on your PC. Start it with the Artifix launcher (or add --enable-cors-header), then try again."
+  "Cannot reach ComfyUI on your PC. Start it with Start-Artifix-Engine.cmd (from the latest Artifix installer) and keep its window open. If your browser asks to allow access to devices on your local network, choose Allow. Then press Test connection."
 
 async function call(
   base: string,

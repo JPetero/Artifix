@@ -6,6 +6,7 @@ import { Cpu, Loader2, X } from "lucide-react"
 
 import type { CardAction } from "@/components/studio/generation-card"
 import { GenerateBar } from "@/components/studios/generate-bar"
+import { RunsOn } from "@/components/studios/studio-frame"
 import type { StudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
 import type { StudioBuild } from "@/lib/studios/plane"
@@ -143,5 +144,32 @@ export function LocalResults({
         ))}
       </ul>
     </section>
+  )
+}
+
+/**
+ * "Runs on …" for the chosen engine: the catalog model on Artifix cloud,
+ * or the open model the user's PC runs (decision 13.81).
+ */
+export function EngineRunsOn({
+  engine,
+  model,
+  surface,
+  detail,
+}: {
+  engine: Engine
+  model: string
+  surface: "image" | "video"
+  detail?: string
+}) {
+  if (engine.engine !== "local")
+    return <RunsOn model={model} {...(detail ? { detail } : {})} />
+  return (
+    <p className="text-xs leading-4 text-muted-foreground">
+      Runs on <span className="font-medium text-foreground">your PC</span>
+      {surface === "video"
+        ? " · Wan 2.2 5B"
+        : " · Z-Image, or Qwen Image Edit from the first reference"}
+    </p>
   )
 }
