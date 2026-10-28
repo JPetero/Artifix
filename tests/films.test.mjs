@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// Decision 13.76: Video Studio films' pure rules (validation, durations,
+// Decision 13.79: Video Studio films' pure rules (validation, durations,
 // playback order) and the frame and clip planes, checked against the
 // real catalog.
 

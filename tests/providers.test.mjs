@@ -300,11 +300,13 @@ test("cancel: a provider call that started cannot be canceled; a pending one is 
   const hanging = { id: "google", submit: () => new Promise((resolve) => { release = resolve }) }
   const pending = submit(plane("nano-banana-2.1", "Waiting"), { provider: { provider: hanging } })
   let started
-  for (let i = 0; i < 200 && !started; i++) {
-    started = await h.collections.generations.findOne({ status: "in_progress", platform: "google" })
-    if (!started) await new Promise((resolve) => setTimeout(resolve, 10))
+  // Wait for the provider call itself too: the run is marked in_progress
+  // just before submit() is called.
+  for (let i = 0; i < 200 && !(started && release); i++) {
+    started ??= await h.collections.generations.findOne({ status: "in_progress", platform: "google" })
+    if (!started || !release) await new Promise((resolve) => setTimeout(resolve, 10))
   }
-  assert.ok(started)
+  assert.ok(started && release)
   await assert.rejects(lib.cancel.cancelForUser(ALICE, { id: started._id }), /already started/)
   release({ kind: "done", result: { status: "completed", outputs: [{ kind: "image", contentType: "image/png", bytes: PNG }], error: null } })
   await pending

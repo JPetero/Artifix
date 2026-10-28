@@ -1,5 +1,5 @@
 /**
- * Style packs (decision 13.77): ready-made looks for Cast shots and film
+ * Style packs (decision 13.80): ready-made looks for Cast shots and film
  * frames, after SimpliGen's preset packs (a prompt template's shot type,
  * lighting, atmosphere and lens values). Our own copy. A style adds one
  * sentence of direction to the prompt; it never changes the model or the

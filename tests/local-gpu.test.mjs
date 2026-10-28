@@ -745,3 +745,16 @@ test("LoRA compatibility: families from names, clear message on a mismatch (13.6
   assert.match(wf.loraMismatch("sdxl-t2i", "flux_skin.safetensors"), /Flux LoRA; it does not work with SDXL/)
   for (const id of wf.WORKFLOW_IDS) assert.ok(id in wf.WORKFLOW_FAMILY, `${id} has a family`)
 })
+
+test("Krea 2 Turbo: 8 steps at CFG 1, its own model files, Krea LoRAs only", () => {
+  const params = wf.resolveParams("krea2", { prompt: "a cafe at dusk" })
+  assert.equal(params.steps, 8)
+  assert.equal(params.cfg, 1)
+  const graph = wf.buildWorkflow("krea2", params, "j1")
+  assert.equal(graph["10"].inputs.unet_name, "krea2_turbo_fp8_scaled.safetensors")
+  assert.equal(graph["11"].inputs.type, "krea2")
+  assert.equal(graph["6"].inputs.text, "a cafe at dusk")
+  assert.equal(wf.WORKFLOW_FAMILY.krea2, "krea2")
+  assert.equal(wf.loraFamily("maya_krea2_v1.safetensors"), "krea2")
+  assert.ok(wf.loraMismatch("krea2", "maya_zimage_v1.safetensors"))
+})

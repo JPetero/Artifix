@@ -22,7 +22,7 @@ import {
 import { toCastMember } from "./read"
 
 /**
- * Cast library server actions (decision 13.75). Every action resolves the
+ * Cast library server actions (decision 13.78). Every action resolves the
  * session user itself and scopes each query by `userId`: another user's
  * member answers "not found", never "forbidden" (brief §5, §10). Every image
  * a member holds must be one of the user's own completed image outputs or

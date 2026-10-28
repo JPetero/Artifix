@@ -32,7 +32,7 @@ const ENGINES: {
 ]
 
 /**
- * Where a Cast or film page generates (decision 13.78): Artifix cloud (the
+ * Where a Cast or film page generates (decision 13.81): Artifix cloud (the
  * catalog models on Higgsfield, with credits) or Your PC (free, the user's
  * own ComfyUI from the Artifix installer). For Your PC: its address, a
  * connection test and Fast/Best.

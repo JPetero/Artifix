@@ -91,7 +91,7 @@ function formatSeconds(total: number): string {
 }
 
 /**
- * The Video Studio (decision 13.76): a film's clips in order. Each clip
+ * The Video Studio (decision 13.79): a film's clips in order. Each clip
  * makes a frame from the user's Cast (optionally continuing from the
  * previous clip's frame), then animates it. A finished result is set on
  * the selected clip from its card, or picked in the clip's own fields; the
@@ -217,7 +217,7 @@ export function FilmEditor({
   const style = getStyle(film.styleId)
   const settings = { aspectRatio: film.aspect, imageSize: "1K" }
 
-  // "Make the whole film" (decision 13.77): every missing frame, then its
+  // "Make the whole film" (decision 13.80): every missing frame, then its
   // clip, in order, on the chosen engine; the film is saved after each step
   // so nothing made is lost. Stop ends it after the current step.
   const [flow, setFlow] = useState<{ done: number; total: number } | null>(null)
@@ -786,7 +786,7 @@ export function FilmEditor({
 
 /**
  * Makes a narration line or the music on Artifix cloud and attaches it
- * (decision 13.77): voice and music models run there on every engine.
+ * (decision 13.80): voice and music models run there on every engine.
  */
 function AudioMaker({
   engine,

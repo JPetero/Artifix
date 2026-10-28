@@ -2846,7 +2846,35 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Tools** (deterministic order, JSON Schema inputs, annotations): `list_models` {surface?} (visible, priced models that run from a prompt alone: no required media, no required lookup list; settings are the catalog's own fields of those workflows, a tier/version select limited to the values that route to a text workflow, and the price at defaults), `estimate_cost` {model, settings?, prompt?} (priceFor over the live pricing table; `from` / `up_to` flags), `generate` {model, prompt, settings?, negative_prompt?} (unknown setting keys are refused; `negative_prompt` only where the model has `negativePrompt`; then `submitForUser` with the key; returns the id, status and credits charged, with a hint to poll `get_generation`), `get_generation` {id} and `list_generations` {limit ≤ 20} (the owner's undeleted runs; the same output URLs the studio shows; another user's id reads as not found), `get_balance` {} (both buckets, and the key's cap, spend and remainder). UserErrors (with their code) become `isError: true` results; unknown tools and malformed calls are JSON-RPC `-32602`; anything unexpected is a neutral `isError` message.
 - **Status:** Built. `pnpm typecheck`, `pnpm lint` and the tests pass: `tests/mcp.test.mjs` (protocol parsing and eras, initialize negotiation, header checks, error codes, tools/list shape, key format/hash/prefix, cap arithmetic, the text-only catalog) and `tests/mcp-server.test.mjs` over MongoDB with a fake Higgsfield (key actions and ownership, 401 for missing/wrong/revoked keys, 403 for a foreign Origin, initialize/notifications/batches/discover over HTTP, get_balance, list_models/estimate_cost on the seeded prices, generate charged and tagged with the key, another user's key cannot read the run, the cap refusing an over-cap run with nothing charged or sent). Not yet tried with the real clients against the live deployment. v1 is text-only: models that need an uploaded image or video stay on the website.
 
-### 13.75 Cast library (characters, outfits, locations, products), from the SimpliGen review
+### 13.74 Status polls nudge the reconciler
+
+- **Date:** 2026-10-28
+- **Why:** on Vercel Hobby the reconcile cron runs once a day, so a run whose webhook never arrived stayed "Generating" for hours on the live site.
+- **Decision:** `GET /api/generations/status` runs `reconcile()` after the response when any polled run is not terminal, at most once a minute for the whole site (rate-limit scope `generation:reconcile-nudge`). The reconciler keeps its own age thresholds, so young runs are not queried early.
+- **Status:** Built and deployed.
+
+### 13.75 Public model pages, sitemap and robots
+
+- **Date:** 2026-10-28
+- **Why:** growth through search: people look for models by name ("Seedance 2.5 online").
+- **Decision:** `/models` lists every visible model by surface; `/models/[id]` shows the catalog's description and best-for, a "Try" button to `generatorHref`, the honest site-wide reasons (one balance, price shown first, refunds, private library) and related models. Hidden or unverified models 404. `app/sitemap.ts` lists the public pages and model pages; `app/robots.ts` blocks `/api/`, `/account`, `/admin`, `/assets` and `/projects`. Footer link "All models". No prices or competitor claims on these pages.
+- **Status:** Built; checked in the browser at desktop and 375 px width.
+
+### 13.76 Maya photos as bundled site art
+
+- **Date:** 2026-10-28
+- **Why:** the owner found the site bland and picked three photos of Maya, Artifix's own AI character made on our engine (car selfie, gym mirror, night market). No third-party or template images (13.34 stands).
+- **Decision:** the photos ship as WebP (900 px, 50–130 KB) in `public/showcase/` and fill the hero's two image cards (the right one now titled "Lifestyle"; the centre video card waits for a real clip), the sign-up banner and the sign-in image slide through `getSiteMedia`, under any `site_media` document for the same slot. Alt text names Maya as an AI character. Maya's videos are not used.
+- **Status:** Built.
+
+### 13.77 Krea 2 Turbo on the local engine
+
+- **Date:** 2026-10-28
+- **Why:** the owner asked for Krea 2; its files (`krea2_turbo_fp8_scaled`, `qwen3vl_4b_fp8_scaled`, `qwen_image_vae`) are installed in ComfyUI.
+- **Decision:** workflow `krea2` (admin engine only, not the public studio) from Comfy-Org's `image_krea2_turbo_t2i` template: UNET + CLIP type `krea2` + Qwen Image VAE, the prompt's conditioning zeroed as the negative, 8 steps, CFG 1, euler / simple, 896×1152. New LoRA family and architecture "Krea 2" (file names containing "krea"), so a Z-Image LoRA is refused on it. No `REQUIRED_FILES` entry: no download source verified.
+- **Status:** Built; a test run on the RTX 4060 made a 896×1152 photo in 51 s. Tests cover the graph and LoRA family.
+
+### 13.78 Cast library (characters, outfits, locations, products), from the SimpliGen review
 
 - **Owner's ask (2026-10-28):** bring every feature of the owner's desktop app SimpliGen (Electron 1.77; Character Studio, a Library of subjects, Video Studio films, presets/packs, flows, prompt engine) into Artifix, with two engines: Higgsfield (premium cloud) and Artifix's own, as the friendly option for lower-income countries. The owner chose **both** own-engine routes: the local engine on the customer's PC (the 13.58 customer edition) and a cheap Artifix-run GPU cloud. First feature: Character Studio + Library.
 - **Review:** SimpliGen was read from its unpacked `app.asar` (owner's upload on branch `simpligen-source`). Its features are rebuilt in Artifix's own code over the catalog, not copied: SimpliGen runs models locally through ComfyUI and stores everything in SQLite; Artifix runs on Higgsfield and MongoDB. No secrets were found in it (only a public activation key).
@@ -2857,9 +2885,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Next steps (each its own checkpoint):** 2. Video Studio (films: a clip timeline with cast, last-frame continuity, audio lanes, export; extends the admin movie creator 13.43 to members with credits). 3. Presets / prompt packs (structured prompt templates over catalog models). 4. Flows (chained steps, e.g. portrait → look → shot → clip). 5. The engine choice on every Cast run: **Artifix cloud** (open models on rented GPUs, cheap credits; needs a GPU provider account and a price table) and **Your PC** (the customer edition of the 13.41 local engine with the 13.58 installer; free, no credits). The local and cloud engines reuse `lib/local-gpu` (ComfyUI templates for Z-Image, Qwen Image Edit, Wan 2.2). No engine selector is shown until a second engine works (no inert controls).
 - **Status:** Built (step 1). `pnpm typecheck`, `pnpm lint` and `pnpm build` pass; `tests/cast.test.mjs` (validation, prompts, reference caps and every plane resolved against the real catalog) passes; `tests/cast-owned.test.mjs` (cross-user access, image and outfit ownership) skips in this sandbox because the MongoDB binary download is blocked. Not yet tried against live Higgsfield.
 
-### 13.76 Video Studio (films), step 2 of the SimpliGen plan
+### 13.79 Video Studio (films), step 2 of the SimpliGen plan
 
-- **Owner's ask (2026-10-28):** step 2 of 13.75: SimpliGen's Video Studio ("films": a clip timeline with cast and continuity).
+- **Owner's ask (2026-10-28):** step 2 of 13.78: SimpliGen's Video Studio ("films": a clip timeline with cast and continuity).
 - **What:**
   - `films` (`filmSchema`, index `user_updated`): title, aspect (`16:9 | 9:16 | 1:1`), up to 40 clips. A clip has a scene, a motion line, a 3–15 s length, an optional character + look, location and up to 3 products from the user's Cast, "continue from the previous clip", and its frame and video URLs. At most 100 films per user.
   - `/films` (a tab beside Cast; the top nav's Cast item is active on both, signed-in) lists films and starts one; `/films/[id]` edits it. Each clip is two ordinary generations: **Make frame** (`framePlane`: a Cast shot, or a plain scene with the location and products; with continue on, the previous clip's frame is the first reference and the prompt asks for the next moment in the same place) and **Animate** (`clipPlane`: the frame as the start of a Kling 3.0 Turbo clip of the clip's length). New clips copy the previous clip's cast and continue from it.
@@ -2869,17 +2897,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Not yet:** one-file export (joining clips needs ffmpeg on a worker, planned with the Artifix cloud engine), audio lanes (narration and music, from 13.43's ElevenLabs path), the engine choice.
 - **Status:** Built. `pnpm typecheck`, `pnpm lint`, `pnpm build` pass; `tests/films.test.mjs` passes (validation, continuity, every plane resolved against the catalog, playback order); `tests/films-owned.test.mjs` (cross-user access, media kinds and Cast ids) skips in this sandbox (no MongoDB binary).
 
-### 13.77 Style packs, the film flow and film audio (steps 3–4 of the SimpliGen plan)
+### 13.80 Style packs, the film flow and film audio (steps 3–4 of the SimpliGen plan)
 
-- **Owner's ask (2026-10-28):** "build everything" from the 13.75 plan.
+- **Owner's ask (2026-10-28):** "build everything" from the 13.78 plan.
 - **Style packs** (`lib/cast/styles.ts`, after SimpliGen's preset packs): eight looks of our own (Cinematic, Golden hour, Phone candid, Editorial, Neon night, Product ad, Documentary, Anime), each a shot type, lighting, atmosphere and lens. A style adds one "Style: …" sentence to the prompt (Anime drops "Photorealistic"); it changes neither the model nor the references, so it is free and works on every engine. Picked per shot on `/cast/[id]` and per film on `/films/[id]` (`films.styleId`).
 - **Flow: "Make the whole film"** (after SimpliGen's flow engine, built for the one chain Artifix needs): `nextFlowStep` finds the first clip without a frame, else without a video, in film order (a frame may continue from the previous one). The page runs each step on the chosen engine, waits for it, sets the result and saves the film after every step, so a stop or a failure keeps what was made; pressing it again carries on. "Stop after this step" ends it cleanly.
 - **Audio:** a narrator voice per film (the account's ElevenLabs voices, `elevenlabs-voices`), a narration line per clip (`narrationPlane`, `elevenlabs-tts`) and one instrumental music track (`musicPlane`, `elevenlabs-music`, as long as the planned clips, 3–300 s). Both run on Artifix cloud with credits whatever the engine, attach to the clip or film when done, and must be the user's own audio when saved. The preview plays each clip's narration with it and the music under the whole film at 35 % volume.
 - **Status:** Built. Tests in `tests/films.test.mjs` and `tests/engines.test.mjs`.
 
-### 13.78 Engines: Artifix cloud and Your PC (step 5)
+### 13.81 Engines: Artifix cloud and Your PC (step 5)
 
-- **Owner's ask:** Artifix's "own way" next to Higgsfield, friendly to low-income countries: both the customer's own PC and an Artifix-run GPU cloud (13.75).
+- **Owner's ask:** Artifix's "own way" next to Higgsfield, friendly to low-income countries: both the customer's own PC and an Artifix-run GPU cloud (13.78).
 - **Artifix cloud** (the panel's first choice): the catalog models on Higgsfield, with credits, as before.
 - **Your PC** (free, no credits): the Cast and film pages talk from the browser to the ComfyUI on the user's own computer (the 13.58 installer's engine). `localJobFor` maps a plane to a bundled 13.41 workflow: an image without references → Z-Image; with references → Qwen Image Edit 2511 from the first reference (the look or face, or the previous frame; the other references are dropped and counted); a video → Wan 2.2 5B image to video from the start frame (24 fps, 4n+1 frames, ≤ 121 ≈ 5 s). Fast (fewer steps, ≤ 73 frames) or Best. The 1080p upscale stays off, so a stock ComfyUI with the installer's models runs it. The minor filter (13.41) checks every prompt first.
 - **How it runs (`lib/engines/comfy-browser.ts`):** reference image fetched from our `/media` and sent with POST /upload/image, POST /prompt, GET /history every 3 s, GET /view; cancel sends POST /interrupt. The result is uploaded to the user's library with the normal signed upload (13.19), so it is owned media for Cast, films and the generator. The address (default `http://127.0.0.1:8188`), engine and speed are per-viewer preferences in localStorage (decision 5.4).

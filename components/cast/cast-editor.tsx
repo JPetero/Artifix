@@ -96,7 +96,7 @@ function resultAsset(url: string): StudioAsset {
 }
 
 /**
- * One Cast member (decision 13.75): its details and reference images, a
+ * One Cast member (decision 13.78): its details and reference images, a
  * character's looks, and for a character the shoot and "Make it move"
  * steps. Generations are ordinary runs over catalog models (they land in
  * the library); a finished image is added to the member or a look from its

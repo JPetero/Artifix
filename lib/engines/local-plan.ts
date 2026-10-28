@@ -8,7 +8,7 @@ import {
 } from "@/lib/local-gpu/workflows"
 
 /**
- * The "Your PC" engine (decision 13.78): a Cast or film plane, meant for a
+ * The "Your PC" engine (decision 13.81): a Cast or film plane, meant for a
  * Higgsfield model, mapped to one of Artifix's bundled ComfyUI workflows
  * (decision 13.41) that runs on the user's own computer for free.
  *

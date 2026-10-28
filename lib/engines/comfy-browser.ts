@@ -10,7 +10,7 @@ import {
 import { localWorkflow, type LocalJob } from "./local-plan"
 
 /**
- * The "Your PC" engine's browser side (decision 13.78): Artifix's page
+ * The "Your PC" engine's browser side (decision 13.81): Artifix's page
  * calls the ComfyUI running on the user's own computer, which must allow
  * this site (`--enable-cors-header`). The routes are the 13.41 client's
  * (POST /prompt, GET /history/{id}, GET /view, POST /upload/image,

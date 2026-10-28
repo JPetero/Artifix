@@ -7,7 +7,7 @@ import { uuidV4, type FilmDocument } from "@/lib/db/schemas"
 import type { Film } from "./model"
 
 /**
- * Server reads for Video Studio films (decision 13.76). Every read is scoped
+ * Server reads for Video Studio films (decision 13.79). Every read is scoped
  * by the session user's id, so another user's film reads exactly like a
  * missing one (a 404).
  */

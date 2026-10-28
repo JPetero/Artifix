@@ -1,5 +1,5 @@
 /**
- * The Cast library's kinds and limits (decision 13.75), shared by the pure
+ * The Cast library's kinds and limits (decision 13.78), shared by the pure
  * model and the database schema. Plain constants: no imports.
  */
 

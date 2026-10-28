@@ -21,7 +21,7 @@ const PLACEHOLDERS: Record<CastKind, string> = {
 }
 
 /**
- * New Cast member (decision 13.75): a kind and a name. The server checks
+ * New Cast member (decision 13.78): a kind and a name. The server checks
  * both again and opens the editor.
  */
 export function CreateCastForm() {

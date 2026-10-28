@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * /cast (decision 13.75): the user's Cast library, grouped by kind, and the
+ * /cast (decision 13.78): the user's Cast library, grouped by kind, and the
  * form that adds a member. Signed-in only (proxy.ts redirects; this page
  * checks the session itself).
  */

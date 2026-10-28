@@ -518,7 +518,7 @@ export const HERO_CARDS = [
     category: "MARKETING",
     surface: "image",
     label: "Image",
-    title: "Product shots",
+    title: "Lifestyle",
     href: "/image",
   },
 ] as const satisfies readonly {

@@ -13,7 +13,7 @@ import type { StudioBuild } from "@/lib/studios/plane"
 import { localStepLabel, type Engine } from "./use-engine"
 
 /**
- * Generate on the chosen engine (decision 13.78): Artifix cloud is the
+ * Generate on the chosen engine (decision 13.81): Artifix cloud is the
  * studios' GenerateBar (price, credits, sign-in); Your PC sends the build's
  * first plane to the user's ComfyUI, shows its progress and can cancel it.
  */

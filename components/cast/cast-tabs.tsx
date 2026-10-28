@@ -7,7 +7,7 @@ const TABS = [
   { id: "films", label: "Video Studio", href: "/films" },
 ] as const
 
-/** Switches between the Cast library and the Video Studio (decisions 13.75, 13.76). */
+/** Switches between the Cast library and the Video Studio (decisions 13.81, 13.79). */
 export function CastTabs({ active }: { active: (typeof TABS)[number]["id"] }) {
   return (
     <nav aria-label="Cast and films" className="flex gap-2">

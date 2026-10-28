@@ -16,7 +16,7 @@ import {
 import { isOwnedMedia, toFilm } from "./read"
 
 /**
- * Video Studio film actions (decision 13.76). Every action resolves the
+ * Video Studio film actions (decision 13.79). Every action resolves the
  * session user itself and scopes each query by `userId`: another user's
  * film answers "not found", never "forbidden" (brief §5, §10). Cast ids
  * that are not the user's own members are dropped; every new frame must be

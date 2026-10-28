@@ -11,7 +11,7 @@ type Params = Promise<{ id: string }>
 export const metadata: Metadata = { title: "Video Studio" }
 
 /**
- * /films/[id] (decision 13.76): edit one film's clips and play it. Signed
+ * /films/[id] (decision 13.79): edit one film's clips and play it. Signed
  * out goes to /login; another user's (or an unknown) film is a 404.
  */
 export default async function FilmPage({ params }: { params: Params }) {

@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// Decision 13.75: the Cast library's pure rules (validation, prompts) and the
+// Decision 13.78: the Cast library's pure rules (validation, prompts) and the
 // planes it builds, checked against the real catalog.
 
 registerTsResolver()

@@ -22,7 +22,7 @@ param(
   [switch]$Yes,
   [switch]$VerifyOnly,
   # The one website allowed to drive this PC's engine from the browser
-  # ("Your PC" engine, decision 13.78). Never "*": any site could use it.
+  # ("Your PC" engine, decision 13.81). Never "*": any site could use it.
   [string]$SiteOrigin = "https://artifix-studio.vercel.app"
 )
 

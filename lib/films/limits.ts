@@ -1,5 +1,5 @@
 /**
- * Video Studio films' limits (decision 13.76), shared by the pure model and
+ * Video Studio films' limits (decision 13.79), shared by the pure model and
  * the database schema. Plain constants: no imports.
  */
 

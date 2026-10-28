@@ -81,11 +81,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
     description: "Guided workflows for shots, ads, personas and remakes",
   },
   {
-    // The Cast library (decision 13.75).
+    // The Cast library (decision 13.78).
     id: "cast",
     label: "Cast",
     href: "/cast",
-    // The Video Studio (decision 13.76) lives under the Cast item.
+    // The Video Studio (decision 13.79) lives under the Cast item.
     match: ["/cast", "/films"],
     description: "Characters, places and products, and films made with them",
   },
@@ -182,6 +182,8 @@ export function footerColumns(supportEmail: string): FooterColumn[] {
       title: "Company",
       links: [
         { kind: "link", label: "Explore", href: "/" },
+        // The public model directory (decision 13.75).
+        { kind: "link", label: "All models", href: "/models" },
         { kind: "link", label: "Help & support", href: "/support" },
         // The MCP setup guide (decision 13.73).
         { kind: "link", label: "AI assistants (MCP)", href: "/developers" },

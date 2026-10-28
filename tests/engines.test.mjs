@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { registerTsResolver } from "./catalog-harness.mjs"
 
-// Decisions 13.77–13.78: style packs, the "Make the whole film" flow order,
+// Decisions 13.80–13.78: style packs, the "Make the whole film" flow order,
 // and the Your PC engine's mapping of Cast/film planes onto the bundled
 // ComfyUI workflows.
 

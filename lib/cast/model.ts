@@ -15,7 +15,7 @@ import {
 import { withStyle, type StylePack } from "./styles"
 
 /**
- * The Cast library (decision 13.75): reusable characters, outfits, locations
+ * The Cast library (decision 13.78): reusable characters, outfits, locations
  * and products a user keeps and casts into generations, so the same person,
  * place or product stays consistent from shot to shot. A character keeps
  * looks: the character in one outfit, with its own images. Pure rules and
@@ -476,7 +476,7 @@ export type ShotInput = {
   location: CastMember | null
   products: readonly CastMember[]
   scene: string
-  /** A style pack's direction (decision 13.77). */
+  /** A style pack's direction (decision 13.80). */
   style?: StylePack | null
 }
 

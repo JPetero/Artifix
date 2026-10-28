@@ -10,7 +10,7 @@ type Params = Promise<{ id: string }>
 export const metadata: Metadata = { title: "Cast" }
 
 /**
- * /cast/[id] (decision 13.75): edit one Cast member and shoot with it.
+ * /cast/[id] (decision 13.78): edit one Cast member and shoot with it.
  * Signed out goes to /login; another user's (or an unknown) member is a 404.
  */
 export default async function CastMemberPage({ params }: { params: Params }) {

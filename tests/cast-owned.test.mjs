@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 
 import { SLOW, as, newUser, startHarness, unwrapOk } from "./generation-harness.mjs";
 
-// Decision 13.75 against a real MongoDB: Cast actions are scoped to the
+// Decision 13.78 against a real MongoDB: Cast actions are scoped to the
 // session user (another user's member is "not found", never "forbidden"),
 // every image must be the owner's own, a look's outfit must be one of the
 // owner's outfits, and deleting an outfit clears it from looks.

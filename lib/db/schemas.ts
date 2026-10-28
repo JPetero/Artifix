@@ -1134,7 +1134,7 @@ export type PayoutMethodDocument = z.infer<typeof payoutMethodSchema>
 export type PayoutRequestDocument = z.infer<typeof payoutRequestSchema>
 export type AffiliateAccountDocument = z.infer<typeof affiliateAccountSchema>
 
-// cast_members (decision 13.75) ----------------------------------------------
+// cast_members (decision 13.78) ----------------------------------------------
 
 const castImageSchema = z.object({
   url: mediaUrlSchema,
@@ -1171,7 +1171,7 @@ export const castMemberSchema = z.object({
 
 export type CastMemberDocument = z.infer<typeof castMemberSchema>
 
-// films (decision 13.76) -------------------------------------------------------
+// films (decision 13.79) -------------------------------------------------------
 
 /**
  * A Video Studio film: ordered clips, each a frame and a video made with the
@@ -1183,9 +1183,9 @@ export const filmSchema = z.object({
   userId: id,
   title: z.string().trim().min(1).max(FILM_TITLE_MAX),
   aspect: z.enum(FILM_ASPECTS),
-  /** A style pack id (decision 13.77); absent on films made before it. */
+  /** A style pack id (decision 13.80); absent on films made before it. */
   styleId: z.string().max(40).nullable().optional(),
-  /** Film audio (decision 13.77); absent on films made before it. */
+  /** Film audio (decision 13.80); absent on films made before it. */
   voiceId: z.string().max(40).nullable().optional(),
   musicPrompt: z.string().max(MUSIC_PROMPT_MAX).optional(),
   musicUrl: mediaUrlSchema.nullable().optional(),
@@ -1203,7 +1203,7 @@ export const filmSchema = z.object({
         continueFromPrevious: z.boolean(),
         frameUrl: mediaUrlSchema.nullable(),
         videoUrl: mediaUrlSchema.nullable(),
-        // Narration (decision 13.77); absent on clips made before it.
+        // Narration (decision 13.80); absent on clips made before it.
         narration: z.string().max(NARRATION_MAX).optional(),
         narrationUrl: mediaUrlSchema.nullable().optional(),
       })

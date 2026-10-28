@@ -26,7 +26,7 @@ import {
 } from "./limits"
 
 /**
- * Video Studio films (decision 13.76): a film is an ordered list of clips.
+ * Video Studio films (decision 13.79): a film is an ordered list of clips.
  * Each clip is two ordinary generations: a frame (an image shot with the
  * user's Cast as references, optionally continuing from the previous clip's
  * frame) and the clip itself (that frame animated). Playback joins the clips
@@ -63,7 +63,7 @@ export type FilmClip = {
   continueFromPrevious: boolean
   frameUrl: string | null
   videoUrl: string | null
-  /** A line the narrator reads over this clip (decision 13.77). */
+  /** A line the narrator reads over this clip (decision 13.80). */
   narration: string
   narrationUrl: string | null
 }
@@ -71,7 +71,7 @@ export type FilmClip = {
 export type FilmInput = {
   title: string
   aspect: FilmAspect
-  /** The film's style pack (decision 13.77), applied to every frame. */
+  /** The film's style pack (decision 13.80), applied to every frame. */
   styleId: string | null
   /** The narrator's voice (an ElevenLabs voice id). */
   voiceId: string | null
@@ -361,7 +361,7 @@ export const FILM_MODELS = [
   "elevenlabs-music",
 ] as const
 
-// the "Make the whole film" flow (decision 13.77) ----------------------------
+// the "Make the whole film" flow (decision 13.80) ----------------------------
 
 export type FlowStep = { index: number; kind: "frame" | "video" }
 
@@ -386,7 +386,7 @@ export function flowStepsLeft(film: Pick<FilmInput, "clips">): number {
   )
 }
 
-// audio (decision 13.77) -----------------------------------------------------
+// audio (decision 13.80) -----------------------------------------------------
 
 export const NARRATION_MODEL = "elevenlabs-tts"
 export const MUSIC_MODEL = "elevenlabs-music"

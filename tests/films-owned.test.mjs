@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 
 import { SLOW, as, newUser, startHarness, unwrapOk } from "./generation-harness.mjs";
 
-// Decision 13.76 against a real MongoDB: film actions are scoped to the
+// Decision 13.79 against a real MongoDB: film actions are scoped to the
 // session user (another user's film is "not found"), frames and clips must
 // be the owner's own media of the right kind, and Cast ids that are not
 // the owner's members of the right kind are dropped.

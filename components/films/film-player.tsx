@@ -13,7 +13,7 @@ const ASPECT_CLASS: Record<FilmAspect, string> = {
 }
 
 /**
- * Plays a film's finished clips back to back (decision 13.76): one video
+ * Plays a film's finished clips back to back (decision 13.79): one video
  * element whose source moves to the next clip when one ends. Nothing
  * autoplays; reduced motion changes nothing here because play is the user's.
  */

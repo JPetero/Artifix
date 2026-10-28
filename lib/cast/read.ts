@@ -7,7 +7,7 @@ import { uuidV4, type CastMemberDocument } from "@/lib/db/schemas"
 import type { CastMember } from "./model"
 
 /**
- * Server reads for the Cast library (decision 13.75). Every read is scoped
+ * Server reads for the Cast library (decision 13.78). Every read is scoped
  * by the session user's id, so another user's member reads exactly like a
  * missing one (a 404).
  */

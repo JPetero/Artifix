@@ -18,6 +18,7 @@ export type Architecture =
   | "wan22-5b"
   | "wan-14b"
   | "z-image"
+  | "krea2"
   | "qwen-image"
   | "minimax-h3"
   | "unknown"
@@ -30,6 +31,7 @@ export const ARCHITECTURE_LABELS: Record<Architecture, string> = {
   "wan22-5b": "Wan 2.2 5B",
   "wan-14b": "Wan 14B (2.1 / 2.2)",
   "z-image": "Z-Image",
+  krea2: "Krea 2",
   "qwen-image": "Qwen-Image",
   "minimax-h3": "MiniMax H3",
   unknown: "Unknown",
@@ -54,7 +56,8 @@ export type LoraDetection = {
 
 /** What a workflow's model is, from the workflow family and the file name. */
 export function modelArchitecture(
-  family: "sdxl" | "flux" | "wan" | "z-image" | "qwen-image" | "minimax-h3",
+  family:
+    "sdxl" | "flux" | "wan" | "z-image" | "qwen-image" | "minimax-h3" | "krea2",
   defaultArchitecture: Architecture,
   modelFile: string | undefined
 ): Architecture {
@@ -185,6 +188,7 @@ export function detectFromMetadata(
       : { ...hit("unknown"), evidence: `${evidence} (Wan, size unknown)` }
   }
   if (/z[-_ ]?image/.test(text)) return hit("z-image")
+  if (/krea/.test(text)) return hit("krea2")
   if (/qwen[-_ ]?image/.test(text)) return hit("qwen-image")
   if (/flux/.test(text)) return hit("flux")
   if (/sdxl|stable-diffusion-xl|sd_xl/.test(text)) return hit("sdxl")
@@ -205,6 +209,7 @@ export function detectFromName(name: string): LoraDetection | null {
     return size ? guess(size) : null
   }
   if (/z[-_]?image/.test(n)) return guess("z-image")
+  if (/krea/.test(n)) return guess("krea2")
   if (/qwen/.test(n)) return guess("qwen-image")
   if (/flux/.test(n)) return guess("flux")
   if (/sdxl|_xl[_.]|pony|illustrious/.test(n)) return guess("sdxl")
