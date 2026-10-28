@@ -1,0 +1,102 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { registerTsResolver } from "./catalog-harness.mjs"
+
+// Decisions 13.80–13.78: style packs, the "Make the whole film" flow order,
+// and the Your PC engine's mapping of Cast/film planes onto the bundled
+// ComfyUI workflows.
+
+registerTsResolver()
+const styles = await import("../lib/cast/styles.ts")
+const cast = await import("../lib/cast/model.ts")
+const films = await import("../lib/films/model.ts")
+const local = await import("../lib/engines/local-plan.ts")
+const { resolvePlane } = await import("../generation/to-platform.ts")
+
+const IMG = (n) => `https://media.example.com/u/user/outputs/${n}.png`
+const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0")}`
+const maya = {
+  id: ID(1), updatedAt: 0, kind: "character", name: "Maya", description: "", traits: {},
+  images: [{ url: IMG("face"), label: "" }], looks: [],
+}
+
+test("style packs: unique ids, one sentence, anime drops photorealism", () => {
+  const ids = styles.STYLE_PACKS.map((s) => s.id)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.equal(styles.getStyle("nope"), null)
+  assert.equal(styles.withStyle("A walk.", null), "A walk.")
+  assert.match(styles.withStyle("A walk. Photorealistic.", styles.getStyle("neon-night")), /Photorealistic\. Style: street shot at night/)
+  assert.doesNotMatch(styles.withStyle("A walk. Photorealistic.", styles.getStyle("anime")), /Photorealistic/)
+  const plane = cast.shotPlane({ character: maya, look: null, location: null, products: [], scene: "At a café", style: styles.getStyle("golden-hour") }, { aspectRatio: "9:16", imageSize: "1K" })
+  assert.match(plane.prompt.text, /golden-hour sunlight/)
+  assert.doesNotThrow(() => resolvePlane(plane))
+})
+
+test("films keep a known style and drop an unknown one", () => {
+  const base = { title: "x", aspect: "9:16", clips: [] }
+  assert.equal(films.validateFilm({ ...base, styleId: "cinematic" }).value.styleId, "cinematic")
+  assert.equal(films.validateFilm({ ...base, styleId: "bogus" }).value.styleId, null)
+  assert.equal(films.validateFilm({ ...base, styleId: 42 }).value.styleId, null)
+})
+
+test("the film flow makes frames before videos, in film order", () => {
+  const clip = (n, frame, video) => ({ ...films.emptyClip(ID(n)), scene: "s", frameUrl: frame, videoUrl: video })
+  const film = { clips: [clip(1, IMG(1), "https://media.example.com/a.mp4"), clip(2, IMG(2), null), clip(3, null, null)] }
+  assert.deepEqual(films.nextFlowStep(film), { index: 1, kind: "video" })
+  assert.equal(films.flowStepsLeft(film), 3)
+  assert.equal(films.nextFlowStep({ clips: [clip(1, IMG(1), "x")] }), null)
+  assert.deepEqual(films.nextFlowStep({ clips: [clip(1, null, null)] }), { index: 0, kind: "frame" })
+})
+
+test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
+  const portrait = cast.basePlane({ ...maya, images: [] }, { aspectRatio: "3:4", imageSize: "1K" })
+  const fresh = local.localJobFor(portrait, { surface: "image", aspect: "3:4", quality: "fast" })
+  assert.equal(fresh.workflow, "z-image")
+  assert.equal(fresh.imageUrl, null)
+  assert.deepEqual([fresh.width, fresh.height], [896, 1152])
+
+  const shot = cast.shotPlane({ character: maya, look: null, location: { ...maya, id: ID(2), kind: "location", images: [{ url: IMG("roof"), label: "" }] }, products: [], scene: "Rooftop" }, { aspectRatio: "9:16", imageSize: "1K" })
+  const edit = local.localJobFor(shot, { surface: "image", aspect: "9:16", quality: "best" })
+  assert.equal(edit.workflow, "qwen-edit")
+  assert.equal(edit.imageUrl, IMG("face"), "the identity image goes in")
+  assert.equal(edit.droppedReferences, 1)
+
+  const move = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "", { duration: 15 })
+  const clip = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "best" })
+  assert.equal(clip.workflow, "wan22-i2v")
+  assert.equal(clip.frames, 121, "capped at Wan's 121 frames")
+  assert.deepEqual([clip.width, clip.height], [1280, 704])
+  assert.equal(local.localJobFor(move, { surface: "video", aspect: "9:16", quality: "fast" }).frames % 4, 1)
+})
+
+test("Your PC refuses prompts that suggest minors", () => {
+  const plane = cast.basePlane({ ...maya, images: [], description: "a 15 year old girl" }, { aspectRatio: "3:4", imageSize: "1K" })
+  assert.ok("error" in local.localJobFor(plane, { surface: "image", aspect: "3:4", quality: "fast" }))
+})
+
+test("Your PC workflows build from the bundled templates, without Artifix-only nodes", () => {
+  const jobs = [
+    local.localJobFor(cast.basePlane({ ...maya, images: [] }, { aspectRatio: "1:1", imageSize: "1K" }), { surface: "image", aspect: "1:1", quality: "fast" }),
+    local.localJobFor(cast.basePlane(maya, { aspectRatio: "1:1", imageSize: "1K" }), { surface: "image", aspect: "1:1", quality: "best" }),
+    local.localJobFor(cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "walks", { duration: 5 }), { surface: "video", aspect: "9:16", quality: "fast" }),
+  ]
+  for (const job of jobs) {
+    const workflow = local.localWorkflow(job, job.imageUrl ? "artifix/in.png" : null, 7, "job-1")
+    const text = JSON.stringify(workflow)
+    assert.doesNotMatch(text, /\{\{\w+\}\}/, `${job.workflow}: every placeholder filled`)
+    assert.doesNotMatch(text, /ArtifixUpscaleFrames/, `${job.workflow}: no 1080p node`)
+    if (job.imageUrl) assert.match(text, /artifix\/in\.png/)
+  }
+  const fast = JSON.stringify(local.localWorkflow(jobs[0], null, 7, "j"))
+  assert.match(fast, /"steps":12/)
+})
+
+test("engine addresses: http(s) only, no credentials or queries", () => {
+  assert.equal(local.normalizeEngineUrl("127.0.0.1:8188/"), "http://127.0.0.1:8188")
+  assert.equal(local.normalizeEngineUrl(" http://192.168.1.20:8188 "), "http://192.168.1.20:8188")
+  assert.equal(local.normalizeEngineUrl("ftp://x"), null)
+  assert.equal(local.normalizeEngineUrl("http://u:p@127.0.0.1:8188"), null)
+  assert.equal(local.normalizeEngineUrl("http://127.0.0.1:8188/?a=1"), null)
+  assert.equal(local.normalizeEngineUrl("javascript:alert(1)"), null)
+})
