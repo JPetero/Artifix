@@ -360,6 +360,12 @@ export const generationSchema = z.object({
   isPublic: z.boolean(),
   publishedAt: z.date().optional(),
   presetId: id.optional(),
+  /**
+   * The personal API key that started the run through the MCP endpoint
+   * (decision 13.73); absent for runs made on the website. Its monthly cap
+   * sums the cost of these runs.
+   */
+  apiKeyId: uuidV4.optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
   finishedAt: z.date().optional(),
@@ -637,6 +643,29 @@ export const linkPageSchema = z.object({
 })
 
 export type LinkPageDocument = z.infer<typeof linkPageSchema>
+
+// api_keys (decision 13.73) ---------------------------------------------------
+
+/**
+ * A personal API key for the MCP endpoint. Only the SHA-256 `hash` of the
+ * key is stored (unique), with its visible `prefix` (`afx_` + 8
+ * characters). `monthlyCreditCap` (null: none) caps the credits the key's
+ * generations may cost per calendar month (UTC). A revoked key
+ * (`revokedAt`) is refused and stays listed for the owner's records.
+ */
+export const apiKeySchema = z.object({
+  _id: uuidV4,
+  userId: id,
+  name: z.string().trim().min(1).max(40),
+  prefix: z.string().regex(/^afx_[A-Za-z0-9_-]{8}$/),
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  monthlyCreditCap: z.int().min(1).max(1_000_000).nullable(),
+  createdAt: z.date(),
+  lastUsedAt: z.date().nullable(),
+  revokedAt: z.date().nullable(),
+})
+
+export type ApiKeyDocument = z.infer<typeof apiKeySchema>
 
 // model_pricing (decision 13.13) ---------------------------------------------
 

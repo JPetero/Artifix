@@ -65,6 +65,24 @@ export const USER_RATE_LIMITS = {
   lookup: { scope: "lookup:user", limit: 60, windowMs: MINUTE },
 } as const satisfies Record<string, RateLimitRule>
 
+/**
+ * Personal API keys and the MCP endpoint (decision 13.73):
+ *
+ * - mcpRequest: MCP requests per key and minute (every POST, keyed by the
+ *   key id). A generate also counts against USER_RATE_LIMITS.submit, like
+ *   the website's Generate;
+ * - mcpAuthFailure: requests with a well-formed but unknown or revoked key,
+ *   per client IP and minute;
+ * - keyCreate / keyWrite: key creation per user and hour; revoke and cap
+ *   changes per user and minute.
+ */
+export const API_KEY_RATE_LIMITS = {
+  mcpRequest: { scope: "mcp:request", limit: 120, windowMs: MINUTE },
+  mcpAuthFailure: { scope: "mcp:auth-failure", limit: 30, windowMs: MINUTE },
+  keyCreate: { scope: "api-keys:create", limit: 10, windowMs: HOUR },
+  keyWrite: { scope: "api-keys:write", limit: 30, windowMs: MINUTE },
+} as const satisfies Record<string, RateLimitRule>
+
 /** Mail providers that ignore dots in the local part. */
 const DOTLESS_DOMAINS = new Set(["gmail.com", "googlemail.com"])
 

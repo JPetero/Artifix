@@ -5,6 +5,7 @@ import Link from "next/link"
 import {
   CreditCard,
   FolderOpen,
+  KeyRound,
   Link2,
   LogOut,
   ShieldCheck,
@@ -62,6 +63,7 @@ export const ACCOUNT_LINK_ICONS: Record<AccountLinkId, typeof FolderOpen> = {
   "link-pages": Link2,
   account: UserRound,
   billing: CreditCard,
+  "api-keys": KeyRound,
 }
 
 /** The credit balance pill with ✦ (decision 6.8), linking to /account. */

@@ -2,13 +2,19 @@ import "server-only"
 
 import { randomUUID } from "node:crypto"
 
-import { ObjectId } from "mongodb"
+import { ObjectId, type ClientSession } from "mongodb"
 import { z } from "zod"
 
 import { ROLE_KIND } from "@/generation/catalog/media-inputs"
 import { isProviderId, platformOf } from "@/generation/catalog/platforms"
 import type { GenerationPlane, MediaItem } from "@/generation/catalog/types"
 import { resolvePlane, type ResolvedPlane } from "@/generation/to-platform"
+import { keySpentThisMonth } from "@/lib/api-keys/read"
+import {
+  API_KEY_CAP_CODE,
+  capReachedMessage,
+  checkMonthlyCap,
+} from "@/lib/api-keys/rules"
 import { BILLING_ERROR_CODES, BILLING_MESSAGES } from "@/lib/billing/errors"
 import { getBalance, LedgerError } from "@/lib/billing/ledger"
 import { getCollections } from "@/lib/db/collections"
@@ -137,11 +143,24 @@ export type SubmitDeps = {
   awaitProvider?: boolean
 }
 
+/**
+ * Where a submit came from, set by server code only (never by the browser):
+ * a run started through the MCP endpoint carries its personal API key
+ * (decision 13.73). The key's id is stored on the generation, and a key
+ * with a monthly credit cap refuses a run whose price would exceed what is
+ * left of the cap this month (checked again inside the submit transaction,
+ * under the user lock, so parallel runs cannot overshoot it).
+ */
+export type SubmitVia = {
+  apiKey?: { id: string; monthlyCreditCap: number | null }
+}
+
 export async function submitForUser(
   userId: string,
   plane: unknown,
   options: unknown,
-  deps: SubmitDeps = {}
+  deps: SubmitDeps = {},
+  via: SubmitVia = {}
 ): Promise<SubmittedGeneration> {
   const input = planeSchema.safeParse(plane)
   const opts = submitOptionsSchema.safeParse(options)
@@ -235,6 +254,8 @@ export async function submitForUser(
     })
   // Fail fast, before Higgsfield sees anything; the transaction re-checks.
   if (cost > 0) await requireCredits(userId, cost)
+  const apiKey = via.apiKey
+  if (apiKey) await requireWithinKeyCap(generations, userId, apiKey, cost)
 
   let client: HiggsfieldClient | null = null
   if (!provider)
@@ -286,6 +307,7 @@ export async function submitForUser(
       ? { reservedCredits: listCost, tokenReserve: price.reserve }
       : {}),
     ...(presetId ? { presetId } : {}),
+    ...(apiKey ? { apiKeyId: apiKey.id } : {}),
     outputs: [],
     isPublic: false,
     submission: {
@@ -335,6 +357,8 @@ export async function submitForUser(
         { session }
       )
       if (inFlight >= globalCap) throw new UserError(GENERATION_MESSAGES.busy)
+      if (apiKey)
+        await requireWithinKeyCap(generations, userId, apiKey, cost, session)
       await generations.insertOne(doc, { session })
       await debitGeneration(session, userId, doc._id, cost)
     })
@@ -406,6 +430,30 @@ async function insufficientCredits(
     code: BILLING_ERROR_CODES.INSUFFICIENT_CREDITS,
     details: { cost, balance, needed: Math.max(0, cost - balance) },
   })
+}
+
+/**
+ * Refuses a run that would take an API key past its monthly credit cap
+ * (decision 13.73). No cap, or a free run: nothing to check.
+ */
+async function requireWithinKeyCap(
+  generations: Awaited<ReturnType<typeof getCollections>>["generations"],
+  userId: string,
+  apiKey: NonNullable<SubmitVia["apiKey"]>,
+  cost: number,
+  session?: ClientSession
+): Promise<void> {
+  const cap = apiKey.monthlyCreditCap
+  if (cap === null || cost <= 0) return
+  const spent = await keySpentThisMonth(generations, userId, apiKey.id, {
+    ...(session ? { session } : {}),
+  })
+  const check = checkMonthlyCap(cap, spent, cost)
+  if (!check.ok)
+    throw new UserError(capReachedMessage(cap, check.remaining), {
+      code: API_KEY_CAP_CODE,
+      details: { cost, cap, remaining: check.remaining },
+    })
 }
 
 /** Refuses a run the balance cannot cover, before any platform call. */

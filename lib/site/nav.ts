@@ -129,6 +129,8 @@ export const ACCOUNT_LINKS = [
   { id: "link-pages", label: "Link pages", href: "/link-pages" },
   { id: "account", label: "Account", href: "/account" },
   { id: "billing", label: "Billing", href: "/account/billing" },
+  // Personal API keys for the MCP server (decision 13.73).
+  { id: "api-keys", label: "API keys", href: "/account/api-keys" },
 ] as const
 
 export type AccountLinkId = (typeof ACCOUNT_LINKS)[number]["id"]
@@ -171,6 +173,8 @@ export function footerColumns(supportEmail: string): FooterColumn[] {
       links: [
         { kind: "link", label: "Explore", href: "/" },
         { kind: "link", label: "Help & support", href: "/support" },
+        // The MCP setup guide (decision 13.73).
+        { kind: "link", label: "AI assistants (MCP)", href: "/developers" },
         { kind: "mail", label: "Support", address: supportEmail },
       ],
     },

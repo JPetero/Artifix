@@ -356,6 +356,20 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     name: "admin_recent",
     key: { createdAt: -1, _id: -1 },
   },
+  // Personal API keys (decision 13.73): the MCP endpoint finds a key by the
+  // SHA-256 of the presented key (one key per hash), and the API keys page
+  // lists a user's keys newest first.
+  {
+    collection: COLLECTION_NAMES.apiKeys,
+    name: "hash_unique",
+    key: { hash: 1 },
+    unique: true,
+  },
+  {
+    collection: COLLECTION_NAMES.apiKeys,
+    name: "user_recent",
+    key: { userId: 1, createdAt: -1 },
+  },
 ]
 
 /** Thrown when an index with our name or key exists with different options. */

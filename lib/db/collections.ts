@@ -6,6 +6,7 @@ import { getDb } from "./mongo"
 import { COLLECTION_NAMES } from "./names"
 import type {
   AffiliateAccountDocument,
+  ApiKeyDocument,
   AffiliateCodeDocument,
   AffiliateEarningDocument,
   AffiliateReferralDocument,
@@ -54,6 +55,7 @@ export type Collections = {
   payoutRequests: Collection<PayoutRequestDocument>
   siteMedia: Collection<SiteMediaDocument>
   linkPages: Collection<LinkPageDocument>
+  apiKeys: Collection<ApiKeyDocument>
 }
 
 /** Typed handles on the shared client; connects on first use. */
@@ -104,5 +106,6 @@ export async function getCollections(): Promise<Collections> {
     ),
     siteMedia: db.collection<SiteMediaDocument>(COLLECTION_NAMES.siteMedia),
     linkPages: db.collection<LinkPageDocument>(COLLECTION_NAMES.linkPages),
+    apiKeys: db.collection<ApiKeyDocument>(COLLECTION_NAMES.apiKeys),
   }
 }

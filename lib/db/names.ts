@@ -31,6 +31,8 @@ export const COLLECTION_NAMES = {
   // verification state per session (keyed by the session token's hash).
   twoFactor: "two_factor",
   sessionTwoFactor: "session_two_factor",
+  // Personal API keys for the MCP endpoint (decision 13.73): hashes only.
+  apiKeys: "api_keys",
   accounts: "accounts",
   sessions: "sessions",
   verificationTokens: "verification_tokens",

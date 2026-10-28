@@ -106,13 +106,14 @@ test("footer: Product, Company and Legal columns with our links only", () => {
     ["Image", "Video", "Audio", "Effects", "Studios", "Community", "Pricing"]
   )
   assert.ok(columns[1].links.some((l) => l.kind === "mail" && l.address === "support@artifix.ai"))
+  assert.ok(columns[1].links.some((l) => l.kind === "link" && l.href === "/developers"))
   assert.deepEqual(
     columns[2].links.map((l) => (l.kind === "link" ? l.href : l.kind)),
     ["/legal/terms", "/legal/privacy", "/legal/acceptable-use", "cookie-settings"]
   )
   assert.deepEqual(
     nav.ACCOUNT_LINKS.map((l) => l.href),
-    ["/assets", "/link-pages", "/account", "/account/billing"]
+    ["/assets", "/link-pages", "/account", "/account/billing", "/account/api-keys"]
   )
 })
 
