@@ -28,7 +28,7 @@ const ORIGIN = "http://localhost:3000";
 const request = (path, cookie) => new NextRequest(new URL(path, ORIGIN), { headers: cookie ? { cookie } : {} });
 
 test("signed-out visitors of /assets, /account and /admin go to /login with a callbackUrl", () => {
-  for (const path of ["/assets", "/assets/videos?page=2", "/account", "/account/billing", "/admin", "/admin/users", "/link-pages", "/link-pages/abc", "/cast", "/cast/abc"]) {
+  for (const path of ["/assets", "/assets/videos?page=2", "/account", "/account/billing", "/admin", "/admin/users", "/link-pages", "/link-pages/abc", "/cast", "/cast/abc", "/films", "/films/abc"]) {
     const response = proxy(request(path));
     assert.equal(response.status, 307, path);
     const location = new URL(response.headers.get("location"));

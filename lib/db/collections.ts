@@ -12,6 +12,7 @@ import type {
   AffiliateReferralDocument,
   BillingPaymentDocument,
   CastMemberDocument,
+  FilmDocument,
   CreditLedgerEntry,
   GenerationDocument,
   HfWebhookEventDocument,
@@ -58,6 +59,7 @@ export type Collections = {
   linkPages: Collection<LinkPageDocument>
   apiKeys: Collection<ApiKeyDocument>
   castMembers: Collection<CastMemberDocument>
+  films: Collection<FilmDocument>
 }
 
 /** Typed handles on the shared client; connects on first use. */
@@ -112,5 +114,6 @@ export async function getCollections(): Promise<Collections> {
     castMembers: db.collection<CastMemberDocument>(
       COLLECTION_NAMES.castMembers
     ),
+    films: db.collection<FilmDocument>(COLLECTION_NAMES.films),
   }
 }

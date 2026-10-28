@@ -4,6 +4,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { EmptyState, FOCUS, Panel } from "@/components/admin/admin-ui"
+import { CastTabs } from "@/components/cast/cast-tabs"
 import { CreateCastForm } from "@/components/cast/create-cast-form"
 import {
   CAST_KIND_LABELS,
@@ -37,7 +38,8 @@ export default async function CastPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 py-6 md:py-10">
-      <header className="flex flex-col gap-1">
+      <header className="flex flex-col gap-3">
+        <CastTabs active="cast" />
         <h1 className="font-heading text-[28px] leading-8 font-bold tracking-[-0.03em] uppercase md:text-[36px] md:leading-10">
           Cast
         </h1>

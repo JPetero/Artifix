@@ -80,6 +80,7 @@ test("active matching: exact home, prefixes below, query and trailing slash igno
     ["/studios", "studios"],
     ["/studios/recast", "studios"],
     ["/cast/1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c11", "cast"],
+    ["/films", "cast"],
     ["/community", "community"],
     ["/g/1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c11", "community"],
     ["/pricing", "pricing"],

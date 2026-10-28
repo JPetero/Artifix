@@ -13,6 +13,7 @@ export const PROTECTED_PREFIXES = [
   "/admin",
   "/link-pages",
   "/cast",
+  "/films",
 ] as const
 
 export function isProtectedPath(pathname: string): boolean {

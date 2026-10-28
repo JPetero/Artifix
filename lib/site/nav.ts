@@ -85,9 +85,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: "cast",
     label: "Cast",
     href: "/cast",
-    match: ["/cast"],
-    description:
-      "Characters, outfits, places and products that stay consistent",
+    // The Video Studio (decision 13.76) lives under the Cast item.
+    match: ["/cast", "/films"],
+    description: "Characters, places and products, and films made with them",
   },
   {
     id: "community",

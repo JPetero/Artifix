@@ -19,6 +19,15 @@ import {
   MAX_LOOKS,
   NAME_MAX as CAST_NAME_MAX,
 } from "../cast/limits"
+import {
+  CLIP_PROMPT_MAX,
+  FILM_ASPECTS,
+  MAX_CLIP_PRODUCTS,
+  MAX_CLIPS,
+  MAX_DURATION,
+  MIN_DURATION,
+  TITLE_MAX as FILM_TITLE_MAX,
+} from "../films/limits"
 
 /**
  * Document shapes for every collection in build brief §6. Validate with these
@@ -1159,3 +1168,38 @@ export const castMemberSchema = z.object({
 })
 
 export type CastMemberDocument = z.infer<typeof castMemberSchema>
+
+// films (decision 13.76) -------------------------------------------------------
+
+/**
+ * A Video Studio film: ordered clips, each a frame and a video made with the
+ * user's Cast. Cast ids point at the owner's own members (re-checked when
+ * saved); frame and video URLs are the owner's own outputs or uploads.
+ */
+export const filmSchema = z.object({
+  _id: uuidV4,
+  userId: id,
+  title: z.string().trim().min(1).max(FILM_TITLE_MAX),
+  aspect: z.enum(FILM_ASPECTS),
+  clips: z
+    .array(
+      z.object({
+        id: uuidV4,
+        scene: z.string().max(CLIP_PROMPT_MAX),
+        motion: z.string().max(CLIP_PROMPT_MAX),
+        duration: z.number().int().min(MIN_DURATION).max(MAX_DURATION),
+        characterId: uuidV4.nullable(),
+        lookId: uuidV4.nullable(),
+        locationId: uuidV4.nullable(),
+        productIds: z.array(uuidV4).max(MAX_CLIP_PRODUCTS),
+        continueFromPrevious: z.boolean(),
+        frameUrl: mediaUrlSchema.nullable(),
+        videoUrl: mediaUrlSchema.nullable(),
+      })
+    )
+    .max(MAX_CLIPS),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+
+export type FilmDocument = z.infer<typeof filmSchema>

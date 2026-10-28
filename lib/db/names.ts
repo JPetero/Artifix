@@ -35,6 +35,8 @@ export const COLLECTION_NAMES = {
   apiKeys: "api_keys",
   // The Cast library (decision 13.75): characters, outfits, locations, products.
   castMembers: "cast_members",
+  // Video Studio films (decision 13.76).
+  films: "films",
   accounts: "accounts",
   sessions: "sessions",
   verificationTokens: "verification_tokens",
