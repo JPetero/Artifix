@@ -65,6 +65,7 @@ import { finish, type StudioAsset, type StudioBuild } from "@/lib/studios/plane"
 import { runToLibraryItems } from "@/lib/studio/gallery-items"
 import type { RunRecord } from "@/lib/studio/history"
 
+import { FilmExport } from "./film-export"
 import { FilmPlayer } from "./film-player"
 
 const NONE = "none"
@@ -734,6 +735,12 @@ export function FilmEditor({
             aspect={film.aspect}
             musicUrl={film.musicUrl}
           />
+          <FilmExport
+            clips={playable}
+            aspect={film.aspect}
+            musicUrl={film.musicUrl}
+            title={film.title}
+          />
           <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
             <span className="text-sm font-semibold">Make the whole film</span>
             <p className="text-xs text-muted-foreground">
@@ -770,9 +777,6 @@ export function FilmEditor({
               </p>
             ) : null}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Each clip downloads from its card in the results or your library.
-          </p>
         </aside>
       </div>
 

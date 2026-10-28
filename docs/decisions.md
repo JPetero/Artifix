@@ -2914,3 +2914,12 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Security:** ComfyUI must allow exactly this site: the installer's launcher now adds `--enable-cors-header <SiteOrigin>` (default `https://artifix-studio.vercel.app`, an https origin only; never `*`, which would let any website drive the PC). Addresses are http(s) without credentials or queries. Nothing about the user's PC reaches our servers except the uploaded result.
 - **Not built (needs the owner):** the Artifix-run GPU cloud (open models on rented GPUs, cheaper credits): it needs a GPU provider account, a server address and a price table; the same 13.41 workflows and this mapping will drive it from the server. Unverified: a real run against ComfyUI from the deployed site (Chrome's local-network access prompt, the CORS flag on ComfyUI 0.42), and Qwen Edit's single-reference identity quality versus Nano Banana's ten.
 - **Status:** Built; mapping, workflow building and address rules tested in `tests/engines.test.mjs`.
+
+### 13.82 One-file film export in the browser
+
+- **Owner's ask (2026-10-28):** "continue with your work" after merging 13.78–13.81; the open item from 13.79 was a one-file film.
+- **What:** "Export film" on `/films/[id]` (`components/films/film-export.tsx`, helpers in `lib/films/export.ts`). The finished clips play in order into a canvas (720p class by aspect: 1280×720, 720×1280, 960×960; each frame letterboxed, never stretched), each clip's narration and the music (35 %, as in the preview) mix through Web Audio, and `MediaRecorder` records canvas + mix. MP4 where the browser records it (Chrome, Edge, Safari), else WebM. The result downloads, and an MP4 can be saved to the library through the normal signed upload (the upload contract accepts `video/mp4` only, ≤ 200 MB). Cancel stops it.
+- **Why in the browser:** joining clips on the server needs ffmpeg, which the deployed site does not have; recording in the browser costs nothing, needs no GPU, and works on the same low-power machines as the rest.
+- **Trade-offs:** it takes as long as the film plays and the tab must stay open; quality is the recording bitrate (6 Mb/s), not a lossless join.
+- **Verified:** Chromium (the container's Playwright build) recorded two 2 s test clips plus a narration line into one 4.1 s 720×1280 file with video and audio (that build has no H.264 encoder, so it wrote VP9/Opus in MP4; regular Chrome picks `avc1`). Helpers tested in `tests/film-export.test.mjs`.
+- **Status:** Built.
