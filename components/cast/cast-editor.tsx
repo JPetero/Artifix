@@ -18,11 +18,12 @@ import {
 } from "@/components/studios/controls"
 import {
   EngineGenerate,
+  EngineRunsOn,
   LocalResults,
 } from "@/components/engines/engine-generate"
 import { EnginePanel } from "@/components/engines/engine-panel"
 import { useEngine, type Engine } from "@/components/engines/use-engine"
-import { RunsOn, StudioFrame } from "@/components/studios/studio-frame"
+import { StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
 import { deleteCastMember, updateCastMember } from "@/lib/cast/actions"
@@ -437,8 +438,10 @@ export function CastEditor({
               setBase((current) => ({ ...current, imageSize }))
             }
           />
-          <RunsOn
+          <EngineRunsOn
+            engine={engine}
             model={CAST_IMAGE_MODEL}
+            surface="image"
             detail={
               member.images.length
                 ? "your images go in as references"
@@ -593,7 +596,12 @@ export function CastEditor({
                 setShot((current) => ({ ...current, styleId }))
               }
             />
-            <RunsOn model={CAST_IMAGE_MODEL} detail="up to 10 references" />
+            <EngineRunsOn
+              engine={engine}
+              model={CAST_IMAGE_MODEL}
+              surface="image"
+              detail="up to 10 references"
+            />
             <EngineGenerate
               runner={runner}
               engine={engine}
@@ -642,7 +650,11 @@ export function CastEditor({
                 setMove((current) => ({ ...current, duration }))
               }
             />
-            <RunsOn model={CAST_VIDEO_MODEL} />
+            <EngineRunsOn
+              engine={engine}
+              model={CAST_VIDEO_MODEL}
+              surface="video"
+            />
             <EngineGenerate
               runner={runner}
               engine={engine}

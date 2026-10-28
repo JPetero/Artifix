@@ -27,11 +27,12 @@ import {
 } from "@/components/studios/controls"
 import {
   EngineGenerate,
+  EngineRunsOn,
   LocalResults,
 } from "@/components/engines/engine-generate"
 import { EnginePanel } from "@/components/engines/engine-panel"
 import { useEngine, type Engine } from "@/components/engines/use-engine"
-import { RunsOn, StudioFrame } from "@/components/studios/studio-frame"
+import { StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
 import type { CastMember } from "@/lib/cast/model"
@@ -627,7 +628,11 @@ export function FilmEditor({
                       }
                       extra={results}
                     />
-                    <RunsOn model={CAST_IMAGE_MODEL} />
+                    <EngineRunsOn
+                      engine={engine}
+                      model={CAST_IMAGE_MODEL}
+                      surface="image"
+                    />
                     <EngineGenerate
                       runner={runner}
                       engine={engine}
@@ -673,7 +678,11 @@ export function FilmEditor({
                         editClip(clip.id, (c) => ({ ...c, duration }))
                       }
                     />
-                    <RunsOn model={CAST_VIDEO_MODEL} />
+                    <EngineRunsOn
+                      engine={engine}
+                      model={CAST_VIDEO_MODEL}
+                      surface="video"
+                    />
                     <EngineGenerate
                       runner={runner}
                       engine={engine}
