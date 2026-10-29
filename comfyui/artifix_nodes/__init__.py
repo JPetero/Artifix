@@ -84,6 +84,18 @@ class ArtifixUpscaleFrames:
 NODE_CLASS_MAPPINGS = {"ArtifixUpscaleFrames": ArtifixUpscaleFrames}
 NODE_DISPLAY_NAME_MAPPINGS = {"ArtifixUpscaleFrames": "Artifix: Upscale frames to long side"}
 
+try:  # Face repair (decision 13.91) needs OpenCV; the other nodes do not.
+    from .face_fix import ArtifixFaceCrops, ArtifixFacePaste
+
+    NODE_CLASS_MAPPINGS.update(
+        {"ArtifixFaceCrops": ArtifixFaceCrops, "ArtifixFacePaste": ArtifixFacePaste}
+    )
+    NODE_DISPLAY_NAME_MAPPINGS.update(
+        {"ArtifixFaceCrops": "Artifix: Crop faces", "ArtifixFacePaste": "Artifix: Paste faces"}
+    )
+except Exception as error:  # pragma: no cover - only without OpenCV
+    print(f"[artifix] face repair nodes not loaded: {error}")
+
 try:  # The route needs ComfyUI's server; the nodes work without it.
     import folder_paths
     from aiohttp import web

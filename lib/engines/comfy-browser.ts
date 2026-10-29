@@ -3,13 +3,25 @@
 import {
   historyFailed,
   historyFiles,
+  type ComfyFile,
   type ComfyHistoryEntry,
   type SystemStats,
 } from "@/lib/local-gpu/comfy-client"
-import { hdReady, smoothInputs } from "@/lib/local-gpu/workflows"
+import {
+  FACE_FIX_NODES,
+  hdReady,
+  smoothInputs,
+  type ApiWorkflow,
+} from "@/lib/local-gpu/workflows"
 
 import { explainEngineFailure } from "./diagnose"
-import { localWorkflow, type LocalJob } from "./local-plan"
+import {
+  finishWorkflow,
+  localWorkflow,
+  picksBest,
+  type LocalJob,
+} from "./local-plan"
+import { bestIndex, imageScore } from "./pick-best"
 
 /**
  * The "Your PC" engine's browser side (decision 13.81): Artifix's page
@@ -109,7 +121,11 @@ async function finishingPasses(
     Record<string, { input?: { required?: Record<string, unknown> } }>
   >(base, "/object_info", { signal }).catch(() => null)
   if (!info) return {}
-  if (job.output === "image") return { hd: hdReady(info) }
+  if (job.output === "image")
+    return {
+      hd: hdReady(info),
+      faceFix: FACE_FIX_NODES.every((node) => info[node]),
+    }
   return { hd: hdReady(info), smooth: smoothInputs(info) ?? undefined }
 }
 
@@ -146,13 +162,89 @@ export async function runLocalJob(
       ? `${uploaded.subfolder}/${uploaded.name}`
       : uploaded.name
   }
-  const workflow = localWorkflow(
-    job,
-    image,
-    1 + Math.floor(Math.random() * 1_000_000),
+  const seed = 1 + Math.floor(Math.random() * 1_000_000)
+  const passes = await finishingPasses(base, job, signal)
+  // Best images (13.91): four candidates in one batch, the sharpest is
+  // picked here, then only it gets the detail pass and SeedVR2.
+  if (picksBest(job) && passes.hd) {
+    const candidates = await submitAndWait(
+      base,
+      localWorkflow(job, image, seed, jobId, { candidates: BEST_OF }),
+      jobId,
+      job.output,
+      { signal, onProgress }
+    )
+    const blobs = await Promise.all(
+      candidates.map((f) => download(base, f, signal))
+    )
+    const scores = await Promise.all(blobs.map((b) => blobScore(b)))
+    onProgress?.("uploading")
+    const picked = await upload(base, blobs[bestIndex(scores)]!, `${jobId}-best`, signal)
+    const [final] = await submitAndWait(
+      base,
+      finishWorkflow(job, picked, seed, `${jobId}-hd`, passes.faceFix),
+      jobId,
+      job.output,
+      { signal, onProgress }
+    )
+    return toFile(await download(base, final!, signal), final!.filename, job)
+  }
+  const [file] = await submitAndWait(
+    base,
+    localWorkflow(job, image, seed, jobId, passes),
     jobId,
-    await finishingPasses(base, job, signal)
+    job.output,
+    { signal, onProgress }
   )
+  return toFile(await download(base, file!, signal), file!.filename, job)
+}
+
+const BEST_OF = 4
+
+/** Fine-detail score of an image blob, read through a canvas. */
+async function blobScore(blob: Blob): Promise<number> {
+  const bitmap = await createImageBitmap(blob)
+  // Scored at a fixed small width: fast, and fair across sizes.
+  const width = 512
+  const height = Math.max(1, Math.round((bitmap.height / bitmap.width) * width))
+  const canvas = new OffscreenCanvas(width, height)
+  const context = canvas.getContext("2d")
+  if (!context) return 0
+  context.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+  return imageScore(context.getImageData(0, 0, width, height).data, width, height)
+}
+
+async function upload(
+  base: string,
+  blob: Blob,
+  name: string,
+  signal?: AbortSignal
+): Promise<string> {
+  const form = new FormData()
+  form.append("image", blob, `${name}.png`)
+  form.append("type", "input")
+  form.append("subfolder", "artifix")
+  form.append("overwrite", "true")
+  const uploaded = await json<{ name: string; subfolder?: string }>(
+    base,
+    "/upload/image",
+    { method: "POST", body: form, signal }
+  )
+  return uploaded.subfolder
+    ? `${uploaded.subfolder}/${uploaded.name}`
+    : uploaded.name
+}
+
+/** Queues a workflow and waits for its output files (images or video). */
+async function submitAndWait(
+  base: string,
+  workflow: ApiWorkflow,
+  jobId: string,
+  output: LocalJob["output"],
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<ComfyFile[]> {
+  const { signal, onProgress } = options
   onProgress?.("queued")
   const queued = await json<{ prompt_id?: string; error?: unknown }>(
     base,
@@ -197,34 +289,45 @@ export async function runLocalJob(
         throw new Error(
           `Your PC could not finish it. ${explainEngineFailure(failed)}`
         )
-      const file = historyFiles(entry).find((f) =>
-        job.output === "video"
+      const files = historyFiles(entry).filter((f) =>
+        output === "video"
           ? /\.(mp4|webm|mov)$/i.test(f.filename)
           : /\.(png|jpe?g|webp)$/i.test(f.filename)
       )
-      if (!file) {
+      if (!files.length) {
         if (entry.status?.completed)
           throw new Error("The job finished without a file.")
         continue
       }
       onProgress?.("downloading")
-      const query = new URLSearchParams({
-        filename: file.filename,
-        subfolder: file.subfolder ?? "",
-        type: file.type ?? "output",
-      })
-      const view = await call(base, `/view?${query}`, { signal }, 300_000)
-      if (!view.ok) throw new Error("Could not download the result.")
-      const blob = await view.blob()
-      const type =
-        blob.type && blob.type !== "application/octet-stream"
-          ? blob.type
-          : job.output === "video"
-            ? "video/mp4"
-            : "image/png"
-      return new File([blob], file.filename, { type })
+      return files
     }
   } finally {
     signal?.removeEventListener("abort", interrupt)
   }
+}
+
+async function download(
+  base: string,
+  file: ComfyFile,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const query = new URLSearchParams({
+    filename: file.filename,
+    subfolder: file.subfolder ?? "",
+    type: file.type ?? "output",
+  })
+  const view = await call(base, `/view?${query}`, { signal }, 300_000)
+  if (!view.ok) throw new Error("Could not download the result.")
+  return view.blob()
+}
+
+function toFile(blob: Blob, name: string, job: LocalJob): File {
+  const type =
+    blob.type && blob.type !== "application/octet-stream"
+      ? blob.type
+      : job.output === "video"
+        ? "video/mp4"
+        : "image/png"
+  return new File([blob], name, { type })
 }

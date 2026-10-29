@@ -147,3 +147,47 @@ test("prompt tuning: drops SD weights and tag spam, steadies Wan's camera (13.86
   assert.equal(t.tunePrompt("Slow dolly in on her face", "wan-video"), "Slow dolly in on her face")
   assert.equal(t.tunePrompt("best quality", "edit"), "best quality")
 })
+
+test("photo prompt enhancer, best-of picking and text routing (13.91)", async () => {
+  const t = await import("../lib/engines/prompt-tune.ts")
+  const out = t.enhancePhotoPrompt("A chef plating a dessert in a restaurant kitchen")
+  assert.ok(out.startsWith("A chef plating a dessert in a restaurant kitchen."))
+  assert.match(out, /skin/)
+  assert.match(out, /background is in focus/)
+  assert.match(out, /true-to-life colors/)
+  // Asked-for blur and close-ups are respected.
+  assert.doesNotMatch(t.enhancePhotoPrompt("A fox, bokeh background"), /background is in focus/)
+  assert.match(t.enhancePhotoPrompt("Close-up portrait of a man"), /tack-sharp/)
+
+  const pick = await import("../lib/engines/pick-best.ts")
+  const flat = new Uint8ClampedArray(16 * 16 * 4).fill(128)
+  const sharp = flat.map((v, i) => ((Math.floor(i / 4) % 2) ? 200 : 60))
+  assert.ok(pick.imageScore(sharp, 16, 16) > pick.imageScore(flat, 16, 16))
+  assert.equal(pick.bestIndex([0.1, 0.5, 0.3]), 1)
+
+  const local = await import("../lib/engines/local-plan.ts")
+  assert.ok(local.WANTS_TEXT.test('A bakery with a sign that says "Pão Quente"'))
+  assert.ok(!local.WANTS_TEXT.test("A golden retriever in tall grass"))
+  const job = { workflow: "z-image", output: "image", prompt: "x", imageUrl: null, width: 896, height: 1152, frames: 1, fps: 24, quality: "best", droppedReferences: 0 }
+  const batch = local.localWorkflow(job, null, 1, "j", { candidates: 4 })
+  assert.equal(Object.values(batch).find((n) => n.inputs.batch_size !== undefined).inputs.batch_size, 4)
+  assert.equal(batch.dt, undefined)
+  const finish = local.finishWorkflow(job, "artifix/best.png", 1, "j")
+  assert.deepEqual(finish.dt_up.inputs.input, ["finish_in", 0])
+  assert.equal(finish.dt.inputs.denoise, 0.3)
+  assert.deepEqual(Object.values(finish).find((n) => n.class_type === "SaveImage").inputs.images, ["hd_post", 0])
+  assert.ok(local.picksBest(job))
+  assert.ok(!local.picksBest({ ...job, workflow: "qwen-image" }))
+})
+
+test("face repair (13.91): our own nodes between the render and the detail pass", async () => {
+  const local = await import("../lib/engines/local-plan.ts")
+  const job = { workflow: "z-image", output: "image", prompt: "x", imageUrl: null, width: 896, height: 1152, frames: 1, fps: 24, quality: "best", droppedReferences: 0 }
+  const g = local.finishWorkflow(job, "artifix/best.png", 1, "j", true)
+  assert.deepEqual(g.ff_crops.inputs.image, ["finish_in", 0])
+  assert.deepEqual(g.ff_paste.inputs.image, ["finish_in", 0])
+  assert.deepEqual(g.dt_up.inputs.input, ["ff_paste", 0])
+  assert.equal(g.ff.inputs.denoise, 0.35)
+  assert.equal(local.finishWorkflow(job, "a.png", 1, "j").ff_crops, undefined)
+  assert.equal(local.localWorkflow({ ...job, quality: "fast" }, null, 1, "j", { hd: true, faceFix: true }).ff_crops, undefined)
+})

@@ -1,7 +1,7 @@
 import type { GenerationPlane } from "@/generation/catalog"
 import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
 
-import { tunePrompt } from "./prompt-tune"
+import { enhancePhotoPrompt, tunePrompt } from "./prompt-tune"
 import {
   buildWorkflow,
   resolveParams,
@@ -104,10 +104,15 @@ export function localJobFor(
   }
   const references = plane.media.reference ?? []
   const [width, height] = IMAGE_SIZES[options.aspect] ?? IMAGE_SIZES["3:4"]!
+  // Words to be written in the picture go to Qwen-Image (13.91): Z-Image
+  // draws letter-like shapes, not text.
+  const text = !references.length && WANTS_TEXT.test(prompt)
   return {
-    workflow: references.length ? "qwen-edit" : "z-image",
+    workflow: references.length ? "qwen-edit" : text ? "qwen-image" : "z-image",
     output: "image",
-    prompt: tunePrompt(prompt, references.length ? "edit" : "natural-image"),
+    prompt: references.length
+      ? tunePrompt(prompt, "edit")
+      : enhancePhotoPrompt(prompt),
     imageUrl: references[0]?.url ?? null,
     width,
     height,
@@ -117,6 +122,10 @@ export function localJobFor(
     droppedReferences: Math.max(0, references.length - 1),
   }
 }
+
+/** A prompt asking for written words: quoted text, a sign, a label. */
+export const WANTS_TEXT =
+  /["“”][^"“”]{2,}["“”]|(sign|signage|label|logo|poster|headline|caption|lettering|typography|banner|menu board|neon text|that says|that reads|with the (word|words|text))/i
 
 /** Fewer steps on "fast": usable on modest GPUs and CPUs. */
 const FAST_STEPS: Partial<Record<WorkflowId, number>> = {
@@ -137,7 +146,12 @@ export function localWorkflow(
   image: string | null,
   seed: number,
   jobId: string,
-  extras: { hd?: boolean; smooth?: SmoothInputs } = {}
+  extras: {
+    hd?: boolean
+    smooth?: SmoothInputs
+    candidates?: number
+    faceFix?: boolean
+  } = {}
 ): ApiWorkflow {
   const params = resolveParams(job.workflow, {
     prompt: job.prompt,
@@ -152,7 +166,21 @@ export function localWorkflow(
       ? { steps: FAST_STEPS[job.workflow], refine: false }
       : {}),
     upscale1080: false,
-    ...(job.output === "video" ? extras : { hd: extras.hd }),
+    ...(job.output === "video"
+      ? { hd: extras.hd, smooth: extras.smooth }
+      : extras.candidates
+        ? { batch: extras.candidates }
+        : {
+            hd: extras.hd,
+            // The detail pass resamples with the job's model: Z-Image only;
+            // Qwen-Image's 20B model at 1.5x is too slow on 8 GB.
+            detail:
+              extras.hd && job.quality === "best" && job.workflow === "z-image",
+            faceFix:
+              extras.faceFix &&
+              job.quality === "best" &&
+              job.workflow === "z-image",
+          }),
     ...(image ? { image } : {}),
   })
   return buildWorkflow(job.workflow, params, jobId)
@@ -174,3 +202,37 @@ export function normalizeEngineUrl(value: string): string | null {
 }
 
 export const DEFAULT_ENGINE_URL = "http://127.0.0.1:8188"
+
+/**
+ * The finishing passes (decision 13.91) on an image already in ComfyUI's
+ * input folder, the best of the candidates: the detail pass, then SeedVR2.
+ * Built from the full job workflow with the detail pass fed by a
+ * LoadImage, so ComfyUI skips the first render (unused nodes never run).
+ */
+export function finishWorkflow(
+  job: LocalJob,
+  picked: string,
+  seed: number,
+  jobId: string,
+  faceFix = false
+): ApiWorkflow {
+  const workflow = localWorkflow(job, null, seed, jobId, { hd: true, faceFix })
+  const entry = workflow.ff_crops ?? workflow.dt_up ?? workflow.hd_resize
+  if (!entry) throw new Error("This workflow has no finishing passes.")
+  // Every link to the first render's decoded image now reads the picked one.
+  const [rendered] = (entry.inputs.image ?? entry.inputs.input) as [string, number]
+  workflow.finish_in = {
+    class_type: "LoadImage",
+    inputs: { image: picked },
+  }
+  for (const node of Object.values(workflow))
+    for (const [key, value] of Object.entries(node.inputs))
+      if (Array.isArray(value) && value[0] === rendered && value[1] === 0)
+        node.inputs[key] = ["finish_in", 0]
+  return workflow
+}
+
+/** Best-of-N candidates (13.91): Z-Image, whose batch of four fits 8 GB. */
+export function picksBest(job: LocalJob): boolean {
+  return job.output === "image" && job.workflow === "z-image"
+}

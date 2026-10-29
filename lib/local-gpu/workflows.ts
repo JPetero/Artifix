@@ -13,6 +13,7 @@ import wan22T2v from "./templates/wan22-t2v.json" with { type: "json" }
 import wan22I2v14b from "./templates/wan22-14b-i2v.json" with { type: "json" }
 import wan22T2v14b from "./templates/wan22-14b-t2v.json" with { type: "json" }
 import zImage from "./templates/z-image-t2i.json" with { type: "json" }
+import qwenImage from "./templates/qwen-image-t2i.json" with { type: "json" }
 import krea2 from "./templates/krea2-t2i.json" with { type: "json" }
 
 import { modelArchitecture, type Architecture } from "./lora-compat"
@@ -42,6 +43,7 @@ export type WorkflowId =
   | "z-image"
   | "krea2"
   | "qwen-edit"
+  | "qwen-image"
   | "wan22-14b-i2v"
   | "wan22-14b-i2v-lightning"
   | "wan22-14b-t2v"
@@ -79,6 +81,15 @@ export type WorkflowParams = {
    * place of the refine pass (13.89).
    */
   hd?: boolean
+  /**
+   * Detail pass (decision 13.91): the image redrawn at 1.5× in pixel space
+   * at a low denoise, before SeedVR2; images only.
+   */
+  detail?: boolean
+  /** Face repair (decision 13.91): each face redrawn at 1024 px; images only. */
+  faceFix?: boolean
+  /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
+  batch?: number
   /**
    * RIFE frame interpolation before the video is encoded (decision 13.69):
    * the "RIFE VFI" inputs read from /object_info by `smoothInputs`, without
@@ -241,7 +252,8 @@ const Z_IMAGE_DEFAULTS: Partial<WorkflowParams> = {
   cfg: 4,
   sampler: "res_multistep",
   scheduler: "simple",
-  negative: REALISM_NEGATIVE,
+  // The teal-and-orange grade Z-Image falls into without a color cue (13.91).
+  negative: `${REALISM_NEGATIVE}, teal and orange color grade, color cast, muddy shadows`,
   model: "z_image_bf16.safetensors",
 }
 
@@ -266,6 +278,22 @@ const QWEN_EDIT_DEFAULTS: Partial<WorkflowParams> = {
   scheduler: "simple",
   negative: "",
   model: "qwen_image_edit_2511_fp8mixed.safetensors",
+}
+
+/**
+ * Qwen-Image 2512 (decision 13.91) with lightx2v's 8-step Lightning LoRA,
+ * as their model card runs it: 8 steps at CFG 1, euler / simple, shift 3.1
+ * (Comfy-Org's qwen_image template). The model that draws legible text.
+ */
+const QWEN_IMAGE_DEFAULTS: Partial<WorkflowParams> = {
+  width: 928,
+  height: 1232,
+  steps: 8,
+  cfg: 1,
+  sampler: "euler",
+  scheduler: "simple",
+  negative: "",
+  model: "qwen_image_2512_fp8_e4m3fn.safetensors",
 }
 
 const WAN22_14B_DEFAULTS: Partial<WorkflowParams> = {
@@ -459,6 +487,21 @@ export const WORKFLOWS: Record<WorkflowId, WorkflowSpec> = {
     faceDetail: false,
     refine: false,
     defaults: QWEN_EDIT_DEFAULTS,
+  },
+  "qwen-image": {
+    id: "qwen-image",
+    label: "Qwen-Image 2512 Lightning (readable text, signs, labels)",
+    output: "image",
+    template: qwenImage as ApiWorkflow,
+    modelSource: "unets",
+    modelKey: "unet",
+    faceReference: false,
+    lora: { node: "1", clip: false },
+    architecture: { family: "qwen-image", default: "qwen-image" },
+    faceDetail: false,
+    refine: false,
+    size: { step: 16, max: 1664 },
+    defaults: QWEN_IMAGE_DEFAULTS,
   },
   "wan22-14b-i2v": {
     id: "wan22-14b-i2v",
@@ -709,6 +752,10 @@ export function resolveParams(
   params.refine = merged.refine !== false && (spec.refine ?? spec.faceDetail)
   params.upscale1080 = merged.upscale1080 !== false && spec.upscale1080 === true
   params.hd = merged.hd === true
+  params.detail = !video && merged.detail === true
+  params.faceFix = !video && merged.faceFix === true
+  if (!video && merged.batch && merged.batch > 1)
+    params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
     params.upscale1080 = false
     params.refine = false
@@ -840,7 +887,13 @@ export function buildWorkflow(
       target = { node, clip: spec.lora.clip }
     }
   }
+  if (params.batch)
+    for (const node of Object.values(out))
+      if (node.inputs.batch_size !== undefined)
+        node.inputs.batch_size = params.batch
   if (params.refine) out = applyRefine(out, params)
+  if (params.faceFix) out = applyFaceFix(out, params)
+  if (params.detail) out = applyDetail(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   if (params.hd)
@@ -906,6 +959,145 @@ export function applyRefine(
   return out
 }
 
+/** Our own face repair nodes (comfyui/artifix_nodes/face_fix.py, 13.91). */
+export const FACE_FIX_NODES = ["ArtifixFaceCrops", "ArtifixFacePaste"]
+export const FACE_DETECTOR = "face_detection_yunet_2023mar.onnx"
+
+/**
+ * Face repair (decision 13.91): every face found by YuNet is cut out as a
+ * square, scaled to 1024 px, redrawn by the image's own model at denoise
+ * 0.35 with a face prompt, and blended back with a soft edge. Small and
+ * distant faces (a dinner table, a market) are where renders look fake.
+ */
+export function applyFaceFix(
+  workflow: ApiWorkflow,
+  params: Pick<WorkflowParams, "seed" | "steps" | "cfg" | "sampler" | "scheduler">
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const save = Object.values(out).find((n) => n.class_type === "SaveImage")
+  const samplerId = Object.keys(out).find(
+    (id) => out[id].class_type === "KSampler"
+  )
+  if (!save || !samplerId) return out
+  const decode = out[(save.inputs.images as [string, number])[0]]
+  const sampler = out[samplerId]
+  const positive = out[(sampler.inputs.positive as [string, number])[0]]
+  if (!decode?.inputs.vae || positive?.inputs.clip === undefined) return out
+  const image = save.inputs.images
+  out.ff_crops = {
+    class_type: "ArtifixFaceCrops",
+    inputs: {
+      image,
+      detector: FACE_DETECTOR,
+      crop_size: 1024,
+      padding: 0.6,
+      min_face: 24,
+      max_face_ratio: 0.3,
+      max_faces: 6,
+    },
+  }
+  out.ff_prompt = {
+    class_type: "CLIPTextEncode",
+    inputs: {
+      text: "Close-up photograph of a human face: realistic skin with natural texture and pores, sharp detailed eyes with clear irises, natural expression, natural light.",
+      clip: positive.inputs.clip,
+    },
+  }
+  out.ff_enc = {
+    class_type: "VAEEncode",
+    inputs: { pixels: ["ff_crops", 0], vae: decode.inputs.vae },
+  }
+  out.ff = {
+    class_type: "KSampler",
+    inputs: {
+      seed: params.seed,
+      steps: params.steps,
+      cfg: params.cfg,
+      sampler_name: params.sampler,
+      scheduler: params.scheduler,
+      denoise: 0.35,
+      model: sampler.inputs.model,
+      positive: ["ff_prompt", 0],
+      negative: sampler.inputs.negative,
+      latent_image: ["ff_enc", 0],
+    },
+  }
+  out.ff_dec = {
+    class_type: "VAEDecode",
+    inputs: { samples: ["ff", 0], vae: decode.inputs.vae },
+  }
+  out.ff_paste = {
+    class_type: "ArtifixFacePaste",
+    inputs: { image, crops: ["ff_dec", 0], boxes: ["ff_crops", 1] },
+  }
+  save.inputs.images = ["ff_paste", 0]
+  return out
+}
+
+/**
+ * The detail pass (decision 13.91, after Magnific-style creative upscales):
+ * the finished image is enlarged 1.5× with Lanczos, encoded, and resampled
+ * by the same model, prompt and sampler at denoise 0.3, which draws real
+ * texture (pores, weave, leaves) at the larger size while keeping every
+ * shape. Pixel space, unlike the latent refine, which warped shapes. Tiled
+ * VAE so 8 GB cards fit it.
+ */
+export function applyDetail(
+  workflow: ApiWorkflow,
+  params: Pick<
+    WorkflowParams,
+    "seed" | "steps" | "cfg" | "sampler" | "scheduler"
+  >
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const save = Object.values(out).find((n) => n.class_type === "SaveImage")
+  const samplerId = Object.keys(out).find(
+    (id) => out[id].class_type === "KSampler"
+  )
+  if (!save || !samplerId) return out
+  // The render's own decoder (face repair may already sit after it).
+  const decode = Object.values(out).find(
+    (n) => n.class_type === "VAEDecode" && n.inputs.vae !== undefined
+  )
+  if (!decode) return out
+  const sampler = out[samplerId]
+  const tiles = { tile_size: 512, overlap: 64, temporal_size: 64, temporal_overlap: 8 }
+  out.dt_up = {
+    class_type: "ResizeImageMaskNode",
+    inputs: {
+      input: save.inputs.images,
+      resize_type: "scale by multiplier",
+      "resize_type.multiplier": 1.5,
+      scale_method: "lanczos",
+    },
+  }
+  out.dt_enc = {
+    class_type: "VAEEncodeTiled",
+    inputs: { pixels: ["dt_up", 0], vae: decode.inputs.vae, ...tiles },
+  }
+  out.dt = {
+    class_type: "KSampler",
+    inputs: {
+      seed: params.seed,
+      steps: params.steps,
+      cfg: params.cfg,
+      sampler_name: params.sampler,
+      scheduler: params.scheduler,
+      denoise: 0.3,
+      model: sampler.inputs.model,
+      positive: sampler.inputs.positive,
+      negative: sampler.inputs.negative,
+      latent_image: ["dt_enc", 0],
+    },
+  }
+  out.dt_dec = {
+    class_type: "VAEDecodeTiled",
+    inputs: { samples: ["dt", 0], vae: decode.inputs.vae, ...tiles },
+  }
+  save.inputs.images = ["dt_dec", 0]
+  return out
+}
+
 /**
  * LoRA compatibility (decision 13.60). A LoRA only works with the model
  * family it was trained on: a Z-Image character LoRA cannot drive Wan video.
@@ -936,6 +1128,7 @@ export const WORKFLOW_FAMILY: Record<WorkflowId, ModelFamily | null> = {
   "z-image": "zimage",
   krea2: "krea2",
   "qwen-edit": "qwen-image",
+  "qwen-image": "qwen-image",
   "wan22-14b-i2v": "wan22-14b",
   "wan22-14b-i2v-lightning": "wan22-14b",
   "wan22-14b-t2v": "wan22-14b",
@@ -1583,6 +1776,40 @@ export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
       "Qwen-Image_ComfyUI/resolve/main/split_files/vae",
       0.3
     ),
+  ],
+  "qwen-image": [
+    file(
+      "UNETLoader",
+      "unet_name",
+      "qwen_image_2512_fp8_e4m3fn.safetensors",
+      "diffusion_models",
+      "Qwen-Image_ComfyUI/resolve/main/split_files/diffusion_models",
+      20.4
+    ),
+    file(
+      "CLIPLoader",
+      "clip_name",
+      "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "text_encoders",
+      "HunyuanVideo_1.5_repackaged/resolve/main/split_files/text_encoders",
+      9.4
+    ),
+    file(
+      "VAELoader",
+      "vae_name",
+      "qwen_image_vae.safetensors",
+      "vae",
+      "Qwen-Image_ComfyUI/resolve/main/split_files/vae",
+      0.3
+    ),
+    {
+      loader: "LoraLoaderModelOnly",
+      input: "lora_name",
+      file: "Qwen-Image-2512-Lightning-8steps-V1.0-bf16.safetensors",
+      folder: "models/loras",
+      url: "https://huggingface.co/lightx2v/Qwen-Image-2512-Lightning/resolve/main/Qwen-Image-2512-Lightning-8steps-V1.0-bf16.safetensors",
+      gb: 0.85,
+    },
   ],
   "wan22-14b-i2v": [
     file(

@@ -33,3 +33,58 @@ export function tunePrompt(prompt: string, family: PromptFamily): string {
     text = `${text}${/[.!?]$/.test(text) ? "" : "."} The camera holds steady with natural, smooth motion.`
   return text
 }
+
+/**
+ * Photo prompt enhancer (decision 13.91): adds a photographic brief that
+ * fits the subject (people, food, product, landscape, architecture,
+ * street, animal) after the user's own words, which stay first and win.
+ * Z-Image follows long natural sentences; short prompts left alone come
+ * out with a teal grade and a blurred background. Rules, not a language
+ * model, so it is instant, free and never invents a subject.
+ */
+const PEOPLE =
+  /\b(man|men|woman|women|person|people|boy|girl|child|kids?|friends|couple|chef|baker|fisherman|worker|portrait|face|he|she|they|crowd|family)\b/i
+const FOOD = /\b(food|dish|bowl|plate|ramen|pizza|burger|cake|dessert|bread|coffee|soup|salad|steak|sushi|fruit|meal)\b/i
+const PRODUCT =
+  /\b(product|watch|sneaker|shoe|bottle|perfume|phone|headphones|bag|jewel\w*|ring|lipstick|studio (shot|light\w*)|packshot)\b/i
+const LANDSCAPE =
+  /\b(landscape|mountain|lake|forest|sea|ocean|beach|desert|valley|field|river|waterfall|sunrise|sunset|sky)\b/i
+const BUILDING = /\b(house|building|architecture|interior|room|kitchen|church|bridge|skyline|tower)\b/i
+const STREET = /\b(street|city|market|alley|square|traffic|taxi|crowd)\b/i
+const ANIMAL = /\b(dog|cat|horse|bird|animal|retriever|puppy|kitten|fox|wolf|lion|deer)\b/i
+const ASKS_BLUR = /\b(bokeh|blurr?(ed|y)? background|shallow depth|out of focus|soft background)\b/i
+const CLOSE_UP = /\b(close[- ]?up|portrait|headshot|macro)\b/i
+
+export function enhancePhotoPrompt(prompt: string): string {
+  const text = tunePrompt(prompt, "natural-image")
+  const extra: string[] = []
+  const people = PEOPLE.test(text)
+  if (people)
+    extra.push(
+      "Realistic skin with natural texture and pores, natural proportions, detailed eyes, relaxed natural hands."
+    )
+  if (FOOD.test(text))
+    extra.push("Appetizing, crisp food detail, natural light, true colors.")
+  if (PRODUCT.test(text))
+    extra.push(
+      "Crisp edges, accurate materials and reflections, clean even studio light."
+    )
+  if (LANDSCAPE.test(text))
+    extra.push("Sharp from the foreground to the horizon, rich natural detail.")
+  if (BUILDING.test(text))
+    extra.push("Straight verticals, crisp lines and surface textures.")
+  if (STREET.test(text) && !people)
+    extra.push("Lively but natural scene, crisp details throughout.")
+  if (ANIMAL.test(text))
+    extra.push("Fine individual fur or feather detail, sharp eyes.")
+  if (!ASKS_BLUR.test(text))
+    extra.push(
+      CLOSE_UP.test(text)
+        ? "The subject in tack-sharp focus."
+        : "Deep depth of field: the background is in focus and detailed, not blurred."
+    )
+  extra.push(
+    "A real photograph on a full-frame camera: natural, true-to-life colors, accurate white balance, no color cast, fine detail and texture everywhere."
+  )
+  return `${text}${/[.!?]$/.test(text) ? "" : "."} ${extra.join(" ")}`
+}
