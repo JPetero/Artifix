@@ -145,10 +145,10 @@ export function localWorkflow(
     width: job.width,
     height: job.height,
     ...(job.output === "video" ? { frames: job.frames, fps: job.fps } : {}),
-    // Best images with HD (13.89): the fast render, then SeedVR2 at twice
-    // the size; it keeps the framing and does not warp, unlike the refine.
-    ...((job.quality === "fast" || (job.output === "image" && extras.hd)) &&
-    FAST_STEPS[job.workflow]
+    // Best images with HD (13.90): the full-step render, then SeedVR2 at
+    // twice the size at full strength. A 12-step base is too soft in the
+    // shadows; SeedVR2 smears what is not there instead of sharpening it.
+    ...(job.quality === "fast" && FAST_STEPS[job.workflow]
       ? { steps: FAST_STEPS[job.workflow], refine: false }
       : {}),
     upscale1080: false,

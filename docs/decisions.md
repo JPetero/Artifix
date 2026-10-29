@@ -2992,3 +2992,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Decision:** On the "Your PC" engine, a best-quality image now renders with the fast steps, then runs the 13.88 SeedVR2 pass at twice the size (`applyHd` on SaveImage; 896×1152 → 1792×2304) in place of the refine. It keeps the quick framing, does not warp, and adds about 15 s on an RTX 4060 (vs ~7 min more for the old best). Without the SeedVR2 files the old best (25 steps + refine) runs.
 - **Blend (same day):** a 10-subject test showed SeedVR2 melting soft, dark rock into swirls on stills, so images now mix 60% SeedVR2 with 40% plain Lanczos (`ImageBlend`); 1.5× was worse. Videos keep the pure pass.
 - **Status:** Built; lint and tests pass. Rendered two prompts, then 10 subjects × quick/slow in two rounds, through `localWorkflow` on the RTX 4060 and compared crops: clearly sharper skin, hair, fabric. SeedVR2 can add tiny details (a nose stud appeared once).
+
+### 13.90 Slow local images: full-step render + full-strength SeedVR2 (2026-10-30)
+
+- **Context:** The owner asked that the upscaler enhance detail, never remove it. The 13.89 60/40 blend cut SeedVR2's added fine detail by about 40% (Laplacian measure on three hard cases). The real cause of the swirls was the 12-step base: too soft in the shadows, so SeedVR2 invented texture there.
+- **Decision:** A best-quality image now renders with the workflow's full steps (Z-Image 25, no latent refine), then SeedVR2 at twice the size at full strength with wavelet color matching. Supersedes the 13.89 fast base and blend. Takes about 2½–4 min on an RTX 4060; the slow framing differs from quick (different step count).
+- **Status:** Measured 3–5× the fine detail of a plain Lanczos resize, no smearing on cliff, portrait and dog close-ups; five new subjects rendered quick/slow through `localWorkflow`. Text in images (watch dials) stays garbled: that is Z-Image, not the upscaler.

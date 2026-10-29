@@ -1164,33 +1164,11 @@ export function applyHd(
     inputs: {
       images: ["hd_dec", 0],
       original_resized_images: ["hd_resize", 0],
-      color_correction_method: "lab",
+      // Wavelet: the input's colors, SeedVR2's fine detail (13.90).
+      color_correction_method: "wavelet",
     },
   }
-  if (combine.class_type === "SaveImage") {
-    // Stills (13.89): SeedVR2 can melt soft, dark texture (rock, foliage)
-    // into swirls; a 40% plain Lanczos resize under it keeps the real
-    // shapes and most of the detail. Video frames hide it in motion.
-    out.hd_plain = {
-      class_type: "ResizeImageMaskNode",
-      inputs: {
-        input: out.hd_resize.inputs.input,
-        resize_type: "scale longer dimension",
-        "resize_type.longer_size": longSide,
-        scale_method: "lanczos",
-      },
-    }
-    out.hd_mix = {
-      class_type: "ImageBlend",
-      inputs: {
-        image1: ["hd_post", 0],
-        image2: ["hd_plain", 0],
-        blend_factor: 0.4,
-        blend_mode: "normal",
-      },
-    }
-    combine.inputs.images = ["hd_mix", 0]
-  } else combine.inputs.images = ["hd_post", 0]
+  combine.inputs.images = ["hd_post", 0]
   return out
 }
 
