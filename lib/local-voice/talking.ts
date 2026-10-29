@@ -26,16 +26,30 @@ export const TALK = {
   width: 480,
   height: 832,
   maxChunks: 8,
+  /**
+   * Lines up to this many frames (10 s) render as one continuous piece, so
+   * there is no join at all (decision 13.85); longer lines fall back to
+   * 77-frame chunks.
+   */
+  singleMaxFrames: 161,
 } as const
 
 /** The official template's negative prompt (what Wan was tuned with). */
 export const TALK_NEGATIVE =
   "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"
 
-/** Chunks needed for a line of `seconds` (each covers 77 frames at 16 fps). */
+/** Chunks needed for a line of `seconds`: one up to 10 s, else one per 77 frames. */
 export function chunksFor(seconds: number): number {
   const frames = Math.ceil(Math.max(0.1, seconds) * TALK.fps)
-  return Math.min(TALK.maxChunks, Math.max(1, Math.ceil(frames / TALK.chunkFrames)))
+  if (frames <= TALK.singleMaxFrames) return 1
+  return Math.min(TALK.maxChunks, Math.ceil(frames / TALK.chunkFrames))
+}
+
+/** Frames per chunk: a single piece covers the line (4n+1, Wan's grid). */
+export function chunkFramesFor(seconds: number): number {
+  if (chunksFor(seconds) > 1) return TALK.chunkFrames
+  const frames = Math.ceil(Math.max(0.1, seconds) * TALK.fps)
+  return Math.max(TALK.chunkFrames, Math.ceil((frames - 1) / 4) * 4 + 1)
 }
 
 export function buildTalkingVideo(o: {
@@ -62,7 +76,8 @@ export function buildTalkingVideo(o: {
   // previous chunk's motion instead, and on our runs that drifted: the head
   // jumped, held objects vanished and the face changed after 4.8 s. A fresh
   // start keeps the person identical in every chunk; the joins are cuts.
-  const chunkSeconds = TALK.chunkFrames / TALK.fps
+  const length = chunkFramesFor(o.seconds)
+  const chunkSeconds = length / TALK.fps
   let video = ""
   for (let i = 0; i < chunksFor(o.seconds); i++) {
     // The first chunk reads the whole line, as the template does (a trimmed
@@ -85,7 +100,7 @@ export function buildTalkingVideo(o: {
         vae: ["vae", 0],
         width: TALK.width,
         height: TALK.height,
-        length: TALK.chunkFrames,
+        length,
         batch_size: 1,
         audio_encoder_output: [`features${i}`, 0],
         ref_image: ["photo", 0],
@@ -119,7 +134,7 @@ export function buildTalkingVideo(o: {
     graph[`decode${i}`] = { class_type: "VAEDecode", inputs: { samples: [`full${i}`, 0], vae: ["vae", 0] } }
     graph[`frames${i}`] = {
       class_type: "ImageFromBatch",
-      inputs: { image: [`decode${i}`, 0], batch_index: 3, length: TALK.chunkFrames },
+      inputs: { image: [`decode${i}`, 0], batch_index: 3, length },
     }
     if (i === 0) video = "frames0"
     else {

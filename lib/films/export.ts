@@ -82,3 +82,18 @@ export function containRect(
 
 /** The music's gain under the narration (matches the preview player). */
 export const MUSIC_GAIN = 0.35
+
+/** Seconds each clip fades in and out at its joins (13.85, after SimpliGen). */
+export const CLIP_FADE = 0.25
+
+/**
+ * A clip's picture opacity and sound level at `time` seconds: a short fade in
+ * at its start and out at its end, so joins dip briefly instead of jumping.
+ * Never more than a quarter of a short clip.
+ */
+export function clipFade(time: number, duration: number): number {
+  if (!Number.isFinite(duration) || duration <= 0) return 1
+  const fade = Math.min(CLIP_FADE, duration / 4)
+  const level = Math.min(time / fade, (duration - time) / fade, 1)
+  return Math.max(0, Math.min(1, level))
+}

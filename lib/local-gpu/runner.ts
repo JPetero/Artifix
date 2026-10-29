@@ -7,6 +7,8 @@ import {
   historyFiles,
   type ComfyClient,
 } from "./comfy-client"
+import { explainEngineFailure } from "@/lib/engines/diagnose"
+
 import { labelFont, probeDuration, runFfmpeg, type Ffmpeg } from "./ffmpeg"
 import { ACTIVE, type JobStep, type JobStore, type LocalGpuJob } from "./jobs"
 import { addPngText, PNG_LABEL_ENTRIES } from "./labels"
@@ -46,22 +48,8 @@ export const LOST_AFTER = 3
 export const LOST_PROMPT =
   "ComfyUI no longer has this prompt (it restarted or its queue was cleared). Retry to run it again; finished outputs are kept."
 
-/** A plain-language reason for common ComfyUI failures. */
-export function explainFailure(message: string): string {
-  if (
-    /out of memory|OutOfMemory|CUDA error: out of memory|allocation on device/i.test(
-      message
-    )
-  )
-    return `The GPU ran out of memory. Lower the resolution or frame count, turn off the 1080p upscale, close other GPU apps, or start ComfyUI with --lowvram, then retry. (${message.slice(0, 300)})`
-  if (/Value not in list|not in list/i.test(message))
-    return `ComfyUI does not have a model, LoRA or other file this workflow names: ${message.slice(0, 400)}`
-  if (/does not exist|node .* not found/i.test(message))
-    return `ComfyUI is missing a node this workflow needs: ${message.slice(0, 400)}`
-  if (/interrupt/i.test(message))
-    return "The run was interrupted in ComfyUI. Retry to run it again."
-  return message
-}
+/** A plain-language reason for common ComfyUI failures (13.85). */
+export const explainFailure = explainEngineFailure
 
 const PNG_SIGNATURE = "89504e470d0a1a0a"
 

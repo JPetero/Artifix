@@ -26,3 +26,13 @@ test("frames are letterboxed, never stretched or cropped", () => {
   assert.deepEqual(ex.containRect({ width: 704, height: 1280 }, { width: 720, height: 1280 }), { x: 8, y: 0, width: 704, height: 1280 })
   assert.deepEqual(ex.containRect({ width: 0, height: 0 }, { width: 720, height: 1280 }), { x: 0, y: 0, width: 720, height: 1280 })
 })
+
+test("clip fades: a quarter second in and out at the joins (13.85)", async () => {
+  const ex = await import("../lib/films/export.ts")
+  assert.equal(ex.clipFade(0, 5), 0)
+  assert.equal(ex.clipFade(0.125, 5), 0.5)
+  assert.equal(ex.clipFade(2.5, 5), 1)
+  assert.equal(ex.clipFade(5, 5), 0)
+  assert.equal(ex.clipFade(0.25, 0.8), 1, "short clips fade over a quarter of their length")
+  assert.equal(ex.clipFade(1, Number.NaN), 1, "unknown duration: no fade")
+})

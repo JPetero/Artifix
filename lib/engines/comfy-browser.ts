@@ -7,6 +7,7 @@ import {
   type SystemStats,
 } from "@/lib/local-gpu/comfy-client"
 
+import { explainEngineFailure } from "./diagnose"
 import { localWorkflow, type LocalJob } from "./local-plan"
 
 /**
@@ -19,7 +20,13 @@ import { localWorkflow, type LocalJob } from "./local-plan"
  */
 
 export type EngineStatus =
-  | { ok: true; device: string; vramGb: number | null; version: string | null }
+  | {
+      ok: true
+      device: string
+      vramGb: number | null
+      ramGb: number | null
+      version: string | null
+    }
   | { ok: false; error: string }
 
 const UNREACHABLE =
@@ -61,6 +68,9 @@ export async function checkEngine(base: string): Promise<EngineStatus> {
       device: device?.name ?? "Unknown device",
       vramGb: device?.vram_total
         ? Math.round((device.vram_total / 1024 ** 3) * 10) / 10
+        : null,
+      ramGb: stats.system?.ram_total
+        ? Math.round((stats.system.ram_total / 1024 ** 3) * 10) / 10
         : null,
       version: stats.system?.comfyui_version ?? null,
     }
@@ -161,7 +171,10 @@ export async function runLocalJob(
         continue
       }
       const failed = historyFailed(entry)
-      if (failed) throw new Error(`Your PC could not finish it: ${failed}`)
+      if (failed)
+        throw new Error(
+          `Your PC could not finish it. ${explainEngineFailure(failed)}`
+        )
       const file = historyFiles(entry).find((f) =>
         job.output === "video"
           ? /\.(mp4|webm|mov)$/i.test(f.filename)

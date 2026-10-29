@@ -5,6 +5,7 @@ import { Download, Loader2, Upload, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
+  clipFade,
   containRect,
   EXPORT_SIZES,
   exportFileName,
@@ -121,7 +122,9 @@ export function FilmExport({
           signal
         )
         video.playsInline = true
-        audio.createMediaElementSource(video).connect(mix)
+        // The clip's own sound fades with its picture at the joins (13.85).
+        const clipGain = audio.createGain()
+        audio.createMediaElementSource(video).connect(clipGain).connect(mix)
         const voice = clip.narrationUrl
           ? await loadMedia(new Audio(), clip.narrationUrl, signal)
           : null
@@ -133,7 +136,11 @@ export function FilmExport({
             { width: video.videoWidth, height: video.videoHeight },
             size
           )
+          const level = clipFade(video.currentTime, video.duration)
+          clipGain.gain.value = level
+          context.globalAlpha = level
           context.drawImage(video, rect.x, rect.y, rect.width, rect.height)
+          context.globalAlpha = 1
           frame = requestAnimationFrame(draw)
         }
         const ended = new Promise<void>((resolve, reject) => {

@@ -343,10 +343,20 @@ export function framePlane(
   })
 }
 
-/** A clip's video: its frame animated for its duration. */
-export function clipPlane(clip: FilmClip): GenerationPlane | { error: string } {
+/**
+ * A clip's video: its frame animated for its duration, with the film's
+ * style as camera, look and mood direction (decision 13.85).
+ */
+export function clipPlane(
+  clip: FilmClip,
+  style: StylePack | null = null
+): GenerationPlane | { error: string } {
   if (!clip.frameUrl) return { error: "Make this clip's frame first." }
-  const motion = [clip.scene, clip.motion].filter(Boolean).join(" ")
+  const motion = withStyle(
+    [clip.scene, clip.motion].filter(Boolean).join(" "),
+    style,
+    "video"
+  )
   return movePlane(
     { id: `${clip.id}:start`, url: clip.frameUrl, kind: "image" },
     motion,

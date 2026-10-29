@@ -44,9 +44,15 @@ test("finishing: phone mic range, compressor, room tone, -16 LUFS; clean is loud
   assert.equal(clean.includes("-filter_complex"), false)
 })
 
-test("talking video: one fresh S2V chunk per 4.8 s of speech, each from the photo", async () => {
+test("talking video: one continuous piece up to 10 s, then fresh chunks from the photo", async () => {
   const t = await import("../lib/local-voice/talking.ts")
-  assert.deepEqual([0.5, 4.8, 4.9, 12, 99].map(t.chunksFor), [1, 1, 2, 3, 8])
+  assert.deepEqual([0.5, 4.8, 7.12, 10, 10.1, 12, 99].map(t.chunksFor), [1, 1, 1, 1, 3, 3, 8])
+  // One piece on Wan's 4n+1 grid, never shorter than the template's 77.
+  assert.deepEqual([0.5, 4.8, 7.12, 10, 12].map(t.chunkFramesFor), [77, 77, 117, 161, 77])
+  const single = t.buildTalkingVideo({ image: "p.png", audio: "a.wav", prompt: "x", seconds: 7.12, seed: 7, jobId: "j" })
+  assert.equal(single.start0.inputs.length, 117)
+  assert.equal(single.frames0.inputs.length, 117)
+  assert.equal(single.start1, undefined, "no join")
   const one = t.buildTalkingVideo({ image: "p.png", audio: "a.wav", prompt: "She talks.", seconds: 3, seed: 7, jobId: "j" })
   assert.equal(one.unet.inputs.unet_name, "wan2.2_s2v_14B_fp8_scaled.safetensors")
   assert.equal(one.model.inputs.shift, 8)

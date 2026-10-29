@@ -2942,3 +2942,16 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** with the template's `WanSoundImageToVideoExtend`, every chunk after the first continued from the previous chunk's motion and drifted on our runs: at 4.8 s the head jumped, the held drink vanished and the face changed.
 - **Decision:** each 77-frame chunk is its own `WanSoundImageToVideo` from the photo, seeded `seed + i`. The first chunk reads the whole voice line, as the template does (a trimmed first slice rendered as colour noise in a test); later chunks read their own `TrimAudioDuration` slice (start `i × 77/16 s`). Each chunk is decoded with the template's first-frame trick and cut to exactly 77 frames, so the voice stays in sync; the chunks are joined with `ImageBatch`. The joins are jump cuts.
 - **Status:** Built. A 7.1 s Maya test on the RTX 4060 (20 steps, ~32 min per chunk) kept the same face, outfit and drink across the cut.
+
+### 13.85 From SimpliGen: style prose, engine diagnosis, GPU pre-check, low-RAM launch, clip fades, one-piece talking video
+
+- **Date:** 2026-10-29
+- **Why:** the owner asked to apply what SimpliGen does well to Artifix's site and engine. A read-only study of its source (branch `simpligen-source`) ranked the gaps; each item below is our own code after its mechanism, not a copy. Not taken: its license/activation and paid-feature delivery, its telemetry (an embedded ingest token, Sentry reports), its `sk-simpligen-` keys, NSFW LoRA levels, and its workflows, presets and preview media.
+- **Decision:**
+  - **Style prose** (`lib/cast/styles.ts`): a style writes a still as shot → light → mood → camera ("Style: …, lit by …. Mood: …. Captured with ….") and a video as camera → look → mood ("Camera: …. Look: …. Mood: …."). Film clips now carry the film's style into their video prompt (`clipPlane(clip, style)`); before, only frames did.
+  - **Engine diagnosis** (`lib/engines/diagnose.ts`): ordered rules give each known ComfyUI failure a severity, title and fix: GPU out of memory, PC out of RAM (`DefaultCPUAllocator`, WinError 1455), driver too old, Visual C++ runtime missing (WinError 126/1114 on torch DLLs), broken PyTorch, missing file, missing node, interrupted; `failedCustomNodes` reads "(IMPORT FAILED)" lines. Used by the admin runner (`explainFailure`) and the browser "Your PC" engine.
+  - **GPU pre-check** (`lib/engines/gpu-check.ts`): after Test connection, the Your PC panel says whether the PC can run the engine. It blocks with no NVIDIA card, cards older than RTX 20 / GTX 16, or under 4 GB of VRAM; warns under 8 GB of VRAM, under 32 GB of RAM, and for laptop GPUs. `checkEngine` now also returns `ramGb`.
+  - **Low-RAM launch:** `--disable-pinned-memory` on GPU PCs with 16 GB of RAM or less (`recommend()` and the installer's launcher).
+  - **Clip fades** in the browser film export: each clip's picture and sound fade in and out over 0.25 s (at most a quarter of a short clip), so joins dip instead of jumping.
+  - **Talking video, one piece:** lines up to 10 s (161 frames) render as a single S2V piece on Wan's 4n+1 grid (117 frames for 7.1 s), so there is no join; longer lines keep the 13.84 fresh chunks.
+- **Status:** Built; 2,206 tests pass. The panel verdict, the export fades and the one-piece render still need a live check (the render was running when this was written).

@@ -26,7 +26,8 @@ test("style packs: unique ids, one sentence, anime drops photorealism", () => {
   assert.equal(new Set(ids).size, ids.length)
   assert.equal(styles.getStyle("nope"), null)
   assert.equal(styles.withStyle("A walk.", null), "A walk.")
-  assert.match(styles.withStyle("A walk. Photorealistic.", styles.getStyle("neon-night")), /Photorealistic\. Style: street shot at night/)
+  assert.match(styles.withStyle("A walk. Photorealistic.", styles.getStyle("neon-night")), /Photorealistic\. Style: street shot at night, lit by neon signs/)
+  assert.match(styles.withStyle("She turns.", styles.getStyle("neon-night"), "video"), /^She turns\. Camera: street shot at night, 35mm lens, f\/1\.4, high-ISO texture\. Look: neon signs/)
   assert.doesNotMatch(styles.withStyle("A walk. Photorealistic.", styles.getStyle("anime")), /Photorealistic/)
   const plane = cast.shotPlane({ character: maya, look: null, location: null, products: [], scene: "At a café", style: styles.getStyle("golden-hour") }, { aspectRatio: "9:16", imageSize: "1K" })
   assert.match(plane.prompt.text, /golden-hour sunlight/)
@@ -99,4 +100,35 @@ test("engine addresses: http(s) only, no credentials or queries", () => {
   assert.equal(local.normalizeEngineUrl("http://u:p@127.0.0.1:8188"), null)
   assert.equal(local.normalizeEngineUrl("http://127.0.0.1:8188/?a=1"), null)
   assert.equal(local.normalizeEngineUrl("javascript:alert(1)"), null)
+})
+
+test("engine diagnosis: known failures get a title and a fix (13.85)", async () => {
+  const d = await import("../lib/engines/diagnose.ts")
+  assert.equal(d.diagnose("torch.OutOfMemoryError: CUDA out of memory.").id, "gpu-out-of-memory")
+  assert.equal(d.diagnose("RuntimeError: [enforce fail at alloc_cpu.cpp] DefaultCPUAllocator: not enough memory").id, "pc-out-of-memory")
+  assert.equal(d.diagnose("OSError: [WinError 1455] The paging file is too small").id, "pc-out-of-memory")
+  assert.equal(d.diagnose("The NVIDIA driver on your system is too old (found version 11040)").severity, "blocking")
+  assert.equal(d.diagnose("OSError: [WinError 126] Error loading C:/x/torch/lib/c10.dll").id, "vc-runtime-missing")
+  assert.equal(d.diagnose("Value not in list: unet_name: 'a.safetensors'").id, "missing-file")
+  assert.equal(d.diagnose("boom"), null)
+  assert.equal(d.explainEngineFailure("boom"), "boom")
+  assert.match(d.explainEngineFailure("CUDA out of memory"), /GPU ran out of memory.*--lowvram.*\(CUDA out of memory\)/)
+  assert.deepEqual(
+    d.failedCustomNodes("0.1 seconds: C:/c/custom_nodes/Good\n0.0 seconds (IMPORT FAILED): C:/c/custom_nodes/Broken-Pack\r\n"),
+    ["Broken-Pack"]
+  )
+})
+
+test("GPU pre-check: blocks unusable PCs, warns on slow ones (13.85)", async () => {
+  const g = await import("../lib/engines/gpu-check.ts")
+  const rtx4060 = { device: "cuda:0 NVIDIA GeForce RTX 4060 : cudaMallocAsync", vramGb: 8, ramGb: 15.8 }
+  const mine = g.checkGpu(rtx4060)
+  assert.equal(mine.level, "warn")
+  assert.match(mine.notes[0], /16 GB of RAM/)
+  assert.equal(g.checkGpu({ ...rtx4060, ramGb: 64 }).level, "ok")
+  assert.equal(g.checkGpu({ device: "cpu", vramGb: null, ramGb: 32 }).level, "block")
+  assert.equal(g.checkGpu({ device: "cuda:0 NVIDIA GeForce GTX 1080 Ti", vramGb: 11, ramGb: 32 }).level, "block")
+  assert.equal(g.checkGpu({ device: "cuda:0 NVIDIA GeForce GTX 1650", vramGb: 4, ramGb: 32 }).level, "warn")
+  assert.equal(g.checkGpu({ device: "cuda:0 NVIDIA GeForce RTX 3050", vramGb: 2, ramGb: 32 }).level, "block")
+  assert.match(g.checkGpu({ device: "cuda:0 NVIDIA GeForce RTX 4060 Laptop GPU", vramGb: 8, ramGb: 32 }).notes.join(" "), /Laptop/)
 })

@@ -9,6 +9,7 @@ import { useAuthGate } from "@/components/auth/auth-gate"
 import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import { checkEngine, type EngineStatus } from "@/lib/engines/comfy-browser"
+import { checkGpu } from "@/lib/engines/gpu-check"
 import type { EngineId } from "@/lib/engines/prefs"
 
 import type { Engine } from "./use-engine"
@@ -129,20 +130,7 @@ export function EnginePanel({ engine }: { engine: Engine }) {
               Test connection
             </Button>
           </div>
-          {status ? (
-            <p
-              role={status.ok ? "status" : "alert"}
-              className={
-                status.ok
-                  ? "text-xs text-emerald-300"
-                  : "text-xs text-[#ff8a8a]"
-              }
-            >
-              {status.ok
-                ? `Connected: ${status.device}${status.vramGb ? `, ${status.vramGb} GB` : ""}.`
-                : status.error}
-            </p>
-          ) : null}
+          {status ? <EngineStatusNote status={status} /> : null}
           <ChoiceChips
             label="Speed"
             options={[
@@ -172,5 +160,38 @@ export function EnginePanel({ engine }: { engine: Engine }) {
         </div>
       ) : null}
     </section>
+  )
+}
+
+/** The connection result and, once connected, whether this PC can run it (13.85). */
+function EngineStatusNote({ status }: { status: EngineStatus }) {
+  if (!status.ok)
+    return (
+      <p role="alert" className="text-xs text-[#ff8a8a]">
+        {status.error}
+      </p>
+    )
+  const verdict = checkGpu(status)
+  return (
+    <div role="status" className="flex flex-col gap-1 text-xs leading-5">
+      <p
+        className={
+          verdict.level === "block" ? "text-[#ff8a8a]" : "text-emerald-300"
+        }
+      >
+        Connected: {status.device}
+        {status.vramGb ? `, ${status.vramGb} GB` : ""}.
+      </p>
+      {verdict.notes.map((note) => (
+        <p
+          key={note}
+          className={
+            verdict.level === "block" ? "text-[#ff8a8a]" : "text-amber-200"
+          }
+        >
+          {note}
+        </p>
+      ))}
+    </div>
   )
 }

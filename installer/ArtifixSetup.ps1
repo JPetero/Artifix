@@ -304,6 +304,8 @@ if (-not $VerifyOnly) {
   $flags = "--listen 127.0.0.1 --port 8188 --disable-partner-nodes --cache-ram 4"
   if ($SiteOrigin -match '^https://[A-Za-z0-9.-]+(:[0-9]+)?$') { $flags += " --enable-cors-header $SiteOrigin" }
   if ($gpu) { $flags += " --enable-dynamic-vram --async-offload 2 --reserve-vram 0.6" } else { $flags += " --cpu" }
+  # 16 GB of RAM or less: no pinned memory, so Windows keeps room (13.85).
+  if ($gpu -and $ramGb -le 16) { $flags += " --disable-pinned-memory" }
   Set-Content -Path (Join-Path $Root "Start-Artifix-Engine.cmd") -Encoding ascii -Value @(
     "@echo off",
     "cd /d `"$Comfy`"",

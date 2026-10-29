@@ -70,5 +70,9 @@ test("hardware tiers: nvidia-smi parsing and the settings per tier", () => {
   assert.deepEqual(rtx.whisper, { device: "cuda", model: "large-v3" })
   assert.equal(cpu.whisper.model, "large-v3")
   assert.equal(rtx.comfyFlags[rtx.comfyFlags.indexOf("--cache-ram") + 1], "4")
+  // 16 GB of RAM: no pinned memory (13.85); 64 GB keeps it.
+  assert.ok(rtx.comfyFlags.includes("--disable-pinned-memory"))
+  assert.ok(!hardware.recommend({ gpu: { name: "4090", vramMb: 24564 }, ramMb: 65536, cores: 32, tier: "high" }).comfyFlags.includes("--disable-pinned-memory"))
+  assert.ok(!cpu.comfyFlags.includes("--disable-pinned-memory"))
   assert.equal(hardware.recommend({ gpu: { name: "4090", vramMb: 24564 }, ramMb: 65536, cores: 32, tier: "high" }).whisper.model, "large-v3")
 })

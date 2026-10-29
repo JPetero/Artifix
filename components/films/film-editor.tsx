@@ -255,7 +255,7 @@ export function FilmEditor({
                 settings,
                 style
               )
-            : clipPlane(clip)
+            : clipPlane(clip, style)
         if ("error" in plane) {
           setFlowError(`Clip ${step.index + 1}: ${plane.error}`)
           return
@@ -442,7 +442,7 @@ export function FilmEditor({
               framePlane(clip, cast, previous, settings, style),
               `Clip ${index + 1} frame`
             )
-            const video = build(clipPlane(clip), `Clip ${index + 1}`)
+            const video = build(clipPlane(clip, style), `Clip ${index + 1}`)
             const character = characters.find((c) => c.id === clip.characterId)
             const isSelected = clip.id === selected
             return (

@@ -78,6 +78,10 @@ export function recommend(hw: Hardware): Recommendations {
     "2",
     "--reserve-vram",
     hw.tier === "low" ? "0.4" : "0.6",
+    // At 16 GB of RAM or less, pinned (page-locked) memory leaves too little
+    // for Windows while a big model is staged, and the PC swaps (13.85,
+    // after SimpliGen's launcher).
+    ...(ramGb <= 16.5 ? ["--disable-pinned-memory"] : []),
   ]
   return {
     comfyFlags: gpuFlags,

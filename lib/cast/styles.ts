@@ -97,20 +97,37 @@ export function getStyle(id: string | null | undefined): StylePack | null {
   return id ? (BY_ID.get(id) ?? null) : null
 }
 
-/** The sentence a style adds to a prompt. */
-export function styleSentence(style: StylePack): string {
-  return `Style: ${style.shot}, ${style.lighting}, ${style.atmosphere}, ${style.technical}.`
+/** Image or video: the two prose orders a style is written in. */
+export type StyleTarget = "image" | "video"
+
+/**
+ * The direction a style adds to a prompt, in the order each kind of model
+ * reads best (after SimpliGen's prompt templates, decision 13.85): a still
+ * names the shot, then the light, the mood and the camera; a video names
+ * the camera move first, then the look and the mood.
+ */
+export function styleSentence(
+  style: StylePack,
+  target: StyleTarget = "image"
+): string {
+  if (target === "video")
+    return `Camera: ${style.shot}, ${style.technical}. Look: ${style.lighting}. Mood: ${style.atmosphere}.`
+  return `Style: ${style.shot}, lit by ${style.lighting}. Mood: ${style.atmosphere}. Captured with ${style.technical}.`
 }
 
 /**
  * A prompt with a style's direction, before "Photorealistic." (which an
  * illustrated style replaces).
  */
-export function withStyle(prompt: string, style: StylePack | null): string {
+export function withStyle(
+  prompt: string,
+  style: StylePack | null,
+  target: StyleTarget = "image"
+): string {
   if (!style) return prompt
   const base =
     style.id === "anime"
       ? prompt.replace(/\s*Photorealistic[^.]*\.\s*/g, " ").trim()
       : prompt
-  return `${base} ${styleSentence(style)}`
+  return `${base} ${styleSentence(style, target)}`
 }
