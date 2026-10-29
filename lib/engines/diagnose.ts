@@ -98,6 +98,33 @@ export function explainEngineFailure(message: string): string {
 }
 
 /**
+ * Out-of-memory advice for this job (decision 13.86, after SimpliGen's
+ * job-aware OOM hints): names the size it asked for and a concrete smaller
+ * one. Wan's frame grid is 4n+1 and sizes snap to 16 px.
+ */
+export function memoryAdvice(job: {
+  width: number
+  height: number
+  frames?: number
+  vramGb?: number | null
+}): string {
+  const snap = (n: number) => Math.max(256, Math.round(n / 16) * 16)
+  const asked = `${job.width}×${job.height}${job.frames && job.frames > 1 ? `, ${job.frames} frames` : ""}`
+  const tips: string[] = []
+  const pixels = job.width * job.height
+  if (pixels > 480 * 832) {
+    const scale = Math.sqrt((480 * 832) / pixels)
+    tips.push(`${snap(job.width * scale)}×${snap(job.height * scale)}`)
+  }
+  if (job.frames && job.frames > 49)
+    tips.push(`${Math.max(49, Math.floor((job.frames * 2) / 3 / 4) * 4 + 1)} frames`)
+  const card = job.vramGb ? ` on a card with ${job.vramGb} GB` : ""
+  return tips.length
+    ? `This job asked for ${asked}${card}; try ${tips.join(" and ")}.`
+    : `This job (${asked}) is already small${card}; close other GPU apps or start ComfyUI with --lowvram.`
+}
+
+/**
  * Custom node packs that failed to load, from ComfyUI's startup output
  * (lines like "0.0 seconds (IMPORT FAILED): C:\...\custom_nodes\Pack").
  */

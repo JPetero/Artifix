@@ -7,7 +7,7 @@ import {
   historyFiles,
   type ComfyClient,
 } from "./comfy-client"
-import { explainEngineFailure } from "@/lib/engines/diagnose"
+import { diagnose, explainEngineFailure, memoryAdvice } from "@/lib/engines/diagnose"
 
 import { labelFont, probeDuration, runFfmpeg, type Ffmpeg } from "./ffmpeg"
 import { ACTIVE, type JobStep, type JobStore, type LocalGpuJob } from "./jobs"
@@ -524,8 +524,14 @@ export function createRunner(deps: {
           }
         } catch (error) {
           const unreachable = error instanceof ComfyError && !error.status
-          const message =
+          let message =
             error instanceof Error ? error.message : "Local GPU job failed."
+          // Out of memory: free what ComfyUI still holds so the retry starts
+          // clean, and say what size to try instead (decision 13.86).
+          if (/out-of-memory$/.test(diagnose(message)?.id ?? "")) {
+            await client.free().catch(() => {})
+            message = `${message} ${memoryAdvice(job.params)}`
+          }
           if (!unreachable && job.steps.some((s) => s.status === "submitted"))
             inFlight -= 1
           await store.update(job.id, (j) => {
@@ -568,7 +574,12 @@ export function createRunner(deps: {
       const job = await store.get(id)
       if (!job || !ACTIVE.includes(job.status)) return false
       const step = job.steps.find((s) => s.status === "submitted")
-      if (step?.promptId) await client.cancel(step.promptId).catch(() => {})
+      if (step?.promptId) {
+        await client.cancel(step.promptId).catch(() => {})
+        // An interrupt leaves the half-run job's weights in RAM and VRAM;
+        // free them so the next job does not start short (decision 13.86).
+        await client.free().catch(() => {})
+      }
       await store.update(id, (j) => {
         j.status = "canceled"
         for (const s of j.steps)

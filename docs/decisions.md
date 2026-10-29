@@ -2955,3 +2955,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Clip fades** in the browser film export: each clip's picture and sound fade in and out over 0.25 s (at most a quarter of a short clip), so joins dip instead of jumping.
   - **Talking video, one piece:** lines up to 10 s (161 frames) render as a single S2V piece on Wan's 4n+1 grid (117 frames for 7.1 s), so there is no join; longer lines keep the 13.84 fresh chunks.
 - **Status:** Built; 2,206 tests pass. The panel verdict, the export fades and the one-piece render still need a live check (the render was running when this was written).
+
+### 13.86 From SimpliGen, round 2: free memory after cancel and out-of-memory, job-sized advice, prompt tuning per model
+
+- **Date:** 2026-10-29
+- **Why:** the owner asked to keep bringing SimpliGen's engine strengths into Artifix. A second read-only study of its source ranked the remaining gaps; these are the small, high-value ones. Our own code after its mechanisms, nothing copied.
+- **Decision:**
+  - **Free memory** (`lib/local-gpu/runner.ts`): a cancel now follows ComfyUI's interrupt with `POST /free` (unload models, free memory), since an interrupt leaves the half-run job's weights in RAM and VRAM. A step that fails out of memory (GPU or PC) frees the same way before its automatic retry.
+  - **Job-sized advice** (`memoryAdvice` in `lib/engines/diagnose.ts`): an out-of-memory failure now names the size the job asked for and a concrete smaller one (about 480×832 worth of pixels, snapped to 16 px; two thirds of the frames on Wan's 4n+1 grid), or says the job is already small.
+  - **Prompt tuning** (`lib/engines/prompt-tune.ts`): Your PC jobs drop Stable Diffusion habits the local models don't read ("(word:1.3)" weights, "((word))", quality-tag lists such as "masterpiece, 8k"); Wan videos without any camera words get "The camera holds steady with natural, smooth motion." A prompt made only of tags is left as it is.
+- **Next from the study:** a self-running local queue with pause and reorder, per-preset step/CFG controls, SeedVR2 video upscaling, a model download manager with checksums and resume, SageAttention, and LTX-Video as the big new family.
+- **Status:** Built; typecheck, lint and tests pass (2,208). `/free` checked against the running engine (200).

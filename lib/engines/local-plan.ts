@@ -1,5 +1,7 @@
 import type { GenerationPlane } from "@/generation/catalog"
 import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
+
+import { tunePrompt } from "./prompt-tune"
 import {
   buildWorkflow,
   resolveParams,
@@ -86,7 +88,7 @@ export function localJobFor(
     return {
       workflow: "wan22-i2v",
       output: "video",
-      prompt,
+      prompt: tunePrompt(prompt, "wan-video"),
       imageUrl: start,
       width,
       height,
@@ -104,7 +106,7 @@ export function localJobFor(
   return {
     workflow: references.length ? "qwen-edit" : "z-image",
     output: "image",
-    prompt,
+    prompt: tunePrompt(prompt, references.length ? "edit" : "natural-image"),
     imageUrl: references[0]?.url ?? null,
     width,
     height,

@@ -132,3 +132,18 @@ test("GPU pre-check: blocks unusable PCs, warns on slow ones (13.85)", async () 
   assert.equal(g.checkGpu({ device: "cuda:0 NVIDIA GeForce RTX 3050", vramGb: 2, ramGb: 32 }).level, "block")
   assert.match(g.checkGpu({ device: "cuda:0 NVIDIA GeForce RTX 4060 Laptop GPU", vramGb: 8, ramGb: 32 }).notes.join(" "), /Laptop/)
 })
+
+test("out-of-memory advice names a smaller size for this job (13.86)", async () => {
+  const d = await import("../lib/engines/diagnose.ts")
+  assert.equal(d.memoryAdvice({ width: 1280, height: 704, frames: 121, vramGb: 8 }), "This job asked for 1280×704, 121 frames on a card with 8 GB; try 848×464 and 81 frames.")
+  assert.match(d.memoryAdvice({ width: 480, height: 832, frames: 33 }), /already small.*--lowvram/)
+  assert.equal(d.memoryAdvice({ width: 1024, height: 1024 }), "This job asked for 1024×1024; try 624×624.")
+})
+
+test("prompt tuning: drops SD weights and tag spam, steadies Wan's camera (13.86)", async () => {
+  const t = await import("../lib/engines/prompt-tune.ts")
+  assert.equal(t.tunePrompt("masterpiece, best quality, a (red:1.3) fox, ((snow)), 8k", "natural-image"), "a red fox, snow")
+  assert.equal(t.tunePrompt("She walks.", "wan-video"), "She walks. The camera holds steady with natural, smooth motion.")
+  assert.equal(t.tunePrompt("Slow dolly in on her face", "wan-video"), "Slow dolly in on her face")
+  assert.equal(t.tunePrompt("best quality", "edit"), "best quality")
+})
