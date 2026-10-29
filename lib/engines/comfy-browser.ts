@@ -6,6 +6,7 @@ import {
   type ComfyHistoryEntry,
   type SystemStats,
 } from "@/lib/local-gpu/comfy-client"
+import { hdReady, smoothInputs } from "@/lib/local-gpu/workflows"
 
 import { explainEngineFailure } from "./diagnose"
 import { localWorkflow, type LocalJob } from "./local-plan"
@@ -92,6 +93,24 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
+/**
+ * Best-quality videos get the finishing passes this ComfyUI can run
+ * (decision 13.88): SeedVR2 to 1080p, then smoothing to double the frame
+ * rate. A ComfyUI without them still runs the plain job.
+ */
+async function finishingPasses(
+  base: string,
+  job: LocalJob,
+  signal?: AbortSignal
+) {
+  if (job.output !== "video" || job.quality !== "best") return {}
+  const info = await json<
+    Record<string, { input?: { required?: Record<string, unknown> } }>
+  >(base, "/object_info", { signal }).catch(() => null)
+  if (!info) return {}
+  return { hd: hdReady(info), smooth: smoothInputs(info) ?? undefined }
+}
+
 export type LocalProgress = "uploading" | "queued" | "running" | "downloading"
 
 /**
@@ -129,7 +148,8 @@ export async function runLocalJob(
     job,
     image,
     1 + Math.floor(Math.random() * 1_000_000),
-    jobId
+    jobId,
+    await finishingPasses(base, job, signal)
   )
   onProgress?.("queued")
   const queued = await json<{ prompt_id?: string; error?: unknown }>(

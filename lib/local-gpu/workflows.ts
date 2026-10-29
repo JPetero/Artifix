@@ -74,6 +74,11 @@ export type WorkflowParams = {
   /** Real-ESRGAN every frame to a 1920 px long side (Wan 2.2, 13.52). */
   upscale1080?: boolean
   /**
+   * SeedVR2 3B video upscale to a 1920 px long side (decision 13.88), in
+   * place of the Real-ESRGAN 1080p pass; video only.
+   */
+  hd?: boolean
+  /**
    * RIFE frame interpolation before the video is encoded (decision 13.69):
    * the "RIFE VFI" inputs read from /object_info by `smoothInputs`, without
    * `frames`. Doubles the frame rate (16 → 32 fps); absent when off.
@@ -702,6 +707,8 @@ export function resolveParams(
   // The hires pass runs on the same SDXL image workflows as FaceDetailer.
   params.refine = merged.refine !== false && (spec.refine ?? spec.faceDetail)
   params.upscale1080 = merged.upscale1080 !== false && spec.upscale1080 === true
+  params.hd = video && merged.hd === true
+  if (params.hd) params.upscale1080 = false
   if (video && merged.smooth) params.smooth = cleanSmooth(merged.smooth)
   if (spec.imageKey) {
     if (!merged.image) throw new Error("This workflow needs an image.")
@@ -832,6 +839,7 @@ export function buildWorkflow(
   if (params.refine) out = applyRefine(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
+  if (params.hd) out = applyHd(out, params.seed)
   if (params.smooth) out = applySmooth(out, params.smooth, params.fps)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
@@ -1033,6 +1041,121 @@ export function applyUpscale1080(
 }
 
 /**
+ * HD video (decision 13.88, after SimpliGen's SeedVR2 pass; wired as
+ * ComfyUI's own "Upscale Video (SeedVR2 3B Int8)" blueprint): every frame
+ * resized to a 1920 px long side, then restored by SeedVR2 3B in one step,
+ * in temporal chunks sized to free VRAM so it runs on 8 GB cards, and color
+ * matched to the input. 480×832 → 1108×1920 took 24 min on an RTX 4060.
+ */
+export const HD_FILES = {
+  unet: "seedvr2_3b_int8_convrot.safetensors",
+  vae: "seedvr2_ema_vae_fp16.safetensors",
+}
+
+export const HD_NODES = [
+  "SeedVR2Preprocess",
+  "SeedVR2TemporalChunk",
+  "SeedVR2Conditioning",
+  "SeedVR2TemporalMerge",
+  "SeedVR2PostProcessing",
+  "ResizeImageMaskNode",
+]
+
+const comboOptions = (spec: unknown): unknown[] => {
+  if (!Array.isArray(spec)) return []
+  if (Array.isArray(spec[0])) return spec[0]
+  const config = spec[1] as { options?: unknown[] } | undefined
+  return Array.isArray(config?.options) ? config.options : []
+}
+
+/** True when this ComfyUI has the SeedVR2 nodes and both model files. */
+export function hdReady(
+  info: Record<string, { input?: { required?: Record<string, unknown> } }>
+): boolean {
+  return (
+    HD_NODES.every((n) => info[n]) &&
+    comboOptions(info.UNETLoader?.input?.required?.unet_name).includes(
+      HD_FILES.unet
+    ) &&
+    comboOptions(info.VAELoader?.input?.required?.vae_name).includes(
+      HD_FILES.vae
+    )
+  )
+}
+
+export function applyHd(workflow: ApiWorkflow, seed: number): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const combine = Object.values(out).find(
+    (n) => n.class_type === "VHS_VideoCombine"
+  )
+  if (!combine) return out
+  const tiles = { tile_size: 512, overlap: 128, temporal_size: 64, temporal_overlap: 8 }
+  out.hd_resize = {
+    class_type: "ResizeImageMaskNode",
+    inputs: {
+      input: combine.inputs.images,
+      resize_type: "scale longer dimension",
+      "resize_type.longer_size": 1920,
+      scale_method: "lanczos",
+    },
+  }
+  out.hd_pre = {
+    class_type: "SeedVR2Preprocess",
+    inputs: { resized_images: ["hd_resize", 0] },
+  }
+  out.hd_vae = { class_type: "VAELoader", inputs: { vae_name: HD_FILES.vae } }
+  out.hd_unet = {
+    class_type: "UNETLoader",
+    inputs: { unet_name: HD_FILES.unet, weight_dtype: "default" },
+  }
+  out.hd_enc = {
+    class_type: "VAEEncodeTiled",
+    inputs: { pixels: ["hd_pre", 0], vae: ["hd_vae", 0], ...tiles },
+  }
+  out.hd_chunk = {
+    class_type: "SeedVR2TemporalChunk",
+    inputs: { latent: ["hd_enc", 0], temporal_overlap: 2, chunking_mode: "auto" },
+  }
+  out.hd_cond = {
+    class_type: "SeedVR2Conditioning",
+    inputs: { model: ["hd_unet", 0], vae_conditioning: ["hd_chunk", 0] },
+  }
+  out.hd_sample = {
+    class_type: "KSampler",
+    inputs: {
+      model: ["hd_unet", 0],
+      positive: ["hd_cond", 0],
+      negative: ["hd_cond", 1],
+      latent_image: ["hd_chunk", 0],
+      seed,
+      steps: 1,
+      cfg: 1,
+      sampler_name: "euler",
+      scheduler: "simple",
+      denoise: 1,
+    },
+  }
+  out.hd_merge = {
+    class_type: "SeedVR2TemporalMerge",
+    inputs: { latents: ["hd_sample", 0], temporal_overlap: ["hd_chunk", 1] },
+  }
+  out.hd_dec = {
+    class_type: "VAEDecodeTiled",
+    inputs: { samples: ["hd_merge", 0], vae: ["hd_vae", 0], ...tiles },
+  }
+  out.hd_post = {
+    class_type: "SeedVR2PostProcessing",
+    inputs: {
+      images: ["hd_dec", 0],
+      original_resized_images: ["hd_resize", 0],
+      color_correction_method: "lab",
+    },
+  }
+  combine.inputs.images = ["hd_post", 0]
+  return out
+}
+
+/**
  * Smooth motion (decision 13.69): ComfyUI-Frame-Interpolation's "RIFE VFI"
  * draws one new frame between every two, so Wan's 16 fps plays at 32 fps
  * with the same length (81 frames → 161). It runs after the 1080p upscale:
@@ -1071,7 +1194,7 @@ export function smoothInputs(
   info: Record<string, { input?: { required?: Record<string, unknown> } }>
 ): SmoothInputs | null {
   const required = info[SMOOTH_NODE]?.input?.required
-  if (!required) return null
+  if (!required) return coreSmoothInputs(info)
   const out: SmoothInputs = {}
   for (const [name, spec] of Object.entries(required)) {
     if (name === "frames") continue
@@ -1107,6 +1230,25 @@ export function smoothInputs(
   return out
 }
 
+/**
+ * ComfyUI's own frame interpolation (decision 13.88): FrameInterpolate with
+ * Comfy-Org's FILM model, used when the RIFE pack is not installed. Null
+ * when the nodes or film_net are missing.
+ */
+export const CORE_SMOOTH_MODEL = "film_net_fp16.safetensors"
+
+function coreSmoothInputs(
+  info: Record<string, { input?: { required?: Record<string, unknown> } }>
+): SmoothInputs | null {
+  if (!info.FrameInterpolate) return null
+  const spec = info.FrameInterpolationModelLoader?.input?.required?.model_name
+  const config = (Array.isArray(spec) ? spec[1] : null) as {
+    options?: unknown[]
+  } | null
+  if (!config?.options?.includes(CORE_SMOOTH_MODEL)) return null
+  return { core_model: CORE_SMOOTH_MODEL, multiplier: SMOOTH_FACTOR }
+}
+
 const SMOOTH_KEY = /^[a-z_][a-z0-9_]{0,40}$/
 const SMOOTH_TEXT = /^[\w.\-]{0,80}$/
 
@@ -1136,7 +1278,7 @@ export function outputFps(params: Pick<WorkflowParams, "fps" | "smooth">) {
   return params.smooth ? params.fps * SMOOTH_FACTOR : params.fps
 }
 
-/** Puts "RIFE VFI" in front of the video encoder and doubles its rate. */
+/** Puts "RIFE VFI" (or core FrameInterpolate) in front of the video encoder and doubles its rate. */
 export function applySmooth(
   workflow: ApiWorkflow,
   inputs: SmoothInputs,
@@ -1147,10 +1289,24 @@ export function applySmooth(
     (n) => n.class_type === "VHS_VideoCombine"
   )
   if (!combine) return out
-  out.smooth = {
-    class_type: SMOOTH_NODE,
-    inputs: { ...inputs, frames: combine.inputs.images },
-  }
+  if (typeof inputs.core_model === "string") {
+    out.smooth_model = {
+      class_type: "FrameInterpolationModelLoader",
+      inputs: { model_name: inputs.core_model },
+    }
+    out.smooth = {
+      class_type: "FrameInterpolate",
+      inputs: {
+        interp_model: ["smooth_model", 0],
+        images: combine.inputs.images,
+        multiplier: SMOOTH_FACTOR,
+      },
+    }
+  } else
+    out.smooth = {
+      class_type: SMOOTH_NODE,
+      inputs: { ...inputs, frames: combine.inputs.images },
+    }
   combine.inputs.images = ["smooth", 0]
   combine.inputs.frame_rate = fps * SMOOTH_FACTOR
   return out

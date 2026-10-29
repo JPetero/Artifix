@@ -6,6 +6,7 @@ import {
   buildWorkflow,
   resolveParams,
   type ApiWorkflow,
+  type SmoothInputs,
   type WorkflowId,
 } from "@/lib/local-gpu/workflows"
 
@@ -128,13 +129,15 @@ const FAST_STEPS: Partial<Record<WorkflowId, number>> = {
  * The API workflow for a job, once its image is in ComfyUI's input folder
  * (`image` is the name /upload/image answered). Extra passes that need
  * Artifix's own nodes (1080p upscale) stay off, so a stock ComfyUI with
- * the models runs it.
+ * the models runs it. `extras` are the core-node finishing passes this
+ * ComfyUI can run (decision 13.88): SeedVR2 HD and frame smoothing.
  */
 export function localWorkflow(
   job: LocalJob,
   image: string | null,
   seed: number,
-  jobId: string
+  jobId: string,
+  extras: { hd?: boolean; smooth?: SmoothInputs } = {}
 ): ApiWorkflow {
   const params = resolveParams(job.workflow, {
     prompt: job.prompt,
@@ -146,6 +149,7 @@ export function localWorkflow(
       ? { steps: FAST_STEPS[job.workflow], refine: false }
       : {}),
     upscale1080: false,
+    ...(job.output === "video" ? extras : {}),
     ...(image ? { image } : {}),
   })
   return buildWorkflow(job.workflow, params, jobId)

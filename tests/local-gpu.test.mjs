@@ -792,3 +792,29 @@ test("queue (13.87): pause holds new work, waiting jobs move, running ones don't
   for (let i = 0; i < 10 && (await store.get(a.id)).status !== "done"; i++) await runner.tick()
   assert.equal((await store.get(a.id)).status, "done")
 })
+
+test("HD video and core smoothing (13.88): SeedVR2, then FILM", async () => {
+  const info = {
+    FrameInterpolate: { input: { required: {} } },
+    FrameInterpolationModelLoader: { input: { required: { model_name: ["COMBO", { options: ["film_net_fp16.safetensors"] }] } } },
+    UNETLoader: { input: { required: { unet_name: [["seedvr2_3b_int8_convrot.safetensors"]] } } },
+    VAELoader: { input: { required: { vae_name: [["seedvr2_ema_vae_fp16.safetensors"]] } } },
+    ...Object.fromEntries(wf.HD_NODES.map((n) => [n, { input: { required: {} } }])),
+  }
+  assert.equal(wf.hdReady(info), true)
+  assert.equal(wf.hdReady({ ...info, SeedVR2Conditioning: undefined }), false)
+  const smooth = wf.smoothInputs(info)
+  assert.deepEqual(smooth, { core_model: "film_net_fp16.safetensors", multiplier: 2 })
+
+  const params = wf.resolveParams("wan22-i2v", { prompt: "x", image: "a.png", hd: true, smooth })
+  assert.equal(params.upscale1080, false)
+  const graph = wf.buildWorkflow("wan22-i2v", params, "job-hd")
+  const combine = Object.values(graph).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.equal(graph.up_frames, undefined)
+  assert.equal(graph.hd_resize.inputs["resize_type.longer_size"], 1920)
+  assert.deepEqual(graph.smooth.inputs.images, ["hd_post", 0])
+  assert.equal(graph.smooth.class_type, "FrameInterpolate")
+  assert.deepEqual(combine.inputs.images, ["smooth", 0])
+  // Never on images.
+  assert.equal(wf.resolveParams("z-image", { prompt: "x", hd: true }).hd, false)
+})

@@ -2976,3 +2976,12 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Run sooner / Run later** on waiting jobs (queued, nothing sent to ComfyUI yet): swaps its place with the next waiting job (`runner.move`, `move-up` / `move-down`). Jobs carry an optional `queueOrder` key (createdAt until moved); the runner takes jobs in `runOrder`. Started jobs keep their place.
   - **Controls:** per-job steps and CFG already exist in the studio's settings (13.58 onward), so no new control was needed.
 - **Status:** Built; typecheck, lint and tests pass (2,209, including a queue test against the mock ComfyUI). The buttons have not been clicked in a signed-in admin session yet.
+
+### 13.88 HD video (SeedVR2) and core frame smoothing (2026-10-29)
+
+- **Context:** A local fast-vs-quality comparison of every workflow (2026-10-29) showed the local videos were 480p or soft next to SimpliGen-class output. SimpliGen's edge is its finishing passes, not different models.
+- **Decision:**
+  - **HD video:** `applyHd` adds a SeedVR2 3B pass that resizes every frame to a 1920 px long side, restores it in one step in VRAM-sized temporal chunks, and color matches it. It uses ComfyUI's own SeedVR2 nodes, wired like ComfyUI's "Upscale Video (SeedVR2 3B Int8)" blueprint. It replaces the Real-ESRGAN 1080p pass when on. Files: Comfy-Org/SeedVR2 `seedvr2_3b_int8_convrot.safetensors` (3.5 GB) and `seedvr2_ema_vae_fp16.safetensors` (0.5 GB). The 7B (8.3 GB) does not fit 8 GB cards.
+  - **Core smoothing:** when the RIFE pack is missing, `smoothInputs` falls back to ComfyUI's built-in `FrameInterpolate` with Comfy-Org's `film_net_fp16.safetensors` (69 MB).
+  - **"Your PC" engine:** best-quality videos get both passes when the user's ComfyUI has them (`hdReady`, read from /object_info); otherwise the plain job runs.
+- **Status:** Built; typecheck, lint and 2,210 tests pass. Hand test on the RTX 4060: a 480×832, 81-frame Wan 2.2 14B Lightning clip became 1108×1920 at 32 fps (161 frames) in 24 min, visibly sharper. Known open: the Wan 2.2 5B text-to-video at 121 frames / 50 steps came out garbled in the comparison (cause not yet found); the app's local engine does not use that setting.
