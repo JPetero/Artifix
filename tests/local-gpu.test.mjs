@@ -815,6 +815,11 @@ test("HD video and core smoothing (13.88): SeedVR2, then FILM", async () => {
   assert.deepEqual(graph.smooth.inputs.images, ["hd_post", 0])
   assert.equal(graph.smooth.class_type, "FrameInterpolate")
   assert.deepEqual(combine.inputs.images, ["smooth", 0])
-  // Never on images.
-  assert.equal(wf.resolveParams("z-image", { prompt: "x", hd: true }).hd, false)
+  // Images (13.89): in place of the refine pass, at twice the size.
+  const img = wf.resolveParams("z-image", { prompt: "x", hd: true, width: 896, height: 1152 })
+  assert.equal(img.refine, false)
+  const still = wf.buildWorkflow("z-image", img, "job-img")
+  const save = Object.values(still).find((n) => n.class_type === "SaveImage")
+  assert.deepEqual(save.inputs.images, ["hd_post", 0])
+  assert.equal(still.hd_resize.inputs["resize_type.longer_size"], 2304)
 })

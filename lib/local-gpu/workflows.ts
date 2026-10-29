@@ -74,8 +74,9 @@ export type WorkflowParams = {
   /** Real-ESRGAN every frame to a 1920 px long side (Wan 2.2, 13.52). */
   upscale1080?: boolean
   /**
-   * SeedVR2 3B video upscale to a 1920 px long side (decision 13.88), in
-   * place of the Real-ESRGAN 1080p pass; video only.
+   * SeedVR2 3B upscale (decision 13.88): videos to a 1920 px long side, in
+   * place of the Real-ESRGAN 1080p pass; images to twice their size, in
+   * place of the refine pass (13.89).
    */
   hd?: boolean
   /**
@@ -707,8 +708,11 @@ export function resolveParams(
   // The hires pass runs on the same SDXL image workflows as FaceDetailer.
   params.refine = merged.refine !== false && (spec.refine ?? spec.faceDetail)
   params.upscale1080 = merged.upscale1080 !== false && spec.upscale1080 === true
-  params.hd = video && merged.hd === true
-  if (params.hd) params.upscale1080 = false
+  params.hd = merged.hd === true
+  if (params.hd) {
+    params.upscale1080 = false
+    params.refine = false
+  }
   if (video && merged.smooth) params.smooth = cleanSmooth(merged.smooth)
   if (spec.imageKey) {
     if (!merged.image) throw new Error("This workflow needs an image.")
@@ -839,7 +843,14 @@ export function buildWorkflow(
   if (params.refine) out = applyRefine(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
-  if (params.hd) out = applyHd(out, params.seed)
+  if (params.hd)
+    out = applyHd(
+      out,
+      params.seed,
+      spec.output === "video"
+        ? 1920
+        : Math.min(4096, 2 * Math.max(params.width, params.height))
+    )
   if (params.smooth) out = applySmooth(out, params.smooth, params.fps)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
@@ -1083,11 +1094,16 @@ export function hdReady(
   )
 }
 
-export function applyHd(workflow: ApiWorkflow, seed: number): ApiWorkflow {
+export function applyHd(
+  workflow: ApiWorkflow,
+  seed: number,
+  longSide = 1920
+): ApiWorkflow {
   const out: ApiWorkflow = structuredClone(workflow)
-  const combine = Object.values(out).find(
-    (n) => n.class_type === "VHS_VideoCombine"
-  )
+  // The video encoder, or for an image the SaveImage node.
+  const combine =
+    Object.values(out).find((n) => n.class_type === "VHS_VideoCombine") ??
+    Object.values(out).find((n) => n.class_type === "SaveImage")
   if (!combine) return out
   const tiles = { tile_size: 512, overlap: 128, temporal_size: 64, temporal_overlap: 8 }
   out.hd_resize = {
@@ -1095,7 +1111,7 @@ export function applyHd(workflow: ApiWorkflow, seed: number): ApiWorkflow {
     inputs: {
       input: combine.inputs.images,
       resize_type: "scale longer dimension",
-      "resize_type.longer_size": 1920,
+      "resize_type.longer_size": longSide,
       scale_method: "lanczos",
     },
   }

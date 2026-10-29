@@ -94,20 +94,22 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * Best-quality videos get the finishing passes this ComfyUI can run
- * (decision 13.88): SeedVR2 to 1080p, then smoothing to double the frame
- * rate. A ComfyUI without them still runs the plain job.
+ * Best-quality jobs get the finishing passes this ComfyUI can run
+ * (decisions 13.88, 13.89): SeedVR2 (videos to 1080p, images to twice the
+ * size), and for videos smoothing to double the frame rate. A ComfyUI
+ * without them still runs the plain job.
  */
 async function finishingPasses(
   base: string,
   job: LocalJob,
   signal?: AbortSignal
 ) {
-  if (job.output !== "video" || job.quality !== "best") return {}
+  if (job.quality !== "best") return {}
   const info = await json<
     Record<string, { input?: { required?: Record<string, unknown> } }>
   >(base, "/object_info", { signal }).catch(() => null)
   if (!info) return {}
+  if (job.output === "image") return { hd: hdReady(info) }
   return { hd: hdReady(info), smooth: smoothInputs(info) ?? undefined }
 }
 

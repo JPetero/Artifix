@@ -2985,3 +2985,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Core smoothing:** when the RIFE pack is missing, `smoothInputs` falls back to ComfyUI's built-in `FrameInterpolate` with Comfy-Org's `film_net_fp16.safetensors` (69 MB).
   - **"Your PC" engine:** best-quality videos get both passes when the user's ComfyUI has them (`hdReady`, read from /object_info); otherwise the plain job runs.
 - **Status:** Built; typecheck, lint and 2,210 tests pass. Hand test on the RTX 4060: a 480×832, 81-frame Wan 2.2 14B Lightning clip became 1108×1920 at 32 fps (161 frames) in 24 min, visibly sharper. Known open: the Wan 2.2 5B text-to-video at 121 frames / 50 steps came out garbled in the comparison (cause not yet found); the app's local engine does not use that setting.
+
+### 13.89 Best-quality local images: fast render + SeedVR2 (2026-10-29)
+
+- **Context:** The owner compared Z-Image quick (12 steps) with best (25 steps + latent refine): best was sharper but its background was blurrier and some shapes were distorted; the latent refine resamples and warps.
+- **Decision:** On the "Your PC" engine, a best-quality image now renders with the fast steps, then runs the 13.88 SeedVR2 pass at twice the size (`applyHd` on SaveImage; 896×1152 → 1792×2304) in place of the refine. It keeps the quick framing, does not warp, and adds about 15 s on an RTX 4060 (vs ~7 min more for the old best). Without the SeedVR2 files the old best (25 steps + refine) runs.
+- **Status:** Built; lint and tests pass. Rendered two prompts through `localWorkflow` on the RTX 4060 and compared crops: clearly sharper skin, hair, fabric. SeedVR2 can add tiny details (a nose stud appeared once).
