@@ -108,6 +108,7 @@ export async function GET(request: Request) {
     exportDir: access.config.exportDir,
     trainings: runtime.trainer ? await runtime.trainer.list() : [],
     trainingOff: runtime.trainerOff ?? null,
+    queuePaused: runtime.queue.paused(),
     ffmpeg: ffmpeg?.source ?? null,
     hardware: await hardwareSummary(),
   }
@@ -221,6 +222,17 @@ export async function POST(request: Request) {
     return ok
       ? NextResponse.json({ ok })
       : fail(409, `Cannot ${action} this job now.`)
+  }
+  if (action === "queue-pause" || action === "queue-resume") {
+    runtime.queue.setPaused(action === "queue-pause")
+    if (action === "queue-resume") ensureLocalGpuWorker(runtime)
+    return NextResponse.json({ ok: true, queuePaused: runtime.queue.paused() })
+  }
+  if (action === "move-up" || action === "move-down") {
+    const id = text(form, "id")
+    if (!JOB_ID.test(id)) return fail(400, "Unknown job.")
+    const ok = await runtime.runner.move(id, action === "move-up" ? -1 : 1)
+    return ok ? NextResponse.json({ ok }) : fail(409, "This job cannot move now.")
   }
   if (action === "export") {
     const job = await runtime.store.get(text(form, "id"))

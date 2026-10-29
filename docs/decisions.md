@@ -2966,3 +2966,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Prompt tuning** (`lib/engines/prompt-tune.ts`): Your PC jobs drop Stable Diffusion habits the local models don't read ("(word:1.3)" weights, "((word))", quality-tag lists such as "masterpiece, 8k"); Wan videos without any camera words get "The camera holds steady with natural, smooth motion." A prompt made only of tags is left as it is.
 - **Next from the study:** a self-running local queue with pause and reorder, per-preset step/CFG controls, SeedVR2 video upscaling, a model download manager with checksums and resume, SageAttention, and LTX-Video as the big new family.
 - **Status:** Built; typecheck, lint and tests pass (2,208). `/free` checked against the running engine (200).
+
+### 13.87 Local queue: pause, resume and reorder (from SimpliGen's queue runner)
+
+- **Date:** 2026-10-29
+- **Why:** the owner chose the queue next from the 13.86 study. SimpliGen's queue pauses between jobs and can be reordered; ours ran oldest first and only waited for LoRA training.
+- **Decision:**
+  - **Pause / Resume queue** on `/admin/local-gpu` ("Queue and history"): the running job finishes, nothing new starts until Resume. The pause is kept in `<dataDir>/queue.json`, so it survives restarts (`queue-pause` / `queue-resume` actions; `queuePaused` in the GET).
+  - **Run sooner / Run later** on waiting jobs (queued, nothing sent to ComfyUI yet): swaps its place with the next waiting job (`runner.move`, `move-up` / `move-down`). Jobs carry an optional `queueOrder` key (createdAt until moved); the runner takes jobs in `runOrder`. Started jobs keep their place.
+  - **Controls:** per-job steps and CFG already exist in the studio's settings (13.58 onward), so no new control was needed.
+- **Status:** Built; typecheck, lint and tests pass (2,209, including a queue test against the mock ComfyUI). The buttons have not been clicked in a signed-in admin session yet.

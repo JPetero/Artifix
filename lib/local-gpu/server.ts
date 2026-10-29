@@ -1,5 +1,8 @@
 import "server-only"
 
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+
 import { getAdmin, ADMIN_NOT_FOUND } from "@/lib/admin/guard"
 import type { CurrentUser } from "@/lib/auth/current-user"
 
@@ -98,6 +101,25 @@ type Runtime = {
   /** LoRA training from photos (13.68); null without LOCAL_TRAIN_DIR. */
   trainer: Trainer | null
   trainerOff?: string
+  /** The owner's pause (13.87): running work finishes, nothing new starts. */
+  queue: { paused(): boolean; setPaused(paused: boolean): void }
+}
+
+/** The pause survives restarts in `<dataDir>/queue.json`. */
+function createQueueState(dataDir: string): Runtime["queue"] {
+  const file = join(dataDir, "queue.json")
+  let paused = false
+  try {
+    paused = JSON.parse(readFileSync(file, "utf8")).paused === true
+  } catch {}
+  return {
+    paused: () => paused,
+    setPaused(next) {
+      paused = next
+      mkdirSync(dataDir, { recursive: true })
+      writeFileSync(file, JSON.stringify({ paused }))
+    },
+  }
 }
 
 const state = globalThis as typeof globalThis & {
@@ -121,6 +143,7 @@ export function localGpuRuntime(config: LocalGpuConfig): Runtime {
         describe: (image) => describeImage(image, CAPTION_PROMPT),
       })
     : null
+  const queue = createQueueState(config.dataDir)
   const runner = createRunner({
     store,
     client,
@@ -128,7 +151,7 @@ export function localGpuRuntime(config: LocalGpuConfig): Runtime {
     progress,
     maxInFlight: config.maxInFlight,
     // Training needs the whole GPU: the queue waits while it runs.
-    paused: () => trainer?.running() ?? false,
+    paused: () => queue.paused() || (trainer?.running() ?? false),
   })
   state.__artifixLocalGpuSocket?.close()
   state.__artifixLocalGpuSocket = undefined
@@ -144,6 +167,7 @@ export function localGpuRuntime(config: LocalGpuConfig): Runtime {
     loras: createLoraLibrary(config.dataDir),
     trainer,
     trainerOff: training.ok ? undefined : training.reason,
+    queue,
   }
   return state.__artifixLocalGpu
 }

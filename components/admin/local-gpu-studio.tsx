@@ -110,6 +110,8 @@ type Status = {
   loraLibrary?: LoraEntry[]
   trainings?: TrainingSummary[]
   trainingOff?: string | null
+  /** The owner paused the queue (13.87). */
+  queuePaused?: boolean
   exportDir?: string
 }
 
@@ -1241,10 +1243,12 @@ export function LocalGpuStudio({
       presets?: ScenePreset[]
       loraLibrary?: LoraEntry[]
       trainings?: TrainingSummary[]
+      queuePaused?: boolean
     }
     setJobs(body.jobs)
     setStatus((current) => ({
       ...current,
+      queuePaused: body.queuePaused ?? current.queuePaused,
       presets: body.presets ?? current.presets,
       loraLibrary: body.loraLibrary ?? current.loraLibrary,
       trainings: body.trainings ?? current.trainings,
@@ -1325,7 +1329,17 @@ export function LocalGpuStudio({
     void loadJobs()
   }
 
-  async function jobAction(action: "cancel" | "retry" | "export", id: string) {
+  async function jobAction(
+    action:
+      | "cancel"
+      | "retry"
+      | "export"
+      | "move-up"
+      | "move-down"
+      | "queue-pause"
+      | "queue-resume",
+    id = ""
+  ) {
     const form = new FormData()
     form.set("action", action)
     form.set("id", id)
@@ -1743,6 +1757,17 @@ export function LocalGpuStudio({
       <Panel
         title="Queue and history"
         action={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={PILL}
+              onClick={() =>
+                void jobAction(status.queuePaused ? "queue-resume" : "queue-pause")
+              }
+              title="Running work finishes; nothing new starts while paused."
+            >
+              {status.queuePaused ? "Resume queue" : "Pause queue"}
+            </button>
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value as Filter)}
@@ -1754,8 +1779,15 @@ export function LocalGpuStudio({
             <option value="image">Images</option>
             <option value="failed">Failed</option>
           </select>
+          </div>
         }
       >
+        {status.queuePaused ? (
+          <p className="text-sm text-amber-300">
+            Queue paused: the running job finishes, then nothing new starts
+            until you resume.
+          </p>
+        ) : null}
         {status.exportDir ? (
           <p className="text-xs text-muted-foreground">
             Export copies outputs to {status.exportDir} under unique names;
@@ -1818,6 +1850,25 @@ export function LocalGpuStudio({
                       >
                         Cancel
                       </button>
+                    ) : null}
+                    {job.status === "queued" &&
+                    job.steps.every((s) => s.status === "pending") ? (
+                      <>
+                        <button
+                          type="button"
+                          className={PILL}
+                          onClick={() => void jobAction("move-up", job.id)}
+                        >
+                          Run sooner
+                        </button>
+                        <button
+                          type="button"
+                          className={PILL}
+                          onClick={() => void jobAction("move-down", job.id)}
+                        >
+                          Run later
+                        </button>
+                      </>
                     ) : null}
                     {job.status === "failed" || job.status === "canceled" ? (
                       <button

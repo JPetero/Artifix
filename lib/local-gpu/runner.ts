@@ -10,7 +10,7 @@ import {
 import { diagnose, explainEngineFailure, memoryAdvice } from "@/lib/engines/diagnose"
 
 import { labelFont, probeDuration, runFfmpeg, type Ffmpeg } from "./ffmpeg"
-import { ACTIVE, type JobStep, type JobStore, type LocalGpuJob } from "./jobs"
+import { ACTIVE, movable, runOrder, type JobStep, type JobStore, type LocalGpuJob } from "./jobs"
 import { addPngText, PNG_LABEL_ENTRIES } from "./labels"
 import {
   labelImageArgs,
@@ -508,7 +508,7 @@ export function createRunner(deps: {
      * are in ComfyUI. Answers how many jobs are still active.
      */
     async tick(): Promise<number> {
-      const jobs = (await store.list()).reverse()
+      const jobs = runOrder(await store.list())
       const active = jobs.filter((j) => ACTIVE.includes(j.status))
       let inFlight = active.filter((j) =>
         j.steps.some((s) => s.status === "submitted")
@@ -589,6 +589,31 @@ export function createRunner(deps: {
           }
       })
       if (step?.promptId) deps.progress?.forget(step.promptId)
+      return true
+    },
+
+    /**
+     * Moves a waiting job one place earlier (-1) or later (1) among the
+     * waiting jobs; running jobs keep their place (decision 13.87).
+     */
+    async move(id: string, by: -1 | 1): Promise<boolean> {
+      const waiting = runOrder(await store.list()).filter(movable)
+      const at = waiting.findIndex((j) => j.id === id)
+      const other = waiting[at + by]
+      if (at < 0 || !other) return false
+      const job = waiting[at]!
+      const [mine, theirs] = [
+        job.queueOrder ?? job.createdAt,
+        other.queueOrder ?? other.createdAt,
+      ]
+      // Swap keys; equal keys (same millisecond) get a "~" to break the tie.
+      const tie = mine === theirs
+      await store.update(job.id, (j) => {
+        j.queueOrder = tie && by > 0 ? `${theirs}~` : theirs
+      })
+      await store.update(other.id, (j) => {
+        j.queueOrder = tie && by < 0 ? `${theirs}~` : mine
+      })
       return true
     },
 

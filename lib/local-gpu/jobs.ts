@@ -77,6 +77,8 @@ export type LocalGpuJob = {
   error?: string
   createdAt: string
   updatedAt: string
+  /** Where it runs in the queue (13.87); createdAt until moved. */
+  queueOrder?: string
 }
 
 export const JOB_ID = /^[a-f0-9-]{36}$/
@@ -164,3 +166,15 @@ export function createJobStore(dataDir: string) {
 export type JobStore = ReturnType<typeof createJobStore>
 
 export const ACTIVE: readonly JobStatus[] = ["queued", "running", "stitching"]
+
+const queueKey = (job: LocalGpuJob) => job.queueOrder ?? job.createdAt
+
+/** Jobs in the order the queue runs them: first in line first (13.87). */
+export function runOrder(jobs: readonly LocalGpuJob[]): LocalGpuJob[] {
+  return [...jobs].sort((a, b) => queueKey(a).localeCompare(queueKey(b)))
+}
+
+/** Waiting jobs that can still move: queued, nothing sent to ComfyUI. */
+export function movable(job: LocalGpuJob): boolean {
+  return job.status === "queued" && !job.steps.some((s) => s.status !== "pending")
+}

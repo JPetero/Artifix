@@ -758,3 +758,37 @@ test("Krea 2 Turbo: 8 steps at CFG 1, its own model files, Krea LoRAs only", () 
   assert.equal(wf.loraFamily("maya_krea2_v1.safetensors"), "krea2")
   assert.ok(wf.loraMismatch("krea2", "maya_zimage_v1.safetensors"))
 })
+
+test("queue (13.87): pause holds new work, waiting jobs move, running ones don't", async () => {
+  const store = createJobStore(join(dir, "queue"))
+  const c = client.createComfyClient({ url: mock.url, token: "proxy-secret" })
+  let paused = true
+  const runner = createRunner({ store, client: c, ffmpeg: async () => null, paused: () => paused })
+  const add = (prompt) =>
+    store.add({
+      kind: "single",
+      workflow: "sdxl-t2i",
+      params: params("sdxl-t2i"),
+      steps: [{ index: 0, workflow: "sdxl-t2i", prompt, status: "pending", outputs: [] }],
+      outputs: [],
+      labelVisible: true,
+    })
+  const a = await add("first")
+  await new Promise((r) => setTimeout(r, 5))
+  const b = await add("second")
+  await runner.tick()
+  assert.equal((await store.get(a.id)).status, "queued", "paused: nothing starts")
+
+  assert.equal(await runner.move(b.id, -1), true)
+  assert.equal(await runner.move(b.id, -1), false, "already first")
+  const { runOrder } = await import("../lib/local-gpu/jobs.ts")
+  assert.deepEqual(runOrder(await store.list()).map((j) => j.id), [b.id, a.id])
+
+  paused = false
+  await runner.tick()
+  assert.notEqual((await store.get(b.id)).steps[0].status, "pending", "the moved job starts first")
+  assert.equal((await store.get(a.id)).steps[0].status, "pending")
+  assert.equal(await runner.move(b.id, 1), false, "a started job keeps its place")
+  for (let i = 0; i < 10 && (await store.get(a.id)).status !== "done"; i++) await runner.tick()
+  assert.equal((await store.get(a.id)).status, "done")
+})
