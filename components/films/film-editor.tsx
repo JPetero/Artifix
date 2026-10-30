@@ -12,6 +12,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   ArrowDown,
+  Copy,
   ArrowUp,
   Clapperboard,
   Film as FilmIcon,
@@ -47,7 +48,7 @@ import { StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
 import type { CastMember } from "@/lib/cast/model"
-import { deleteFilm, updateFilm } from "@/lib/films/actions"
+import { deleteFilm, duplicateFilm, updateFilm } from "@/lib/films/actions"
 import {
   CLIP_PROMPT_MAX,
   clipPlane,
@@ -264,6 +265,25 @@ export function FilmEditor({
     })
   }
 
+  // Duplicate (13.137): saves first, so the copy has every change.
+  const duplicate = () =>
+    start(async () => {
+      if (dirty) {
+        const saved = await updateFilm(film)
+        if (!saved.ok) {
+          setStatus({ error: true, text: saved.error })
+          return
+        }
+        setDirty(false)
+      }
+      const result = await duplicateFilm({ id: film.id })
+      if (!result.ok) {
+        setStatus({ error: true, text: result.error })
+        return
+      }
+      router.push(`/films/${result.data.id}`)
+    })
+
   const actions = (record: RunRecord, url: string) =>
     record.surface === "image" || record.surface === "video"
       ? actionsFor(record.surface, url)
@@ -418,6 +438,15 @@ export function FilmEditor({
             aria-label="Redo (Ctrl+Shift+Z)"
           >
             <Redo2 aria-hidden />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={duplicate}
+            disabled={pending}
+          >
+            <Copy aria-hidden />
+            Duplicate
           </Button>
           <Button
             variant="outline"

@@ -93,3 +93,22 @@ test("frames and clips must be the owner's own media; Cast ids are checked", SLO
   assert.equal(ok.clips[0].locationId, roof.id);
   assert.equal(ok.clips[0].videoUrl, video);
 });
+
+test("duplicate: a full copy of your own film; someone else's is not found (13.137)", SLOW, async (t) => {
+  if (!needsMongo(t)) return;
+  as(ALICE);
+  const { id } = unwrapOk(await actions.createFilm({ title: "Original", aspect: "9:16" }));
+  unwrapOk(await actions.updateFilm({ id, title: "Original", aspect: "9:16", musicPrompt: "Warm beat", clips: [] }));
+  const copy = unwrapOk(await actions.duplicateFilm({ id }));
+  assert.notEqual(copy.id, id);
+  const film = await read.getOwnedFilm(copy.id, ALICE);
+  assert.equal(film.title, "Copy of Original");
+  assert.equal(film.musicPrompt, "Warm beat");
+  as(BOB);
+  assert.deepEqual(await actions.duplicateFilm({ id }), { ok: false, error: "Film not found." });
+  as(null);
+  assert.deepEqual(await actions.duplicateFilm({ id }), { ok: false, error: "Sign in to make films." });
+  as(ALICE);
+  unwrapOk(await actions.deleteFilm({ id }));
+  unwrapOk(await actions.deleteFilm({ id: copy.id }));
+});

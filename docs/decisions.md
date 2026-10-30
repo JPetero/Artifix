@@ -3506,3 +3506,12 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Summary:** `filmSummary` (pure) gives the picture, clips made (a video or a still with motion) of all clips, and the planned length.
 - **Verified:** `tests/films.test.mjs` (first frame found, videos and moving stills counted as made, length rounded, an empty film). Typecheck, lint and build pass. The page needs a signed-in database session, so it was not opened in a browser here.
 - **Status:** Built.
+
+### 13.137 Duplicate a film
+
+- **Why:** to try a different edit (another music, another caption style, a shorter cut) without losing the original.
+- **What:**
+  - **Action:** `duplicateFilm` copies one of the user's films (every clip, file, caption and setting) into a new film titled "Copy of …", within the title limit. It counts against the film limit and the film-creation rate limit. Another user's film answers "not found". The files are already the user's, so nothing is copied in storage.
+  - **Editor:** a Duplicate button beside Delete saves unsaved changes first, then opens the copy.
+- **Verified:** typecheck, lint and build pass. `tests/films-owned.test.mjs` gains the copy (new id, title, settings kept), "not found" for another user, and signed out. It runs against MongoDB where available; it skips in this sandbox, which cannot download MongoDB.
+- **Status:** Built.

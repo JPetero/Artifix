@@ -9,6 +9,7 @@ import { libraryCollections, runAction } from "@/lib/studio/server-db"
 import {
   isFilmAspect,
   MAX_FILMS_PER_USER,
+  TITLE_MAX,
   validateFilm,
   validateTitle,
   type Film,
@@ -228,6 +229,53 @@ export async function deleteFilm(
     if (result.deletedCount === 0) throw new UserError(NOT_FOUND)
     return null
   })
+}
+
+/**
+ * Duplicates one of the user's films (decision 13.137): every clip, file,
+ * caption and setting, titled "Copy of …", so a different edit can be
+ * tried without touching the original. The files are already the user's;
+ * nothing is copied in storage.
+ */
+export async function duplicateFilm(
+  data: { id: string } | unknown
+): Promise<ActionResult<{ id: string }>> {
+  return runAction(LABEL, async () => {
+    const userId = await signedIn()
+    const id = uuidV4.safeParse(isRecord(data) ? data.id : undefined)
+    if (!id.success) throw new UserError(NOT_FOUND)
+    await limit(
+      FILM_RATE_LIMITS.create,
+      userId,
+      "You started several films in a short time. Try again in an hour."
+    )
+    const { films } = await libraryCollections()
+    const source = await films.findOne({ _id: id.data, userId })
+    if (!source) throw new UserError(NOT_FOUND)
+    const count = await films.countDocuments(
+      { userId },
+      { limit: MAX_FILMS_PER_USER }
+    )
+    if (count >= MAX_FILMS_PER_USER)
+      throw new UserError(
+        `You can keep up to ${MAX_FILMS_PER_USER} films. Delete one first.`
+      )
+    const now = new Date()
+    const copy: FilmDocument = {
+      ...source,
+      _id: crypto.randomUUID(),
+      title: copyTitle(source.title),
+      createdAt: now,
+      updatedAt: now,
+    }
+    await films.insertOne(copy)
+    return { id: copy._id }
+  })
+}
+
+/** "Copy of <title>", kept inside the title limit. */
+function copyTitle(title: string): string {
+  return `Copy of ${title}`.slice(0, TITLE_MAX).trim()
 }
 
 // helpers -------------------------------------------------------------------
