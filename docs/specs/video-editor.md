@@ -62,7 +62,7 @@ In-browser AI with **ONNX Runtime Web** (WebGPU) covers small models on low-powe
 5. **Creator-ready output**: per-platform exports (9:16 with safe areas for TikTok/Reels/Shorts, captions inside the safe zone), link pages (13.64) for publishing.
 6. **Honest AI labels** by default (C2PA), which platforms increasingly require.
 
-## Status (2026-10-31)
+## Status (2026-10-31, updated)
 
 What is built, by phase, with its decision. Everything runs on the free engines (Your PC, RunPod, Colab) or in the browser; nothing here uses credits.
 
@@ -70,7 +70,7 @@ What is built, by phase, with its decision. Everything runs on the free engines 
 
 **B · Preview:** drag to trim (13.97); filmstrips on the clip track, kept in the browser (13.104, 13.110); the music waveform (13.94). *Not yet:* WebCodecs decoding, WebGL drawing, 540p proxies.
 
-**C · Effects, colour, text:** colour grade and looks (13.97); Ken Burns stills (13.95); slide, zoom and whip transitions (13.102); word-by-word captions (13.103); caption entrances (pop, fade, rise) (13.124); brand logo (13.129). *Not yet:* Lottie text templates, downloadable effect packs.
+**C · Effects, colour, text:** colour grade and looks (13.97); Ken Burns stills (13.95); slide, zoom and whip transitions (13.102); word-by-word captions (13.103); caption entrances (pop, fade, rise) (13.124); brand logo (13.129); caption colour and font (13.130); caption style presets (13.131); picture in picture, with its own track row (13.134). *Not yet:* Lottie text templates, downloadable effect packs.
 
 **D · One-click AI:**
 
@@ -96,3 +96,5 @@ The clip tools sit in one panel that greys out what the engine cannot run yet (1
 **F · Templates:** story templates (13.96); script to film (13.100); any of your films as a template (13.109). *Not yet:* sharing templates in the community feed (needs a moderation rule).
 
 **Engines:** rented engines get the whole Artifix node pack (13.108); the engine reports what it can run (13.116).
+
+**Review fixes:** preview refresh on speed, sound and still length; overlays sent to the engine as one image sequence, so caption-heavy films render on Windows (13.132); cut to the beat and speech captions on sped-up clips (13.133).

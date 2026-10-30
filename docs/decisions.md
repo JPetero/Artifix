@@ -3489,3 +3489,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/python/test_film_render.py` covers a real render: a round item red only in its box and stretch, holding its last frame, the circle's corner cut, its sound kept, and boxes outside the frame refused.
   - A round item over a film was drawn in Chromium by the compositor and checked by eye.
 - **Status:** Built.
+
+### 13.135 Picture in picture on the timeline tracks
+
+- **Why:** picture-in-picture items (13.134) were only listed in their panel; the tracks did not show when they play.
+- **What:** when a film has any, the timeline shows a row of bars at their times under the captions ("PiP 1", "PiP 2", marked as video or picture). Clicking one moves the playhead to its start, where the panel's "Add at" and preview show it. `docs/specs/video-editor.md`'s status now lists 13.130–13.135.
+- **Verified:** typecheck, lint and build pass; the row reuses the caption track's layout (`pct`) and the playhead's `seek`.
+- **Status:** Built.
