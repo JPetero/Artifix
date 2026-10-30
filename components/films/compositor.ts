@@ -69,6 +69,9 @@ export class Compositor {
   private from = 0
   private playing = false
   total = 0
+  /** Real lengths after load: each clip's video and narration line (s). */
+  videoLengths: Record<string, number> = {}
+  lineLengths: Record<string, number> = {}
   onTime: ((t: number) => void) | null = null
   onEnd: (() => void) | null = null
 
@@ -114,6 +117,8 @@ export class Compositor {
     this.placed = layout.placed
     this.total = layout.total
     this.spans = narrationSpans(layout.placed, clips, lines)
+    this.videoLengths = lengths
+    this.lineLengths = lines
     this.draw(0)
   }
 

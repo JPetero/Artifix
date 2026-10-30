@@ -1,0 +1,76 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { registerTsResolver } from "./catalog-harness.mjs"
+
+// Decision 13.94: captions from narration, beat detection and cutting to the beat.
+
+registerTsResolver()
+const se = await import("../lib/films/smart-edit.ts")
+const tl = await import("../lib/films/timeline.ts")
+
+const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0")}`
+const clip = (n, over = {}) => ({ id: ID(n), duration: 5, videoUrl: "v", narrationUrl: null, narration: "", ...tl.DEFAULT_CLIP_EDIT, transition: "cut", ...over })
+let next = 50
+const makeId = () => ID(next++)
+
+test("phrases break at sentences, clauses and the length cap", () => {
+  assert.deepEqual(se.captionPhrases("She waited. Three long years, through rain and snow, for this night."), ["She waited.", "Three long years, through rain and snow,", "for this night."])
+  for (const phrase of se.captionPhrases("word ".repeat(40))) assert.ok(phrase.length <= se.CAPTION_CHARS)
+  assert.deepEqual(se.captionPhrases("   "), [])
+})
+
+test("captions follow each narrated clip, timed by characters", () => {
+  const clips = [clip(1, { narration: "Hi there. How are you today?", narrationUrl: "n" }), clip(2), clip(3, { narration: "Bye.", narrationUrl: "n" })]
+  const { placed } = tl.layoutTimeline(clips)
+  const caps = se.captionsFromNarration(placed, clips, { [ID(1)]: 3, [ID(3)]: 1 }, makeId)
+  assert.deepEqual(caps.map((c) => c.text), ["Hi there.", "How are you today?", "Bye."])
+  assert.equal(caps[0].start, 0)
+  assert.equal(caps[1].end, 3, "the line's captions fill the voice's length")
+  assert.ok(caps[1].end - caps[1].start > caps[0].end - caps[0].start, "longer phrase, longer on screen")
+  assert.deepEqual([caps[2].start, caps[2].end], [10, 11])
+  assert.equal(tl.parseTexts(caps).ok, true, "valid for the text track")
+})
+
+test("fresh captions replace overlapping captions only", () => {
+  const old = [
+    { id: ID(1), text: "old", start: 0.5, end: 1.5, position: "bottom", style: "caption" },
+    { id: ID(2), text: "TITLE", start: 0, end: 2, position: "center", style: "title" },
+    { id: ID(3), text: "later", start: 8, end: 9, position: "bottom", style: "caption" },
+  ]
+  const fresh = [{ id: ID(4), text: "new", start: 0, end: 2, position: "bottom", style: "caption" }]
+  assert.deepEqual(se.mergeCaptions(old, fresh).map((t) => t.text), ["TITLE", "new", "later"])
+})
+
+function clickTrack(bpm, seconds, rate = 22050) {
+  const samples = new Float32Array(seconds * rate)
+  const every = (60 / bpm) * rate
+  for (let beat = 0; beat * every < samples.length; beat++) {
+    const start = Math.round(beat * every)
+    for (let i = 0; i < 400 && start + i < samples.length; i++) samples[start + i] = Math.sin(i / 3) * Math.exp(-i / 80)
+  }
+  // a little noise floor
+  for (let i = 0; i < samples.length; i++) samples[i] += (((i * 7919) % 100) / 100 - 0.5) * 0.01
+  return samples
+}
+
+test("beats are found on a 120 BPM click track", () => {
+  const beats = se.detectBeats(clickTrack(120, 8), 22050)
+  assert.ok(beats.length >= 14 && beats.length <= 17, `found ${beats.length}`)
+  for (const beat of beats) {
+    const off = Math.abs(beat - Math.round(beat * 2) / 2)
+    assert.ok(off < 0.06, `beat at ${beat} is near a half-second`)
+  }
+  assert.equal(se.tempoOf(beats), 120)
+  assert.deepEqual(se.detectBeats(new Float32Array(100), 22050), [])
+})
+
+test("clips are trimmed so cuts land on the nearest beat", () => {
+  const beats = [1, 2, 3, 4.5, 6, 7.5, 9]
+  const fitted = se.fitToBeats([clip(1), clip(2), clip(3)], beats)
+  const { placed } = tl.layoutTimeline(fitted)
+  assert.deepEqual(placed.map((p) => p.end).slice(0, 2), [4.5, 9], "5 → 4.5, then 9.5 → 9")
+  assert.equal(fitted[2].trimEnd, null, "the last clip keeps its end")
+  const none = se.fitToBeats([clip(1), clip(2)], [20])
+  assert.equal(none[0].trimEnd, null, "no beat in reach: unchanged")
+})
