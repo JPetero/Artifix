@@ -32,8 +32,10 @@ import {
   EngineRunsOn,
   LocalResults,
 } from "@/components/engines/engine-generate"
+import { ClipFinishButtons } from "@/components/engines/clip-finish-buttons"
 import { EnginePanel } from "@/components/engines/engine-panel"
 import { useEngine, type Engine } from "@/components/engines/use-engine"
+import { finishedDuration } from "@/lib/engines/clip-finish"
 import { StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
 import { Button } from "@/components/ui/button"
@@ -750,6 +752,31 @@ export function FilmEditor({
                       aspect={film.aspect}
                       label="Animate"
                     />
+                    {clip.videoUrl && engine.engine === "local" ? (
+                      <ClipFinishButtons
+                        engine={engine}
+                        from={`finish-${clip.id}`}
+                        onFinish={async (mode) => {
+                          const outcome = await engine.finishClip(
+                            mode,
+                            clip.videoUrl!,
+                            mode === "upscale"
+                              ? `Clip ${index + 1} in 1080p`
+                              : `Clip ${index + 1} in slow motion`,
+                            `finish-${clip.id}`
+                          )
+                          if (outcome.url)
+                            editClip(clip.id, (c) => ({
+                              ...c,
+                              videoUrl: outcome.url,
+                              duration: Math.min(
+                                MAX_DURATION,
+                                finishedDuration(mode, c.duration)
+                              ),
+                            }))
+                        }}
+                      />
+                    ) : null}
                     {clip.videoUrl ? null : (
                       <ChoiceChips
                         label="No video? Move the frame instead (free)"

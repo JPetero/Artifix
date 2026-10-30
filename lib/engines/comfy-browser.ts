@@ -18,6 +18,7 @@ import {
   type ApiWorkflow,
 } from "@/lib/local-gpu/workflows"
 
+import { clipFinishWorkflow, type ClipFinish } from "./clip-finish"
 import { explainEngineFailure } from "./diagnose"
 import {
   localWorkflow,
@@ -325,4 +326,59 @@ function toFile(blob: Blob, name: string, job: LocalJob): File {
         ? "video/mp4"
         : "image/png"
   return new File([blob], name, { type })
+}
+
+/**
+ * Finishes a made clip on the user's ComfyUI (decision 13.101): upscale to
+ * 1080p or smooth slow motion. Answers the new video as a File for the
+ * library. Fails early, in words, when this ComfyUI lacks the pass.
+ */
+export async function runClipFinish(
+  base: string,
+  mode: ClipFinish,
+  videoUrl: string,
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<
+    Record<string, { input?: { required?: Record<string, unknown> } }>
+  >(base, "/object_info", { signal })
+  if (!info.LoadVideo || !info.GetVideoComponents || !info.VHS_VideoCombine)
+    throw new Error(
+      "Your ComfyUI is too old to load videos. Update it with the latest Artifix installer."
+    )
+  const smooth = mode === "slowmo" ? smoothInputs(info) : null
+  if (mode === "upscale" && !UPSCALE_1080_NODES.every((node) => info[node]))
+    throw new Error(
+      "Upscaling needs the Artifix nodes from the latest installer."
+    )
+  if (mode === "slowmo" && !smooth)
+    throw new Error(
+      "Slow motion needs the frame interpolation pack from the Artifix installer."
+    )
+  const jobId = crypto.randomUUID()
+  onProgress?.("uploading")
+  const source = await fetch(videoUrl, { signal })
+  if (!source.ok) throw new Error("Could not read the clip.")
+  const form = new FormData()
+  form.append("image", await source.blob(), `artifix-${jobId}.mp4`)
+  form.append("type", "input")
+  form.append("overwrite", "true")
+  const uploaded = await json<{ name: string; subfolder?: string }>(
+    base,
+    "/upload/image",
+    { method: "POST", body: form, signal }
+  )
+  const name = uploaded.subfolder
+    ? `${uploaded.subfolder}/${uploaded.name}`
+    : uploaded.name
+  const [file] = await submitAndWait(
+    base,
+    clipFinishWorkflow(mode, name, jobId, smooth),
+    jobId,
+    "video",
+    { signal, onProgress }
+  )
+  const blob = await download(base, file!, signal)
+  return new File([blob], file!.filename, { type: "video/mp4" })
 }
