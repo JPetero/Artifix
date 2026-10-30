@@ -170,6 +170,42 @@ class OverlaySequenceRenderTest(unittest.TestCase):
 
 
 @unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg not installed")
+class PipRenderTest(unittest.TestCase):
+    def test_a_round_pip_shows_in_its_box_only_in_its_stretch(self):
+        folder = tempfile.mkdtemp()
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=160x120:r=24:d=3", "-pix_fmt", "yuv420p", os.path.join(folder, "a.mp4")], check=True)
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=96x64:r=24:d=0.5", "-f", "lavfi", "-i", "sine=f=500:d=0.5",
+                        "-shortest", "-pix_fmt", "yuv420p", os.path.join(folder, "p.mp4")], check=True)
+        resolve = lambda name: os.path.join(folder, name) if os.path.isfile(os.path.join(folder, name)) else None  # noqa: E731
+        pip = {"file": "p.mp4", "kind": "video", "start": 1, "end": 2, "x": 100, "y": 60, "width": 40, "height": 40, "circle": True, "sound": True}
+        spec = film(total=3, width=160, height=120, clips=[{"file": "a.mp4", "kind": "video", "start": 0, "length": 3}],
+                    overlays=[], voices=[], music=None, grade=None, pips=[pip])
+        parsed = film_render.parse_spec(spec, resolve)
+        output = os.path.join(folder, "out.mp4")
+        film_render.render(parsed, FFMPEG, output)
+
+        def pixel(t, x, y):
+            raw = subprocess.run([FFMPEG, "-v", "error", "-ss", str(t), "-i", output, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"], capture_output=True, check=True).stdout
+            i = (y * 160 + x) * 3
+            return raw[i], raw[i + 1], raw[i + 2]
+
+        self.assertLess(pixel(0.5, 120, 80)[0], 40)  # before: black
+        self.assertGreater(pixel(1.25, 120, 80)[0], 180)  # in the box: red
+        self.assertGreater(pixel(1.8, 120, 80)[0], 180)  # the 0.5 s video holds its last frame
+        self.assertLess(pixel(1.25, 101, 61)[0], 60)  # the circle's cut corner
+        self.assertLess(pixel(1.25, 20, 20)[0], 40)  # outside the box
+        self.assertLess(pixel(2.5, 120, 80)[0], 40)  # after: black
+        info = subprocess.run([FFMPEG, "-hide_banner", "-i", output], capture_output=True, text=True).stderr
+        self.assertIn("Audio:", info)
+
+    def test_boxes_must_fit_the_frame(self):
+        folder = Folder(["p.mp4"])
+        bad = {"file": "p.mp4", "kind": "video", "start": 0, "end": 1, "x": 150, "y": 0, "width": 40, "height": 40}
+        with self.assertRaises(film_render.SpecError):
+            film_render.parse_spec(film(width=160, height=120, pips=[bad]), folder.resolve)
+
+
+@unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg not installed")
 class RenderTest(unittest.TestCase):
     def test_renders_an_mp4_of_the_film_length_with_sound(self):
         folder = tempfile.mkdtemp()

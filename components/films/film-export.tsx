@@ -33,6 +33,28 @@ import { Compositor, drawLogo, drawText, loadImage } from "./compositor"
 
 type Done = { url: string; name: string; file: File }
 
+/** A picture's or video's own size, read in the browser. */
+async function mediaSize(
+  url: string,
+  kind: "video" | "image"
+): Promise<{ width: number; height: number }> {
+  if (kind === "image") {
+    const image = await loadImage(url)
+    return { width: image.naturalWidth, height: image.naturalHeight }
+  }
+  const video = document.createElement("video")
+  video.crossOrigin = "anonymous"
+  video.preload = "metadata"
+  await new Promise<void>((resolve, reject) => {
+    video.onloadedmetadata = () => resolve()
+    video.onerror = () => reject(new Error("The video could not be read."))
+    video.src = url
+  })
+  const size = { width: video.videoWidth, height: video.videoHeight }
+  video.removeAttribute("src")
+  return size
+}
+
 /**
  * Exports the film as one video (decisions 13.82, 13.93): the timeline
  * compositor that draws the preview plays the film once into an offscreen
@@ -86,6 +108,7 @@ export function FilmExport({
       grade: film.grade,
       platform: film.platform,
       logo: film.logo ?? null,
+      pip: film.pip ?? [],
       speakers: false,
       ...exportSize(film.aspect, browserQuality),
     })
@@ -176,6 +199,7 @@ export function FilmExport({
       grade: film.grade,
       platform: film.platform,
       logo: film.logo ?? null,
+      pip: film.pip ?? [],
       speakers: false,
       ...size,
     })
@@ -192,6 +216,15 @@ export function FilmExport({
       const ctx = canvas.getContext("2d")
       if (!ctx) throw new Error("This browser cannot draw the captions.")
       const zone = safeZone(film.platform ?? null)
+      // Picture in picture (13.134): each item's media size for its box.
+      const pips = (
+        await Promise.all(
+          (film.pip ?? []).map(async (item) => {
+            const media = await mediaSize(item.url, item.kind).catch(() => null)
+            return media ? { item, media } : null
+          })
+        )
+      ).filter((pip) => pip !== null)
       const captions: { blob: Blob; start: number; end: number }[] = []
       // One overlay image per stretch where what shows stays the same
       // (13.132): the logo (13.129) and every caption frame on screen,
@@ -223,7 +256,7 @@ export function FilmExport({
       const file = await runFilmRender(
         engineBase,
         {
-          urls: renderFiles(clips, film.musicUrl),
+          urls: renderFiles(clips, film.musicUrl, film.pip ?? []),
           captions,
           build: (name, files) =>
             renderSpec({
@@ -235,6 +268,8 @@ export function FilmExport({
               grade: film.grade,
               name,
               captions: files,
+              pips,
+              zone,
             }),
         },
         {

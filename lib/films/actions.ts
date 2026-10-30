@@ -107,6 +107,7 @@ export async function updateFilm(
       [
         current.musicUrl,
         current.logo?.url ?? null,
+        ...(current.pip ?? []).map((item) => item.url),
         ...current.clips.flatMap((clip) => [
           clip.frameUrl,
           clip.videoUrl,
@@ -117,6 +118,10 @@ export async function updateFilm(
     const media: [string | null, "image" | "video" | "audio"][] = [
       [film.musicUrl, "audio"],
       [film.logo?.url ?? null, "image"],
+      ...(film.pip ?? []).map(
+        (item) =>
+          [item.url, item.kind] as [string | null, "image" | "video" | "audio"]
+      ),
       ...film.clips.flatMap(
         (clip) =>
           [
@@ -194,6 +199,7 @@ export async function updateFilm(
           grade: film.grade,
           platform: film.platform,
           logo: film.logo ?? null,
+          pip: film.pip ?? [],
           clips,
           updatedAt: new Date(),
         },

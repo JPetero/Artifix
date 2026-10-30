@@ -27,6 +27,7 @@ export function toFilm(doc: FilmDocument): Film {
     grade: doc.grade ?? { ...DEFAULT_GRADE },
     platform: doc.platform ?? null,
     logo: doc.logo ?? null,
+    pip: doc.pip ?? [],
     clips: doc.clips.map((clip) => ({
       ...clip,
       productIds: [...clip.productIds],

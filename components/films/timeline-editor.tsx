@@ -76,6 +76,7 @@ import {
 
 import { Compositor } from "./compositor"
 import { ClipStrip } from "./filmstrip"
+import { PipPanel } from "./pip-panel"
 
 /** How long a freeze frame holds, seconds (13.125). */
 const FREEZE_SECONDS = 2
@@ -119,6 +120,7 @@ function renderKey(film: Film): string {
     film.grade,
     film.platform,
     film.logo,
+    film.pip,
     film.texts,
     film.clips.map((c) => [
       c.id,
@@ -192,6 +194,7 @@ export function TimelineEditor({
       grade: film.grade,
       platform: film.platform,
       logo: film.logo ?? null,
+      pip: film.pip ?? [],
       ...size,
     })
     next.onTime = (t) => {
@@ -1097,6 +1100,13 @@ export function TimelineEditor({
           </label>
         ))}
       </div>
+
+      <PipPanel
+        items={film.pip ?? []}
+        time={time}
+        length={length}
+        onChange={(pip) => edit((current) => ({ ...current, pip }))}
+      />
 
       <LogoPanel
         logo={film.logo ?? null}

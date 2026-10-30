@@ -866,3 +866,96 @@ export function logoRect(
   const y = logo.corner.startsWith("top") ? top : bottom
   return { x: Math.round(x), y: Math.round(y), width, height }
 }
+
+// picture in picture (decision 13.134) ----------------------------------------
+
+export const MAX_PIPS = 10
+
+/** A video or picture over the film for a while: a face cam, a reaction. */
+export type PipItem = {
+  id: string
+  url: string
+  kind: "video" | "image"
+  /** Film time it shows from and until. */
+  start: number
+  end: number
+  corner: LogoCorner
+  /** Width as a share of the frame's short side, 0.2–0.6. */
+  size: number
+  shape: "rect" | "circle"
+  /** Play the video's own sound. */
+  sound: boolean
+}
+
+/** The film's picture-in-picture items from the editor; bad ones dropped. */
+export function parsePips(value: unknown): PipItem[] {
+  if (!Array.isArray(value)) return []
+  const out: PipItem[] = []
+  for (const raw of value.slice(0, MAX_PIPS)) {
+    if (!isRecord(raw) || typeof raw.id !== "string" || !UUID.test(raw.id))
+      continue
+    if (typeof raw.url !== "string" || !raw.url) continue
+    if (raw.kind !== "video" && raw.kind !== "image") continue
+    const start = seconds(raw.start)
+    const end = seconds(raw.end)
+    if (start === null || end === null || end < start + MIN_CLIP_SECONDS)
+      continue
+    const size =
+      typeof raw.size === "number" && Number.isFinite(raw.size)
+        ? Math.round(Math.min(0.6, Math.max(0.2, raw.size)) * 100) / 100
+        : 0.35
+    out.push({
+      id: raw.id,
+      url: raw.url,
+      kind: raw.kind,
+      start,
+      end,
+      corner: (LOGO_CORNERS as readonly unknown[]).includes(raw.corner)
+        ? (raw.corner as LogoCorner)
+        : "bottom-right",
+      size,
+      shape: raw.shape === "circle" ? "circle" : "rect",
+      sound: raw.kind === "video" && raw.sound === true,
+    })
+  }
+  return out.sort((a, b) => a.start - b.start)
+}
+
+/**
+ * Where a picture-in-picture item goes: a box of its width (square for a
+ * circle, else the media's shape) with a 4% margin, inside the platform's
+ * safe area, in whole even pixels so the engine can scale to it exactly.
+ */
+export function pipRect(
+  frame: { width: number; height: number },
+  media: { width: number; height: number },
+  item: Pick<PipItem, "corner" | "size" | "shape">,
+  zone: { top: number; right: number; bottom: number } = {
+    top: 0,
+    right: 0,
+    bottom: 0,
+  }
+): { x: number; y: number; width: number; height: number } {
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2)
+  const short = Math.min(frame.width, frame.height)
+  const width = even(short * item.size)
+  const height =
+    item.shape === "circle"
+      ? width
+      : even(width * (media.height / Math.max(1, media.width)))
+  const margin = Math.round(short * 0.04)
+  const right = frame.width * (1 - zone.right) - margin - width
+  const top = Math.max(margin, frame.height * zone.top)
+  const bottom = frame.height * (1 - zone.bottom) - margin - height
+  return {
+    x: Math.round(item.corner.endsWith("left") ? margin : right),
+    y: Math.round(item.corner.startsWith("top") ? top : bottom),
+    width,
+    height,
+  }
+}
+
+/** The items showing at film time `t`. */
+export function pipsAt(items: readonly PipItem[], t: number): PipItem[] {
+  return items.filter((item) => t >= item.start && t < item.end)
+}

@@ -335,3 +335,28 @@ test("caption colour and font: stored when not the default, junk dropped (13.130
   assert.equal(tl.spokenColor(undefined), "#ffd84d")
   assert.match(tl.TEXT_COLORS.black.outline, /255/)
 })
+
+test("picture in picture: parsed, placed in its corner, shown in its stretch (13.134)", () => {
+  const ok = { id: ID(1), url: "https://m.example.com/p.mp4", kind: "video", start: 1, end: 3, corner: "top-left", size: 0.3, shape: "circle", sound: true }
+  const pips = tl.parsePips([
+    ok,
+    { ...ok, id: ID(2), end: 1.2 },                     // too short
+    { ...ok, id: ID(3), kind: "gif" },                  // bad kind
+    { ...ok, id: ID(4), kind: "image", sound: true, size: 9, corner: "middle", start: 0.5 },
+  ])
+  assert.deepEqual(pips.map((p) => p.id), [ID(4), ID(1)])
+  assert.deepEqual([pips[0].sound, pips[0].size, pips[0].corner, pips[0].shape], [false, 0.6, "bottom-right", "circle"])
+  assert.equal(tl.parsePips(Array.from({ length: 20 }, (_, i) => ({ ...ok, id: ID(10 + i) }))).length, tl.MAX_PIPS)
+  // A circle is square; a rectangle keeps the media's shape; even pixels.
+  const frame = { width: 1080, height: 1920 }
+  assert.deepEqual(tl.pipRect(frame, { width: 1920, height: 1080 }, { corner: "top-left", size: 0.3, shape: "circle" }), { x: 43, y: 43, width: 324, height: 324 })
+  const rect = tl.pipRect(frame, { width: 1920, height: 1080 }, { corner: "bottom-right", size: 0.3, shape: "rect" })
+  assert.deepEqual([rect.width, rect.height, rect.x + rect.width, rect.y + rect.height], [324, 182, 1080 - 43, 1920 - 43])
+  assert.deepEqual(tl.pipsAt(pips, 2).map((p) => p.id), [ID(4), ID(1)])
+  assert.deepEqual(tl.pipsAt(pips, 0.7).map((p) => p.id), [ID(4)])
+  assert.deepEqual(tl.pipsAt(pips, 3), [])
+  // A film keeps its items through validation.
+  const checked = films.validateFilm({ title: "T", aspect: "9:16", clips: [], pip: [ok] })
+  assert.ok(checked.ok)
+  assert.equal(checked.value.pip[0].shape, "circle")
+})
