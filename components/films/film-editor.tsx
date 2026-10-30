@@ -431,7 +431,11 @@ export function FilmEditor({
       </header>
 
       <EnginePanel engine={engine} />
-      <TimelineEditor film={film} edit={edit} />
+      <TimelineEditor
+        film={film}
+        edit={edit}
+        speech={engine.engine === "local" ? engine.transcribe : undefined}
+      />
       {film.clips.length === 0 ? (
         <TemplatePicker cast={cast} edit={edit} sources={sources} />
       ) : null}

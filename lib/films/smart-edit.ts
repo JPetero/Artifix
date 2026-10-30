@@ -1,6 +1,10 @@
+import { chunkWords } from "@/lib/clipper/captions"
+import type { Word } from "@/lib/clipper/transcript"
+
 import {
   layoutTimeline,
   MIN_CLIP_SECONDS,
+  TEXT_MAX,
   type Placed,
   type TextOverlay,
   type TimelineClip,
@@ -225,4 +229,47 @@ export function waveformPeaks(
   return loudest > 0
     ? peaks.map((peak) => Math.round((peak / loudest) * 1000) / 1000)
     : peaks
+}
+
+// captions from speech (decision 13.117) ---------------------------------------
+
+/**
+ * Captions from what is said in the clips: each clip's words (times in its
+ * own video, from the engine's speech to text) inside its trimmed part,
+ * moved to film time and grouped like the clipper's captions (one or two
+ * short lines, a new caption at each pause), then held until the next one
+ * and kept inside the clip.
+ */
+export function captionsFromSpeech(
+  placed: readonly Placed[],
+  words: Readonly<Record<string, readonly Word[]>>,
+  makeId: () => string,
+  style: "caption" | "words" = "words"
+): TextOverlay[] {
+  const out: TextOverlay[] = []
+  for (const p of placed) {
+    const inside = (words[p.id] ?? [])
+      .filter((w) => w.start >= p.sourceStart && w.end <= p.sourceEnd + 0.05)
+      .map((w) => ({
+        start: round(p.start + (w.start - p.sourceStart)),
+        end: round(p.start + (Math.min(w.end, p.sourceEnd) - p.sourceStart)),
+        word: w.word,
+      }))
+    for (const chunk of chunkWords(inside)) {
+      const end = Math.min(p.end, chunk.end)
+      if (end - chunk.start < 0.2) continue
+      out.push({
+        id: makeId(),
+        text: chunk.lines
+          .map((line) => line.map((w) => w.word).join(" "))
+          .join(" ")
+          .slice(0, TEXT_MAX),
+        start: round(chunk.start),
+        end: round(end),
+        position: "bottom",
+        style,
+      })
+    }
+  }
+  return out
 }

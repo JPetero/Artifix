@@ -116,6 +116,11 @@ NODE_DISPLAY_NAME_MAPPINGS["ArtifixRemoveBackground"] = "Artifix: Remove backgro
 NODE_CLASS_MAPPINGS["ArtifixRemoveVideoBackground"] = ArtifixRemoveVideoBackground
 NODE_DISPLAY_NAME_MAPPINGS["ArtifixRemoveVideoBackground"] = "Artifix: Replace video background (BiRefNet)"
 
+from .speech import ArtifixTranscribe  # noqa: E402 - captions from speech (13.117)
+
+NODE_CLASS_MAPPINGS["ArtifixTranscribe"] = ArtifixTranscribe
+NODE_DISPLAY_NAME_MAPPINGS["ArtifixTranscribe"] = "Artifix: Speech to text (faster-whisper)"
+
 from .film_render import ArtifixRenderFilm  # noqa: E402 - full-quality film export (13.106)
 
 NODE_CLASS_MAPPINGS["ArtifixRenderFilm"] = ArtifixRenderFilm

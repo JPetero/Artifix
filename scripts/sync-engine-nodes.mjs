@@ -12,6 +12,11 @@ import {
 } from "node:fs"
 
 const from = new URL("../comfyui/artifix_nodes/", import.meta.url)
+// The speech node runs the clipper's own helper (decision 13.117).
+copyFileSync(
+  new URL("../scripts/clipper/transcribe.py", import.meta.url),
+  new URL("transcribe.py", from)
+)
 const to = new URL("../public/engine/nodes/", import.meta.url)
 rmSync(to, { recursive: true, force: true })
 mkdirSync(to, { recursive: true })

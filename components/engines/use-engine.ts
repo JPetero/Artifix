@@ -10,11 +10,13 @@ import {
   runClipFinish,
   runCutout,
   runVideoCutout,
+  runTranscribe,
   runLocalJob,
   type LocalProgress,
   type VideoBackground,
 } from "@/lib/engines/comfy-browser"
 import type { ClipFinish } from "@/lib/engines/clip-finish"
+import type { Word } from "@/lib/clipper/transcript"
 import { localJobFor } from "@/lib/engines/local-plan"
 import { useEnginePrefs } from "@/lib/engines/prefs"
 import { normalizeEngineUrl } from "@/lib/engines/local-plan"
@@ -215,6 +217,40 @@ export function useEngine(runner: StudioRunner) {
     [runPcTask]
   )
 
+  /** Speech to text for a clip on the user's PC (decision 13.117). */
+  const transcribe = useCallback(
+    async (
+      mediaUrl: string,
+      label: string
+    ): Promise<{ words: Word[] } | { error: string }> => {
+      if (!gate.signedIn) {
+        gate.openSignIn("Sign in to use your PC's engine.")
+        return { error: "Sign in first." }
+      }
+      if (!base) return { error: "Enter your PC's ComfyUI address." }
+      const controller = new AbortController()
+      abort.current = controller
+      try {
+        setRun({ label, step: "queued" })
+        const words = await runTranscribe(base, mediaUrl, {
+          signal: controller.signal,
+          onProgress: (step) => setRun({ label, step }),
+        })
+        return { words }
+      } catch (caught) {
+        if (controller.signal.aborted) return { error: "Canceled." }
+        return {
+          error:
+            caught instanceof Error ? caught.message : "Speech to text failed.",
+        }
+      } finally {
+        if (abort.current === controller) abort.current = null
+        setRun(null)
+      }
+    },
+    [base, gate]
+  )
+
   const cancelLocal = useCallback(() => abort.current?.abort(), [])
 
   /** One plane on Artifix cloud (Higgsfield, credits), waited for. */
@@ -278,6 +314,7 @@ export function useEngine(runner: StudioRunner) {
     finishClip,
     cutout,
     cutoutVideo,
+    transcribe,
     runAndWait,
     runCloud,
     clearError: () => setError(null),

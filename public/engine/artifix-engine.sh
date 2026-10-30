@@ -46,14 +46,15 @@ fi
 # Artifix's own nodes (decision 13.108): the origin guard, so only the
 # Artifix site may call this engine from a browser (13.83), 1080p upscale,
 # face repair, the full-quality film render (FFmpeg through imageio-ffmpeg)
-# and background removal (BiRefNet on onnxruntime, 13.111).
-NODES="__init__.py capabilities.py face_fix.py film_render.py lora_info.py origin_guard.py remove_background.py"
+# background removal (BiRefNet on onnxruntime, 13.111) and captions from
+# speech (faster-whisper, 13.117; its model downloads on first use).
+NODES="__init__.py capabilities.py face_fix.py film_render.py lora_info.py origin_guard.py remove_background.py speech.py transcribe.py"
 mkdir -p custom_nodes/artifix_nodes
 for file in $NODES; do
   curl -fsSL "$ORIGIN/engine/nodes/$file" -o "custom_nodes/artifix_nodes/$file"
 done
 rm -rf custom_nodes/artifix_guard
-python3 -m pip install --quiet imageio-ffmpeg opencv-python-headless onnxruntime-gpu
+python3 -m pip install --quiet imageio-ffmpeg opencv-python-headless onnxruntime-gpu faster-whisper
 
 # group  destination  url
 MODELS="
