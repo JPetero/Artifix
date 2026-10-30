@@ -3243,3 +3243,18 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/engine-features.test.mjs` covers the new feature.
   - faster-whisper itself could not run here (its models are on Hugging Face, blocked in this sandbox); the helper is the clipper's, already in use.
 - **Status:** Built.
+
+### 13.118 Reframe a clip to the film's shape
+
+- **Why:** CapCut's auto reframe. A 16:9 clip (uploaded footage, a wide generation) in a 9:16 film was shown letterboxed; creators want it cropped to fill the frame without losing the person.
+- **What:**
+  - **Node:** `ArtifixReframe` (`comfyui/artifix_nodes/reframe.py`) crops a clip to 16:9, 9:16 or 1:1 (`crop_size`: the largest even crop inside the clip) with the crop following the subject.
+  - **Finding the subject:** BiRefNet (13.111) masks every 4th frame on the GPU (every 12th on the CPU) and the last, and each mask's centre of mass is the subject's place (`subject_centre`; an empty mask keeps the last place).
+  - **Camera path:** `camera_path` fills the frames between linearly, smooths the path with a one-second moving average so the virtual camera glides, and keeps the crop inside the picture.
+  - **Two passes over the clip:** find the subject, then crop every frame. The output keeps the clip's resolution, frame rate and sound.
+  - **Editor:** with Your PC chosen, a clip gets "Reframe to <the film's shape>" beside Upscale and Slow motion. The engine feature list (13.116) shows it.
+- **Verified:**
+  - `tests/python/test_reframe.py` covers crop sizes, the centre of mass, path fill, smoothing and clamping, and a real FFmpeg render of a square crossing a wide clip. The 9:16 crop is 100×180 with sound, the square stays in frame from start to end, and a sheet of frames was checked by eye.
+  - With `ARTIFIX_BIREFNET`, the real model also runs.
+  - `tests/reframe.test.mjs` runs the above and `runReframe` against a stand-in ComfyUI.
+- **Status:** Built.

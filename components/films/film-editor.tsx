@@ -786,6 +786,20 @@ export function FilmEditor({
                           engine={engine}
                           from={`finish-${clip.id}`}
                           placeUrl={placeUrl}
+                          aspect={film.aspect}
+                          onReframe={async () => {
+                            const outcome = await engine.reframe(
+                              clip.videoUrl!,
+                              film.aspect,
+                              `Clip ${index + 1} reframed to ${film.aspect}`,
+                              `finish-${clip.id}`
+                            )
+                            if (outcome.url)
+                              editClip(clip.id, (c) => ({
+                                ...c,
+                                videoUrl: outcome.url,
+                              }))
+                          }}
                           onBackground={async (background) => {
                             const outcome = await engine.cutoutVideo(
                               clip.videoUrl!,

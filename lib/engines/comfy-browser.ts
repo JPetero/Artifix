@@ -674,3 +674,36 @@ export async function runTranscribe(
     { signal, onProgress }
   )
 }
+
+/**
+ * Reframes a clip to the film's shape on the user's engine (decision
+ * 13.118): ArtifixReframe crops it to the aspect with the crop following
+ * the subject (BiRefNet), keeping its resolution and sound.
+ */
+export async function runReframe(
+  base: string,
+  videoUrl: string,
+  aspect: "16:9" | "9:16" | "1:1",
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixReframe)
+    throw new Error(
+      "Reframing needs the Artifix nodes and the BiRefNet model from the latest installer."
+    )
+  const jobId = crypto.randomUUID().slice(0, 8)
+  onProgress?.("uploading")
+  const video = await sendInput(base, videoUrl, `reframe-${jobId}`, signal)
+  const [file] = await submitAndWait(
+    base,
+    { reframe: { class_type: "ArtifixReframe", inputs: { video, aspect } } },
+    jobId,
+    "video",
+    { signal, onProgress }
+  )
+  const result = await download(base, file!, signal)
+  return new File([result], file!.filename, { type: "video/mp4" })
+}

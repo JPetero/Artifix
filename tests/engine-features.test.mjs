@@ -15,7 +15,7 @@ const full = {
   LoadVideo: {}, GetVideoComponents: {}, VHS_VideoCombine: {},
   ArtifixUpscaleFrames: {}, UpscaleModelLoader: { input: { required: { model_name: [["RealESRGAN_x4plus.pth"]] } } },
   FrameInterpolate: {}, FrameInterpolationModelLoader: { input: { required: { model_name: ["COMBO", { options: ["film_net_fp16.safetensors"] }] } } },
-  ArtifixRenderFilm: {}, ArtifixRemoveBackground: {}, ArtifixRemoveVideoBackground: {}, ArtifixTranscribe: {},
+  ArtifixRenderFilm: {}, ArtifixRemoveBackground: {}, ArtifixRemoveVideoBackground: {}, ArtifixTranscribe: {}, ArtifixReframe: {},
   ...Object.fromEntries(UPSCALE_1080_NODES.filter((n) => n !== "UpscaleModelLoader").map((n) => [n, {}])),
 }
 const caps = { ffmpeg: true, onnxruntime: true, onnxGpu: true, birefnet: true, whisper: true }
@@ -23,7 +23,7 @@ const byId = (list) => Object.fromEntries(list.map((f) => [f.id, f]))
 
 test("a fully set-up engine runs everything", () => {
   const features = engineFeatures(full, caps)
-  assert.deepEqual(features.map((f) => f.id), ["upscale", "slowmo", "render", "cutout", "video-cutout", "captions"])
+  assert.deepEqual(features.map((f) => f.id), ["upscale", "slowmo", "render", "cutout", "video-cutout", "reframe", "captions"])
   assert.ok(features.every((f) => f.ok && f.missing === null))
 })
 
@@ -44,6 +44,7 @@ test("an engine before 13.116 (no capabilities route) and a CPU-only one", () =>
   const noModel = byId(engineFeatures(full, { ...caps, birefnet: false, ffmpeg: false }))
   assert.match(noModel.cutout.missing, /BiRefNet model is missing/)
   assert.match(noModel["video-cutout"].missing, /BiRefNet model is missing\. FFmpeg is missing/)
+  assert.match(noModel.reframe.missing, /BiRefNet model is missing\. FFmpeg is missing/)
   assert.match(noModel.render.missing, /FFmpeg is missing/)
   assert.equal(byId(engineFeatures(full, { ...caps, onnxGpu: false })).cutout.ok, true)
   assert.match(byId(engineFeatures(full, { ...caps, whisper: false })).captions.missing, /faster-whisper is missing/)

@@ -19,7 +19,14 @@ export type EngineCapabilities = {
 }
 
 export type EngineFeature = {
-  id: "upscale" | "slowmo" | "render" | "cutout" | "video-cutout" | "captions"
+  id:
+    | "upscale"
+    | "slowmo"
+    | "render"
+    | "cutout"
+    | "video-cutout"
+    | "reframe"
+    | "captions"
   label: string
   ok: boolean
   /** Why it is off, in words; null when it works. */
@@ -95,6 +102,11 @@ export function engineFeatures(
     feature("video-cutout", "Replace clip backgrounds", [
       !has("ArtifixRemoveVideoBackground") &&
         "The Artifix background node is missing.",
+      ...birefnet,
+      caps && !caps.ffmpeg && "FFmpeg is missing.",
+    ]),
+    feature("reframe", "Reframe clips to the film's shape", [
+      !has("ArtifixReframe") && "The Artifix reframe node is missing.",
       ...birefnet,
       caps && !caps.ffmpeg && "FFmpeg is missing.",
     ]),
