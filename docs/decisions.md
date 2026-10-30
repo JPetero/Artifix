@@ -3171,3 +3171,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** while a film is empty, the template picker also offers "Copy one of your films" (up to 20 of the user's films that have clips, read with the page's owned-film list). `filmAsTemplate` copies the clips (scene, motion, length, Cast slots, transition, still motion, narration line), captions, style, voice, music brief, grade, mix and platform with new ids, and clears every made file (frames, videos, voices, music) and the trims, so the new film is made fresh. Saving goes through the usual `updateFilm` checks.
 - **Verified:** `tests/film-templates.test.mjs` (structure kept, files and trims cleared, new ids, a valid film, the source untouched).
 - **Status:** Built.
+
+### 13.110 Filmstrips kept in the browser
+
+- **Why:** 13.104 sampled every clip's frames again on each visit; the plan (Phase B) keeps them per viewer.
+- **What:** `components/films/strip-cache.ts` keeps each sampled strip in this browser's IndexedDB by video URL (a per-viewer convenience, like the last-used model: nothing is shared or sent). The filmstrip reads it first and samples only on a miss; past 300 strips the oldest go. Every call fails soft, so a private window or blocked storage just samples as before.
+- **Verified:** in Chromium (cap lowered to 3): a miss reads null, a saved strip reads back, the two oldest of five are dropped.
+- **Status:** Built.

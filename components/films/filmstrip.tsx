@@ -4,9 +4,12 @@ import { useEffect, useState } from "react"
 
 import { stripInRange, stripTimes } from "@/lib/films/timeline"
 
+import { readStrip, saveStrip } from "./strip-cache"
+
 /**
  * Track filmstrips (decision 13.104): frames sampled from a clip's video
- * once per URL in this tab, one video at a time, as small JPEGs. Trimming
+ * once per URL, one video at a time, as small JPEGs, kept in this browser
+ * (strip-cache.ts, 13.110). Trimming
  * shows the frames inside the kept part, so nothing is sampled again.
  */
 type Strip = { times: number[]; images: string[] }
@@ -67,13 +70,21 @@ async function sample(url: string): Promise<Strip | null> {
   }
 }
 
+/** Samples a video after the ones before it, and keeps the result. */
+function sampleInTurn(url: string): Promise<Strip | null> {
+  const turn = queue.then(() => sample(url))
+  queue = turn
+  void turn.then((sampled) => sampled && saveStrip(url, sampled))
+  return turn
+}
+
 function stripFor(url: string): Promise<Strip | null> {
-  let strip = strips.get(url)
-  if (!strip) {
-    strip = queue.then(() => sample(url))
-    queue = strip
-    strips.set(url, strip)
-  }
+  const known = strips.get(url)
+  if (known) return known
+  const strip = readStrip(url).then(
+    (cached): Promise<Strip | null> | Strip => cached ?? sampleInTurn(url)
+  )
+  strips.set(url, strip)
   return strip
 }
 
