@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button"
 import {
   canSaveExport,
   EXPORT_SIZES,
+  exportExtension,
   exportFileName,
   pickExportType,
 } from "@/lib/films/export"
 import type { Film } from "@/lib/films/model"
 import { formatTime, isPlayable } from "@/lib/films/timeline"
+import { setWebmDuration } from "@/lib/films/webm-duration"
 import { uploadAsset } from "@/lib/studio/uploads"
 
 import { Compositor } from "./compositor"
@@ -93,7 +95,20 @@ export function FilmExport({ film }: { film: Film }) {
       recorder.stop()
       await stopped
       if (controller.signal.aborted) return
-      const blob = new Blob(chunks, { type: type.split(";")[0] })
+      const recorded = new Blob(chunks, { type: type.split(";")[0] })
+      // WebM from MediaRecorder has no duration: write it (13.105).
+      const blob =
+        exportExtension(type) === "webm"
+          ? new Blob(
+              [
+                setWebmDuration(
+                  new Uint8Array(await recorded.arrayBuffer()),
+                  compositor.total * 1000
+                ),
+              ],
+              { type: recorded.type }
+            )
+          : recorded
       const name = exportFileName(
         film.platform ? `${film.title} ${film.platform}` : film.title,
         type

@@ -3118,3 +3118,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** each clip on the timeline shows frames from its video. `components/films/filmstrip.tsx` samples eight frames per video URL (`stripTimes`: the middle of each eighth), one video at a time, as 72 px JPEGs kept for the tab; `stripInRange` shows the ones inside the clip's trimmed part (the nearest one when the part is very short), so trimming never samples again. Stills keep their frame. Not cached across visits yet (IndexedDB is a later step).
 - **Verified:** `tests/timeline.test.mjs` (sample times, trimmed ranges, the nearest-frame fallback); sampling run in Chromium on a 3 s MP4 (8 frames).
 - **Status:** Built.
+
+### 13.105 WebM exports carry their duration
+
+- **Why:** a known limit of the browser export (13.82): MediaRecorder's WebM has no Duration, so players show no length and cannot seek. Browsers that record MP4 (Chrome, Edge, Safari) already get one; WebM is the fallback (Firefox).
+- **What:** `setWebmDuration` (`lib/films/webm-duration.ts`, pure) walks the EBML to the Segment's Info, reads TimecodeScale, and overwrites a Duration or inserts an 8-byte one, growing Info's size in place. Segments of known size are left unchanged (MediaRecorder writes "unknown"). The export runs it on WebM recordings with the film's length.
+- **Verified:** `tests/webm-duration.test.mjs` (insert, overwrite, odd files untouched); a real Chromium MediaRecorder WebM went from `duration=N/A` to `4.000000` in ffprobe and still decodes fully with ffmpeg.
+- **Status:** Built.
