@@ -49,6 +49,7 @@ import {
 } from "@/lib/films/platforms"
 
 import { Compositor } from "./compositor"
+import { ClipStrip } from "./filmstrip"
 
 /** The tag on a track clip for how it goes into the next one. */
 const TRANSITION_TAGS: Record<Transition, string> = {
@@ -571,6 +572,13 @@ export function TimelineEditor({
                       : undefined
                   }
                 >
+                  {c?.videoUrl && !c.still ? (
+                    <ClipStrip
+                      url={c.videoUrl}
+                      from={p.sourceStart}
+                      to={p.sourceEnd}
+                    />
+                  ) : null}
                   <span
                     aria-hidden
                     className={`absolute inset-0 ${

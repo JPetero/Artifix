@@ -439,6 +439,39 @@ export function spokenWord(
   return words.length - 1
 }
 
+/** Frames sampled from each clip's video for its track filmstrip (13.104). */
+export const STRIP_FRAMES = 8
+
+/** When the filmstrip frames are taken: the middle of eighths of the video. */
+export function stripTimes(length: number): number[] {
+  if (!(length > 0)) return []
+  return Array.from({ length: STRIP_FRAMES }, (_, i) =>
+    round(((i + 0.5) / STRIP_FRAMES) * length)
+  )
+}
+
+/**
+ * The filmstrip frames inside a clip's trimmed part (source seconds from
+ * and to): their indexes, or the nearest one when the part is shorter than
+ * one sample.
+ */
+export function stripInRange(
+  times: readonly number[],
+  from: number,
+  to: number
+): number[] {
+  const inside = times.flatMap((time, i) =>
+    time >= from && time <= to ? [i] : []
+  )
+  if (inside.length || !times.length) return inside
+  const middle = (from + to) / 2
+  let best = 0
+  times.forEach((time, i) => {
+    if (Math.abs(time - middle) < Math.abs(times[best]! - middle)) best = i
+  })
+  return [best]
+}
+
 /** The captions on screen at film time `t`. */
 export function textsAt(
   texts: readonly TextOverlay[],
