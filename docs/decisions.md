@@ -3111,3 +3111,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `applyUpscale1080` blends the Real-ESRGAN frames with the plain frames through ComfyUI's core `ImageBlend` (`blend_factor` 0.7, so 30% Real-ESRGAN; `UPSCALE_STRENGTH`). `ImageBlend` joins `UPSCALE_1080_NODES` and the mock ComfyUI.
 - **Verified:** the full best-video pipeline on the same look-up shot (Wan 14B Lightning 480p, NAG, upscale, RIFE): no cracks, natural eyes, slightly softer; 22 min for 5 s at 1920×1108, 32 fps. Speed per 5 s clip at 480p before finishing: Wan 14B Lightning 4–7 min, Wan 5B 5½ min (mushy faces), Wan 2.1 1.3B 11 min.
 - **Status:** Built. Open: 5–10 min videos in 1–3 h do not fit all-video on an 8 GB card (14B: ~4–8 h for 5 min); a mix with stills with motion is next to size.
+
+### 13.104 Filmstrips on the clip track
+
+- **Why:** `docs/specs/video-editor.md` Phase B (thumbnail strips on the tracks); the track showed only each clip's first frame. The music track already had its waveform (13.94).
+- **What:** each clip on the timeline shows frames from its video. `components/films/filmstrip.tsx` samples eight frames per video URL (`stripTimes`: the middle of each eighth), one video at a time, as 72 px JPEGs kept for the tab; `stripInRange` shows the ones inside the clip's trimmed part (the nearest one when the part is very short), so trimming never samples again. Stills keep their frame. Not cached across visits yet (IndexedDB is a later step).
+- **Verified:** `tests/timeline.test.mjs` (sample times, trimmed ranges, the nearest-frame fallback); sampling run in Chromium on a 3 s MP4 (8 frames).
+- **Status:** Built.

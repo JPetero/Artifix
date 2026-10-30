@@ -215,3 +215,14 @@ test("word by word: the spoken word follows the caption's time by word length", 
   assert.ok(parsed.ok)
   assert.equal(parsed.value[0].style, "words")
 })
+
+test("filmstrip: eight frames across the video; the trimmed part keeps its own", () => {
+  const times = tl.stripTimes(8)
+  assert.deepEqual(times, [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5])
+  assert.deepEqual(tl.stripTimes(0), [])
+  assert.deepEqual(tl.stripInRange(times, 0, 8), [0, 1, 2, 3, 4, 5, 6, 7])
+  assert.deepEqual(tl.stripInRange(times, 2, 4.6), [2, 3, 4])
+  // Shorter than one sample: the nearest frame.
+  assert.deepEqual(tl.stripInRange(times, 5.6, 5.9), [5])
+  assert.deepEqual(tl.stripInRange([], 0, 1), [])
+})
