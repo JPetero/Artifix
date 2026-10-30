@@ -1282,7 +1282,12 @@ export const filmSchema = z.object({
     .max(MAX_TEXTS)
     .optional(),
   audio: z
-    .object({ musicVolume: z.number().min(0).max(1), duck: z.boolean() })
+    .object({
+      musicVolume: z.number().min(0).max(1),
+      duck: z.boolean(),
+      fadeIn: z.number().min(0).max(5).optional(),
+      fadeOut: z.number().min(0).max(5).optional(),
+    })
     .optional(),
   /** The app a 9:16 film is made for (decision 13.98). */
   platform: z.enum(PLATFORMS).nullable().optional(),

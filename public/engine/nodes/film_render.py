@@ -130,6 +130,9 @@ def parse_spec(raw, resolve):
             "path": _file(music.get("file"), resolve),
             "volume": _num(music.get("volume", 0.35), 0, 1, "volume"),
             "duck": bool(music.get("duck", True)),
+            # Fades at the film's start and end (13.138).
+            "fade_in": _num(music.get("fade_in", 0), 0, 5, "fade_in"),
+            "fade_out": _num(music.get("fade_out", 0), 0, 5, "fade_out"),
         }
         if isinstance(music, dict)
         else None
@@ -177,6 +180,17 @@ def _parse_pips(pips, resolve, width, height, total):
             }
         )
     return [p for p in out if p["end"] > p["start"]]
+
+
+def _music_fades(music, total):
+    """afade filters for the music's fade in and out (13.138)."""
+    fades = ""
+    if music.get("fade_in", 0) > 0:
+        fades += f",afade=t=in:st=0:d={_t(min(music['fade_in'], total))}"
+    if music.get("fade_out", 0) > 0:
+        length = min(music["fade_out"], total)
+        fades += f",afade=t=out:st={_t(total - length)}:d={_t(length)}"
+    return fades
 
 
 def _t(value):
@@ -396,7 +410,8 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264", overlay_se
     if music:
         index = add_input("-stream_loop", "-1", "-i", music["path"])
         graph.append(
-            f"[{index}:a]aresample=48000,atrim=duration={_t(total)},volume={music['volume']:.3f}[bed]"
+            f"[{index}:a]aresample=48000,atrim=duration={_t(total)},volume={music['volume']:.3f}"
+            f"{_music_fades(music, total)}[bed]"
         )
         if voices and music["duck"]:
             graph.append("[voices]asplit=2[voice][key]")

@@ -53,7 +53,13 @@ export type RenderSpec = {
   clips: RenderClip[]
   overlays: { file: string; start: number; end: number }[]
   voices: { file: string; at: number }[]
-  music: { file: string; volume: number; duck: boolean } | null
+  music: {
+    file: string
+    volume: number
+    duck: boolean
+    fade_in: number
+    fade_out: number
+  } | null
   grade: Grade | null
   /** Picture-in-picture items, boxes in pixels of the frame (13.134). */
   pips: {
@@ -205,6 +211,8 @@ export function renderSpec(input: {
           file: input.name(input.musicUrl),
           volume: input.audio.musicVolume,
           duck: input.audio.duck,
+          fade_in: input.audio.fadeIn ?? 0,
+          fade_out: input.audio.fadeOut ?? 0,
         }
       : null,
     grade: neutral ? null : input.grade,

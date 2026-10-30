@@ -171,7 +171,12 @@ export type AudioMix = {
   musicVolume: number
   /** Lower the music under narration lines. */
   duck: boolean
+  /** Music fade in at the start and out at the end, seconds (13.138). */
+  fadeIn?: number
+  fadeOut?: number
 }
+
+export const MAX_MUSIC_FADE = 5
 
 export const DEFAULT_CLIP_EDIT: ClipEdit = {
   trimStart: 0,
@@ -231,7 +236,18 @@ export function parseAudioMix(raw: Record<string, unknown>): AudioMix {
     typeof raw.musicVolume === "number" && Number.isFinite(raw.musicVolume)
       ? Math.min(1, Math.max(0, Math.round(raw.musicVolume * 100) / 100))
       : DEFAULT_MUSIC_VOLUME
-  return { musicVolume: volume, duck: raw.duck !== false }
+  const fade = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.round(Math.min(MAX_MUSIC_FADE, Math.max(0, value)) * 10) / 10
+      : 0
+  const fadeIn = fade(raw.fadeIn)
+  const fadeOut = fade(raw.fadeOut)
+  return {
+    musicVolume: volume,
+    duck: raw.duck !== false,
+    ...(fadeIn ? { fadeIn } : {}),
+    ...(fadeOut ? { fadeOut } : {}),
+  }
 }
 
 /** The text track from the editor: valid, sorted by start time. */
@@ -623,11 +639,25 @@ export function narrationSpans(
 export function musicGainAt(
   mix: AudioMix,
   spans: readonly { start: number; end: number }[],
-  t: number
+  t: number,
+  total = Infinity
 ): number {
-  if (!mix.duck) return mix.musicVolume
-  const speaking = spans.some((span) => t >= span.start && t < span.end)
-  return speaking ? Math.min(mix.musicVolume, DUCKED_GAIN) : mix.musicVolume
+  const speaking =
+    mix.duck && spans.some((span) => t >= span.start && t < span.end)
+  const level = speaking
+    ? Math.min(mix.musicVolume, DUCKED_GAIN)
+    : mix.musicVolume
+  return level * musicFade(mix, t, total)
+}
+
+/** The music's fade at film time t: 0→1 over fadeIn, 1→0 over fadeOut. */
+export function musicFade(mix: AudioMix, t: number, total: number): number {
+  const into = mix.fadeIn ? Math.min(1, Math.max(0, t / mix.fadeIn)) : 1
+  const left =
+    mix.fadeOut && Number.isFinite(total)
+      ? Math.min(1, Math.max(0, (total - t) / mix.fadeOut))
+      : 1
+  return Math.round(Math.min(into, left) * 1000) / 1000
 }
 
 /** "1:05.3" for 65.3 seconds. */

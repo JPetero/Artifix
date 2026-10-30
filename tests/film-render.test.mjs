@@ -232,3 +232,11 @@ test("render spec: picture-in-picture boxes in pixels, files uploaded (13.134)",
   })
   assert.deepEqual(spec.pips, [{ file: "p.mp4", kind: "video", start: 1, end: spec.total, x: 720 - 29 - 216, y: Math.round(1280 * 0.8 - 29 - 122), width: 216, height: 122, circle: false, sound: true }])
 })
+
+test("render spec: music fades travel to the engine (13.138)", () => {
+  const spec = rs.renderSpec({
+    clips: [clips[1]], videoLengths: { [ID(2)]: 3 }, width: 720, height: 1280,
+    audio: { musicVolume: 0.3, duck: true, fadeIn: 1.5, fadeOut: 2 }, musicUrl: "https://m.example.com/m.wav", grade: null, name: (u) => u, captions: [],
+  })
+  assert.deepEqual([spec.music.fade_in, spec.music.fade_out], [1.5, 2])
+})
