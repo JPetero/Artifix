@@ -3125,3 +3125,22 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `setWebmDuration` (`lib/films/webm-duration.ts`, pure) walks the EBML to the Segment's Info, reads TimecodeScale, and overwrites a Duration or inserts an 8-byte one, growing Info's size in place. Segments of known size are left unchanged (MediaRecorder writes "unknown"). The export runs it on WebM recordings with the film's length.
 - **Verified:** `tests/webm-duration.test.mjs` (insert, overwrite, odd files untouched); a real Chromium MediaRecorder WebM went from `duration=N/A` to `4.000000` in ffprobe and still decodes fully with ffmpeg.
 - **Status:** Built.
+
+### 13.106 Full-quality film render on the engine (FFmpeg node)
+
+- **Why:** `docs/specs/video-editor.md` Phase E: the browser export records in real time at the browser's quality; a creator needs exact frames, proper encoding, loudness right for platforms and a seekable MP4, on the free engine.
+- **What:** `ArtifixRenderFilm` (`comfyui/artifix_nodes/film_render.py`) takes the film as a structured description, never FFmpeg arguments. `parse_spec` checks every number's range, the transition and motion names, and that every file is a plain name inside ComfyUI's `input/artifix` folder. `build_command` makes one FFmpeg graph:
+  - clips scaled into the frame and trimmed exactly, dips as fades;
+  - slide, zoom, whip and crossfade as xfade at the timeline's film times;
+  - stills with the preview's Ken Burns as zoompan;
+  - the grade as colour filters;
+  - caption PNGs overlaid in their time spans;
+  - clip sound, voice lines and music mixed in film time, the music ducked under the voices (sidechain), loudness normalised to -14 LUFS;
+  - H.264 through NVENC when the GPU has it, else libx264 CRF 18, AAC 192k, `+faststart`.
+
+  Progress comes from FFmpeg's `-progress`; FFmpeg is found on PATH or through imageio-ffmpeg (already installed by the Artifix installer). `lib/films/render-spec.ts` builds the description from the same timeline layout as the preview; `captionFrames` lists the caption images (one per word for word-by-word captions) for the browser to draw with the compositor's `drawText`. The editor button that uploads, renders and brings the file back is the next step.
+- **Verified:**
+  - `tests/python/test_film_render.py` (input checks, path escapes, graph contents, a real render of the right length with sound);
+  - `tests/film-render.test.mjs` (the TypeScript description, caption frames, and the TypeScript description rendered by the Python node with FFmpeg);
+  - frames from that render checked by eye (mid-whip, a contained still).
+- **Status:** Built (engine side).

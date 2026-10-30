@@ -1,0 +1,399 @@
+"""Full-quality film export on the Artifix engine (decision 13.106).
+
+The browser sends a film as a structured description (never FFmpeg
+arguments): clips with their trims and transitions, caption images, voice
+lines, music and the colour grade, all placed in film time by Artifix's
+timeline code. This module checks it, builds one FFmpeg command and runs it:
+exact frames, the same transitions as the preview (xfade), loudness
+normalised to -14 LUFS for social platforms, H.264 with NVENC when the GPU
+has it, a proper MP4 with its index at the front.
+
+Every file must be a plain name inside ComfyUI's input/artifix folder, where
+/upload/image puts the browser's uploads. `build_command` is pure (no
+ComfyUI imports) so it is tested on its own.
+"""
+
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+
+SPEC_VERSION = 1
+MAX_CLIPS = 40
+MAX_OVERLAYS = 200
+MAX_VOICES = 40
+MAX_SIDE = 3840
+MAX_SECONDS = 15 * 60
+NAME = re.compile(r"^[\w][\w.\-]{0,120}$")
+
+# Artifix transition → xfade transition (cuts and dips use concat + fade).
+XFADE = {"fade": "fade", "slide": "slideleft", "zoom": "zoomin", "whip": "smoothleft"}
+MOTIONS = {"zoom-in", "zoom-out", "pan-left", "pan-right"}
+
+
+class SpecError(ValueError):
+    pass
+
+
+def _num(value, low, high, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise SpecError(f"{name} is not a number.")
+    if value < low or value > high:
+        raise SpecError(f"{name} is out of range.")
+    return float(value)
+
+
+def _file(value, resolve):
+    if not isinstance(value, str) or not NAME.match(value) or ".." in value:
+        raise SpecError("A file name is invalid.")
+    path = resolve(value)
+    if not path or not os.path.isfile(path):
+        raise SpecError(f"{value} was not uploaded.")
+    return path
+
+
+def parse_spec(raw, resolve):
+    """The checked film: every number in range, every file inside the input folder."""
+    try:
+        spec = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError as error:
+        raise SpecError("The film description is not JSON.") from error
+    if not isinstance(spec, dict) or spec.get("version") != SPEC_VERSION:
+        raise SpecError("This film needs a newer Artifix engine. Update it with the latest installer.")
+    width = int(_num(spec.get("width"), 64, MAX_SIDE, "width")) // 2 * 2
+    height = int(_num(spec.get("height"), 64, MAX_SIDE, "height")) // 2 * 2
+    fps = int(_num(spec.get("fps", 30), 10, 60, "fps"))
+    total = _num(spec.get("total"), 0.1, MAX_SECONDS, "total")
+    clips = spec.get("clips")
+    if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_CLIPS:
+        raise SpecError("A film needs 1 to 40 clips.")
+    out = {"width": width, "height": height, "fps": fps, "total": total, "clips": []}
+    for clip in clips:
+        if not isinstance(clip, dict):
+            raise SpecError("A clip is invalid.")
+        kind = clip.get("kind")
+        if kind not in ("video", "image"):
+            raise SpecError("A clip is invalid.")
+        transition = clip.get("out", "cut")
+        if transition not in ("cut", "black", *XFADE):
+            raise SpecError("A transition is invalid.")
+        motion = clip.get("motion")
+        if motion is not None and motion not in MOTIONS:
+            raise SpecError("A still motion is invalid.")
+        length = _num(clip.get("length"), 0.1, MAX_SECONDS, "length")
+        out["clips"].append(
+            {
+                "path": _file(clip.get("file"), resolve),
+                "kind": kind,
+                "start": _num(clip.get("start"), 0, MAX_SECONDS, "start"),
+                "from": _num(clip.get("from", 0), 0, MAX_SECONDS, "from"),
+                "length": length,
+                "out": transition,
+                "overlap": _num(clip.get("overlap", 0), 0, length / 2 + 0.001, "overlap"),
+                "dip_in": _num(clip.get("dip_in", 0), 0, length, "dip_in"),
+                "dip_out": _num(clip.get("dip_out", 0), 0, length, "dip_out"),
+                "motion": motion,
+                "zoom": _num(clip.get("zoom", 0.15), 0, 1, "zoom"),
+            }
+        )
+    overlays = spec.get("overlays", [])
+    voices = spec.get("voices", [])
+    if not isinstance(overlays, list) or len(overlays) > MAX_OVERLAYS:
+        raise SpecError("Too many captions.")
+    if not isinstance(voices, list) or len(voices) > MAX_VOICES:
+        raise SpecError("Too many voice lines.")
+    out["overlays"] = [
+        {
+            "path": _file(o.get("file"), resolve),
+            "start": _num(o.get("start"), 0, MAX_SECONDS, "start"),
+            "end": _num(o.get("end"), 0, MAX_SECONDS, "end"),
+        }
+        for o in overlays
+        if isinstance(o, dict)
+    ]
+    out["voices"] = [
+        {"path": _file(v.get("file"), resolve), "at": _num(v.get("at"), 0, MAX_SECONDS, "at")}
+        for v in voices
+        if isinstance(v, dict)
+    ]
+    music = spec.get("music")
+    out["music"] = (
+        {
+            "path": _file(music.get("file"), resolve),
+            "volume": _num(music.get("volume", 0.35), 0, 1, "volume"),
+            "duck": bool(music.get("duck", True)),
+        }
+        if isinstance(music, dict)
+        else None
+    )
+    grade = spec.get("grade")
+    out["grade"] = (
+        {
+            "brightness": _num(grade.get("brightness", 1), 0.5, 1.5, "brightness"),
+            "contrast": _num(grade.get("contrast", 1), 0.5, 1.5, "contrast"),
+            "saturation": _num(grade.get("saturation", 1), 0, 2, "saturation"),
+            "warmth": _num(grade.get("warmth", 0), -1, 1, "warmth"),
+        }
+        if isinstance(grade, dict)
+        else None
+    )
+    return out
+
+
+def _t(value):
+    return f"{value:.3f}"
+
+
+def _still_filter(clip, width, height, fps):
+    """A still with the preview's zoom or pan (13.95), as zoompan."""
+    frames = max(1, round(clip["length"] * fps))
+    zoom = clip["zoom"]
+    p = f"(on/{max(1, frames - 1)})"
+    motion = clip["motion"]
+    if motion == "zoom-in":
+        z = f"1+{zoom}*{p}"
+    elif motion == "zoom-out":
+        z = f"1+{zoom}*(1-{p})"
+    else:
+        z = f"{1 + zoom}"
+    margin = zoom / 2 / (1 + zoom)
+    shift = {"pan-left": margin, "pan-right": -margin}.get(motion, 0)
+    x = f"(iw-iw/zoom)/2-({shift}*(1-2*{p}))*iw/zoom" if shift else "(iw-iw/zoom)/2"
+    # Contain in the frame first, at twice the size so zooming stays sharp.
+    return (
+        f"scale={width * 2}:{height * 2}:force_original_aspect_ratio=decrease,"
+        f"pad={width * 2}:{height * 2}:(ow-iw)/2:(oh-ih)/2:black,"
+        f"zoompan=z='{z}':x='{x}':y='(ih-ih/zoom)/2':d={frames}:s={width}x{height}:fps={fps}"
+    )
+
+
+def _grade_filter(grade):
+    if not grade:
+        return ""
+    parts = []
+    b = grade["brightness"]
+    if b != 1:
+        parts.append(f"colorchannelmixer=rr={b:.3f}:gg={b:.3f}:bb={b:.3f}")
+    if grade["contrast"] != 1 or grade["saturation"] != 1:
+        parts.append(f"eq=contrast={grade['contrast']:.3f}:saturation={grade['saturation']:.3f}")
+    w = grade["warmth"]
+    if w:
+        # The preview's orange/blue soft-light wash, as a midtone balance.
+        s = 0.25 * w
+        parts.append(f"colorbalance=rm={s:.3f}:gm={s * 0.2:.3f}:bm={-s:.3f}")
+    return ",".join(parts)
+
+
+def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
+    """The FFmpeg argv for a parsed film. `has_audio(path)` says if a video has sound."""
+    width, height, fps, total = film["width"], film["height"], film["fps"], film["total"]
+    args = [ffmpeg, "-hide_banner", "-y", "-nostdin"]
+    graph = []
+    inputs = 0
+
+    def add_input(*opts):
+        nonlocal inputs
+        args.extend(opts)
+        inputs += 1
+        return inputs - 1
+
+    clip_audio = []
+    for i, clip in enumerate(film["clips"]):
+        if clip["kind"] == "video":
+            index = add_input("-ss", _t(clip["from"]), "-t", _t(clip["length"]), "-i", clip["path"])
+            chain = (
+                f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
+                f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,fps={fps}"
+            )
+        else:
+            index = add_input("-i", clip["path"])
+            chain = f"[{index}:v]{_still_filter(clip, width, height, fps)}"
+        chain += f",setsar=1,format=yuv420p,trim=duration={_t(clip['length'])},setpts=PTS-STARTPTS"
+        if clip["dip_in"] > 0:
+            chain += f",fade=t=in:st=0:d={_t(clip['dip_in'])}"
+        if clip["dip_out"] > 0:
+            chain += f",fade=t=out:st={_t(clip['length'] - clip['dip_out'])}:d={_t(clip['dip_out'])}"
+        graph.append(f"{chain}[v{i}]")
+        if clip["kind"] == "video" and has_audio(clip["path"]):
+            fades = ""
+            previous = film["clips"][i - 1] if i else None
+            if previous and previous["overlap"] > 0:
+                fades += f",afade=t=in:d={_t(previous['overlap'])}"
+            if clip["overlap"] > 0:
+                fades += f",afade=t=out:st={_t(clip['length'] - clip['overlap'])}:d={_t(clip['overlap'])}"
+            delay = round(clip["start"] * 1000)
+            graph.append(
+                f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS{fades},adelay={delay}:all=1[ca{i}]"
+            )
+            clip_audio.append(f"[ca{i}]")
+
+    # Join the clips in film time: xfade where they overlap, concat at cuts.
+    current = "[v0]"
+    for i in range(1, len(film["clips"])):
+        before = film["clips"][i - 1]
+        label = f"[j{i}]"
+        if before["overlap"] > 0 and before["out"] in XFADE:
+            graph.append(
+                f"{current}[v{i}]xfade=transition={XFADE[before['out']]}:"
+                f"duration={_t(before['overlap'])}:offset={_t(film['clips'][i]['start'])}{label}"
+            )
+        else:
+            graph.append(f"{current}[v{i}]concat=n=2:v=1:a=0{label}")
+        current = label
+
+    grade = _grade_filter(film["grade"])
+    if grade:
+        graph.append(f"{current}{grade}[graded]")
+        current = "[graded]"
+
+    for k, overlay in enumerate(film["overlays"]):
+        index = add_input("-loop", "1", "-t", _t(total), "-i", overlay["path"])
+        label = f"[o{k}]"
+        graph.append(
+            f"{current}[{index}:v]overlay=0:0:enable='between(t,{_t(overlay['start'])},{_t(overlay['end'])})'{label}"
+        )
+        current = label
+    graph.append(f"{current}trim=duration={_t(total)},format=yuv420p[vout]")
+
+    # Sound: clip audio and voices at their times, music under them (ducked
+    # under the voices), then loudness normalised for social platforms.
+    voices = []
+    for k, voice in enumerate(film["voices"]):
+        index = add_input("-i", voice["path"])
+        delay = round(voice["at"] * 1000)
+        graph.append(f"[{index}:a]aresample=48000,adelay={delay}:all=1[vo{k}]")
+        voices.append(f"[vo{k}]")
+    beds = list(clip_audio)
+    if voices:
+        if len(voices) > 1:
+            graph.append(f"{''.join(voices)}amix=inputs={len(voices)}:normalize=0[voices]")
+        else:
+            graph.append(f"{voices[0]}anull[voices]")
+    music = film["music"]
+    if music:
+        index = add_input("-stream_loop", "-1", "-i", music["path"])
+        graph.append(
+            f"[{index}:a]aresample=48000,atrim=duration={_t(total)},volume={music['volume']:.3f}[bed]"
+        )
+        if voices and music["duck"]:
+            graph.append("[voices]asplit=2[voice][key]")
+            graph.append("[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400[music]")
+        else:
+            graph.append("[bed]anull[music]")
+        beds.append("[music]")
+    if voices:
+        beds.append("[voice]" if music and music["duck"] else "[voices]")
+    if beds:
+        mix = f"{''.join(beds)}amix=inputs={len(beds)}:normalize=0" if len(beds) > 1 else f"{beds[0]}anull"
+        graph.append(
+            f"{mix},apad,atrim=duration={_t(total)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]"
+        )
+    else:
+        graph.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={_t(total)}[aout]")
+
+    args += ["-filter_complex", ";".join(graph), "-map", "[vout]", "-map", "[aout]"]
+    if encoder == "h264_nvenc":
+        args += ["-c:v", "h264_nvenc", "-preset", "p6", "-rc", "vbr", "-cq", "19", "-b:v", "0"]
+    else:
+        args += ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
+    args += [
+        "-pix_fmt", "yuv420p", "-r", str(fps),
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-movflags", "+faststart", "-t", _t(total), output,
+    ]
+    return args
+
+
+def find_ffmpeg():
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def make_has_audio(ffmpeg):
+    cache = {}
+
+    def has_audio(path):
+        if path not in cache:
+            probe = subprocess.run(
+                [ffmpeg, "-hide_banner", "-nostdin", "-i", path],
+                capture_output=True,
+                text=True,
+                errors="replace",
+            )
+            cache[path] = "Audio:" in probe.stderr
+        return cache[path]
+
+    return has_audio
+
+
+def render(film, ffmpeg, output, on_progress=None):
+    """Runs the render, NVENC first when this FFmpeg has it, else libx264."""
+    has_audio = make_has_audio(ffmpeg)
+    encoders = subprocess.run(
+        [ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, errors="replace"
+    ).stdout
+    tries = (["h264_nvenc"] if "h264_nvenc" in encoders else []) + ["libx264"]
+    error = ""
+    for encoder in tries:
+        argv = build_command(film, ffmpeg, output, has_audio, encoder)
+        argv[1:1] = ["-progress", "pipe:1", "-nostats", "-loglevel", "error"]
+        # FFmpeg's messages go to a file, so a full pipe never stalls it.
+        with tempfile.TemporaryFile("w+", errors="replace") as log, subprocess.Popen(
+            argv, stdout=subprocess.PIPE, stderr=log, text=True, errors="replace"
+        ) as process:
+            for line in process.stdout:
+                if on_progress and line.startswith("out_time_us="):
+                    try:
+                        on_progress(min(1.0, int(line.split("=", 1)[1]) / 1e6 / film["total"]))
+                    except ValueError:
+                        pass
+            if process.wait() == 0:
+                return encoder
+            log.seek(0)
+            lines = log.read().strip().splitlines()
+            error = lines[-1] if lines else "FFmpeg failed."
+    raise RuntimeError(f"The film could not be rendered: {error}")
+
+
+class ArtifixRenderFilm:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"film": ("STRING", {"multiline": True, "default": ""})}}
+
+    RETURN_TYPES = ()
+    FUNCTION = "run"
+    OUTPUT_NODE = True
+    CATEGORY = "artifix"
+
+    def run(self, film):
+        import uuid
+
+        import comfy.utils
+        import folder_paths
+
+        input_dir = os.path.realpath(os.path.join(folder_paths.get_input_directory(), "artifix"))
+
+        def resolve(name):
+            path = os.path.realpath(os.path.join(input_dir, name))
+            return path if os.path.dirname(path) == input_dir else None
+
+        parsed = parse_spec(film, resolve)
+        ffmpeg = find_ffmpeg()
+        if not ffmpeg:
+            raise RuntimeError("FFmpeg was not found. Run the latest Artifix installer.")
+        out_dir = os.path.join(folder_paths.get_output_directory(), "artifix")
+        os.makedirs(out_dir, exist_ok=True)
+        name = f"film-{uuid.uuid4().hex[:12]}.mp4"
+        bar = comfy.utils.ProgressBar(1000)
+        render(parsed, ffmpeg, os.path.join(out_dir, name), lambda p: bar.update_absolute(int(p * 1000)))
+        return {"ui": {"gifs": [{"filename": name, "subfolder": "artifix", "type": "output", "format": "video/h264-mp4"}]}}
