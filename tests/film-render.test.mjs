@@ -33,7 +33,7 @@ const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0"
 const clip = (n, over) => ({ id: ID(n), duration: 3, videoUrl: null, frameUrl: null, narrationUrl: null, ...tl.DEFAULT_CLIP_EDIT, ...over })
 const clips = [
   clip(1, { videoUrl: "https://m.example.com/a.mp4", transition: "whip", narrationUrl: "https://m.example.com/n.wav" }),
-  clip(2, { videoUrl: "https://m.example.com/b.mp4", trimStart: 1, transition: "black" }),
+  clip(2, { videoUrl: "https://m.example.com/b.mp4", trimStart: 1, transition: "black", speed: 1 }),
   clip(3, { frameUrl: "https://m.example.com/s.png", still: "pan-left", duration: 2 }),
 ]
 
@@ -55,6 +55,12 @@ test("render spec: film times from the timeline layout, files by name", () => {
   assert.equal(spec.overlays[0].end, 6.7)
   assert.deepEqual(spec.voices, [{ file: names.get("https://m.example.com/n.wav"), at: 0 }])
   assert.equal(spec.grade, null)
+  assert.deepEqual(spec.clips.map((c) => c.speed), [1, 1, 1])
+  const faster = rs.renderSpec({
+    clips: [{ ...clips[1], speed: 2 }], videoLengths: { [ID(2)]: 3 }, width: 720, height: 1280,
+    audio: { musicVolume: 0.3, duck: true }, musicUrl: null, grade: null, name: (u) => u, captions: [],
+  })
+  assert.deepEqual([faster.clips[0].speed, faster.clips[0].length, faster.total], [2, 1, 1])
 })
 
 test("caption frames: one per caption, one per spoken word for word by word", () => {

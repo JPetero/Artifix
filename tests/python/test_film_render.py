@@ -32,7 +32,7 @@ def film(**over):
         "total": 5.5,
         "clips": [
             {"file": "a.mp4", "kind": "video", "start": 0, "from": 0, "length": 3, "out": "slide", "overlap": 0.5},
-            {"file": "b.mp4", "kind": "video", "start": 2.5, "from": 0.5, "length": 2, "out": "black", "dip_out": 0.25},
+            {"file": "b.mp4", "kind": "video", "start": 2.5, "from": 0.5, "length": 2, "out": "black", "dip_out": 0.25, "speed": 1.25},
             {"file": "s.png", "kind": "image", "start": 4.5, "length": 1, "motion": "zoom-in", "dip_in": 0.25},
         ],
         "overlays": [{"file": "cap.png", "start": 0.5, "end": 2}],
@@ -84,6 +84,7 @@ class ParseTest(unittest.TestCase):
             film(clips=[{**film()["clips"][0], "out": "explode"}]),
             film(clips=[{**film()["clips"][0], "motion": "spin"}]),
             film(clips=[{**film()["clips"][0], "overlap": 2.9}]),
+            film(clips=[{**film()["clips"][0], "speed": 8}]),
         ]
         for case in cases:
             with self.assertRaises(film_render.SpecError):
@@ -96,6 +97,10 @@ class ParseTest(unittest.TestCase):
         argv = film_render.build_command(parsed, "ffmpeg", "out.mp4", lambda p: p.endswith("a.mp4"))
         graph = argv[argv.index("-filter_complex") + 1]
         self.assertIn("xfade=transition=slideleft:duration=0.500:offset=2.500", graph)
+        # Clip b at 1.25x reads 2.5 s of its video into 2 s of film (13.119).
+        self.assertIn("setpts=(PTS-STARTPTS)/1.2500", graph)
+        b = argv.index(parsed["clips"][1]["path"])
+        self.assertEqual(argv[b - 2], "2.500")
         self.assertIn("concat=n=2:v=1:a=0", graph)
         self.assertIn("zoompan=", graph)
         self.assertIn("overlay=0:0:enable='between(t,0.500,2.000)'", graph)

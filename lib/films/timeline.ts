@@ -70,7 +70,12 @@ export type ClipEdit = {
   transition: Transition
   /** Play the frame with this motion when the clip has no video. */
   still: StillMotion | null
+  /** Playback speed of the clip's video (13.119): 0.5 slow … 2 fast. */
+  speed: number
 }
+
+/** The clip speeds the editor offers (decision 13.119). */
+export const SPEEDS = [0.5, 0.75, 1, 1.5, 2] as const
 
 /** A caption or title on the text track, in film time. */
 export type TextOverlay = {
@@ -94,6 +99,7 @@ export const DEFAULT_CLIP_EDIT: ClipEdit = {
   trimEnd: null,
   transition: "black",
   still: null,
+  speed: 1,
 }
 
 export const DEFAULT_AUDIO_MIX: AudioMix = {
@@ -127,6 +133,9 @@ export function parseClipEdit(raw: Record<string, unknown>): ClipEdit {
     still: (STILL_MOTIONS as readonly unknown[]).includes(raw.still)
       ? (raw.still as StillMotion)
       : null,
+    speed: (SPEEDS as readonly unknown[]).includes(raw.speed)
+      ? (raw.speed as number)
+      : 1,
   }
 }
 
@@ -243,6 +252,8 @@ export type Placed = {
   /** Seconds into the clip's video at its start and end. */
   sourceStart: number
   sourceEnd: number
+  /** Video seconds per film second (13.119). */
+  speed: number
   /** Overlap with the next clip, seconds (0 for a dip or a cut). */
   fadeOut: number
   /** How this clip leaves (into the next) and arrives (from the previous). */
@@ -259,7 +270,15 @@ export type Placed = {
 export function clipSeconds(clip: TimelineClip, videoLength?: number): number {
   const length = videoLength ?? clip.duration
   const end = Math.min(length, clip.trimEnd ?? length)
-  return Math.max(MIN_CLIP_SECONDS, end - Math.min(clip.trimStart, end))
+  const source = end - Math.min(clip.trimStart, end)
+  // A still has no video to speed up; its length is its own.
+  const speed = isStill(clip) ? 1 : speedOf(clip)
+  return Math.max(MIN_CLIP_SECONDS, round(source / speed))
+}
+
+/** A clip's playback speed, 1 when unset (films saved before 13.119). */
+export function speedOf(clip: Partial<Pick<ClipEdit, "speed">>): number {
+  return clip.speed && clip.speed > 0 ? clip.speed : 1
 }
 
 /**
@@ -282,6 +301,7 @@ export function layoutTimeline(
     const fadeOut =
       overlap && next ? Math.min(overlap, playing / 2, nextSeconds / 2) : 0
     const sourceStart = Math.min(clip.trimStart, lengths[clip.id] ?? Infinity)
+    const speed = isStill(clip) ? 1 : speedOf(clip)
     const previous = index > 0 ? clips[index - 1] : undefined
     const dip = (seconds: number) => Math.min(DIP_SECONDS, seconds / 4)
     const dipOut = clip.transition === "black" && next ? dip(playing) : 0
@@ -298,7 +318,8 @@ export function layoutTimeline(
       start: round(at),
       end: round(at + playing),
       sourceStart,
-      sourceEnd: round(sourceStart + playing),
+      sourceEnd: round(sourceStart + playing * speed),
+      speed,
       fadeOut: round(fadeOut),
       outTransition: clip.transition,
       inTransition: previous?.transition ?? "cut",
@@ -398,7 +419,7 @@ export function framesAt(
     const still = motion.x === 0 && motion.scale === 1 && motion.blur === 0
     out.push({
       clip,
-      sourceTime: round(clip.sourceStart + (t - clip.start)),
+      sourceTime: round(clip.sourceStart + (t - clip.start) * clip.speed),
       opacity: Math.max(0, Math.min(1, opacity)),
       motion: still
         ? STILL
@@ -524,10 +545,10 @@ export function splitClip<T extends TimelineClip>(
   t: number,
   newId: string
 ): [T, T] | null {
-  const cut = round(placed.sourceStart + (t - placed.start))
+  const cut = round(placed.sourceStart + (t - placed.start) * placed.speed)
   if (
-    cut - placed.sourceStart < MIN_CLIP_SECONDS ||
-    placed.sourceEnd - cut < MIN_CLIP_SECONDS
+    (cut - placed.sourceStart) / placed.speed < MIN_CLIP_SECONDS ||
+    (placed.sourceEnd - cut) / placed.speed < MIN_CLIP_SECONDS
   )
     return null
   return [
@@ -644,11 +665,14 @@ export function warmthWash(
  * inside the video (`videoLength`) and at least MIN_CLIP_SECONDS long.
  */
 export function dragTrim(
-  clip: Pick<ClipEdit, "trimStart" | "trimEnd">,
+  clip: Pick<ClipEdit, "trimStart" | "trimEnd"> &
+    Partial<Pick<ClipEdit, "speed">>,
   edge: "start" | "end",
-  delta: number,
+  filmDelta: number,
   videoLength: number
 ): Pick<ClipEdit, "trimStart" | "trimEnd"> {
+  // A drag moves film time; the trim is in the video's own time (13.119).
+  const delta = filmDelta * speedOf(clip)
   const end = Math.min(videoLength, clip.trimEnd ?? videoLength)
   if (edge === "start") {
     const start = Math.min(

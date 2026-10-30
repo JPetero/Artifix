@@ -3258,3 +3258,21 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - With `ARTIFIX_BIREFNET`, the real model also runs.
   - `tests/reframe.test.mjs` runs the above and `runReframe` against a stand-in ComfyUI.
 - **Status:** Built.
+
+### 13.119 Clip speed
+
+- **Why:** CapCut's speed control, one of its most-used edits: slow a moment down, speed a walk up.
+- **What:**
+  - **Model:** each clip's edit gains `speed` (0.5×, 0.75×, 1×, 1.5×, 2×; 1 for films saved before), and film time is video time divided by speed everywhere.
+    - `clipSeconds` gives the playing length.
+    - `layoutTimeline` places each clip, its video span is `sourceEnd`, and each placed clip carries its speed.
+    - `framesAt` gives the video time at film time, `splitClip` cuts the video at the right time, and `dragTrim` turns a film-time drag into a video-time trim.
+    - Stills ignore speed.
+  - **Preview and browser export:** the compositor plays videos at that `playbackRate`. The browser keeps the voice's pitch.
+  - **Full-quality render (13.106):** reads length × speed seconds of the video, retimes the picture (`setpts`) and the sound (`atempo`). The description's `speed` is checked to 0.5–2.
+  - **Editor:** the timeline's clip panel has a Speed choice for video clips.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers parsing, the layout at 2× and 0.5×, video times halfway through, split, drag and stills.
+  - `tests/film-render.test.mjs` checks speed in the render description and the film length at 2×.
+  - `tests/python/test_film_render.py` checks the retime in the graph and the source span read, and a real render with a 1.25× clip has the right film length.
+- **Status:** Built.

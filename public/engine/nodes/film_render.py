@@ -97,6 +97,8 @@ def parse_spec(raw, resolve):
                 "dip_out": _num(clip.get("dip_out", 0), 0, length, "dip_out"),
                 "motion": motion,
                 "zoom": _num(clip.get("zoom", 0.15), 0, 1, "zoom"),
+                # Clip speed (13.119): video seconds per film second.
+                "speed": _num(clip.get("speed", 1), 0.5, 2, "speed") if kind == "video" else 1.0,
             }
         )
     overlays = spec.get("overlays", [])
@@ -203,9 +205,12 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
     clip_audio = []
     for i, clip in enumerate(film["clips"]):
         if clip["kind"] == "video":
-            index = add_input("-ss", _t(clip["from"]), "-t", _t(clip["length"]), "-i", clip["path"])
+            speed = clip["speed"]
+            # The clip reads length x speed seconds of its video (13.119).
+            index = add_input("-ss", _t(clip["from"]), "-t", _t(clip["length"] * speed), "-i", clip["path"])
+            retime = f"setpts=(PTS-STARTPTS)/{speed:.4f}," if speed != 1 else ""
             chain = (
-                f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
+                f"[{index}:v]{retime}scale={width}:{height}:force_original_aspect_ratio=decrease,"
                 f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:black,fps={fps}"
             )
         else:
@@ -226,7 +231,8 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
                 fades += f",afade=t=out:st={_t(clip['length'] - clip['overlap'])}:d={_t(clip['overlap'])}"
             delay = round(clip["start"] * 1000)
             graph.append(
-                f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS{fades},adelay={delay}:all=1[ca{i}]"
+                f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS"
+                f"{f',atempo={speed:.4f}' if speed != 1 else ''}{fades},adelay={delay}:all=1[ca{i}]"
             )
             clip_audio.append(f"[ca{i}]")
 
