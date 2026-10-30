@@ -1,28 +1,44 @@
 "use client"
 
-import { Loader2, Maximize2, Snail } from "lucide-react"
+import { useState } from "react"
+import { Eraser, Loader2, Maximize2, Snail } from "lucide-react"
 
+import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
+import {
+  VIDEO_BACKGROUNDS,
+  type VideoBackground,
+} from "@/lib/engines/comfy-browser"
 import type { ClipFinish } from "@/lib/engines/clip-finish"
 
 import { localStepLabel, type Engine } from "./use-engine"
 
 /**
- * "Upscale to 1080p" and "Slow motion" for a made clip, on the Your PC
- * engine (decision 13.101). The finished clip replaces the clip's video and
- * also lands in the library; undo brings the old one back.
+ * "Upscale to 1080p", "Slow motion" and "Replace background" for a made
+ * clip, on the Your PC engine (decisions 13.101, 13.112). The finished clip
+ * replaces the clip's video and also lands in the library; undo brings the
+ * old one back.
  */
 export function ClipFinishButtons({
   engine,
   from,
   onFinish,
+  placeUrl,
+  onBackground,
 }: {
   engine: Engine
   from: string
   onFinish: (mode: ClipFinish) => Promise<void>
+  /** The clip's Cast location picture, offered as a new background. */
+  placeUrl: string | null
+  onBackground: (background: VideoBackground) => Promise<void>
 }) {
+  const [background, setBackground] = useState<VideoBackground>(
+    placeUrl ? "image" : "green"
+  )
   const mine = engine.source === from
   const running = engine.run !== null
+  const chosen = background === "image" && !placeUrl ? "green" : background
   return (
     <div className="flex flex-col gap-2">
       <span className="text-xs text-muted-foreground">
@@ -47,6 +63,43 @@ export function ClipFinishButtons({
           <Snail aria-hidden />
           Slow motion (2×)
         </Button>
+      </div>
+      <div className="flex flex-col gap-2">
+        <ChoiceChips
+          label="New background"
+          options={[
+            ...(placeUrl
+              ? [{ value: "image", label: "The clip's place" }]
+              : []),
+            { value: "green", label: "Green screen" },
+            { value: "blur", label: "Blur" },
+            { value: "black", label: "Black" },
+            { value: "white", label: "White" },
+          ]}
+          value={chosen}
+          onChange={(value) =>
+            setBackground(
+              (VIDEO_BACKGROUNDS as readonly string[]).includes(value)
+                ? (value as VideoBackground)
+                : "green"
+            )
+          }
+        />
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={running}
+            onClick={() => void onBackground(chosen)}
+          >
+            <Eraser aria-hidden />
+            Replace background
+          </Button>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          BiRefNet finds the people and things in every frame and puts them on
+          the new background. The sound stays.
+        </span>
       </div>
       {mine && engine.run ? (
         <div className="flex flex-wrap items-center gap-2">

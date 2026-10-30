@@ -9,8 +9,10 @@ import type { StudioRunner } from "@/components/studios/use-studio-runner"
 import {
   runClipFinish,
   runCutout,
+  runVideoCutout,
   runLocalJob,
   type LocalProgress,
+  type VideoBackground,
 } from "@/lib/engines/comfy-browser"
 import type { ClipFinish } from "@/lib/engines/clip-finish"
 import { localJobFor } from "@/lib/engines/local-plan"
@@ -189,6 +191,21 @@ export function useEngine(runner: StudioRunner) {
     [runPcTask]
   )
 
+  /** Replaces a clip's background on the user's PC (decision 13.112). */
+  const cutoutVideo = useCallback(
+    (
+      videoUrl: string,
+      background: VideoBackground,
+      pictureUrl: string | null,
+      label: string,
+      from: string
+    ) =>
+      runPcTask("video", label, from, (pc, options) =>
+        runVideoCutout(pc, videoUrl, background, pictureUrl, options)
+      ),
+    [runPcTask]
+  )
+
   /** Removes a picture's background on the user's PC (decision 13.111). */
   const cutout = useCallback(
     (imageUrl: string, label: string, from: string) =>
@@ -260,6 +277,7 @@ export function useEngine(runner: StudioRunner) {
     cancelLocal,
     finishClip,
     cutout,
+    cutoutVideo,
     runAndWait,
     runCloud,
     clearError: () => setError(null),

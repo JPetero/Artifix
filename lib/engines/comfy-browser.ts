@@ -498,29 +498,13 @@ export async function runCutout(
     )
   const jobId = crypto.randomUUID().slice(0, 8)
   onProgress?.("uploading")
-  const source = await fetch(imageUrl, { signal })
-  if (!source.ok) throw new Error("Could not read the picture.")
-  const blob = await source.blob()
-  const form = new FormData()
-  form.append(
-    "image",
-    blob,
-    `cutout-${jobId}.${extensionOf(imageUrl, blob.type)}`
-  )
-  form.append("type", "input")
-  form.append("subfolder", "artifix")
-  form.append("overwrite", "true")
-  const uploaded = await json<{ name: string }>(base, "/upload/image", {
-    method: "POST",
-    body: form,
-    signal,
-  })
+  const name = await sendInput(base, imageUrl, `cutout-${jobId}`, signal)
   const [file] = await submitAndWait(
     base,
     {
       cutout: {
         class_type: "ArtifixRemoveBackground",
-        inputs: { image: uploaded.name },
+        inputs: { image: name },
       },
     },
     jobId,
@@ -529,4 +513,81 @@ export async function runCutout(
   )
   const result = await download(base, file!, signal)
   return new File([result], file!.filename, { type: "image/png" })
+}
+
+/** Sends a file by URL to the engine's input/artifix; answers its name there. */
+async function sendInput(
+  base: string,
+  url: string,
+  stem: string,
+  signal?: AbortSignal
+): Promise<string> {
+  const source = await fetch(url, { signal })
+  if (!source.ok) throw new Error("Could not read the file to send.")
+  const blob = await source.blob()
+  const form = new FormData()
+  form.append("image", blob, `${stem}.${extensionOf(url, blob.type)}`)
+  form.append("type", "input")
+  form.append("subfolder", "artifix")
+  form.append("overwrite", "true")
+  const uploaded = await json<{ name: string }>(base, "/upload/image", {
+    method: "POST",
+    body: form,
+    signal,
+  })
+  return uploaded.name
+}
+
+export const VIDEO_BACKGROUNDS = [
+  "green",
+  "blur",
+  "black",
+  "white",
+  "image",
+] as const
+export type VideoBackground = (typeof VIDEO_BACKGROUNDS)[number]
+
+/**
+ * Replaces a clip's background on the user's engine (decision 13.112):
+ * ArtifixRemoveVideoBackground runs BiRefNet on its frames and places the
+ * subject on green, black, white, the clip blurred, or `pictureUrl`.
+ */
+export async function runVideoCutout(
+  base: string,
+  videoUrl: string,
+  background: VideoBackground,
+  pictureUrl: string | null,
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixRemoveVideoBackground)
+    throw new Error(
+      "Video background needs the Artifix nodes and the BiRefNet model from the latest installer."
+    )
+  if (background === "image" && !pictureUrl)
+    throw new Error("Pick a place with a picture for the background.")
+  const jobId = crypto.randomUUID().slice(0, 8)
+  onProgress?.("uploading")
+  const video = await sendInput(base, videoUrl, `clip-${jobId}`, signal)
+  const picture =
+    background === "image" && pictureUrl
+      ? await sendInput(base, pictureUrl, `place-${jobId}`, signal)
+      : ""
+  const [file] = await submitAndWait(
+    base,
+    {
+      cutout: {
+        class_type: "ArtifixRemoveVideoBackground",
+        inputs: { video, background, picture },
+      },
+    },
+    jobId,
+    "video",
+    { signal, onProgress }
+  )
+  const result = await download(base, file!, signal)
+  return new File([result], file!.filename, { type: "video/mp4" })
 }

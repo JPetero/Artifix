@@ -96,10 +96,15 @@ try:  # Face repair (decision 13.91) needs OpenCV; the other nodes do not.
 except Exception as error:  # pragma: no cover - only without OpenCV
     print(f"[artifix] face repair nodes not loaded: {error}")
 
-from .remove_background import ArtifixRemoveBackground  # noqa: E402 - BiRefNet cutouts (13.111)
+from .remove_background import (  # noqa: E402 - BiRefNet cutouts (13.111, 13.112)
+    ArtifixRemoveBackground,
+    ArtifixRemoveVideoBackground,
+)
 
 NODE_CLASS_MAPPINGS["ArtifixRemoveBackground"] = ArtifixRemoveBackground
 NODE_DISPLAY_NAME_MAPPINGS["ArtifixRemoveBackground"] = "Artifix: Remove background (BiRefNet)"
+NODE_CLASS_MAPPINGS["ArtifixRemoveVideoBackground"] = ArtifixRemoveVideoBackground
+NODE_DISPLAY_NAME_MAPPINGS["ArtifixRemoveVideoBackground"] = "Artifix: Replace video background (BiRefNet)"
 
 from .film_render import ArtifixRenderFilm  # noqa: E402 - full-quality film export (13.106)
 
