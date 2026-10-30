@@ -134,3 +134,22 @@ test("cut to the beat and speech captions follow clip speed (13.133)", () => {
   const caps = se.captionsFromSpeech(placed, { a: [{ start: 4, end: 4.4, word: "Now" }] }, () => "c")
   assert.deepEqual([caps[0].start, caps[0].text], [2, "Now"])
 })
+
+test("title cards: at the start everything after moves later; at the end nothing moves (13.139)", () => {
+  const film = {
+    clips: ["a", "b"],
+    texts: [{ id: "x", text: "Hi", start: 1, end: 2, position: "bottom", style: "caption" }],
+    pip: [{ id: "p", start: 4, end: 5 }],
+  }
+  const title = { id: "t", text: "My film", start: 0, end: 0, position: "center", style: "title", animation: "pop" }
+  const opening = se.withTitleCard(film, { clip: "card", title }, "start", 10)
+  assert.deepEqual(opening.clips, ["card", "a", "b"])
+  assert.deepEqual(opening.texts.map((t) => [t.id, t.start, t.end]), [["t", 0, 3], ["x", 4, 5]])
+  assert.deepEqual(opening.pip.map((p) => [p.start, p.end]), [[7, 8]])
+  const closing = se.withTitleCard(film, { clip: "card", title }, "end", 10)
+  assert.deepEqual(closing.clips, ["a", "b", "card"])
+  assert.deepEqual(closing.texts.map((t) => [t.id, t.start, t.end]), [["x", 1, 2], ["t", 10, 13]])
+  assert.deepEqual(closing.pip, film.pip)
+  assert.equal(film.texts[0].start, 1, "the film itself is untouched")
+  for (const look of Object.values(se.TITLE_CARD_BACKGROUNDS)) assert.match(look.from, /^#[0-9a-f]{6}$/)
+})
