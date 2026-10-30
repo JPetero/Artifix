@@ -384,3 +384,134 @@ export function splitClip<T extends TimelineClip>(
     { ...clip, id: newId, trimStart: cut, trimEnd: clip.trimEnd },
   ]
 }
+
+// colour grade (decision 13.97) -------------------------------------------------
+
+/** A film-wide colour grade: 1 = unchanged; warmth −1 (cool) … 1 (warm). */
+export type Grade = {
+  brightness: number
+  contrast: number
+  saturation: number
+  warmth: number
+}
+
+export const DEFAULT_GRADE: Grade = {
+  brightness: 1,
+  contrast: 1,
+  saturation: 1,
+  warmth: 0,
+}
+
+/** One-click looks (our own settings). */
+export const GRADE_LOOKS: readonly {
+  id: string
+  label: string
+  grade: Grade
+}[] = [
+  { id: "natural", label: "Natural", grade: DEFAULT_GRADE },
+  {
+    id: "vivid",
+    label: "Vivid",
+    grade: { brightness: 1.03, contrast: 1.12, saturation: 1.3, warmth: 0.05 },
+  },
+  {
+    id: "warm",
+    label: "Warm",
+    grade: { brightness: 1.02, contrast: 1.05, saturation: 1.08, warmth: 0.5 },
+  },
+  {
+    id: "cool",
+    label: "Cool",
+    grade: { brightness: 1, contrast: 1.06, saturation: 0.95, warmth: -0.5 },
+  },
+  {
+    id: "film",
+    label: "Faded film",
+    grade: { brightness: 1.04, contrast: 0.88, saturation: 0.82, warmth: 0.2 },
+  },
+  {
+    id: "mono",
+    label: "Mono",
+    grade: { brightness: 1, contrast: 1.15, saturation: 0, warmth: 0 },
+  },
+]
+
+const RANGES: Record<keyof Grade, [number, number]> = {
+  brightness: [0.5, 1.5],
+  contrast: [0.5, 1.5],
+  saturation: [0, 2],
+  warmth: [-1, 1],
+}
+
+/** A grade from the editor: each value clamped to its range, rounded. */
+export function parseGrade(value: unknown): Grade {
+  const raw = isRecord(value) ? value : {}
+  const out = { ...DEFAULT_GRADE }
+  for (const key of Object.keys(RANGES) as (keyof Grade)[]) {
+    const v = raw[key]
+    if (typeof v !== "number" || !Number.isFinite(v)) continue
+    const [min, max] = RANGES[key]
+    out[key] = Math.round(Math.min(max, Math.max(min, v)) * 100) / 100
+  }
+  return out
+}
+
+export function isNeutralGrade(grade: Grade): boolean {
+  return (Object.keys(RANGES) as (keyof Grade)[]).every(
+    (key) => grade[key] === DEFAULT_GRADE[key]
+  )
+}
+
+/** The canvas/CSS filter for a grade ("none" when neutral). */
+export function gradeFilter(grade: Grade): string {
+  const parts: string[] = []
+  if (grade.brightness !== 1) parts.push(`brightness(${grade.brightness})`)
+  if (grade.contrast !== 1) parts.push(`contrast(${grade.contrast})`)
+  if (grade.saturation !== 1) parts.push(`saturate(${grade.saturation})`)
+  return parts.length ? parts.join(" ") : "none"
+}
+
+/**
+ * Warmth as a soft-light wash over the frame: orange for warm, blue for
+ * cool, at up to 25 % opacity. Null when neutral.
+ */
+export function warmthWash(
+  grade: Grade
+): { color: string; alpha: number } | null {
+  if (grade.warmth === 0) return null
+  return {
+    color: grade.warmth > 0 ? "rgb(255,140,40)" : "rgb(40,120,255)",
+    alpha: Math.round(Math.abs(grade.warmth) * 0.25 * 1000) / 1000,
+  }
+}
+
+// drag to trim (decision 13.97) -------------------------------------------------
+
+/**
+ * A clip's trims after dragging one of its edges by `delta` seconds of film
+ * time: the start edge moves trimStart, the end edge moves trimEnd, held
+ * inside the video (`videoLength`) and at least MIN_CLIP_SECONDS long.
+ */
+export function dragTrim(
+  clip: Pick<ClipEdit, "trimStart" | "trimEnd">,
+  edge: "start" | "end",
+  delta: number,
+  videoLength: number
+): Pick<ClipEdit, "trimStart" | "trimEnd"> {
+  const end = Math.min(videoLength, clip.trimEnd ?? videoLength)
+  if (edge === "start") {
+    const start = Math.min(
+      end - MIN_CLIP_SECONDS,
+      Math.max(0, clip.trimStart + delta)
+    )
+    return { trimStart: round(start), trimEnd: clip.trimEnd }
+  }
+  const next = Math.min(
+    videoLength,
+    Math.max(clip.trimStart + MIN_CLIP_SECONDS, end + delta)
+  )
+  return {
+    trimStart: clip.trimStart,
+    trimEnd: next >= videoLength - 0.01 ? null : round(next),
+  }
+}

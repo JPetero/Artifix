@@ -74,3 +74,14 @@ test("clips are trimmed so cuts land on the nearest beat", () => {
   const none = se.fitToBeats([clip(1), clip(2)], [20])
   assert.equal(none[0].trimEnd, null, "no beat in reach: unchanged")
 })
+
+test("waveform peaks are normalised per bucket", () => {
+  const samples = new Float32Array(1000)
+  for (let i = 0; i < 500; i++) samples[i] = 0.25 * Math.sin(i)
+  for (let i = 500; i < 1000; i++) samples[i] = 0.5 * Math.sin(i)
+  const peaks = se.waveformPeaks(samples, 4)
+  assert.equal(peaks.length, 4)
+  assert.ok(peaks[3] === 1 && peaks[0] < 0.6 && peaks[0] > 0.4)
+  assert.deepEqual(se.waveformPeaks(new Float32Array(10), 2), [0, 0])
+  assert.deepEqual(se.waveformPeaks(new Float32Array(0), 5), [])
+})

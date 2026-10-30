@@ -13,7 +13,7 @@ import {
   validateTitle,
   type Film,
 } from "./model"
-import { DEFAULT_AUDIO_MIX } from "./timeline"
+import { DEFAULT_AUDIO_MIX, DEFAULT_GRADE } from "./timeline"
 import { isOwnedMedia, toFilm } from "./read"
 
 /**
@@ -71,6 +71,7 @@ export async function createFilm(
       musicUrl: null,
       texts: [],
       audio: { ...DEFAULT_AUDIO_MIX },
+      grade: { ...DEFAULT_GRADE },
       clips: [],
       createdAt: now,
       updatedAt: now,
@@ -187,6 +188,7 @@ export async function updateFilm(
           musicUrl: film.musicUrl,
           texts: film.texts,
           audio: film.audio,
+          grade: film.grade,
           clips,
           updatedAt: new Date(),
         },
