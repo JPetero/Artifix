@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Eraser, Loader2 } from "lucide-react"
 
 import { ChoiceSelect } from "@/components/studios/controls"
@@ -25,7 +25,15 @@ export function CutoutPanel({
   onCutout: (url: string) => void
 }) {
   const [picked, setPicked] = useState<string | null>(null)
-  if (engine.engine !== "local" || !images.length) return null
+  const { loadFeatures } = engine
+  const local = engine.engine === "local"
+  useEffect(() => {
+    if (local) void loadFeatures()
+  }, [local, loadFeatures])
+  if (!local || !images.length) return null
+  // Greyed out with the reason when the engine cannot run it (13.121).
+  const feature = engine.features?.find((f) => f.id === "cutout") ?? null
+  const off = feature !== null && !feature.ok
   const url = images.some((image) => image.url === picked)
     ? picked!
     : images[0]!.url
@@ -55,7 +63,7 @@ export function CutoutPanel({
         <Button
           variant="outline"
           size="sm"
-          disabled={running}
+          disabled={running || off}
           onClick={() => void cut()}
         >
           <Eraser aria-hidden />
@@ -63,8 +71,9 @@ export function CutoutPanel({
         </Button>
       </div>
       <span className="text-xs text-muted-foreground">
-        Runs BiRefNet on your PC. The cut-out is added as a new picture; the
-        original stays.
+        {off
+          ? feature.missing
+          : "Runs BiRefNet on your PC. The cut-out is added as a new picture; the original stays."}
       </span>
       {mine && engine.run ? (
         <div className="flex flex-wrap items-center gap-2">

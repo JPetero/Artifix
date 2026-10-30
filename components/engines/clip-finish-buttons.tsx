@@ -1,7 +1,16 @@
 "use client"
 
-import { useState } from "react"
-import { Crop, Eraser, Loader2, Maximize2, Snail, Vibrate } from "lucide-react"
+import { useEffect, useState, type ComponentType } from "react"
+import {
+  Crop,
+  Eraser,
+  Loader2,
+  Maximize2,
+  RefreshCw,
+  Snail,
+  Vibrate,
+  Wrench,
+} from "lucide-react"
 
 import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
@@ -10,15 +19,17 @@ import {
   type VideoBackground,
 } from "@/lib/engines/comfy-browser"
 import type { ClipFinish } from "@/lib/engines/clip-finish"
+import type { EngineFeature } from "@/lib/engines/features"
 
 import { localStepLabel, type Engine } from "./use-engine"
 
 /**
- * "Upscale to 1080p", "Slow motion", "Reframe", "Stabilize" and "Replace
- * background" for a made clip, on the Your PC engine (decisions 13.101,
- * 13.112, 13.118, 13.120). The finished clip
- * replaces the clip's video and also lands in the library; undo brings the
- * old one back.
+ * Clip tools on the Your PC engine (decisions 13.101, 13.112, 13.118,
+ * 13.120; laid out in 13.121): upscale, slow motion, reframe, stabilise and
+ * a new background, each a card saying what it does. A tool the engine
+ * cannot run yet (from its feature list, 13.116) is greyed out with the
+ * reason. The finished clip replaces the clip's video and also lands in
+ * the library; undo brings the old one back.
  */
 export function ClipFinishButtons({
   engine,
@@ -44,53 +55,103 @@ export function ClipFinishButtons({
   const [background, setBackground] = useState<VideoBackground>(
     placeUrl ? "image" : "green"
   )
+  const { loadFeatures } = engine
+  useEffect(() => {
+    void loadFeatures()
+  }, [loadFeatures])
   const mine = engine.source === from
   const running = engine.run !== null
   const chosen = background === "image" && !placeUrl ? "green" : background
+  const status = (id: EngineFeature["id"]) =>
+    engine.features?.find((feature) => feature.id === id) ?? null
+
+  const tools: {
+    id: EngineFeature["id"]
+    icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>
+    name: string
+    does: string
+    run: () => Promise<void>
+  }[] = [
+    {
+      id: "upscale",
+      icon: Maximize2,
+      name: "Upscale to 1080p",
+      does: "Sharper frames, same length and sound.",
+      run: () => onFinish("upscale"),
+    },
+    {
+      id: "slowmo",
+      icon: Snail,
+      name: "Slow motion (2×)",
+      does: "New frames in between; twice as long, no sound.",
+      run: () => onFinish("slowmo"),
+    },
+    {
+      id: "reframe",
+      icon: Crop,
+      name: `Reframe to ${aspect}`,
+      does: "Crops to the film's shape, following the person.",
+      run: onReframe,
+    },
+    {
+      id: "stabilize",
+      icon: Vibrate,
+      name: "Stabilize",
+      does: "Steadies shaky footage, keeps the sound.",
+      run: onStabilize,
+    },
+  ]
+  const backgroundStatus = status("video-cutout")
+
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-xs text-muted-foreground">
-        Finish this clip on your PC (free)
-      </span>
-      <div className="flex flex-wrap gap-2">
+    <section
+      aria-label="Clip tools on your PC"
+      className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-sm font-semibold">
+          <Wrench aria-hidden className="size-4" />
+          Clip tools · your PC, free
+        </span>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
-          disabled={running}
-          onClick={() => void onFinish("upscale")}
+          aria-label="Check what your PC can run again"
+          onClick={() => void engine.loadFeatures(true)}
         >
-          <Maximize2 aria-hidden />
-          Upscale to 1080p
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={running}
-          onClick={() => void onFinish("slowmo")}
-        >
-          <Snail aria-hidden />
-          Slow motion (2×)
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={running}
-          onClick={() => void onReframe()}
-        >
-          <Crop aria-hidden />
-          Reframe to {aspect}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={running}
-          onClick={() => void onStabilize()}
-        >
-          <Vibrate aria-hidden />
-          Stabilize
+          <RefreshCw aria-hidden />
         </Button>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {tools.map((tool) => {
+          const feature = status(tool.id)
+          const off = feature !== null && !feature.ok
+          const Icon = tool.icon
+          return (
+            <div
+              key={tool.id}
+              className={`flex flex-col gap-1.5 rounded-lg border border-white/8 p-2.5 ${off ? "opacity-60" : ""}`}
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                className="justify-start"
+                disabled={running || off}
+                onClick={() => void tool.run()}
+              >
+                <Icon aria-hidden />
+                {tool.name}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {off ? feature.missing : tool.does}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <div
+        className={`flex flex-col gap-2 rounded-lg border border-white/8 p-2.5 ${backgroundStatus && !backgroundStatus.ok ? "opacity-60" : ""}`}
+      >
         <ChoiceChips
           label="New background"
           options={[
@@ -115,7 +176,9 @@ export function ClipFinishButtons({
           <Button
             variant="outline"
             size="sm"
-            disabled={running}
+            disabled={
+              running || (backgroundStatus !== null && !backgroundStatus.ok)
+            }
             onClick={() => void onBackground(chosen)}
           >
             <Eraser aria-hidden />
@@ -123,15 +186,16 @@ export function ClipFinishButtons({
           </Button>
         </div>
         <span className="text-xs text-muted-foreground">
-          BiRefNet finds the people and things in every frame and puts them on
-          the new background. The sound stays.
+          {backgroundStatus && !backgroundStatus.ok
+            ? backgroundStatus.missing
+            : "BiRefNet finds the people and things in every frame and puts them on the new background. The sound stays."}
         </span>
       </div>
       {mine && engine.run ? (
         <div className="flex flex-wrap items-center gap-2">
           <Loader2 aria-hidden className="size-4 animate-spin" />
           <span role="status" className="text-xs">
-            {localStepLabel(engine.run.step)}
+            {engine.run.label}: {localStepLabel(engine.run.step)}
           </span>
           <Button variant="ghost" size="sm" onClick={engine.cancelLocal}>
             Cancel
@@ -143,6 +207,6 @@ export function ClipFinishButtons({
           {engine.error.text}
         </p>
       ) : null}
-    </div>
+    </section>
   )
 }

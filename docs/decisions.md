@@ -3288,3 +3288,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/python/test_stabilize.py` covers both command plans and a real render of a jittered test clip: frame-to-frame shake fell from 27.4 to 5.4 with vid.stab here, and the sound was kept.
   - `tests/stabilize.test.mjs` runs that and `runStabilize` against a stand-in ComfyUI.
 - **Status:** Built.
+
+### 13.121 Clip tools panel
+
+- **Why:** the clip's engine tools (upscale, slow motion, reframe, stabilise, new background) had grown into a row of bare buttons. A tool the engine could not run only said so after a press.
+- **What:**
+  - **Panel:** "Clip tools · your PC, free" lays each tool out as a card with what it does in one line. The new background has its own card with its choices.
+  - **Availability:** the engine's feature list (13.116) is read once per engine address when the panel first shows (`readEngineFeatures`, `engine.features`, `engine.loadFeatures`), again from the panel's refresh button, and after Test connection. A tool the engine cannot run is greyed out with what is missing. An engine that cannot be reached leaves every tool on, so a run explains itself.
+  - **Progress:** the running job shows its name beside its step, with Cancel.
+  - **Cast:** "Remove background" (13.111) follows the same rule.
+- **Verified:** typecheck, lint and build pass. The panel was rendered in Chromium on a throwaway preview page (removed) with a stand-in engine: one tool missing its pack, one job running, and the place background offered. Checked by eye.
+- **Status:** Built.

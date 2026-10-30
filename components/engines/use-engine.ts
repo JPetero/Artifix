@@ -12,12 +12,14 @@ import {
   runVideoCutout,
   runReframe,
   runStabilize,
+  readEngineFeatures,
   runTranscribe,
   runLocalJob,
   type LocalProgress,
   type VideoBackground,
 } from "@/lib/engines/comfy-browser"
 import type { ClipFinish } from "@/lib/engines/clip-finish"
+import type { EngineFeature } from "@/lib/engines/features"
 import type { Word } from "@/lib/clipper/transcript"
 import { localJobFor } from "@/lib/engines/local-plan"
 import { useEnginePrefs } from "@/lib/engines/prefs"
@@ -276,6 +278,21 @@ export function useEngine(runner: StudioRunner) {
     [base, gate]
   )
 
+  // What the engine can run (13.121), read once per address when a panel
+  // that offers its tools first shows; refreshed on demand.
+  const [features, setFeatures] = useState<{
+    base: string
+    list: EngineFeature[] | null
+  } | null>(null)
+  const loadFeatures = useCallback(
+    async (fresh = false) => {
+      if (!base || (!fresh && features?.base === base)) return
+      const list = await readEngineFeatures(base)
+      setFeatures({ base, list })
+    },
+    [base, features?.base]
+  )
+
   const cancelLocal = useCallback(() => abort.current?.abort(), [])
 
   /** One plane on Artifix cloud (Higgsfield, credits), waited for. */
@@ -341,6 +358,8 @@ export function useEngine(runner: StudioRunner) {
     cutoutVideo,
     reframe,
     stabilize,
+    features: features?.base === base ? features.list : null,
+    loadFeatures,
     transcribe,
     runAndWait,
     runCloud,

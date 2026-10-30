@@ -54,6 +54,8 @@ export function EnginePanel({ engine }: { engine: Engine }) {
     }
     setTesting(true)
     setStatus(await checkEngine(engine.base))
+    // The clip tools follow the fresh feature list (13.121).
+    void engine.loadFeatures(true)
     setTesting(false)
   }
 
