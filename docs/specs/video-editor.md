@@ -66,7 +66,7 @@ In-browser AI with **ONNX Runtime Web** (WebGPU) covers small models on low-powe
 
 What is built, by phase, with its decision. Everything runs on the free engines (Your PC, RunPod, Colab) or in the browser; nothing here uses credits.
 
-**A · Timeline:** trims, transitions, captions, audio mix, split, undo (13.93); drag-trim on the tracks (13.97); clip speed 0.5×–2× (13.119); clip sound level and mute (13.122); freeze frame and "hold still" stills (13.125); keyboard shortcuts with an on-screen list (13.126).
+**A · Timeline:** trims, transitions, captions, audio mix, split, undo (13.93); music fade in and out (13.138); title cards (13.139); drag-trim on the tracks (13.97); clip speed 0.5×–2× (13.119); clip sound level and mute (13.122); freeze frame and "hold still" stills (13.125); keyboard shortcuts with an on-screen list (13.126).
 
 **B · Preview:** drag to trim (13.97); filmstrips on the clip track, kept in the browser (13.104, 13.110); the music waveform (13.94). *Not yet:* WebCodecs decoding, WebGL drawing, 540p proxies.
 
@@ -93,7 +93,7 @@ The clip tools sit in one panel that greys out what the engine cannot run yet (1
 
 **E · Export:** browser recording with a WebM duration fix (13.105); full-quality FFmpeg render on the engine (13.106, 13.107); 720p, 1080p and 4K (13.128). *Not yet:* C2PA content credentials (needs the owner's signing decision).
 
-**F · Templates:** story templates (13.96); script to film (13.100); any of your films as a template (13.109). *Not yet:* sharing templates in the community feed (needs a moderation rule).
+**F · Templates:** story templates (13.96); script to film (13.100); any of your films as a template (13.109); duplicate a film (13.137); film cards on the Video Studio page (13.136). *Not yet:* sharing templates in the community feed (needs a moderation rule).
 
 **Engines:** rented engines get the whole Artifix node pack (13.108); the engine reports what it can run (13.116).
 

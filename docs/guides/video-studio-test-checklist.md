@@ -1,6 +1,6 @@
 # Video Studio test checklist
 
-For the owner, to test what was built in decisions 13.93–13.135. Work top to bottom: part A needs only a browser; part B needs the Artifix engine on your PC (or RunPod/Colab). Note anything that does not match "You should see", with the film's link.
+For the owner, to test what was built in decisions 13.93–13.139. Work top to bottom: part A needs only a browser; part B needs the Artifix engine on your PC (or RunPod/Colab). Note anything that does not match "You should see", with the film's link.
 
 ## Setup
 
@@ -30,6 +30,11 @@ For the owner, to test what was built in decisions 13.93–13.135. Work top to b
 | A15 | **Cut to the beat** with music | Cuts move onto beats (also on a 2× clip) |
 | A16 | Export: Size **720p** and **1080p**, **Export film**, then **Save to library** | A file that plays with everything above; Firefox makes WebM with a length |
 | A17 | Reload the page | Filmstrips appear at once (kept in the browser) |
+| A18 | Open **Video Studio** (the films list) | Cards with each film's first frame, "N of M clips made", a progress bar and the edited date |
+| A19 | In a film, press **Duplicate** | A "Copy of …" film opens with everything in it; the original is unchanged |
+| A20 | **Music mix**: Fade in 2 s, Fade out 3 s, play from the start and near the end | The music rises at the start and falls away at the end |
+| A21 | Timeline: **Title card**, type a title, Night, **Opening** | A 3 s coloured card first with the title popping in; captions and picture in picture still line up with their clips |
+| A22 | **Title card** again with **Closing** | A card after the last clip with its title |
 
 ## B · With your PC engine
 
