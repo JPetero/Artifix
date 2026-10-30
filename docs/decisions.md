@@ -3347,3 +3347,18 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/film-render.test.mjs` covers the entrance drawn in six 0.05 s steps and then held, the four fade-out steps, and no extra frames without an animation.
   - Pop and Rise were drawn in Chromium by the real `drawText` at 0.05, 0.15 and 0.3 s and checked by eye.
 - **Status:** Built.
+
+### 13.125 Freeze frame
+
+- **Why:** CapCut's freeze frame: hold a moment (a reaction, a product shot) before the clip carries on.
+- **What:**
+  - **Button:** "Freeze frame" in the timeline's toolbar.
+    - The compositor grabs the clip's picture at the playhead (`grabFrame`: the video drawn at its own size, without captions or grade) as a PNG, which saves to the library.
+    - The clip is split at the playhead (when both halves are long enough), and a 2 s still clip with the new "hold" motion goes between the halves. Otherwise the still goes after the clip.
+    - The still keeps the clip's Cast and scene, and is selected so its length can be changed.
+  - **Hold motion:** "Hold still" is also offered for any still clip. `stillTransform` and the full-quality render (`zoompan` at zoom 1) both keep it still.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers the hold motion, parsing, and a held still that plays.
+  - `tests/python/test_film_render.py` checks the render keeps a held still at zoom 1.
+  - `grabFrame` was run in Chromium on a two-clip film: at 4 s it returned the second clip's picture at 704×1280 as a PNG.
+- **Status:** Built.

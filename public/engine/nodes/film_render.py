@@ -31,7 +31,7 @@ NAME = re.compile(r"^[\w][\w.\-]{0,120}$")
 
 # Artifix transition → xfade transition (cuts and dips use concat + fade).
 XFADE = {"fade": "fade", "slide": "slideleft", "zoom": "zoomin", "whip": "smoothleft"}
-MOTIONS = {"zoom-in", "zoom-out", "pan-left", "pan-right"}
+MOTIONS = {"zoom-in", "zoom-out", "pan-left", "pan-right", "hold"}
 
 
 class SpecError(ValueError):
@@ -161,6 +161,8 @@ def _still_filter(clip, width, height, fps):
         z = f"1+{zoom}*{p}"
     elif motion == "zoom-out":
         z = f"1+{zoom}*(1-{p})"
+    elif motion == "hold":  # a freeze frame (13.125)
+        z = "1"
     else:
         z = f"{1 + zoom}"
     margin = zoom / 2 / (1 + zoom)
