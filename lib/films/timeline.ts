@@ -10,6 +10,18 @@
 export const TRANSITIONS = ["black", "fade", "cut"] as const
 export type Transition = (typeof TRANSITIONS)[number]
 
+/**
+ * Motion for a still frame used as a clip (decision 13.95): a slow zoom or
+ * pan over the frame, so a clip needs no video generation at all.
+ */
+export const STILL_MOTIONS = [
+  "zoom-in",
+  "zoom-out",
+  "pan-left",
+  "pan-right",
+] as const
+export type StillMotion = (typeof STILL_MOTIONS)[number]
+
 export const TEXT_POSITIONS = ["top", "center", "bottom"] as const
 export type TextPosition = (typeof TEXT_POSITIONS)[number]
 
@@ -39,6 +51,8 @@ export type ClipEdit = {
   trimEnd: number | null
   /** How this clip hands over to the next one. */
   transition: Transition
+  /** Play the frame with this motion when the clip has no video. */
+  still: StillMotion | null
 }
 
 /** A caption or title on the text track, in film time. */
@@ -62,6 +76,7 @@ export const DEFAULT_CLIP_EDIT: ClipEdit = {
   trimStart: 0,
   trimEnd: null,
   transition: "black",
+  still: null,
 }
 
 export const DEFAULT_AUDIO_MIX: AudioMix = {
@@ -95,6 +110,9 @@ export function parseClipEdit(raw: Record<string, unknown>): ClipEdit {
       raw.transition === "fade" || raw.transition === "cut"
         ? raw.transition
         : "black",
+    still: (STILL_MOTIONS as readonly unknown[]).includes(raw.still)
+      ? (raw.still as StillMotion)
+      : null,
   }
 }
 
@@ -157,7 +175,48 @@ export type TimelineClip = ClipEdit & {
   /** The clip's planned length (its video's length when it is unknown). */
   duration: number
   videoUrl: string | null
+  frameUrl: string | null
   narrationUrl: string | null
+}
+
+/** A clip that can play: its video, or its frame with still motion. */
+export function isPlayable(
+  clip: Pick<TimelineClip, "videoUrl" | "frameUrl" | "still">
+): boolean {
+  return Boolean(clip.videoUrl) || Boolean(clip.frameUrl && clip.still)
+}
+
+/** A clip that plays its frame as a still (no video). */
+export function isStill(
+  clip: Pick<TimelineClip, "videoUrl" | "frameUrl" | "still">
+): boolean {
+  return !clip.videoUrl && Boolean(clip.frameUrl && clip.still)
+}
+
+/** How far a still has zoomed or panned at `progress` (0–1) of its clip. */
+export const STILL_ZOOM = 0.15
+
+/**
+ * The still's scale and offset at `progress`: a zoom grows (or shrinks)
+ * 15 % about the centre; a pan holds 15 % zoom and slides across its
+ * margin. Offsets are fractions of the frame's width.
+ */
+export function stillTransform(
+  motion: StillMotion,
+  progress: number
+): { scale: number; x: number } {
+  const p = Math.max(0, Math.min(1, progress))
+  const margin = STILL_ZOOM / 2 / (1 + STILL_ZOOM)
+  switch (motion) {
+    case "zoom-in":
+      return { scale: 1 + STILL_ZOOM * p, x: 0 }
+    case "zoom-out":
+      return { scale: 1 + STILL_ZOOM * (1 - p), x: 0 }
+    case "pan-left":
+      return { scale: 1 + STILL_ZOOM, x: margin * (1 - 2 * p) }
+    case "pan-right":
+      return { scale: 1 + STILL_ZOOM, x: -margin * (1 - 2 * p) }
+  }
 }
 
 /** One clip placed on the film's timeline. */

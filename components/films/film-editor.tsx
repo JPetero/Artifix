@@ -69,6 +69,7 @@ import type { RunRecord } from "@/lib/studio/history"
 
 import { FilmExport } from "./film-export"
 import { TimelineEditor } from "./timeline-editor"
+import { STILL_MOTIONS, type StillMotion } from "@/lib/films/timeline"
 
 const NONE = "none"
 
@@ -745,6 +746,29 @@ export function FilmEditor({
                       aspect={film.aspect}
                       label="Animate"
                     />
+                    {clip.videoUrl ? null : (
+                      <ChoiceChips
+                        label="No video? Move the frame instead (free)"
+                        auto
+                        options={[
+                          { value: "zoom-in", label: "Zoom in" },
+                          { value: "zoom-out", label: "Zoom out" },
+                          { value: "pan-left", label: "Pan left" },
+                          { value: "pan-right", label: "Pan right" },
+                        ]}
+                        value={clip.still ?? ""}
+                        onChange={(value) =>
+                          editClip(clip.id, (c) => ({
+                            ...c,
+                            still: (
+                              STILL_MOTIONS as readonly string[]
+                            ).includes(value)
+                              ? (value as StillMotion)
+                              : null,
+                          }))
+                        }
+                      />
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
