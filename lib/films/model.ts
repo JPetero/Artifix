@@ -10,6 +10,8 @@ import {
 import { getStyle, withStyle, type StylePack } from "@/lib/cast/styles"
 import { makePlane, type StudioAsset } from "@/lib/studios/plane"
 
+import { isFilmPlatform, type FilmPlatform } from "./platforms"
+
 import {
   DEFAULT_AUDIO_MIX,
   DEFAULT_CLIP_EDIT,
@@ -97,6 +99,8 @@ export type FilmInput = {
   audio: AudioMix
   /** The film's colour grade (decision 13.97). */
   grade: Grade
+  /** The app a 9:16 film is made for: captions keep clear of its UI (13.98). */
+  platform: FilmPlatform | null
   clips: FilmClip[]
 }
 
@@ -249,6 +253,10 @@ export function validateFilm(data: unknown): Check<FilmInput> {
       musicUrl: urlOrNull(data.musicUrl),
       texts: texts.value,
       grade: parseGrade(data.grade),
+      platform:
+        data.aspect === "9:16" && isFilmPlatform(data.platform)
+          ? data.platform
+          : null,
       audio: isRecord(data.audio)
         ? parseAudioMix(data.audio)
         : { ...DEFAULT_AUDIO_MIX },

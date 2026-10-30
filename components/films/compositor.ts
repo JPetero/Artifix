@@ -18,6 +18,11 @@ import {
   stillTransform,
 } from "@/lib/films/timeline"
 import { containRect } from "@/lib/films/export"
+import {
+  safeZone,
+  type FilmPlatform,
+  type SafeZone,
+} from "@/lib/films/platforms"
 
 /**
  * The Video Studio compositor (decision 13.93): one renderer for the
@@ -67,6 +72,8 @@ export type CompositorInput = {
   musicUrl: string | null
   width: number
   height: number
+  /** The app the film is made for: captions keep to its safe area. */
+  platform?: FilmPlatform | null
   /** The colour grade applied to the clips (not the captions). */
   grade?: Grade
   /** False for export: the mix goes to the recorder only, not the speakers. */
@@ -342,7 +349,8 @@ export class Compositor {
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.restore()
     }
-    for (const text of textsAt(this.input.texts, t)) drawText(ctx, text)
+    const zone = safeZone(this.input.platform ?? null)
+    for (const text of textsAt(this.input.texts, t)) drawText(ctx, text, zone)
   }
 
   destroy(): void {
@@ -359,9 +367,15 @@ export class Compositor {
 /** One caption, scaled to the canvas, with an outline so it reads on any shot. */
 export function drawText(
   ctx: CanvasRenderingContext2D,
-  text: TextOverlay
+  text: TextOverlay,
+  zone: SafeZone = safeZone(null)
 ): void {
   const { width, height } = ctx.canvas
+  // Captions stay inside the safe area: clear of the app's bottom UI, its
+  // right-hand button column and its header (decision 13.98).
+  const left = width * 0.05
+  const right = width * (1 - Math.max(0.05, zone.right))
+  const centre = (left + right) / 2
   const short = Math.min(width, height)
   const size =
     text.style === "title"
@@ -372,31 +386,31 @@ export function drawText(
   ctx.font = `${text.style === "label" ? 600 : 800} ${Math.round(size)}px system-ui, sans-serif`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  const lines = wrap(ctx, text.text, width * 0.86)
+  const lines = wrap(ctx, text.text, right - left)
   const lineHeight = size * 1.2
   const block = lines.length * lineHeight
   const top =
     text.position === "top"
-      ? height * 0.08
+      ? height * zone.top
       : text.position === "center"
         ? (height - block) / 2
-        : height * 0.9 - block
+        : height * (1 - zone.bottom) - block
   lines.forEach((line, i) => {
     const y = top + lineHeight * (i + 0.5)
     if (text.style === "label") {
       const w = ctx.measureText(line).width + size
       ctx.fillStyle = "rgba(0,0,0,0.6)"
-      ctx.fillRect(width / 2 - w / 2, y - lineHeight / 2, w, lineHeight)
+      ctx.fillRect(centre - w / 2, y - lineHeight / 2, w, lineHeight)
       ctx.fillStyle = "#fff"
-      ctx.fillText(line, width / 2, y)
+      ctx.fillText(line, centre, y)
       return
     }
     ctx.lineJoin = "round"
     ctx.lineWidth = Math.max(2, size * 0.14)
     ctx.strokeStyle = "rgba(0,0,0,0.85)"
-    ctx.strokeText(line, width / 2, y)
+    ctx.strokeText(line, centre, y)
     ctx.fillStyle = "#fff"
-    ctx.fillText(line, width / 2, y)
+    ctx.fillText(line, centre, y)
   })
 }
 

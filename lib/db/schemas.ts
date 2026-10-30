@@ -38,6 +38,7 @@ import {
   TEXT_STYLES,
   TRANSITIONS,
 } from "../films/timeline"
+import { PLATFORMS } from "../clipper/captions"
 
 /**
  * Document shapes for every collection in build brief §6. Validate with these
@@ -1240,6 +1241,8 @@ export const filmSchema = z.object({
   audio: z
     .object({ musicVolume: z.number().min(0).max(1), duck: z.boolean() })
     .optional(),
+  /** The app a 9:16 film is made for (decision 13.98). */
+  platform: z.enum(PLATFORMS).nullable().optional(),
   /** The colour grade (decision 13.97); absent on films made before it. */
   grade: z
     .object({

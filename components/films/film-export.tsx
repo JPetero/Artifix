@@ -57,6 +57,7 @@ export function FilmExport({ film }: { film: Film }) {
       audio: film.audio,
       musicUrl: film.musicUrl,
       grade: film.grade,
+      platform: film.platform,
       speakers: false,
       ...EXPORT_SIZES[film.aspect],
     })
@@ -93,7 +94,10 @@ export function FilmExport({ film }: { film: Film }) {
       await stopped
       if (controller.signal.aborted) return
       const blob = new Blob(chunks, { type: type.split(";")[0] })
-      const name = exportFileName(film.title, type)
+      const name = exportFileName(
+        film.platform ? `${film.title} ${film.platform}` : film.title,
+        type
+      )
       setDone({
         url: URL.createObjectURL(blob),
         name,
