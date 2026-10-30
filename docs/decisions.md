@@ -3515,3 +3515,16 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Editor:** a Duplicate button beside Delete saves unsaved changes first, then opens the copy.
 - **Verified:** typecheck, lint and build pass. `tests/films-owned.test.mjs` gains the copy (new id, title, settings kept), "not found" for another user, and signed out. It runs against MongoDB where available; it skips in this sandbox, which cannot download MongoDB.
 - **Status:** Built.
+
+### 13.138 Music fade in and out
+
+- **Why:** music that starts and stops at full level sounds cut off; every editor fades it.
+- **What:**
+  - **Mix:** the film's audio mix gains a music fade in and fade out, 0–5 s each in half seconds (unset means none). The Music mix section has a slider for each.
+  - **Level:** `musicFade` (pure) gives the fade at any moment, and `musicGainAt` multiplies the music's level (ducked or not) by it. The compositor uses it every frame, so the preview and the browser export fade.
+  - **Full-quality render:** gets the fades in the description and applies `afade` in and out on the music.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers parsing and clamping, the curve at start, middle and end, the fade with ducking, and no fade-out without a known length.
+  - `tests/film-render.test.mjs` covers the fades in the description.
+  - `tests/python/test_film_render.py` covers `afade` in and out at the right times.
+- **Status:** Built.

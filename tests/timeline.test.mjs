@@ -360,3 +360,17 @@ test("picture in picture: parsed, placed in its corner, shown in its stretch (13
   assert.ok(checked.ok)
   assert.equal(checked.value.pip[0].shape, "circle")
 })
+
+test("music fades in and out, with ducking (13.138)", () => {
+  const mix = tl.parseAudioMix({ musicVolume: 0.4, duck: true, fadeIn: 2, fadeOut: 9 })
+  assert.deepEqual(mix, { musicVolume: 0.4, duck: true, fadeIn: 2, fadeOut: 5 })
+  assert.deepEqual(tl.parseAudioMix({ musicVolume: 0.4 }), { musicVolume: 0.4, duck: true })
+  assert.equal(tl.musicFade(mix, 0, 20), 0)
+  assert.equal(tl.musicFade(mix, 1, 20), 0.5)
+  assert.equal(tl.musicFade(mix, 10, 20), 1)
+  assert.equal(tl.musicFade(mix, 18, 20), 0.4)
+  assert.equal(tl.musicGainAt(mix, [], 1, 20), 0.2)
+  assert.equal(tl.musicGainAt(mix, [{ start: 0, end: 5 }], 1, 20), tl.DUCKED_GAIN * 0.5)
+  // Without a known length (old callers) only the fade in applies.
+  assert.equal(tl.musicGainAt(mix, [], 19), 0.4)
+})

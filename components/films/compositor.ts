@@ -355,7 +355,7 @@ export class Compositor {
     }
     if (this.musicGain && this.audio)
       this.musicGain.gain.setTargetAtTime(
-        musicGainAt(this.input.audio, this.spans, t),
+        musicGainAt(this.input.audio, this.spans, t, this.total),
         this.audio.currentTime,
         0.08
       )

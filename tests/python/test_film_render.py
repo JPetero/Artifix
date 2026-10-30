@@ -110,6 +110,11 @@ class ParseTest(unittest.TestCase):
         self.assertIn("overlay=0:0:enable='between(t,0.500,2.000)'", graph)
         self.assertIn("adelay=1000:all=1", graph)
         self.assertIn("sidechaincompress", graph)
+        faded = film_render.parse_spec(film(music={"file": "m.wav", "volume": 0.35, "duck": True, "fade_in": 1, "fade_out": 2}), self.folder.resolve)
+        faded_graph = film_render.build_command(faded, "ffmpeg", "o.mp4", lambda p: False)
+        faded_graph = faded_graph[faded_graph.index("-filter_complex") + 1]
+        self.assertIn("afade=t=in:st=0:d=1.000", faded_graph)
+        self.assertIn("afade=t=out:st=3.500:d=2.000", faded_graph)
         self.assertIn("loudnorm=I=-14", graph)
         self.assertIn("colorbalance", graph)
         # Clip a's own sound at half level (13.122).

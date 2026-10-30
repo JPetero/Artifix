@@ -54,6 +54,8 @@ import {
   isTransition,
   SPEEDS,
   MAX_CLIP_VOLUME,
+  MAX_MUSIC_FADE,
+  parseAudioMix,
   DEFAULT_LOGO,
   parseLogo,
   type Logo,
@@ -1162,6 +1164,52 @@ export function TimelineEditor({
           />
           <span className="w-10 text-right tabular-nums">
             {Math.round(film.audio.musicVolume * 100)}%
+          </span>
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-28 shrink-0 text-muted-foreground">Fade in</span>
+          <input
+            type="range"
+            min={0}
+            max={MAX_MUSIC_FADE * 10}
+            step={5}
+            value={Math.round((film.audio.fadeIn ?? 0) * 10)}
+            onChange={(event) =>
+              edit((current) => ({
+                ...current,
+                audio: parseAudioMix({
+                  ...current.audio,
+                  fadeIn: Number(event.target.value) / 10,
+                }),
+              }))
+            }
+            className="w-full accent-white"
+          />
+          <span className="w-10 text-right tabular-nums">
+            {film.audio.fadeIn ?? 0}s
+          </span>
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-28 shrink-0 text-muted-foreground">Fade out</span>
+          <input
+            type="range"
+            min={0}
+            max={MAX_MUSIC_FADE * 10}
+            step={5}
+            value={Math.round((film.audio.fadeOut ?? 0) * 10)}
+            onChange={(event) =>
+              edit((current) => ({
+                ...current,
+                audio: parseAudioMix({
+                  ...current.audio,
+                  fadeOut: Number(event.target.value) / 10,
+                }),
+              }))
+            }
+            className="w-full accent-white"
+          />
+          <span className="w-10 text-right tabular-nums">
+            {film.audio.fadeOut ?? 0}s
           </span>
         </label>
         <ToggleRow
