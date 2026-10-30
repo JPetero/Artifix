@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Crop, Eraser, Loader2, Maximize2, Snail } from "lucide-react"
+import { Crop, Eraser, Loader2, Maximize2, Snail, Vibrate } from "lucide-react"
 
 import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
@@ -14,8 +14,9 @@ import type { ClipFinish } from "@/lib/engines/clip-finish"
 import { localStepLabel, type Engine } from "./use-engine"
 
 /**
- * "Upscale to 1080p", "Slow motion", "Reframe" and "Replace background" for
- * a made clip, on the Your PC engine (decisions 13.101, 13.112, 13.118). The finished clip
+ * "Upscale to 1080p", "Slow motion", "Reframe", "Stabilize" and "Replace
+ * background" for a made clip, on the Your PC engine (decisions 13.101,
+ * 13.112, 13.118, 13.120). The finished clip
  * replaces the clip's video and also lands in the library; undo brings the
  * old one back.
  */
@@ -27,6 +28,7 @@ export function ClipFinishButtons({
   onBackground,
   aspect,
   onReframe,
+  onStabilize,
 }: {
   engine: Engine
   from: string
@@ -37,6 +39,7 @@ export function ClipFinishButtons({
   /** The film's shape, offered for reframing (13.118). */
   aspect: string
   onReframe: () => Promise<void>
+  onStabilize: () => Promise<void>
 }) {
   const [background, setBackground] = useState<VideoBackground>(
     placeUrl ? "image" : "green"
@@ -76,6 +79,15 @@ export function ClipFinishButtons({
         >
           <Crop aria-hidden />
           Reframe to {aspect}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={running}
+          onClick={() => void onStabilize()}
+        >
+          <Vibrate aria-hidden />
+          Stabilize
         </Button>
       </div>
       <div className="flex flex-col gap-2">

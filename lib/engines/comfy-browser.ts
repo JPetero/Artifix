@@ -707,3 +707,34 @@ export async function runReframe(
   const result = await download(base, file!, signal)
   return new File([result], file!.filename, { type: "video/mp4" })
 }
+
+/**
+ * Steadies a shaky clip on the user's engine (decision 13.120):
+ * ArtifixStabilize runs FFmpeg's vid.stab (or deshake), keeping the sound.
+ */
+export async function runStabilize(
+  base: string,
+  videoUrl: string,
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixStabilize)
+    throw new Error(
+      "Stabilising needs the Artifix nodes from the latest installer."
+    )
+  const jobId = crypto.randomUUID().slice(0, 8)
+  onProgress?.("uploading")
+  const video = await sendInput(base, videoUrl, `shaky-${jobId}`, signal)
+  const [file] = await submitAndWait(
+    base,
+    { steady: { class_type: "ArtifixStabilize", inputs: { video } } },
+    jobId,
+    "video",
+    { signal, onProgress }
+  )
+  const result = await download(base, file!, signal)
+  return new File([result], file!.filename, { type: "video/mp4" })
+}
