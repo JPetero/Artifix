@@ -3098,3 +3098,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** between any two clips, "Add the shot between clips N and N+1" inserts `bridgeClip`: a 3 s clip whose description names the moment just before and just after, with the Cast of the clip before (or after), both clips' products and "continue from the previous clip" on. "Make the whole film" then makes its frame and video like any other. Into the next clip a clip can now also slide, zoom or whip pan (`OVERLAP_SECONDS`: 0.5, 0.5, 0.3 s, at most half of the shorter clip). `framesAt` answers each picture's motion (offset, zoom, blur) besides its opacity; the compositor moves the canvas for it, so the preview and the export match. Stored films keep their transitions; the schema takes the new names from `TRANSITIONS`.
 - **Verified:** `tests/films.test.mjs` (bridge Cast, wording, insertion, clip limit), `tests/timeline.test.mjs` (overlaps, half-way slide positions, whip blur, zoom scale and fade).
 - **Status:** Built.
+
+### 13.103 Word-by-word captions
+
+- **Why:** `docs/specs/video-editor.md` Phase C (word-by-word captions, the clipper's karaoke style of 13.42) on films.
+- **What:** a fourth caption look, "Word by word" (`words`): bold, a little larger, with the word being spoken in yellow and slightly enlarged. `spokenWord` times each word by its length plus one (a voice's pace) across the caption's span. "Word-by-word captions" beside "Captions from narration" makes them from the voiced narration; either kind replaces the other in the same stretch. The compositor draws it, so the preview and the export match.
+- **Verified:** `tests/timeline.test.mjs` (word timing and bounds, the style is stored), `tests/smart-edit.test.mjs` (made from narration, replaces plain captions). Rendered in Chromium through the compositor at 720×1280 (and the slide of 13.102 at its midpoint).
+- **Status:** Built.

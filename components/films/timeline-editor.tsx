@@ -247,12 +247,16 @@ export function TimelineEditor({
     null
   )
   const [smart, setSmart] = useState<string | null>(null)
-  const autoCaptions = () => {
+  const autoCaptions = (style: "caption" | "words") => {
     const c = compositor.current
     if (!c) return
     const { placed } = layoutTimeline(playable, c.videoLengths)
-    const fresh = captionsFromNarration(placed, playable, c.lineLengths, () =>
-      crypto.randomUUID()
+    const fresh = captionsFromNarration(
+      placed,
+      playable,
+      c.lineLengths,
+      () => crypto.randomUUID(),
+      style
     )
     if (!fresh.length) {
       setSmart("Make the narration voices first: captions follow them.")
@@ -485,11 +489,20 @@ export function TimelineEditor({
         <Button
           size="sm"
           variant="outline"
-          onClick={autoCaptions}
+          onClick={() => autoCaptions("caption")}
           disabled={loading || !playable.some((c) => c.narrationUrl)}
         >
           <Sparkles aria-hidden />
           Captions from narration
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => autoCaptions("words")}
+          disabled={loading || !playable.some((c) => c.narrationUrl)}
+        >
+          <Sparkles aria-hidden />
+          Word-by-word captions
         </Button>
         <Button
           size="sm"
@@ -1006,6 +1019,7 @@ function TextPanel({
           { value: "caption", label: "Caption" },
           { value: "title", label: "Big title" },
           { value: "label", label: "Label" },
+          { value: "words", label: "Word by word" },
         ]}
         value={text.style}
         onChange={(value) =>
