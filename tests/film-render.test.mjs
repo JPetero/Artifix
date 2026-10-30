@@ -204,3 +204,20 @@ test("caption frames: an entrance is drawn in 0.05 s steps, then held (13.124)",
   assert.equal(fade.filter((f) => f.start >= 2.8).length, 4)
   assert.equal(rs.captionFrames([{ ...pop, animation: undefined }]).length, 1)
 })
+
+test("overlay segments: what shows at once, drawn together, same looks shared (13.132)", () => {
+  const a = { id: ID(4), text: "A", start: 0, end: 2, position: "bottom", style: "caption" }
+  const b = { id: ID(5), text: "B", start: 1, end: 3, position: "top", style: "title" }
+  const frames = rs.captionFrames([a, b])
+  const segments = rs.overlaySegments(frames, 5)
+  assert.deepEqual(segments.map((s) => [s.start, s.end, s.frames.map((f) => f.text.text).join("")]), [[0, 1, "A"], [1, 2, "AB"], [2, 3, "B"]])
+  // With a logo every stretch is drawn, gaps included.
+  const withLogo = rs.overlaySegments(frames, 5, true)
+  assert.deepEqual(withLogo.map((s) => [s.start, s.end]), [[0, 1], [1, 2], [2, 3], [3, 5]])
+  assert.equal(withLogo.at(-1).key, "")
+  // Never overlapping, inside the film.
+  for (const list of [segments, withLogo])
+    for (let i = 1; i < list.length; i++) assert.ok(list[i].start >= list[i - 1].end)
+  assert.deepEqual(rs.overlaySegments([], 4, true).map((s) => [s.start, s.end]), [[0, 4]])
+  assert.deepEqual(rs.overlaySegments([], 4), [])
+})

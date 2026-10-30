@@ -21,13 +21,15 @@ import { formatTime, isPlayable } from "@/lib/films/timeline"
 import { setWebmDuration } from "@/lib/films/webm-duration"
 import { runFilmRender } from "@/lib/engines/comfy-browser"
 import { safeZone } from "@/lib/films/platforms"
-import { captionFrames, renderFiles, renderSpec } from "@/lib/films/render-spec"
+import {
+  captionFrames,
+  overlaySegments,
+  renderFiles,
+  renderSpec,
+} from "@/lib/films/render-spec"
 import { uploadAsset } from "@/lib/studio/uploads"
 
 import { Compositor, drawLogo, drawText, loadImage } from "./compositor"
-
-/** Longer than any film; renderSpec clips overlays to the film. */
-const MAX_FILM_SECONDS = 24 * 60 * 60
 
 type Done = { url: string; name: string; file: File }
 
@@ -181,6 +183,7 @@ export function FilmExport({
       setProgress("Reading the clips…")
       await compositor.load()
       const lengths = compositor.videoLengths
+      const total = compositor.total
       compositor.destroy()
       setProgress("Drawing the captions…")
       const canvas = document.createElement("canvas")
@@ -190,26 +193,32 @@ export function FilmExport({
       if (!ctx) throw new Error("This browser cannot draw the captions.")
       const zone = safeZone(film.platform ?? null)
       const captions: { blob: Blob; start: number; end: number }[] = []
-      // The logo (13.129): one full-frame image held for the whole film.
-      if (film.logo) {
-        const image = await loadImage(film.logo.url).catch(() => null)
-        if (image) {
+      // One overlay image per stretch where what shows stays the same
+      // (13.132): the logo (13.129) and every caption frame on screen,
+      // drawn together; the same stretch looks share one image.
+      const logo = film.logo
+        ? await loadImage(film.logo.url).catch(() => null)
+        : null
+      const drawn = new Map<string, Blob>()
+      for (const segment of overlaySegments(
+        captionFrames(film.texts),
+        total,
+        Boolean(logo)
+      )) {
+        let blob = drawn.get(segment.key)
+        if (!blob) {
           ctx.clearRect(0, 0, canvas.width, canvas.height)
-          drawLogo(ctx, image, film.logo, zone)
-          const blob = await new Promise<Blob | null>((resolve) =>
+          if (logo && film.logo) drawLogo(ctx, logo, film.logo, zone)
+          for (const frame of segment.frames)
+            drawText(ctx, frame.text, zone, frame.at)
+          const made = await new Promise<Blob | null>((resolve) =>
             canvas.toBlob(resolve, "image/png")
           )
-          if (blob) captions.push({ blob, start: 0, end: MAX_FILM_SECONDS })
+          if (!made) throw new Error("This browser cannot draw the captions.")
+          blob = made
+          drawn.set(segment.key, blob)
         }
-      }
-      for (const frame of captionFrames(film.texts)) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        drawText(ctx, frame.text, zone, frame.at)
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, "image/png")
-        )
-        if (!blob) throw new Error("This browser cannot draw the captions.")
-        captions.push({ blob, start: frame.start, end: frame.end })
+        captions.push({ blob, start: segment.start, end: segment.end })
       }
       const file = await runFilmRender(
         engineBase,

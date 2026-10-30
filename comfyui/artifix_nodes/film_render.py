@@ -23,7 +23,8 @@ import tempfile
 
 SPEC_VERSION = 1
 MAX_CLIPS = 40
-MAX_OVERLAYS = 200
+# Overlays go to FFmpeg as one image sequence (13.132), so many are cheap.
+MAX_OVERLAYS = 5000
 MAX_VOICES = 40
 MAX_SIDE = 3840
 MAX_SECONDS = 15 * 60
@@ -193,8 +194,48 @@ def _grade_filter(grade):
     return ",".join(parts)
 
 
-def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
-    """The FFmpeg argv for a parsed film. `has_audio(path)` says if a video has sound."""
+def overlays_in_sequence(overlays):
+    """True when the overlays never overlap, so one image sequence carries them."""
+    ordered = sorted(overlays, key=lambda o: o["start"])
+    return all(a["end"] <= b["start"] + 1e-6 for a, b in zip(ordered, ordered[1:]))
+
+
+def overlay_list(overlays, total, blank):
+    """
+    An FFmpeg concat list (decision 13.132) of the overlay images over the
+    whole film: each image for its stretch, `blank` (a transparent frame of
+    the same size) in the gaps and after the last. One input instead of one
+    per image keeps the command short on Windows too.
+    """
+
+    def quote(path):
+        return path.replace("\\", "/").replace("'", "'\\''")
+
+    def entry(path, seconds):
+        return f"file '{quote(path)}'\nduration {seconds:.3f}\n"
+
+    lines = ["ffconcat version 1.0\n"]
+    at = 0.0
+    for overlay in sorted(overlays, key=lambda o: o["start"]):
+        start, end = max(at, overlay["start"]), min(total, overlay["end"])
+        if end <= start:
+            continue
+        if start > at:
+            lines.append(entry(blank, start - at))
+        lines.append(entry(overlay["path"], end - start))
+        at = end
+    lines.append(entry(blank, max(0.04, total - at)))
+    # The concat demuxer only honours the last duration when the file repeats.
+    lines.append(f"file '{quote(blank)}'\n")
+    return "".join(lines)
+
+
+def build_command(film, ffmpeg, output, has_audio, encoder="libx264", overlay_sequence=None):
+    """
+    The FFmpeg argv for a parsed film. `has_audio(path)` says if a video has
+    sound; `overlay_sequence` is a concat list file of the overlays, used
+    instead of one input per overlay (13.132).
+    """
     width, height, fps, total = film["width"], film["height"], film["fps"], film["total"]
     args = [ffmpeg, "-hide_banner", "-y", "-nostdin"]
     graph = []
@@ -260,7 +301,11 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
         graph.append(f"{current}{grade}[graded]")
         current = "[graded]"
 
-    for k, overlay in enumerate(film["overlays"]):
+    if overlay_sequence:
+        index = add_input("-f", "concat", "-safe", "0", "-i", overlay_sequence)
+        graph.append(f"{current}[{index}:v]overlay=0:0:format=auto[overlaid]")
+        current = "[overlaid]"
+    for k, overlay in enumerate([] if overlay_sequence else film["overlays"]):
         index = add_input("-loop", "1", "-t", _t(total), "-i", overlay["path"])
         label = f"[o{k}]"
         graph.append(
@@ -354,9 +399,23 @@ def render(film, ffmpeg, output, on_progress=None):
         [ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, errors="replace"
     ).stdout
     tries = (["h264_nvenc"] if "h264_nvenc" in encoders else []) + ["libx264"]
+    with tempfile.TemporaryDirectory() as work:
+        sequence = None
+        if film["overlays"] and overlays_in_sequence(film["overlays"]):
+            from PIL import Image
+
+            blank = os.path.join(work, "blank.png")
+            Image.new("RGBA", (film["width"], film["height"]), (0, 0, 0, 0)).save(blank)
+            sequence = os.path.join(work, "overlays.ffconcat")
+            with open(sequence, "w", encoding="utf-8") as handle:
+                handle.write(overlay_list(film["overlays"], film["total"], blank))
+        return _render_with(film, ffmpeg, output, on_progress, has_audio, tries, sequence)
+
+
+def _render_with(film, ffmpeg, output, on_progress, has_audio, tries, sequence):
     error = ""
     for encoder in tries:
-        argv = build_command(film, ffmpeg, output, has_audio, encoder)
+        argv = build_command(film, ffmpeg, output, has_audio, encoder, sequence)
         argv[1:1] = ["-progress", "pipe:1", "-nostats", "-loglevel", "error"]
         # FFmpeg's messages go to a file, so a full pipe never stalls it.
         with tempfile.TemporaryFile("w+", errors="replace") as log, subprocess.Popen(

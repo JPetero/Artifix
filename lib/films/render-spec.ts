@@ -185,3 +185,41 @@ export function renderSpec(input: {
     grade: neutral ? null : input.grade,
   }
 }
+
+/**
+ * The film's overlay as one image sequence (decision 13.132): the caption
+ * frames cut into segments where what shows stays the same, each segment
+ * drawing every caption frame on screen in it. With `always` (a logo on
+ * every frame) segments cover the whole film; otherwise only where a
+ * caption shows. The engine then reads one input instead of hundreds, and
+ * segments with the same captions share one image (`key`).
+ */
+export function overlaySegments(
+  frames: readonly CaptionFrame[],
+  total: number,
+  always = false
+): { start: number; end: number; frames: CaptionFrame[]; key: string }[] {
+  const cuts = new Set<number>([0, round(total)])
+  for (const frame of frames) {
+    if (frame.start < total) cuts.add(round(frame.start))
+    if (frame.end < total) cuts.add(round(frame.end))
+  }
+  const times = [...cuts].filter((t) => t <= total).sort((a, b) => a - b)
+  const out: {
+    start: number
+    end: number
+    frames: CaptionFrame[]
+    key: string
+  }[] = []
+  for (let i = 0; i + 1 < times.length; i++) {
+    const start = times[i]!
+    const end = times[i + 1]!
+    const showing = frames.filter((f) => f.start <= start && f.end > start)
+    if (!showing.length && !always) continue
+    const key = showing.map((f) => `${f.text.id}@${f.at}`).join("|")
+    const last = out.at(-1)
+    if (last && last.end === start && last.key === key) last.end = end
+    else out.push({ start, end, frames: showing, key })
+  }
+  return out
+}

@@ -124,6 +124,51 @@ class ParseTest(unittest.TestCase):
         self.assertIn("+faststart", argv)
 
 
+class OverlayListTest(unittest.TestCase):
+    def test_a_concat_list_over_the_whole_film_with_blanks_in_the_gaps(self):
+        listed = film_render.overlay_list(
+            [{"path": "C:\\in\\b.png", "start": 2, "end": 3}, {"path": "/in/a'.png", "start": 0.5, "end": 1.5}], 4, "/w/blank.png"
+        )
+        self.assertEqual(
+            listed,
+            "ffconcat version 1.0\n"
+            "file '/w/blank.png'\nduration 0.500\n"
+            "file '/in/a'\\''.png'\nduration 1.000\n"
+            "file '/w/blank.png'\nduration 0.500\n"
+            "file 'C:/in/b.png'\nduration 1.000\n"
+            "file '/w/blank.png'\nduration 1.000\n"
+            "file '/w/blank.png'\n",
+        )
+        self.assertTrue(film_render.overlays_in_sequence([{"start": 0, "end": 1}, {"start": 1, "end": 2}]))
+        self.assertFalse(film_render.overlays_in_sequence([{"start": 0, "end": 2}, {"start": 1, "end": 3}]))
+
+
+@unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg not installed")
+class OverlaySequenceRenderTest(unittest.TestCase):
+    def test_overlays_show_only_in_their_stretch_and_hundreds_stay_one_input(self):
+        folder = tempfile.mkdtemp()
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=160x120:r=24:d=3", "-pix_fmt", "yuv420p", os.path.join(folder, "a.mp4")], check=True)
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=white:s=160x120,format=rgba", "-frames:v", "1", os.path.join(folder, "w.png")], check=True)
+        resolve = lambda name: os.path.join(folder, name) if os.path.isfile(os.path.join(folder, name)) else None  # noqa: E731
+        # 300 tiny stretches of the white image between 1 s and 2 s.
+        overlays = [{"file": "w.png", "start": round(1 + i / 300, 4), "end": round(1 + (i + 1) / 300, 4)} for i in range(300)]
+        spec = film(total=3, width=160, height=120, clips=[{"file": "a.mp4", "kind": "video", "start": 0, "length": 3}],
+                    overlays=overlays, voices=[], music=None, grade=None)
+        parsed = film_render.parse_spec(spec, resolve)
+        output = os.path.join(folder, "out.mp4")
+        film_render.render(parsed, FFMPEG, output)
+
+        def brightness(t):
+            raw = subprocess.run([FFMPEG, "-v", "error", "-ss", str(t), "-i", output, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"], capture_output=True, check=True).stdout
+            return sum(raw) / len(raw)
+
+        self.assertLess(brightness(0.5), 30)
+        self.assertGreater(brightness(1.5), 220)
+        self.assertLess(brightness(2.5), 30)
+        argv = film_render.build_command(parsed, "ffmpeg", "o.mp4", lambda p: False, overlay_sequence="/w/list.ffconcat")
+        self.assertLess(len(" ".join(argv)), 4000)
+
+
 @unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg not installed")
 class RenderTest(unittest.TestCase):
     def test_renders_an_mp4_of_the_film_length_with_sound(self):
