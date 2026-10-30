@@ -7,6 +7,8 @@ import {
   Loader2,
   Maximize2,
   RefreshCw,
+  Repeat,
+  Rewind,
   Snail,
   Vibrate,
   Wrench,
@@ -25,8 +27,8 @@ import { localStepLabel, type Engine } from "./use-engine"
 
 /**
  * Clip tools on the Your PC engine (decisions 13.101, 13.112, 13.118,
- * 13.120; laid out in 13.121): upscale, slow motion, reframe, stabilise and
- * a new background, each a card saying what it does. A tool the engine
+ * 13.120, 13.123; laid out in 13.121): upscale, slow motion, reframe,
+ * stabilise, reverse, boomerang and a new background, each a card saying what it does. A tool the engine
  * cannot run yet (from its feature list, 13.116) is greyed out with the
  * reason. The finished clip replaces the clip's video and also lands in
  * the library; undo brings the old one back.
@@ -40,6 +42,7 @@ export function ClipFinishButtons({
   aspect,
   onReframe,
   onStabilize,
+  onReverse,
 }: {
   engine: Engine
   from: string
@@ -51,6 +54,7 @@ export function ClipFinishButtons({
   aspect: string
   onReframe: () => Promise<void>
   onStabilize: () => Promise<void>
+  onReverse: (mode: "reverse" | "boomerang") => Promise<void>
 }) {
   const [background, setBackground] = useState<VideoBackground>(
     placeUrl ? "image" : "green"
@@ -100,6 +104,20 @@ export function ClipFinishButtons({
       does: "Steadies shaky footage, keeps the sound.",
       run: onStabilize,
     },
+    {
+      id: "reverse",
+      icon: Rewind,
+      name: "Reverse",
+      does: "Plays the clip backwards, sound too.",
+      run: () => onReverse("reverse"),
+    },
+    {
+      id: "reverse",
+      icon: Repeat,
+      name: "Boomerang",
+      does: "Forward, then back: twice as long.",
+      run: () => onReverse("boomerang"),
+    },
   ]
   const backgroundStatus = status("video-cutout")
 
@@ -129,7 +147,7 @@ export function ClipFinishButtons({
           const Icon = tool.icon
           return (
             <div
-              key={tool.id}
+              key={tool.name}
               className={`flex flex-col gap-1.5 rounded-lg border border-white/8 p-2.5 ${off ? "opacity-60" : ""}`}
             >
               <Button

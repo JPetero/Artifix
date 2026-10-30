@@ -12,6 +12,7 @@ import {
   runVideoCutout,
   runReframe,
   runStabilize,
+  runReverse,
   readEngineFeatures,
   runTranscribe,
   runLocalJob,
@@ -235,6 +236,20 @@ export function useEngine(runner: StudioRunner) {
     [runPcTask]
   )
 
+  /** Reverses or boomerangs a clip on the user's PC (decision 13.123). */
+  const reverse = useCallback(
+    (
+      videoUrl: string,
+      mode: "reverse" | "boomerang",
+      label: string,
+      from: string
+    ) =>
+      runPcTask("video", label, from, (pc, options) =>
+        runReverse(pc, videoUrl, mode, options)
+      ),
+    [runPcTask]
+  )
+
   /** Removes a picture's background on the user's PC (decision 13.111). */
   const cutout = useCallback(
     (imageUrl: string, label: string, from: string) =>
@@ -358,6 +373,7 @@ export function useEngine(runner: StudioRunner) {
     cutoutVideo,
     reframe,
     stabilize,
+    reverse,
     features: features?.base === base ? features.list : null,
     loadFeatures,
     transcribe,

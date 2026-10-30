@@ -754,3 +754,35 @@ export async function runStabilize(
   const result = await download(base, file!, signal)
   return new File([result], file!.filename, { type: "video/mp4" })
 }
+
+/**
+ * Reverses a clip, or plays it forward then back (boomerang), on the
+ * user's engine (decision 13.123), sound included.
+ */
+export async function runReverse(
+  base: string,
+  videoUrl: string,
+  mode: "reverse" | "boomerang",
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixReverse)
+    throw new Error(
+      "Reverse needs the Artifix nodes from the latest installer."
+    )
+  const jobId = crypto.randomUUID().slice(0, 8)
+  onProgress?.("uploading")
+  const video = await sendInput(base, videoUrl, `reverse-${jobId}`, signal)
+  const [file] = await submitAndWait(
+    base,
+    { reverse: { class_type: "ArtifixReverse", inputs: { video, mode } } },
+    jobId,
+    "video",
+    { signal, onProgress }
+  )
+  const result = await download(base, file!, signal)
+  return new File([result], file!.filename, { type: "video/mp4" })
+}

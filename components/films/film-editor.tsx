@@ -787,6 +787,28 @@ export function FilmEditor({
                           from={`finish-${clip.id}`}
                           placeUrl={placeUrl}
                           aspect={film.aspect}
+                          onReverse={async (mode) => {
+                            const outcome = await engine.reverse(
+                              clip.videoUrl!,
+                              mode,
+                              mode === "reverse"
+                                ? `Clip ${index + 1} reversed`
+                                : `Clip ${index + 1} boomerang`,
+                              `finish-${clip.id}`
+                            )
+                            if (outcome.url)
+                              editClip(clip.id, (c) => ({
+                                ...c,
+                                videoUrl: outcome.url,
+                                // A boomerang plays twice as long (13.123).
+                                duration:
+                                  mode === "boomerang"
+                                    ? Math.min(MAX_DURATION, c.duration * 2)
+                                    : c.duration,
+                                trimStart: 0,
+                                trimEnd: null,
+                              }))
+                          }}
                           onStabilize={async () => {
                             const outcome = await engine.stabilize(
                               clip.videoUrl!,

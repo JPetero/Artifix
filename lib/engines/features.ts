@@ -27,6 +27,7 @@ export type EngineFeature = {
     | "video-cutout"
     | "reframe"
     | "stabilize"
+    | "reverse"
     | "captions"
   label: string
   ok: boolean
@@ -113,6 +114,11 @@ export function engineFeatures(
     ]),
     feature("stabilize", "Stabilise shaky clips", [
       !has("ArtifixStabilize") && "The Artifix stabilise node is missing.",
+      noCaps,
+      caps && !caps.ffmpeg && "FFmpeg is missing.",
+    ]),
+    feature("reverse", "Reverse and boomerang clips", [
+      !has("ArtifixReverse") && "The Artifix reverse node is missing.",
       noCaps,
       caps && !caps.ffmpeg && "FFmpeg is missing.",
     ]),
