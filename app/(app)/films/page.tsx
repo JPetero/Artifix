@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- film frames are served from our own storage; no image proxy. */
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -5,9 +6,23 @@ import { redirect } from "next/navigation"
 import { EmptyState, FOCUS, Panel } from "@/components/admin/admin-ui"
 import { CastTabs } from "@/components/cast/cast-tabs"
 import { CreateFilmForm } from "@/components/films/create-film-form"
-import { filmSeconds, MAX_FILMS_PER_USER } from "@/lib/films/model"
+import { filmSummary, MAX_FILMS_PER_USER } from "@/lib/films/model"
 import { listOwnedFilms } from "@/lib/films/read"
 import { getViewer, settleWithin } from "@/lib/site/server"
+
+const PLATFORM_NAMES: Record<string, string> = {
+  tiktok: "TikTok",
+  reels: "Reels",
+  shorts: "Shorts",
+}
+
+// The server cannot know the viewer's time zone, so the date only.
+const EDITED = new Intl.DateTimeFormat("en", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+})
 
 export const metadata: Metadata = {
   title: "Video Studio",
@@ -59,22 +74,67 @@ export default async function FilmsPage() {
             No films yet. Give your first one a title above.
           </EmptyState>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {films.map((film) => (
-              <li key={film.id}>
-                <Link
-                  href={`/films/${film.id}`}
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.03] p-3 hover:bg-white/[0.06] ${FOCUS}`}
-                >
-                  <span className="font-semibold">{film.title}</span>
-                  <span className="text-[13px] text-muted-foreground">
-                    {film.aspect} · {film.clips.length}{" "}
-                    {film.clips.length === 1 ? "clip" : "clips"} ·{" "}
-                    {filmSeconds(film, true)} s finished
-                  </span>
-                </Link>
-              </li>
-            ))}
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {films.map((film) => {
+              const summary = filmSummary(film)
+              const done = summary.total
+                ? Math.round((summary.made / summary.total) * 100)
+                : 0
+              return (
+                <li key={film.id}>
+                  <Link
+                    href={`/films/${film.id}`}
+                    className={`flex h-full flex-col overflow-hidden rounded-xl border border-white/8 bg-white/[0.03] hover:bg-white/[0.06] ${FOCUS}`}
+                  >
+                    <span
+                      className="relative block w-full overflow-hidden bg-white/[0.04]"
+                      style={{ aspectRatio: film.aspect.replace(":", " / ") }}
+                    >
+                      {summary.thumb ? (
+                        <img
+                          src={summary.thumb}
+                          alt=""
+                          loading="lazy"
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                      ) : (
+                        <span className="absolute inset-0 grid place-items-center text-xs text-muted-foreground">
+                          No frames yet
+                        </span>
+                      )}
+                      <span className="absolute top-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium">
+                        {film.aspect}
+                        {film.platform
+                          ? ` · ${PLATFORM_NAMES[film.platform]}`
+                          : ""}
+                      </span>
+                    </span>
+                    <span className="flex flex-col gap-1.5 p-3">
+                      <span className="truncate font-semibold">
+                        {film.title}
+                      </span>
+                      <span className="text-[13px] text-muted-foreground">
+                        {summary.total
+                          ? `${summary.made} of ${summary.total} ${summary.total === 1 ? "clip" : "clips"} made · ${summary.seconds} s`
+                          : "No clips yet"}
+                      </span>
+                      <span
+                        aria-hidden
+                        className="h-1 overflow-hidden rounded-full bg-white/10"
+                      >
+                        <span
+                          className="block h-full rounded-full bg-emerald-400/80"
+                          style={{ width: `${done}%` }}
+                        />
+                      </span>
+                      <span className="text-[12px] text-muted-foreground">
+                        Edited {EDITED.format(new Date(film.updatedAt))}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
       </Panel>
