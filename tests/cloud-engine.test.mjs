@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 
 import { registerTsResolver } from "./catalog-harness.mjs"
@@ -61,6 +61,21 @@ test("the origin guard ships everywhere the engine runs", () => {
   assert.match(publicGuard, /install_from_args\(\)/)
   const init = readFileSync(new URL("../comfyui/artifix_nodes/__init__.py", import.meta.url), "utf8")
   assert.match(init, /from \.origin_guard import install_from_args/)
-  assert.match(script, /\/engine\/artifix-guard\.py" -o custom_nodes\/artifix_guard\/__init__\.py/)
+  assert.match(script, /curl -fsSL "\$ORIGIN\/engine\/nodes\/\$file" -o "custom_nodes\/artifix_nodes\/\$file"/)
   assert.match(installer, /artifix_nodes\\\*\.py/)
+})
+
+test("the rented engine gets every Artifix node, identical to the installer's (13.108)", () => {
+  const source = new URL("../comfyui/artifix_nodes/", import.meta.url)
+  const files = readdirSync(source).filter((name) => name.endsWith(".py")).sort()
+  assert.ok(files.includes("film_render.py") && files.includes("origin_guard.py"))
+  const listed = script.match(/^NODES="([^"]+)"$/m)?.[1].split(" ")
+  assert.deepEqual(listed, files, "artifix-engine.sh NODES lists every node file")
+  for (const name of files)
+    assert.equal(
+      readFileSync(new URL(`../public/engine/nodes/${name}`, import.meta.url), "utf8"),
+      readFileSync(new URL(name, source), "utf8"),
+      `public/engine/nodes/${name} is stale: run pnpm engine:nodes`
+    )
+  assert.match(script, /pip install --quiet imageio-ffmpeg/)
 })
