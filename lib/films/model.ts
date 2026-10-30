@@ -467,3 +467,56 @@ export function musicPlane(
     settings: { duration: seconds, instrumental: true },
   })
 }
+
+/**
+ * "Fill a gap" (decision 13.102, Phase D of docs/specs/video-editor.md): a
+ * new clip between two, the shot that links them. It keeps the Cast of the
+ * clip before (or after), continues from the clip before, and is short;
+ * "Make the whole film" then makes its frame and video like any other.
+ */
+export function bridgeClip(
+  id: string,
+  before: FilmClip,
+  after: FilmClip
+): FilmClip {
+  const link = (text: string) => text.trim().replace(/[.!?]+$/, "")
+  const scene = [
+    "The shot that links two moments.",
+    before.scene ? `Just before: ${link(before.scene)}.` : "",
+    after.scene ? `Just after: ${link(after.scene)}.` : "",
+    "Show what happens in between.",
+  ]
+    .filter(Boolean)
+    .join(" ")
+  const characterId = before.characterId ?? after.characterId
+  return {
+    ...emptyClip(id, before),
+    scene: scene.slice(0, CLIP_PROMPT_MAX),
+    motion: "A smooth camera move that carries one shot into the next",
+    duration: MIN_DURATION,
+    characterId,
+    lookId: before.characterId ? before.lookId : after.lookId,
+    locationId: before.locationId ?? after.locationId,
+    productIds: [...new Set([...before.productIds, ...after.productIds])].slice(
+      0,
+      MAX_CLIP_PRODUCTS
+    ),
+    continueFromPrevious: true,
+  }
+}
+
+/** The clips with a bridge after `index`; unchanged at the clip limit. */
+export function insertBridge(
+  clips: readonly FilmClip[],
+  index: number,
+  id: string
+): FilmClip[] {
+  const before = clips[index]
+  const after = clips[index + 1]
+  if (!before || !after || clips.length >= MAX_CLIPS) return [...clips]
+  return [
+    ...clips.slice(0, index + 1),
+    bridgeClip(id, before, after),
+    ...clips.slice(index + 1),
+  ]
+}

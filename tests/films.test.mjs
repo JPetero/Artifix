@@ -124,3 +124,27 @@ test("narration and music: voice ids checked, music fits the film", () => {
   assert.doesNotThrow(() => resolvePlane(music))
   assert.match(films.musicPlane({ ...film, musicPrompt: "" }).error, /Describe/)
 })
+
+test("fill a gap: a short linking shot that keeps the Cast and continues", () => {
+  const uuid = () => crypto.randomUUID()
+  const product = uuid()
+  const a = { ...films.emptyClip(uuid()), scene: "Maya steps out of a taxi.", characterId: uuid(), lookId: uuid(), productIds: [product] }
+  const b = { ...films.emptyClip(uuid(), a), scene: "She walks into the hotel lobby!", productIds: [product, uuid()] }
+  const bridge = films.bridgeClip(uuid(), a, b)
+  assert.match(bridge.scene, /Just before: Maya steps out of a taxi\. Just after: She walks into the hotel lobby\. Show what happens in between\./)
+  assert.equal(bridge.characterId, a.characterId)
+  assert.equal(bridge.lookId, a.lookId)
+  assert.equal(bridge.productIds.length, 2)
+  assert.equal(bridge.continueFromPrevious, true)
+  assert.equal(bridge.frameUrl, null)
+  assert.equal(bridge.videoUrl, null)
+
+  const clips = films.insertBridge([a, b], 0, bridge.id)
+  assert.deepEqual(clips.map((c) => c.id), [a.id, clips[1].id, b.id])
+  assert.equal(films.insertBridge([a, b], 1, uuid()).length, 2, "no clip after the last")
+  const full = Array.from({ length: 40 }, () => films.emptyClip(uuid()))
+  assert.equal(films.insertBridge(full, 0, uuid()).length, 40, "the clip limit holds")
+  const film = { title: "T", aspect: "16:9", styleId: null, voiceId: null, musicPrompt: "", musicUrl: null, clips }
+  const checked = films.validateFilm({ ...film })
+  assert.ok(checked.ok || !/clip/i.test(checked.error), checked.error)
+})

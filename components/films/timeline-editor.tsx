@@ -37,6 +37,8 @@ import {
   GRADE_LOOKS,
   parseGrade,
   type Grade,
+  isTransition,
+  type Transition,
 } from "@/lib/films/timeline"
 
 import {
@@ -47,6 +49,16 @@ import {
 } from "@/lib/films/platforms"
 
 import { Compositor } from "./compositor"
+
+/** The tag on a track clip for how it goes into the next one. */
+const TRANSITION_TAGS: Record<Transition, string> = {
+  black: "dip",
+  fade: "crossfade",
+  slide: "slide",
+  zoom: "zoom",
+  whip: "whip",
+  cut: "cut",
+}
 
 /** Beat times of a music track, decoded and analysed in the browser. */
 async function musicBeats(url: string): Promise<number[]> {
@@ -558,7 +570,7 @@ export function TimelineEditor({
                   {c?.transition !== "cut" &&
                   p.index < layout.placed.length - 1 ? (
                     <span className="absolute right-2 bottom-0 px-1 text-[10px] text-white/80">
-                      {c?.transition === "fade" ? "crossfade" : "dip"}
+                      {TRANSITION_TAGS[c?.transition ?? "black"]}
                     </span>
                   ) : null}
                 </button>
@@ -904,13 +916,16 @@ function ClipPanel({
           options={[
             { value: "black", label: "Dip to black" },
             { value: "fade", label: "Crossfade" },
+            { value: "slide", label: "Slide" },
+            { value: "zoom", label: "Zoom" },
+            { value: "whip", label: "Whip pan" },
             { value: "cut", label: "Cut" },
           ]}
           value={clip.transition}
           onChange={(value) =>
             onChange((c) => ({
               ...c,
-              transition: value === "fade" || value === "cut" ? value : "black",
+              transition: isTransition(value) ? value : "black",
             }))
           }
         />

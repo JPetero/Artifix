@@ -1,6 +1,13 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -54,6 +61,7 @@ import {
   NARRATION_MAX,
   narrationPlane,
   framePlane,
+  insertBridge,
   MAX_CLIP_PRODUCTS,
   MAX_CLIPS,
   MAX_DURATION,
@@ -507,324 +515,356 @@ export function FilmEditor({
             const character = characters.find((c) => c.id === clip.characterId)
             const isSelected = clip.id === selected
             return (
-              <section
-                key={clip.id}
-                aria-label={`Clip ${index + 1}`}
-                onFocusCapture={() => setSelected(clip.id)}
-                onPointerDown={() => setSelected(clip.id)}
-                className={`flex flex-col gap-3 rounded-2xl border p-4 ${
-                  isSelected
-                    ? "border-white/40 bg-white/[0.04]"
-                    : "border-white/8 bg-(--panel-bg)"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold">
-                    Clip {index + 1}
-                    {isSelected ? (
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        Selected: results go here
-                      </span>
-                    ) : null}
-                  </h2>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Move clip ${index + 1} up`}
-                      disabled={index === 0}
-                      onClick={() => moveClip(index, -1)}
-                    >
-                      <ArrowUp aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Move clip ${index + 1} down`}
-                      disabled={index === film.clips.length - 1}
-                      onClick={() => moveClip(index, 1)}
-                    >
-                      <ArrowDown aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Remove clip ${index + 1}`}
-                      onClick={() =>
-                        edit((current) => ({
-                          ...current,
-                          clips: current.clips.filter((c) => c.id !== clip.id),
-                        }))
-                      }
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                </div>
-                <TextBlock
-                  label="What happens"
-                  value={clip.scene}
-                  maxLength={CLIP_PROMPT_MAX}
-                  rows={2}
-                  placeholder="Maya steps out of a taxi in the rain and looks up at the hotel"
-                  onChange={(scene) =>
-                    editClip(clip.id, (c) => ({ ...c, scene }))
-                  }
-                />
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <ChoiceSelect
-                    label="Character"
-                    options={[
-                      { value: NONE, label: "None" },
-                      ...characters.map((c) => ({
-                        value: c.id,
-                        label: c.name,
-                      })),
-                    ]}
-                    value={clip.characterId ?? NONE}
-                    onChange={(value) =>
-                      editClip(clip.id, (c) => ({
-                        ...c,
-                        characterId: value === NONE ? null : value,
-                        lookId: null,
-                      }))
-                    }
-                  />
-                  <ChoiceSelect
-                    label="Look"
-                    options={[
-                      { value: NONE, label: "Base images" },
-                      ...(character?.looks ?? []).map((look) => ({
-                        value: look.id,
-                        label: look.name,
-                      })),
-                    ]}
-                    value={clip.lookId ?? NONE}
-                    onChange={(value) =>
-                      editClip(clip.id, (c) => ({
-                        ...c,
-                        lookId: value === NONE ? null : value,
-                      }))
-                    }
-                  />
-                  <ChoiceSelect
-                    label="Location"
-                    options={[
-                      { value: NONE, label: "None" },
-                      ...locations.map((c) => ({ value: c.id, label: c.name })),
-                    ]}
-                    value={clip.locationId ?? NONE}
-                    onChange={(value) =>
-                      editClip(clip.id, (c) => ({
-                        ...c,
-                        locationId: value === NONE ? null : value,
-                      }))
-                    }
-                  />
-                </div>
-                {products.length ? (
-                  <div className="flex flex-col gap-2">
-                    <span className="text-sm font-medium">
-                      Products{" "}
-                      <span className="text-xs font-normal text-muted-foreground">
-                        Up to {MAX_CLIP_PRODUCTS}
-                      </span>
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {products.map((product) => {
-                        const on = clip.productIds.includes(product.id)
-                        return (
-                          <button
-                            key={product.id}
-                            type="button"
-                            aria-pressed={on}
-                            disabled={
-                              !on && clip.productIds.length >= MAX_CLIP_PRODUCTS
-                            }
-                            onClick={() =>
-                              editClip(clip.id, (c) => ({
-                                ...c,
-                                productIds: on
-                                  ? c.productIds.filter((p) => p !== product.id)
-                                  : [...c.productIds, product.id],
-                              }))
-                            }
-                            className={`inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 ${
-                              on
-                                ? "border-white bg-white text-[rgb(11,11,11)]"
-                                : "border-white/12 bg-white/[0.03] hover:bg-white/10"
-                            }`}
-                          >
-                            {product.name}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-                {index > 0 ? (
-                  <ToggleRow
-                    label="Continue from the previous clip"
-                    description="The previous frame goes in first, so place, light and people carry over."
-                    checked={clip.continueFromPrevious}
-                    onChange={(continueFromPrevious) =>
-                      editClip(clip.id, (c) => ({ ...c, continueFromPrevious }))
-                    }
-                  />
-                ) : null}
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="flex flex-col gap-3">
-                    <SingleAssetField
-                      label="1 · Frame"
-                      required
-                      kind="image"
-                      hint="Make it below, or pick an image"
-                      value={asset(clip.frameUrl, "image")}
-                      onChange={(next) =>
-                        editClip(clip.id, (c) => ({
-                          ...c,
-                          frameUrl: next?.url ?? null,
-                        }))
-                      }
-                      extra={results}
-                    />
-                    <EngineRunsOn
-                      engine={engine}
-                      model={CAST_IMAGE_MODEL}
-                      surface="image"
-                    />
-                    <EngineGenerate
-                      runner={runner}
-                      engine={engine}
-                      build={frame}
-                      surface="image"
-                      aspect={film.aspect}
-                      label="Make frame"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-3">
-                    <SingleAssetField
-                      label="2 · Clip"
-                      required
-                      kind="video"
-                      hint="Animate the frame, or pick a video"
-                      value={asset(clip.videoUrl, "video")}
-                      onChange={(next) =>
-                        editClip(clip.id, (c) => ({
-                          ...c,
-                          videoUrl: next?.url ?? null,
-                        }))
-                      }
-                      extra={results}
-                    />
-                    <TextBlock
-                      label="Motion"
-                      optional
-                      value={clip.motion}
-                      maxLength={CLIP_PROMPT_MAX}
-                      rows={2}
-                      placeholder="Slow push-in; she turns her head toward the camera"
-                      onChange={(motion) =>
-                        editClip(clip.id, (c) => ({ ...c, motion }))
-                      }
-                    />
-                    <Stepper
-                      label="Length"
-                      value={clip.duration}
-                      min={MIN_DURATION}
-                      max={MAX_DURATION}
-                      unit="s"
-                      onChange={(duration) =>
-                        editClip(clip.id, (c) => ({ ...c, duration }))
-                      }
-                    />
-                    <EngineRunsOn
-                      engine={engine}
-                      model={CAST_VIDEO_MODEL}
-                      surface="video"
-                    />
-                    <EngineGenerate
-                      runner={runner}
-                      engine={engine}
-                      build={video}
-                      surface="video"
-                      aspect={film.aspect}
-                      label="Animate"
-                    />
-                    {clip.videoUrl && engine.engine === "local" ? (
-                      <ClipFinishButtons
-                        engine={engine}
-                        from={`finish-${clip.id}`}
-                        onFinish={async (mode) => {
-                          const outcome = await engine.finishClip(
-                            mode,
-                            clip.videoUrl!,
-                            mode === "upscale"
-                              ? `Clip ${index + 1} in 1080p`
-                              : `Clip ${index + 1} in slow motion`,
-                            `finish-${clip.id}`
-                          )
-                          if (outcome.url)
-                            editClip(clip.id, (c) => ({
-                              ...c,
-                              videoUrl: outcome.url,
-                              duration: Math.min(
-                                MAX_DURATION,
-                                finishedDuration(mode, c.duration)
-                              ),
-                            }))
-                        }}
-                      />
-                    ) : null}
-                    {clip.videoUrl ? null : (
-                      <ChoiceChips
-                        label="No video? Move the frame instead (free)"
-                        auto
-                        options={[
-                          { value: "zoom-in", label: "Zoom in" },
-                          { value: "zoom-out", label: "Zoom out" },
-                          { value: "pan-left", label: "Pan left" },
-                          { value: "pan-right", label: "Pan right" },
-                        ]}
-                        value={clip.still ?? ""}
-                        onChange={(value) =>
-                          editClip(clip.id, (c) => ({
-                            ...c,
-                            still: (
-                              STILL_MOTIONS as readonly string[]
-                            ).includes(value)
-                              ? (value as StillMotion)
-                              : null,
+              <Fragment key={clip.id}>
+                <section
+                  aria-label={`Clip ${index + 1}`}
+                  onFocusCapture={() => setSelected(clip.id)}
+                  onPointerDown={() => setSelected(clip.id)}
+                  className={`flex flex-col gap-3 rounded-2xl border p-4 ${
+                    isSelected
+                      ? "border-white/40 bg-white/[0.04]"
+                      : "border-white/8 bg-(--panel-bg)"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-base font-semibold">
+                      Clip {index + 1}
+                      {isSelected ? (
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          Selected: results go here
+                        </span>
+                      ) : null}
+                    </h2>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move clip ${index + 1} up`}
+                        disabled={index === 0}
+                        onClick={() => moveClip(index, -1)}
+                      >
+                        <ArrowUp aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move clip ${index + 1} down`}
+                        disabled={index === film.clips.length - 1}
+                        onClick={() => moveClip(index, 1)}
+                      >
+                        <ArrowDown aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Remove clip ${index + 1}`}
+                        onClick={() =>
+                          edit((current) => ({
+                            ...current,
+                            clips: current.clips.filter(
+                              (c) => c.id !== clip.id
+                            ),
                           }))
                         }
-                      />
-                    )}
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
                   <TextBlock
-                    label="3 · Narration"
-                    optional
-                    value={clip.narration}
-                    maxLength={NARRATION_MAX}
+                    label="What happens"
+                    value={clip.scene}
+                    maxLength={CLIP_PROMPT_MAX}
                     rows={2}
-                    placeholder="She had waited three years for this night."
-                    onChange={(narration) =>
-                      editClip(clip.id, (c) => ({ ...c, narration }))
+                    placeholder="Maya steps out of a taxi in the rain and looks up at the hotel"
+                    onChange={(scene) =>
+                      editClip(clip.id, (c) => ({ ...c, scene }))
                     }
                   />
-                  <AudioMaker
-                    engine={engine}
-                    plane={narrationPlane(clip, film.voiceId)}
-                    label="Make voice"
-                    url={clip.narrationUrl}
-                    onChange={(narrationUrl) =>
-                      editClip(clip.id, (c) => ({ ...c, narrationUrl }))
-                    }
-                  />
-                </div>
-              </section>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <ChoiceSelect
+                      label="Character"
+                      options={[
+                        { value: NONE, label: "None" },
+                        ...characters.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                        })),
+                      ]}
+                      value={clip.characterId ?? NONE}
+                      onChange={(value) =>
+                        editClip(clip.id, (c) => ({
+                          ...c,
+                          characterId: value === NONE ? null : value,
+                          lookId: null,
+                        }))
+                      }
+                    />
+                    <ChoiceSelect
+                      label="Look"
+                      options={[
+                        { value: NONE, label: "Base images" },
+                        ...(character?.looks ?? []).map((look) => ({
+                          value: look.id,
+                          label: look.name,
+                        })),
+                      ]}
+                      value={clip.lookId ?? NONE}
+                      onChange={(value) =>
+                        editClip(clip.id, (c) => ({
+                          ...c,
+                          lookId: value === NONE ? null : value,
+                        }))
+                      }
+                    />
+                    <ChoiceSelect
+                      label="Location"
+                      options={[
+                        { value: NONE, label: "None" },
+                        ...locations.map((c) => ({
+                          value: c.id,
+                          label: c.name,
+                        })),
+                      ]}
+                      value={clip.locationId ?? NONE}
+                      onChange={(value) =>
+                        editClip(clip.id, (c) => ({
+                          ...c,
+                          locationId: value === NONE ? null : value,
+                        }))
+                      }
+                    />
+                  </div>
+                  {products.length ? (
+                    <div className="flex flex-col gap-2">
+                      <span className="text-sm font-medium">
+                        Products{" "}
+                        <span className="text-xs font-normal text-muted-foreground">
+                          Up to {MAX_CLIP_PRODUCTS}
+                        </span>
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {products.map((product) => {
+                          const on = clip.productIds.includes(product.id)
+                          return (
+                            <button
+                              key={product.id}
+                              type="button"
+                              aria-pressed={on}
+                              disabled={
+                                !on &&
+                                clip.productIds.length >= MAX_CLIP_PRODUCTS
+                              }
+                              onClick={() =>
+                                editClip(clip.id, (c) => ({
+                                  ...c,
+                                  productIds: on
+                                    ? c.productIds.filter(
+                                        (p) => p !== product.id
+                                      )
+                                    : [...c.productIds, product.id],
+                                }))
+                              }
+                              className={`inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 ${
+                                on
+                                  ? "border-white bg-white text-[rgb(11,11,11)]"
+                                  : "border-white/12 bg-white/[0.03] hover:bg-white/10"
+                              }`}
+                            >
+                              {product.name}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+                  {index > 0 ? (
+                    <ToggleRow
+                      label="Continue from the previous clip"
+                      description="The previous frame goes in first, so place, light and people carry over."
+                      checked={clip.continueFromPrevious}
+                      onChange={(continueFromPrevious) =>
+                        editClip(clip.id, (c) => ({
+                          ...c,
+                          continueFromPrevious,
+                        }))
+                      }
+                    />
+                  ) : null}
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="flex flex-col gap-3">
+                      <SingleAssetField
+                        label="1 · Frame"
+                        required
+                        kind="image"
+                        hint="Make it below, or pick an image"
+                        value={asset(clip.frameUrl, "image")}
+                        onChange={(next) =>
+                          editClip(clip.id, (c) => ({
+                            ...c,
+                            frameUrl: next?.url ?? null,
+                          }))
+                        }
+                        extra={results}
+                      />
+                      <EngineRunsOn
+                        engine={engine}
+                        model={CAST_IMAGE_MODEL}
+                        surface="image"
+                      />
+                      <EngineGenerate
+                        runner={runner}
+                        engine={engine}
+                        build={frame}
+                        surface="image"
+                        aspect={film.aspect}
+                        label="Make frame"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      <SingleAssetField
+                        label="2 · Clip"
+                        required
+                        kind="video"
+                        hint="Animate the frame, or pick a video"
+                        value={asset(clip.videoUrl, "video")}
+                        onChange={(next) =>
+                          editClip(clip.id, (c) => ({
+                            ...c,
+                            videoUrl: next?.url ?? null,
+                          }))
+                        }
+                        extra={results}
+                      />
+                      <TextBlock
+                        label="Motion"
+                        optional
+                        value={clip.motion}
+                        maxLength={CLIP_PROMPT_MAX}
+                        rows={2}
+                        placeholder="Slow push-in; she turns her head toward the camera"
+                        onChange={(motion) =>
+                          editClip(clip.id, (c) => ({ ...c, motion }))
+                        }
+                      />
+                      <Stepper
+                        label="Length"
+                        value={clip.duration}
+                        min={MIN_DURATION}
+                        max={MAX_DURATION}
+                        unit="s"
+                        onChange={(duration) =>
+                          editClip(clip.id, (c) => ({ ...c, duration }))
+                        }
+                      />
+                      <EngineRunsOn
+                        engine={engine}
+                        model={CAST_VIDEO_MODEL}
+                        surface="video"
+                      />
+                      <EngineGenerate
+                        runner={runner}
+                        engine={engine}
+                        build={video}
+                        surface="video"
+                        aspect={film.aspect}
+                        label="Animate"
+                      />
+                      {clip.videoUrl && engine.engine === "local" ? (
+                        <ClipFinishButtons
+                          engine={engine}
+                          from={`finish-${clip.id}`}
+                          onFinish={async (mode) => {
+                            const outcome = await engine.finishClip(
+                              mode,
+                              clip.videoUrl!,
+                              mode === "upscale"
+                                ? `Clip ${index + 1} in 1080p`
+                                : `Clip ${index + 1} in slow motion`,
+                              `finish-${clip.id}`
+                            )
+                            if (outcome.url)
+                              editClip(clip.id, (c) => ({
+                                ...c,
+                                videoUrl: outcome.url,
+                                duration: Math.min(
+                                  MAX_DURATION,
+                                  finishedDuration(mode, c.duration)
+                                ),
+                              }))
+                          }}
+                        />
+                      ) : null}
+                      {clip.videoUrl ? null : (
+                        <ChoiceChips
+                          label="No video? Move the frame instead (free)"
+                          auto
+                          options={[
+                            { value: "zoom-in", label: "Zoom in" },
+                            { value: "zoom-out", label: "Zoom out" },
+                            { value: "pan-left", label: "Pan left" },
+                            { value: "pan-right", label: "Pan right" },
+                          ]}
+                          value={clip.still ?? ""}
+                          onChange={(value) =>
+                            editClip(clip.id, (c) => ({
+                              ...c,
+                              still: (
+                                STILL_MOTIONS as readonly string[]
+                              ).includes(value)
+                                ? (value as StillMotion)
+                                : null,
+                            }))
+                          }
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
+                    <TextBlock
+                      label="3 · Narration"
+                      optional
+                      value={clip.narration}
+                      maxLength={NARRATION_MAX}
+                      rows={2}
+                      placeholder="She had waited three years for this night."
+                      onChange={(narration) =>
+                        editClip(clip.id, (c) => ({ ...c, narration }))
+                      }
+                    />
+                    <AudioMaker
+                      engine={engine}
+                      plane={narrationPlane(clip, film.voiceId)}
+                      label="Make voice"
+                      url={clip.narrationUrl}
+                      onChange={(narrationUrl) =>
+                        editClip(clip.id, (c) => ({ ...c, narrationUrl }))
+                      }
+                    />
+                  </div>
+                </section>
+                {index < film.clips.length - 1 ? (
+                  <div className="flex justify-center">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={film.clips.length >= MAX_CLIPS}
+                      onClick={() => {
+                        const id = crypto.randomUUID()
+                        edit((current) => ({
+                          ...current,
+                          clips: insertBridge(current.clips, index, id),
+                        }))
+                        setSelected(id)
+                      }}
+                    >
+                      <Plus aria-hidden />
+                      Add the shot between clips {index + 1} and {index + 2}
+                    </Button>
+                  </div>
+                ) : null}
+              </Fragment>
             )
           })}
 

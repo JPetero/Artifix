@@ -171,3 +171,32 @@ test("made-for platforms: 9:16 only, captions kept to the safe area (13.98)", as
   assert.equal(films.validateFilm({ ...base, aspect: "16:9", platform: "reels" }).value.platform, null, "only vertical films")
   assert.equal(films.validateFilm({ ...base, aspect: "9:16", platform: "myspace" }).value.platform, null)
 })
+
+test("slide, zoom and whip overlap the next clip and move both pictures", () => {
+  for (const kind of ["slide", "zoom", "whip"]) assert.equal(tl.parseClipEdit({ transition: kind }).transition, kind)
+  const { placed, total } = tl.layoutTimeline([clip(1, { transition: "slide" }), clip(2, { transition: "whip" }), clip(3)])
+  assert.equal(placed[0].fadeOut, 0.5)
+  assert.equal(placed[1].fadeIn, 0.5)
+  assert.equal(placed[1].fadeOut, 0.3)
+  assert.equal(placed[2].inTransition, "whip")
+  assert.equal(total, 15 - 0.5 - 0.3)
+
+  // Halfway through the slide: the first clip half out to the left, the
+  // second half in from the right, both fully opaque.
+  const mid = tl.framesAt(placed, 4.75)
+  const [out, into] = [mid.find((f) => f.clip.index === 0), mid.find((f) => f.clip.index === 1)]
+  assert.equal(out.motion.x, -0.5)
+  assert.equal(into.motion.x, 0.5)
+  assert.equal(out.opacity, 1)
+  assert.equal(into.opacity, 1)
+  // Outside a transition nothing moves.
+  assert.deepEqual(tl.framesAt(placed, 2)[0].motion, { x: 0, scale: 1, blur: 0 })
+  // The whip blurs at its middle.
+  const whip = tl.framesAt(placed, placed[1].end - 0.15).find((f) => f.clip.index === 1)
+  assert.ok(whip.motion.blur > 30)
+
+  const zoomed = tl.layoutTimeline([clip(1, { transition: "zoom" }), clip(2)]).placed
+  const z = tl.framesAt(zoomed, 4.75).find((f) => f.clip.index === 0)
+  assert.equal(z.motion.scale, 1.3)
+  assert.equal(z.opacity, 0.5)
+})

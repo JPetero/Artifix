@@ -7,6 +7,7 @@ import {
   narrationSpans,
   textsAt,
   type AudioMix,
+  type FrameMotion,
   type Placed,
   type TextOverlay,
   type TimelineClip,
@@ -288,6 +289,62 @@ export class Compositor {
       )
   }
 
+  /** Moves the canvas for a slide, zoom or whip (decision 13.102). */
+  private place(motion: FrameMotion, filter: string): void {
+    const { ctx, canvas } = this
+    const blur = (motion.blur * canvas.height) / 1080
+    ctx.filter =
+      blur > 0.5
+        ? `${filter === "none" ? "" : `${filter} `}blur(${blur.toFixed(1)}px)`
+        : filter
+    if (motion.x === 0 && motion.scale === 1) return
+    ctx.translate(motion.x * canvas.width + canvas.width / 2, canvas.height / 2)
+    ctx.scale(motion.scale, motion.scale)
+    ctx.translate(-canvas.width / 2, -canvas.height / 2)
+  }
+
+  /** One clip's picture at film time t (a still or its video). */
+  private drawFrame(frame: ReturnType<typeof framesAt>[number], t: number) {
+    const { ctx, canvas } = this
+    const source = this.sources.get(frame.clip.id)
+    ctx.globalAlpha = frame.opacity
+    if (source?.image && source.clip.still) {
+      // A still: its frame, zoomed or panned along the clip (13.95).
+      const image = source.image
+      const rect = containRect(
+        { width: image.naturalWidth, height: image.naturalHeight },
+        canvas
+      )
+      const length = frame.clip.end - frame.clip.start
+      const { scale, x } = stillTransform(
+        source.clip.still,
+        length > 0 ? (t - frame.clip.start) / length : 0
+      )
+      const w = rect.width * scale
+      const h = rect.height * scale
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(rect.x, rect.y, rect.width, rect.height)
+      ctx.clip()
+      ctx.drawImage(
+        image,
+        rect.x + (rect.width - w) / 2 + x * rect.width,
+        rect.y + (rect.height - h) / 2,
+        w,
+        h
+      )
+      ctx.restore()
+      return
+    }
+    const video = source?.video
+    if (!video || video.readyState < 2) return
+    const rect = containRect(
+      { width: video.videoWidth, height: video.videoHeight },
+      canvas
+    )
+    ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height)
+  }
+
   /** Draws film time t: clips under fades first, then the captions. */
   draw(t: number): void {
     const { ctx, canvas } = this
@@ -295,48 +352,15 @@ export class Compositor {
     ctx.fillStyle = "#000"
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     const grade = this.input.grade
-    ctx.filter = grade ? gradeFilter(grade) : "none"
     const frames = framesAt(this.placed, t).sort(
       (a, b) => b.clip.index - a.clip.index
     )
+    const filter = grade ? gradeFilter(grade) : "none"
     for (const frame of frames) {
-      const source = this.sources.get(frame.clip.id)
-      ctx.globalAlpha = frame.opacity
-      if (source?.image && source.clip.still) {
-        // A still: its frame, zoomed or panned along the clip (13.95).
-        const image = source.image
-        const rect = containRect(
-          { width: image.naturalWidth, height: image.naturalHeight },
-          canvas
-        )
-        const length = frame.clip.end - frame.clip.start
-        const { scale, x } = stillTransform(
-          source.clip.still,
-          length > 0 ? (t - frame.clip.start) / length : 0
-        )
-        const w = rect.width * scale
-        const h = rect.height * scale
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(rect.x, rect.y, rect.width, rect.height)
-        ctx.clip()
-        ctx.drawImage(
-          image,
-          rect.x + (rect.width - w) / 2 + x * rect.width,
-          rect.y + (rect.height - h) / 2,
-          w,
-          h
-        )
-        ctx.restore()
-        continue
-      }
-      const video = source?.video
-      if (!video || video.readyState < 2) continue
-      const rect = containRect(
-        { width: video.videoWidth, height: video.videoHeight },
-        canvas
-      )
-      ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height)
+      ctx.save()
+      this.place(frame.motion, filter)
+      this.drawFrame(frame, t)
+      ctx.restore()
     }
     ctx.filter = "none"
     ctx.globalAlpha = 1
