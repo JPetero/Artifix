@@ -10,6 +10,7 @@ import {
   runClipFinish,
   runCutout,
   runVideoCutout,
+  runReframe,
   runTranscribe,
   runLocalJob,
   type LocalProgress,
@@ -208,6 +209,20 @@ export function useEngine(runner: StudioRunner) {
     [runPcTask]
   )
 
+  /** Crops a clip to the film's shape, following its subject (13.118). */
+  const reframe = useCallback(
+    (
+      videoUrl: string,
+      aspect: "16:9" | "9:16" | "1:1",
+      label: string,
+      from: string
+    ) =>
+      runPcTask("video", label, from, (pc, options) =>
+        runReframe(pc, videoUrl, aspect, options)
+      ),
+    [runPcTask]
+  )
+
   /** Removes a picture's background on the user's PC (decision 13.111). */
   const cutout = useCallback(
     (imageUrl: string, label: string, from: string) =>
@@ -314,6 +329,7 @@ export function useEngine(runner: StudioRunner) {
     finishClip,
     cutout,
     cutoutVideo,
+    reframe,
     transcribe,
     runAndWait,
     runCloud,

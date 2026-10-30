@@ -121,6 +121,11 @@ from .speech import ArtifixTranscribe  # noqa: E402 - captions from speech (13.1
 NODE_CLASS_MAPPINGS["ArtifixTranscribe"] = ArtifixTranscribe
 NODE_DISPLAY_NAME_MAPPINGS["ArtifixTranscribe"] = "Artifix: Speech to text (faster-whisper)"
 
+from .reframe import ArtifixReframe  # noqa: E402 - auto reframe (13.118)
+
+NODE_CLASS_MAPPINGS["ArtifixReframe"] = ArtifixReframe
+NODE_DISPLAY_NAME_MAPPINGS["ArtifixReframe"] = "Artifix: Reframe to a shape (follows the subject)"
+
 from .film_render import ArtifixRenderFilm  # noqa: E402 - full-quality film export (13.106)
 
 NODE_CLASS_MAPPINGS["ArtifixRenderFilm"] = ArtifixRenderFilm
