@@ -120,3 +120,17 @@ test("caption style presets restyle every caption, titles stay (13.131)", () => 
     assert.ok(parsed.ok && parsed.value[0].style === preset.look.style, preset.id)
   }
 })
+
+test("cut to the beat and speech captions follow clip speed (13.133)", () => {
+  const base = { duration: 6, trimStart: 0, trimEnd: null, transition: "cut", still: null, volume: 1, videoUrl: "v", frameUrl: null, narrationUrl: null }
+  // A 6 s video at 2x plays 3 s; a beat at 2.5 s cuts its video at 5 s.
+  const fast = { ...base, id: "a", speed: 2 }
+  const next = { ...base, id: "b", speed: 1 }
+  const [cut] = se.fitToBeats([fast, next], [2.5], { a: 6, b: 6 })
+  assert.equal(cut.trimEnd, 5)
+  const { placed } = tl.layoutTimeline([cut, next], { a: 6, b: 6 })
+  assert.equal(placed[0].end, 2.5)
+  // A word said 4 s into the 2x video shows 2 s into the film.
+  const caps = se.captionsFromSpeech(placed, { a: [{ start: 4, end: 4.4, word: "Now" }] }, () => "c")
+  assert.deepEqual([caps[0].start, caps[0].text], [2, "Now"])
+})

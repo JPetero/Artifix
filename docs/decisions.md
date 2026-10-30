@@ -3461,3 +3461,15 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/python/test_film_render.py` covers the concat list (gaps, quoting, the repeated last file) and overlap detection. A real render of 300 stretches between 1 s and 2 s shows white only there, with a command under 4,000 characters.
   - `tests/film-render.test.mjs` covers the segments (what shows at once, gaps with a logo, never overlapping); its end-to-end export now goes through the sequence.
 - **Status:** Fixed.
+
+### 13.133 Review fix: cut to the beat and speech captions follow clip speed
+
+- **Why:** the continued review found two one-click edits still converting between film time and video time as if every clip played at 1×. Clip speed (13.119) made that wrong.
+  - On a 2× clip, "Cut to the beat" (13.94) trimmed the video at the wrong time and missed beats it could reach.
+  - "Captions from speech" (13.117) put the words at twice their film time.
+- **What:**
+  - `fitToBeats` divides the reachable video by the clip's speed and multiplies the beat's film offset by it for the trim.
+  - `captionsFromSpeech` divides each word's video offset by the speed.
+  - Every other film/video conversion (render description, filmstrips, frame grab, compositor, drag-trim) was checked and already uses the speed.
+- **Verified:** `tests/smart-edit.test.mjs`, on a 2× clip: a beat at 2.5 s cuts the video at 5 s and the clip ends on the beat; a word said 4 s into the video shows 2 s into the film.
+- **Status:** Fixed.
