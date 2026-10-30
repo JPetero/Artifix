@@ -516,6 +516,9 @@ export function FilmEditor({
             )
             const video = build(clipPlane(clip, style), `Clip ${index + 1}`)
             const character = characters.find((c) => c.id === clip.characterId)
+            // The clip's place, offered as a new video background (13.112).
+            const placeUrl =
+              cast.find((m) => m.id === clip.locationId)?.images[0]?.url ?? null
             const isSelected = clip.id === selected
             return (
               <Fragment key={clip.id}>
@@ -778,6 +781,21 @@ export function FilmEditor({
                         <ClipFinishButtons
                           engine={engine}
                           from={`finish-${clip.id}`}
+                          placeUrl={placeUrl}
+                          onBackground={async (background) => {
+                            const outcome = await engine.cutoutVideo(
+                              clip.videoUrl!,
+                              background,
+                              placeUrl,
+                              `Clip ${index + 1}, new background`,
+                              `finish-${clip.id}`
+                            )
+                            if (outcome.url)
+                              editClip(clip.id, (c) => ({
+                                ...c,
+                                videoUrl: outcome.url,
+                              }))
+                          }}
                           onFinish={async (mode) => {
                             const outcome = await engine.finishClip(
                               mode,

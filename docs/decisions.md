@@ -3192,3 +3192,19 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/remove-background.test.mjs` runs `runCutout` against a stand-in ComfyUI running the node.
   - Both were run here with the real lite model: subject kept, background gone. A cafe portrait was checked by eye (hair, cup and phone cut cleanly; 34 s on this CPU including loading).
 - **Status:** Built. Video background removal (per frame) is a later step.
+
+### 13.112 Replace a clip's background (BiRefNet on video)
+
+- **Why:** the owner asked for video background removal after 13.111.
+- **What:** `ArtifixRemoveVideoBackground` (same module as 13.111):
+  - FFmpeg decodes the clip to raw frames, BiRefNet masks each frame, and the subject is placed on a new background. The choices are green screen (0,177,64, for keying elsewhere), black, white, the clip itself blurred, or a picture cover-fitted to the frame.
+  - FFmpeg encodes H.264 with the clip's own sound.
+  - The result is an MP4, not transparent video: the library takes MP4 only, and a background is what a film clip needs.
+  - On the GPU every frame is masked. On the CPU the model runs on every third frame and the last, and the masks between are blended linearly, about three times faster, for low-power engines.
+
+  In the film editor, with Your PC chosen, a clip with a video gets "Replace background" beside Upscale and Slow motion. "The clip's place" (its Cast location's first picture) is offered first, so a character can be moved into the film's location. The new clip replaces the old (undo restores it) and lands in the library.
+- **Verified:**
+  - `tests/python/test_remove_background.py` covers mask blending, every background, a real FFmpeg round trip (size, frame count, sound, green corner, white subject) and the real model on a short clip when `ARTIFIX_BIREFNET` is set.
+  - `tests/remove-background.test.mjs` runs `runVideoCutout` against a stand-in ComfyUI: clip and place picture sent, the new clip back with the picture behind.
+  - Checked by eye with the real model: the cafe portrait as a moving clip, placed on the beach picture.
+- **Status:** Built.
