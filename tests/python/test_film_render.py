@@ -1,0 +1,151 @@
+"""Tests for comfyui/artifix_nodes/film_render.py (decision 13.106).
+
+Run: python3 -I tests/python/test_film_render.py (tests/film-render.test.mjs
+runs it when python3 is installed). Plain unittest, no ComfyUI. The render
+test makes its own clips with FFmpeg and is skipped without it.
+"""
+
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODULE = os.path.join(HERE, "..", "..", "comfyui", "artifix_nodes", "film_render.py")
+spec = importlib.util.spec_from_file_location("film_render", MODULE)
+film_render = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(film_render)
+
+FFMPEG = shutil.which("ffmpeg")
+FFPROBE = shutil.which("ffprobe")
+
+
+def film(**over):
+    base = {
+        "version": 1,
+        "width": 720,
+        "height": 1280,
+        "fps": 30,
+        "total": 5.5,
+        "clips": [
+            {"file": "a.mp4", "kind": "video", "start": 0, "from": 0, "length": 3, "out": "slide", "overlap": 0.5},
+            {"file": "b.mp4", "kind": "video", "start": 2.5, "from": 0.5, "length": 2, "out": "black", "dip_out": 0.25},
+            {"file": "s.png", "kind": "image", "start": 4.5, "length": 1, "motion": "zoom-in", "dip_in": 0.25},
+        ],
+        "overlays": [{"file": "cap.png", "start": 0.5, "end": 2}],
+        "voices": [{"file": "n.wav", "at": 1}],
+        "music": {"file": "m.wav", "volume": 0.35, "duck": True},
+        "grade": {"brightness": 1.05, "contrast": 1.1, "saturation": 1.2, "warmth": 0.3},
+    }
+    base.update(over)
+    return base
+
+
+class Folder:
+    def __init__(self, names):
+        self.dir = tempfile.mkdtemp()
+        for name in names:
+            open(os.path.join(self.dir, name), "wb").close()
+
+    def resolve(self, name):
+        path = os.path.realpath(os.path.join(self.dir, name))
+        return path if os.path.dirname(path) == os.path.realpath(self.dir) else None
+
+
+NAMES = ["a.mp4", "b.mp4", "s.png", "cap.png", "n.wav", "m.wav"]
+
+
+class ParseTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = Folder(NAMES)
+
+    def test_a_good_film_parses(self):
+        parsed = film_render.parse_spec(json.dumps(film()), self.folder.resolve)
+        self.assertEqual(len(parsed["clips"]), 3)
+        self.assertEqual(parsed["clips"][2]["motion"], "zoom-in")
+        self.assertTrue(parsed["music"]["duck"])
+
+    def test_files_stay_inside_the_folder(self):
+        for name in ["../etc/passwd", "/etc/passwd", "a/b.mp4", "missing.mp4", "", "..a.mp4"]:
+            bad = film()
+            bad["clips"][0]["file"] = name
+            with self.assertRaises(film_render.SpecError, msg=name):
+                film_render.parse_spec(bad, self.folder.resolve)
+
+    def test_bad_values_are_refused(self):
+        cases = [
+            film(version=2),
+            film(width=99999),
+            film(total=float("nan")),
+            film(clips=[]),
+            film(clips=[{**film()["clips"][0], "out": "explode"}]),
+            film(clips=[{**film()["clips"][0], "motion": "spin"}]),
+            film(clips=[{**film()["clips"][0], "overlap": 2.9}]),
+        ]
+        for case in cases:
+            with self.assertRaises(film_render.SpecError):
+                film_render.parse_spec(case, self.folder.resolve)
+        with self.assertRaises(film_render.SpecError):
+            film_render.parse_spec("{not json", self.folder.resolve)
+
+    def test_the_command_joins_and_mixes_in_film_time(self):
+        parsed = film_render.parse_spec(film(), self.folder.resolve)
+        argv = film_render.build_command(parsed, "ffmpeg", "out.mp4", lambda p: p.endswith("a.mp4"))
+        graph = argv[argv.index("-filter_complex") + 1]
+        self.assertIn("xfade=transition=slideleft:duration=0.500:offset=2.500", graph)
+        self.assertIn("concat=n=2:v=1:a=0", graph)
+        self.assertIn("zoompan=", graph)
+        self.assertIn("overlay=0:0:enable='between(t,0.500,2.000)'", graph)
+        self.assertIn("adelay=1000:all=1", graph)
+        self.assertIn("sidechaincompress", graph)
+        self.assertIn("loudnorm=I=-14", graph)
+        self.assertIn("colorbalance", graph)
+        # Only the clip with sound feeds clip audio.
+        self.assertIn("[ca0]", graph)
+        self.assertNotIn("[ca1]", graph)
+        self.assertEqual(argv[-1], "out.mp4")
+        self.assertIn("+faststart", argv)
+
+
+@unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg not installed")
+class RenderTest(unittest.TestCase):
+    def test_renders_an_mp4_of_the_film_length_with_sound(self):
+        folder = tempfile.mkdtemp()
+
+        def make(name, *args):
+            subprocess.run([FFMPEG, "-v", "error", "-y", *args, os.path.join(folder, name)], check=True)
+
+        make("a.mp4", "-f", "lavfi", "-i", "testsrc=s=704x1280:r=24:d=3", "-f", "lavfi", "-i", "sine=f=440:d=3", "-shortest", "-pix_fmt", "yuv420p")
+        make("b.mp4", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=3", "-pix_fmt", "yuv420p")
+        make("s.png", "-f", "lavfi", "-i", "color=c=blue:s=640x480", "-frames:v", "1")
+        make("cap.png", "-f", "lavfi", "-i", "color=c=white@0.0:s=720x1280,format=rgba", "-frames:v", "1")
+        make("n.wav", "-f", "lavfi", "-i", "sine=f=660:d=1")
+        make("m.wav", "-f", "lavfi", "-i", "sine=f=220:d=2")
+
+        def resolve(name):
+            path = os.path.join(folder, name)
+            return path if os.path.isfile(path) else None
+
+        parsed = film_render.parse_spec(film(), resolve)
+        output = os.path.join(folder, "film.mp4")
+        progress = []
+        encoder = film_render.render(parsed, FFMPEG, output, progress.append)
+        self.assertIn(encoder, ("libx264", "h264_nvenc"))
+        probe = subprocess.run(
+            [FFPROBE, "-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", output],
+            capture_output=True, text=True, check=True,
+        )
+        info = json.loads(probe.stdout)
+        kinds = sorted(s["codec_type"] for s in info["streams"])
+        self.assertEqual(kinds, ["audio", "video"])
+        video = next(s for s in info["streams"] if s["codec_type"] == "video")
+        self.assertEqual((video["width"], video["height"]), (720, 1280))
+        self.assertAlmostEqual(float(info["format"]["duration"]), 5.5, delta=0.15)
+        self.assertTrue(progress and progress[-1] > 0.9)
+
+
+if __name__ == "__main__":
+    unittest.main()

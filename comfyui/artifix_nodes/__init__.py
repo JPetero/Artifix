@@ -96,6 +96,11 @@ try:  # Face repair (decision 13.91) needs OpenCV; the other nodes do not.
 except Exception as error:  # pragma: no cover - only without OpenCV
     print(f"[artifix] face repair nodes not loaded: {error}")
 
+from .film_render import ArtifixRenderFilm  # noqa: E402 - full-quality film export (13.106)
+
+NODE_CLASS_MAPPINGS["ArtifixRenderFilm"] = ArtifixRenderFilm
+NODE_DISPLAY_NAME_MAPPINGS["ArtifixRenderFilm"] = "Artifix: Render film (FFmpeg)"
+
 try:  # The route needs ComfyUI's server; the nodes work without it.
     import folder_paths
     from aiohttp import web
