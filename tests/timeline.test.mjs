@@ -200,3 +200,18 @@ test("slide, zoom and whip overlap the next clip and move both pictures", () => 
   assert.equal(z.motion.scale, 1.3)
   assert.equal(z.opacity, 0.5)
 })
+
+test("word by word: the spoken word follows the caption's time by word length", () => {
+  const text = { text: "I am here now", start: 10, end: 12 }
+  // weights 2,3,5,4 of 14
+  assert.equal(tl.spokenWord(text, 9.9), -1)
+  assert.equal(tl.spokenWord(text, 10), 0)
+  assert.equal(tl.spokenWord(text, 10 + (2 / 14) * 2 + 0.01), 1)
+  assert.equal(tl.spokenWord(text, 11.3), 2)
+  assert.equal(tl.spokenWord(text, 11.99), 3)
+  assert.equal(tl.spokenWord(text, 12.5), 3)
+  assert.equal(tl.spokenWord({ text: " ", start: 0, end: 1 }, 0.5), -1)
+  const parsed = tl.parseTexts([{ id: ID(1), text: "Hi", start: 0, end: 1, position: "bottom", style: "words" }])
+  assert.ok(parsed.ok)
+  assert.equal(parsed.value[0].style, "words")
+})

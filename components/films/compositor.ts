@@ -8,6 +8,7 @@ import {
   textsAt,
   type AudioMix,
   type FrameMotion,
+  spokenWord,
   type Placed,
   type TextOverlay,
   type TimelineClip,
@@ -374,7 +375,8 @@ export class Compositor {
       ctx.restore()
     }
     const zone = safeZone(this.input.platform ?? null)
-    for (const text of textsAt(this.input.texts, t)) drawText(ctx, text, zone)
+    for (const text of textsAt(this.input.texts, t))
+      drawText(ctx, text, zone, t)
   }
 
   destroy(): void {
@@ -392,7 +394,8 @@ export class Compositor {
 export function drawText(
   ctx: CanvasRenderingContext2D,
   text: TextOverlay,
-  zone: SafeZone = safeZone(null)
+  zone: SafeZone = safeZone(null),
+  t = text.start
 ): void {
   const { width, height } = ctx.canvas
   // Captions stay inside the safe area: clear of the app's bottom UI, its
@@ -406,11 +409,21 @@ export function drawText(
       ? short * 0.085
       : text.style === "label"
         ? short * 0.035
-        : short * 0.05
+        : text.style === "words"
+          ? short * 0.065
+          : short * 0.05
   ctx.font = `${text.style === "label" ? 600 : 800} ${Math.round(size)}px system-ui, sans-serif`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  const lines = wrap(ctx, text.text, right - left)
+  // Word by word spaces its words wider, so it wraps a little sooner.
+  const lines = wrap(
+    ctx,
+    text.text,
+    (right - left) * (text.style === "words" ? 0.85 : 1)
+  )
+  // Word by word (13.103): bold, the spoken word in yellow and a size up.
+  const spoken = text.style === "words" ? spokenWord(text, t) : -1
+  let wordIndex = 0
   const lineHeight = size * 1.2
   const block = lines.length * lineHeight
   const top =
@@ -432,6 +445,31 @@ export function drawText(
     ctx.lineJoin = "round"
     ctx.lineWidth = Math.max(2, size * 0.14)
     ctx.strokeStyle = "rgba(0,0,0,0.85)"
+    if (text.style === "words") {
+      const words = line.split(" ")
+      const space = ctx.measureText(" ").width * 1.5
+      const widths = words.map((word) => ctx.measureText(word).width)
+      let x =
+        centre -
+        (widths.reduce((sum, w) => sum + w, 0) + space * (words.length - 1)) / 2
+      ctx.textAlign = "left"
+      words.forEach((word, k) => {
+        const on = wordIndex++ === spoken
+        ctx.save()
+        if (on) {
+          ctx.translate(x + widths[k]! / 2, y)
+          ctx.scale(1.08, 1.08)
+          ctx.translate(-(x + widths[k]! / 2), -y)
+        }
+        ctx.strokeText(word, x, y)
+        ctx.fillStyle = on ? "#ffd84d" : "#fff"
+        ctx.fillText(word, x, y)
+        ctx.restore()
+        x += widths[k]! + space
+      })
+      ctx.textAlign = "center"
+      return
+    }
     ctx.strokeText(line, centre, y)
     ctx.fillStyle = "#fff"
     ctx.fillText(line, centre, y)

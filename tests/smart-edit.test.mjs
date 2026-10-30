@@ -85,3 +85,15 @@ test("waveform peaks are normalised per bucket", () => {
   assert.deepEqual(se.waveformPeaks(new Float32Array(10), 2), [0, 0])
   assert.deepEqual(se.waveformPeaks(new Float32Array(0), 5), [])
 })
+
+test("word-by-word captions from narration replace plain ones in the same stretch", () => {
+  const clips = [{ id: "a", duration: 5, trimStart: 0, trimEnd: null, transition: "cut", still: null, narration: "Hello there friend." }]
+  const { placed } = tl.layoutTimeline(clips)
+  let n = 0
+  const words = se.captionsFromNarration(placed, clips, { a: 2 }, () => `w${n++}`, "words")
+  assert.ok(words.length && words.every((t) => t.style === "words"))
+  const plain = [{ id: "p", text: "Old", start: 0, end: 1, position: "bottom", style: "caption" }]
+  const merged = se.mergeCaptions(plain, words)
+  assert.ok(!merged.some((t) => t.id === "p"))
+  assert.equal(se.mergeCaptions(words, plain.map((t) => ({ ...t, start: 0.5 }))).filter((t) => t.style === "words").length, 0)
+})

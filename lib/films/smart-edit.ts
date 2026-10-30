@@ -51,7 +51,8 @@ export function captionsFromNarration(
   placed: readonly Placed[],
   clips: readonly (TimelineClip & { narration: string })[],
   lineLengths: Readonly<Record<string, number>>,
-  makeId: () => string
+  makeId: () => string,
+  style: "caption" | "words" = "caption"
 ): TextOverlay[] {
   const byId = new Map(clips.map((clip) => [clip.id, clip]))
   const out: TextOverlay[] = []
@@ -70,7 +71,7 @@ export function captionsFromNarration(
         start: round(at),
         end: round(at + span),
         position: "bottom",
-        style: "caption",
+        style,
       })
       at += span
     }
@@ -87,7 +88,7 @@ export function mergeCaptions(
   fresh: readonly TextOverlay[]
 ): TextOverlay[] {
   const covered = (text: TextOverlay) =>
-    text.style === "caption" &&
+    (text.style === "caption" || text.style === "words") &&
     fresh.some((f) => text.start < f.end && f.start < text.end)
   return [...existing.filter((text) => !covered(text)), ...fresh].sort(
     (a, b) => a.start - b.start

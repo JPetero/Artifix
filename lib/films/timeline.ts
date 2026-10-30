@@ -32,7 +32,7 @@ export type StillMotion = (typeof STILL_MOTIONS)[number]
 export const TEXT_POSITIONS = ["top", "center", "bottom"] as const
 export type TextPosition = (typeof TEXT_POSITIONS)[number]
 
-export const TEXT_STYLES = ["caption", "title", "label"] as const
+export const TEXT_STYLES = ["caption", "title", "label", "words"] as const
 export type TextStyle = (typeof TEXT_STYLES)[number]
 
 export const TEXT_MAX = 200
@@ -415,6 +415,28 @@ export function framesAt(
 /** A known transition name. */
 export function isTransition(value: unknown): value is Transition {
   return (TRANSITIONS as readonly unknown[]).includes(value)
+}
+
+/**
+ * Word-by-word captions (decision 13.103): which word of a caption is being
+ * spoken at film time `t`, timing each word by its length (plus one for the
+ * pause after it), as a voice reads. -1 before the caption starts.
+ */
+export function spokenWord(
+  text: Pick<TextOverlay, "text" | "start" | "end">,
+  t: number
+): number {
+  const words = text.text.split(/\s+/).filter(Boolean)
+  if (!words.length || t < text.start) return -1
+  const weights = words.map((word) => word.length + 1)
+  const total = weights.reduce((sum, w) => sum + w, 0)
+  const span = Math.max(0.001, text.end - text.start)
+  let at = ((t - text.start) / span) * total
+  for (let i = 0; i < words.length; i++) {
+    at -= weights[i]!
+    if (at < 0) return i
+  }
+  return words.length - 1
 }
 
 /** The captions on screen at film time `t`. */
