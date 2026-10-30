@@ -95,6 +95,11 @@ export type WorkflowParams = {
    * CFG 1 the negative prompt is otherwise ignored.
    */
   nag?: boolean
+  /**
+   * Motion steps (decision 13.107) on Lightning video: two real-CFG steps on
+   * the high-noise expert without Lightning before its four steps.
+   */
+  motion?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -765,6 +770,7 @@ export function resolveParams(
   params.faceFix = !video && merged.faceFix === true
   params.handFix = !video && merged.handFix === true
   params.nag = video && merged.nag === true
+  params.motion = video && merged.motion === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -907,6 +913,7 @@ export function buildWorkflow(
   if (params.handFix) out = applyHandFix(out, params)
   if (params.detail) out = applyDetail(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning, params.nag)
+  if (spec.lightning && params.motion) out = applyMotionSteps(out)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   if (params.hd)
     out = applyHd(
@@ -1299,6 +1306,53 @@ export function applyLightning(
   }
   wire("104", loras.high, "lightning_high")
   wire("103", loras.low, "lightning_low")
+  return out
+}
+
+/**
+ * Motion steps (decision 13.107): Lightning damps motion and loosens prompt
+ * following. Two real-CFG steps on the high-noise expert without Lightning
+ * lay out the movement first (6-step schedule: 0–2 plain at CFG 3.5, 2–4
+ * high Lightning, 4–6 low Lightning). On the raincoat shot she looked up
+ * fully and falling rain showed; 10 min instead of 7 at 480p on an RTX 4060.
+ */
+export const MOTION_CFG = 3.5
+
+export function applyMotionSteps(workflow: ApiWorkflow): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const samplers = Object.entries(out).filter(
+    ([, n]) => n.class_type === "KSamplerAdvanced"
+  )
+  const high = samplers.find(([, n]) => n.inputs.start_at_step === 0)
+  const low = samplers.find(([, n]) => n.inputs.start_at_step !== 0)
+  if (!high || !low || !out.lightning_high) return out
+  const shift = out["104"]?.inputs.shift ?? 5
+  out.motion_model = {
+    class_type: "ModelSamplingSD3",
+    // The expert as loaded, a character LoRA included, Lightning not.
+    inputs: { model: out.lightning_high.inputs.model, shift },
+  }
+  out.motion = {
+    class_type: "KSamplerAdvanced",
+    inputs: {
+      ...high[1].inputs,
+      model: ["motion_model", 0],
+      cfg: MOTION_CFG,
+      steps: 6,
+      start_at_step: 0,
+      end_at_step: 2,
+      add_noise: "enable",
+      return_with_leftover_noise: "enable",
+    },
+  }
+  Object.assign(high[1].inputs, {
+    latent_image: ["motion", 0],
+    add_noise: "disable",
+    steps: 6,
+    start_at_step: 2,
+    end_at_step: 4,
+  })
+  Object.assign(low[1].inputs, { steps: 6, start_at_step: 4 })
   return out
 }
 

@@ -3144,3 +3144,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/film-render.test.mjs` (the TypeScript description, caption frames, and the TypeScript description rendered by the Python node with FFmpeg);
   - frames from that render checked by eye (mid-whip, a contained still).
 - **Status:** Built (engine side).
+
+### 13.107 Best video: two real-CFG motion steps before Lightning (2026-10-30)
+- **Why:** after 13.99 and the blended upscale, best video still followed the prompt loosely: her thumbs barely moved, she only glanced up, no falling rain. The Lightning LoRAs damp motion and run at CFG 1.
+- **What:** `applyMotionSteps` puts a third `KSamplerAdvanced` in front of the Lightning pair: the high-noise expert as loaded (a character LoRA included, no Lightning) at CFG 3.5 for steps 0–2 of a 6-step schedule, then high Lightning 2–4 and low Lightning 4–6 (`MOTION_CFG`). On for best video (Wan 14B Lightning); core nodes only.
+- **Tested** on the raincoat look-up shot, same seed, raw 480p: current 7 min, motion steps 10 min (looks fully up, rain streaks show, slight camera drift), 576p 13 min (sharper, same small motion; not adopted: twice the time). Full pipeline through `localWorkflow` (motion steps, NAG, 30% Real-ESRGAN, RIFE): 30 min for 5 s at 1920×1108, 32 fps; she texts, looks up, sighs, looks down; falling rain, a passer-by with an umbrella, clean face.
+- **Status:** Built. Open: the camera drifts a little despite "camera static".
