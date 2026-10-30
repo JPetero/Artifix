@@ -185,7 +185,8 @@ export function fitToBeats<T extends TimelineClip>(
     const clip = out[i]!
     const videoEnd = lengths[clip.id] ?? clip.duration
     const minEnd = p.start + MIN_CLIP_SECONDS
-    const maxEnd = p.start + (videoEnd - p.sourceStart)
+    // Film time is video time over the clip's speed (13.119).
+    const maxEnd = p.start + (videoEnd - p.sourceStart) / p.speed
     let best: number | null = null
     for (const beat of beats) {
       if (beat < minEnd || beat > maxEnd) continue
@@ -194,7 +195,10 @@ export function fitToBeats<T extends TimelineClip>(
         best = beat
     }
     if (best === null) continue
-    out[i] = { ...clip, trimEnd: round(p.sourceStart + (best - p.start)) }
+    out[i] = {
+      ...clip,
+      trimEnd: round(p.sourceStart + (best - p.start) * p.speed),
+    }
   }
   return out
 }
@@ -251,8 +255,11 @@ export function captionsFromSpeech(
     const inside = (words[p.id] ?? [])
       .filter((w) => w.start >= p.sourceStart && w.end <= p.sourceEnd + 0.05)
       .map((w) => ({
-        start: round(p.start + (w.start - p.sourceStart)),
-        end: round(p.start + (Math.min(w.end, p.sourceEnd) - p.sourceStart)),
+        // Video time to film time: over the clip's speed (13.119).
+        start: round(p.start + (w.start - p.sourceStart) / p.speed),
+        end: round(
+          p.start + (Math.min(w.end, p.sourceEnd) - p.sourceStart) / p.speed
+        ),
         word: w.word,
       }))
     for (const chunk of chunkWords(inside)) {
