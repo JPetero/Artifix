@@ -171,7 +171,7 @@ test("Wan 2.2 upscales every frame to 1080p before encoding (13.52)", () => {
   assert.equal(graph.up_frames.class_type, "ArtifixUpscaleFrames")
   assert.equal(graph.up_frames.inputs.long_side, 1920)
   assert.deepEqual(graph.up_frames.inputs.upscale_model, ["up_model", 0])
-  assert.equal(graph.up_blend.inputs.blend_factor, 0.7, "30% Real-ESRGAN (13.104)")
+  assert.equal(graph.up_blend.inputs.blend_factor, 0.7, "30% Real-ESRGAN (13.113)")
   assert.deepEqual(graph.up_blend.inputs.image1, ["up_frames", 0])
   assert.equal(graph.up_model.inputs.model_name, "RealESRGAN_x4plus.pth")
   assert.ok(wf.requiredNodes("wan22-i2v").includes("ArtifixUpscaleFrames"))
@@ -182,7 +182,7 @@ test("Wan 2.2 upscales every frame to 1080p before encoding (13.52)", () => {
   assert.ok(!wf.requiredNodes("wan-t2v").includes("ArtifixUpscaleFrames"))
 })
 
-test("smooth motion (13.69): RIFE inputs from object_info, after the upscale", async () => {
+test("smooth motion (13.69): RIFE inputs from object_info, before the upscale (13.115)", async () => {
   const inputs = wf.smoothInputs(mockObjectInfo())
   assert.deepEqual(inputs, {
     ckpt_name: "rife49.pth",
@@ -219,9 +219,12 @@ test("smooth motion (13.69): RIFE inputs from object_info, after the upscale", a
   const graph = wf.buildWorkflow("wan22-14b-i2v-lightning", params, "job-s")
   const combine = Object.values(graph).find((n) => n.class_type === "VHS_VideoCombine")
   assert.equal(graph.smooth.class_type, "RIFE VFI")
-  assert.deepEqual(graph.smooth.inputs.frames, ["up_blend", 0])
+  // New frames at the render size, then the upscale (13.115).
+  assert.deepEqual(graph.smooth.inputs.frames, ["87", 0])
+  assert.deepEqual(graph.up_frames.inputs.image, ["smooth", 0])
+  assert.deepEqual(graph.up_blend.inputs.image2, ["smooth", 0])
   assert.equal(graph.smooth.inputs.ckpt_name, "rife49.pth")
-  assert.deepEqual(combine.inputs.images, ["smooth", 0])
+  assert.deepEqual(combine.inputs.images, ["up_blend", 0])
   assert.equal(combine.inputs.frame_rate, 32)
   // Without the upscale it takes the decoded frames.
   const raw = wf.buildWorkflow("wan22-t2v", wf.resolveParams("wan22-t2v", { prompt: "x", smooth: inputs, upscale1080: false }), "j")
@@ -795,7 +798,7 @@ test("queue (13.87): pause holds new work, waiting jobs move, running ones don't
   assert.equal((await store.get(a.id)).status, "done")
 })
 
-test("HD video and core smoothing (13.88): SeedVR2, then FILM", async () => {
+test("HD video and core smoothing (13.88): FILM, then SeedVR2 (13.115)", async () => {
   const info = {
     FrameInterpolate: { input: { required: {} } },
     FrameInterpolationModelLoader: { input: { required: { model_name: ["COMBO", { options: ["film_net_fp16.safetensors"] }] } } },
@@ -814,9 +817,10 @@ test("HD video and core smoothing (13.88): SeedVR2, then FILM", async () => {
   const combine = Object.values(graph).find((n) => n.class_type === "VHS_VideoCombine")
   assert.equal(graph.up_frames, undefined)
   assert.equal(graph.hd_resize.inputs["resize_type.longer_size"], 1920)
-  assert.deepEqual(graph.smooth.inputs.images, ["hd_post", 0])
+  assert.notDeepEqual(graph.smooth.inputs.images, ["hd_post", 0])
   assert.equal(graph.smooth.class_type, "FrameInterpolate")
-  assert.deepEqual(combine.inputs.images, ["smooth", 0])
+  assert.deepEqual(combine.inputs.images, ["hd_post", 0])
+  assert.ok(JSON.stringify(graph).includes('["smooth",0]'), "SeedVR2 reads the smoothed frames")
   // Images (13.89): in place of the refine pass, at twice the size.
   const img = wf.resolveParams("z-image", { prompt: "x", hd: true, width: 896, height: 1152 })
   assert.equal(img.refine, false)

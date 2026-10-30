@@ -5,7 +5,9 @@ time and scales each result straight down to the target long side (1920 for
 1080p) with Lanczos. ComfyUI's own "Upscale Image (using Model)" holds every
 4x frame at once (121 frames at 5120x2816 is about 21 GB of RAM); this keeps
 only the finished 1080p frames. Same tiled_scale call as the built-in node,
-so the per-frame result is identical.
+but in half precision on CUDA and in one tile while it fits (decision
+13.115): Real-ESRGAN at fp32 in two tiles took most of a best video's
+finishing time on an 8 GB card.
 
 GET /artifix/lora_info (decision 13.65, lora_info.py): reads a LoRA's
 safetensors header (tensor shapes + training metadata) so Artifix can check
@@ -51,16 +53,24 @@ class ArtifixUpscaleFrames:
             [upscale_model.patcher], memory_required=memory_required, force_full_load=True
         )
 
+        half = device.type == "cuda" and getattr(upscale_model, "supports_half", False)
+
+        def run(tile_in):
+            if not half:
+                return upscale_model(tile_in.float())
+            with torch.autocast("cuda", dtype=torch.float16):
+                return upscale_model(tile_in.float()).float()
+
         pbar = comfy.utils.ProgressBar(frames)
         results = []
+        tile = max(height, width)  # the whole frame while it fits; halved on out of memory
         for index in range(frames):
             in_img = image[index : index + 1].movedim(-1, -3).to(device)
-            tile = 512
             while True:
                 try:
                     big = comfy.utils.tiled_scale(
                         in_img,
-                        lambda a: upscale_model(a.float()),
+                        run,
                         tile_x=tile,
                         tile_y=tile,
                         overlap=32,

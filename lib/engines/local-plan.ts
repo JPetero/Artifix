@@ -207,7 +207,7 @@ export function localWorkflow(
         {
           hd: extras.hd && !extras.upscale1080,
           nag: extras.nag,
-          // Best video only reaches here on Wan 14B Lightning (13.107).
+          // Best video only reaches here on Wan 14B Lightning (13.114).
           motion: job.quality === "best",
           smooth: extras.smooth,
         }

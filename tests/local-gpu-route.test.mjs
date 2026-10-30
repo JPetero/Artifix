@@ -241,7 +241,7 @@ test("text to video: motion and camera in the prompt, LoRA on both experts", asy
   )
 })
 
-test("smooth motion (13.69): RIFE after the 1080p upscale, the encoder at twice the rate", async (t) => {
+test("smooth motion (13.69): RIFE before the 1080p upscale (13.115), the encoder at twice the rate", async (t) => {
   if (!ff) return t.skip("ffmpeg not installed (video jobs need it)")
   assert.equal((await get("?status=1")).smoother, true)
   const ok = await post({
@@ -259,9 +259,10 @@ test("smooth motion (13.69): RIFE after the 1080p upscale, the encoder at twice 
   await tick()
   const sent = [...mock.state.prompts.values()].at(-1).prompt
   assert.equal(sent.smooth.class_type, "RIFE VFI")
-  assert.deepEqual(sent.smooth.inputs.frames, ["up_blend", 0])
+  assert.notDeepEqual(sent.smooth.inputs.frames, ["up_blend", 0])
+  assert.deepEqual(sent.up_frames.inputs.image, ["smooth", 0])
   const combine = Object.values(sent).find((n) => n.class_type === "VHS_VideoCombine")
-  assert.deepEqual(combine.inputs.images, ["smooth", 0])
+  assert.deepEqual(combine.inputs.images, ["up_blend", 0])
   assert.equal(combine.inputs.frame_rate, 48)
   const [done] = await finish([job.id])
   assert.equal(done.status, "done", done.error)

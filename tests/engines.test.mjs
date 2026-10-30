@@ -83,7 +83,7 @@ test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
   const nag = nodes(finished, "NAGuidance")
   assert.equal(nag.length, 2, "one per expert")
   for (const [id] of nag) assert.ok(Object.values(finished).some((n) => n.class_type === "ModelSamplingSD3" && n.inputs.model[0] === id))
-  // 13.107: two real-CFG steps without Lightning lay out the motion first.
+  // 13.114: two real-CFG steps without Lightning lay out the motion first.
   const ks = Object.fromEntries(nodes(finished, "KSamplerAdvanced"))
   assert.equal(ks.motion.inputs.cfg, 3.5)
   assert.deepEqual([ks.motion.inputs.start_at_step, ks.motion.inputs.end_at_step, ks.motion.inputs.steps], [0, 2, 6])

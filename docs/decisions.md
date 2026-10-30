@@ -3106,12 +3106,6 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Verified:** `tests/timeline.test.mjs` (word timing and bounds, the style is stored), `tests/smart-edit.test.mjs` (made from narration, replaces plain captions). Rendered in Chromium through the compositor at 720×1280 (and the slide of 13.102 at its midpoint).
 - **Status:** Built.
 
-### 13.104 Video upscale: 30% Real-ESRGAN over a plain resize (2026-10-30)
-- **Why:** the owner saw cracked, veiny skin and eyes with a double rim in the best-quality raincoat video. Tested step by step on the same shot and seed: Wan 14B's raw 480p frames, NAG and the RIFE smoothing were clean; `RealESRGAN_x4plus` at full strength turned raindrops on skin into cracks and gave the eyes a glassy rim.
-- **What:** `applyUpscale1080` blends the Real-ESRGAN frames with the plain frames through ComfyUI's core `ImageBlend` (`blend_factor` 0.7, so 30% Real-ESRGAN; `UPSCALE_STRENGTH`). `ImageBlend` joins `UPSCALE_1080_NODES` and the mock ComfyUI.
-- **Verified:** the full best-video pipeline on the same look-up shot (Wan 14B Lightning 480p, NAG, upscale, RIFE): no cracks, natural eyes, slightly softer; 22 min for 5 s at 1920×1108, 32 fps. Speed per 5 s clip at 480p before finishing: Wan 14B Lightning 4–7 min, Wan 5B 5½ min (mushy faces), Wan 2.1 1.3B 11 min.
-- **Status:** Built. Open: 5–10 min videos in 1–3 h do not fit all-video on an 8 GB card (14B: ~4–8 h for 5 min); a mix with stills with motion is next to size.
-
 ### 13.104 Filmstrips on the clip track
 
 - **Why:** `docs/specs/video-editor.md` Phase B (thumbnail strips on the tracks); the track showed only each clip's first frame. The music track already had its waveform (13.94).
@@ -3144,12 +3138,6 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/film-render.test.mjs` (the TypeScript description, caption frames, and the TypeScript description rendered by the Python node with FFmpeg);
   - frames from that render checked by eye (mid-whip, a contained still).
 - **Status:** Built (engine side).
-
-### 13.107 Best video: two real-CFG motion steps before Lightning (2026-10-30)
-- **Why:** after 13.99 and the blended upscale, best video still followed the prompt loosely: her thumbs barely moved, she only glanced up, no falling rain. The Lightning LoRAs damp motion and run at CFG 1.
-- **What:** `applyMotionSteps` puts a third `KSamplerAdvanced` in front of the Lightning pair: the high-noise expert as loaded (a character LoRA included, no Lightning) at CFG 3.5 for steps 0–2 of a 6-step schedule, then high Lightning 2–4 and low Lightning 4–6 (`MOTION_CFG`). On for best video (Wan 14B Lightning); core nodes only.
-- **Tested** on the raincoat look-up shot, same seed, raw 480p: current 7 min, motion steps 10 min (looks fully up, rain streaks show, slight camera drift), 576p 13 min (sharper, same small motion; not adopted: twice the time). Full pipeline through `localWorkflow` (motion steps, NAG, 30% Real-ESRGAN, RIFE): 30 min for 5 s at 1920×1108, 32 fps; she texts, looks up, sighs, looks down; falling rain, a passer-by with an umbrella, clean face.
-- **Status:** Built. Open: the camera drifts a little despite "camera static".
 
 ### 13.107 "Full quality on your PC" in the film export
 
@@ -3208,3 +3196,21 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/remove-background.test.mjs` runs `runVideoCutout` against a stand-in ComfyUI: clip and place picture sent, the new clip back with the picture behind.
   - Checked by eye with the real model: the cafe portrait as a moving clip, placed on the beach picture.
 - **Status:** Built.
+
+### 13.113 Video upscale: 30% Real-ESRGAN over a plain resize (2026-10-30)
+- **Why:** the owner saw cracked, veiny skin and eyes with a double rim in the best-quality raincoat video. Tested step by step on the same shot and seed: Wan 14B's raw 480p frames, NAG and the RIFE smoothing were clean; `RealESRGAN_x4plus` at full strength turned raindrops on skin into cracks and gave the eyes a glassy rim.
+- **What:** `applyUpscale1080` blends the Real-ESRGAN frames with the plain frames through ComfyUI's core `ImageBlend` (`blend_factor` 0.7, so 30% Real-ESRGAN; `UPSCALE_STRENGTH`). `ImageBlend` joins `UPSCALE_1080_NODES` and the mock ComfyUI.
+- **Verified:** the full best-video pipeline on the same look-up shot (Wan 14B Lightning 480p, NAG, upscale, RIFE): no cracks, natural eyes, slightly softer; 22 min for 5 s at 1920×1108, 32 fps. Speed per 5 s clip at 480p before finishing: Wan 14B Lightning 4–7 min, Wan 5B 5½ min (mushy faces), Wan 2.1 1.3B 11 min.
+- **Status:** Built. Open: 5–10 min videos in 1–3 h do not fit all-video on an 8 GB card (14B: ~4–8 h for 5 min); a mix with stills with motion is next to size.
+
+### 13.114 Best video: two real-CFG motion steps before Lightning (2026-10-30)
+- **Why:** after 13.99 and the blended upscale, best video still followed the prompt loosely: her thumbs barely moved, she only glanced up, no falling rain. The Lightning LoRAs damp motion and run at CFG 1.
+- **What:** `applyMotionSteps` puts a third `KSamplerAdvanced` in front of the Lightning pair: the high-noise expert as loaded (a character LoRA included, no Lightning) at CFG 3.5 for steps 0–2 of a 6-step schedule, then high Lightning 2–4 and low Lightning 4–6 (`MOTION_CFG`). On for best video (Wan 14B Lightning); core nodes only.
+- **Tested** on the raincoat look-up shot, same seed, raw 480p: current 7 min, motion steps 10 min (looks fully up, rain streaks show, slight camera drift), 576p 13 min (sharper, same small motion; not adopted: twice the time). Full pipeline through `localWorkflow` (motion steps, NAG, 30% Real-ESRGAN, RIFE): 30 min for 5 s at 1920×1108, 32 fps; she texts, looks up, sighs, looks down; falling rain, a passer-by with an umbrella, clean face.
+- **Status:** Built. Open: the camera drifts a little despite "camera static".
+
+### 13.115 Best video finishes in 7 min, not 33: smoothing before the upscale, Real-ESRGAN in half precision (2026-10-31)
+- **Why:** a 5 s best video took 30 min, and the finishing passes, not Wan, took most of it. Timed node by node on the raincoat clip's raw 480p frames (81 frames, RTX 4060 8 GB, 16 GB RAM): Real-ESRGAN upscale 287 s, frame smoothing (core FILM) at 1920×1108 1,669 s. The same smoothing at 832×480 takes 14 s.
+- **What:** `buildWorkflow` applies smoothing before the upscale (Real-ESRGAN or the SeedVR2 fallback), so new frames are made at the render size and every frame is then upscaled. `ArtifixUpscaleFrames` runs the model under fp16 autocast on CUDA when the model supports half precision, and in one tile per frame while it fits (halved on out of memory, as before).
+- **Measured:** finishing the same clip: 1,986 s (upscale, then smoothing) → 529 s (smoothing first) → 409 s (and half precision). Against the old order the result is 45 dB PSNR; fp16 against fp32 is 47 dB PSNR, SSIM 0.992; a face crop of an in-between frame shows no difference.
+- **Status:** Built. Users get the faster node once the installer copies the new `artifix_nodes`; an older node still works, at the old upscale speed.

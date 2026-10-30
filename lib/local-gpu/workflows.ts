@@ -96,7 +96,7 @@ export type WorkflowParams = {
    */
   nag?: boolean
   /**
-   * Motion steps (decision 13.107) on Lightning video: two real-CFG steps on
+   * Motion steps (decision 13.114) on Lightning video: two real-CFG steps on
    * the high-noise expert without Lightning before its four steps.
    */
   motion?: boolean
@@ -914,6 +914,9 @@ export function buildWorkflow(
   if (params.detail) out = applyDetail(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning, params.nag)
   if (spec.lightning && params.motion) out = applyMotionSteps(out)
+  // Smoothing before the upscale (decision 13.115): new frames at the
+  // render size take seconds; at 1920 px they took 28 min on an 8 GB card.
+  if (params.smooth) out = applySmooth(out, params.smooth, params.fps)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   if (params.hd)
     out = applyHd(
@@ -923,7 +926,6 @@ export function buildWorkflow(
         ? 1920
         : Math.min(4096, 2 * Math.max(params.width, params.height))
     )
-  if (params.smooth) out = applySmooth(out, params.smooth, params.fps)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
 
@@ -1310,7 +1312,7 @@ export function applyLightning(
 }
 
 /**
- * Motion steps (decision 13.107): Lightning damps motion and loosens prompt
+ * Motion steps (decision 13.114): Lightning damps motion and loosens prompt
  * following. Two real-CFG steps on the high-noise expert without Lightning
  * lay out the movement first (6-step schedule: 0–2 plain at CFG 3.5, 2–4
  * high Lightning, 4–6 low Lightning). On the raincoat shot she looked up
@@ -1367,10 +1369,11 @@ export const UPSCALE_1080_NODES = [
 ]
 
 /**
- * Upscales every decoded frame with Real-ESRGAN, one frame at a time, and
- * scales it to a 1920 px long side (1280x704 → 1920x1056) before the video
- * is encoded. About 1–2 s per frame on an RTX 4060; weaker cards use smaller
- * tiles and take longer, with the same result.
+ * Upscales every frame (after smoothing, 13.115) with Real-ESRGAN, one
+ * frame at a time, and scales it to a 1920 px long side (1280x704 →
+ * 1920x1056) before the video is encoded. About 2 s per 832×480 frame on
+ * an RTX 4060 in half precision; weaker cards use smaller tiles and take
+ * longer, with the same result.
  */
 export function applyUpscale1080(
   workflow: ApiWorkflow,
@@ -1393,7 +1396,7 @@ export function applyUpscale1080(
       long_side: 1920,
     },
   }
-  // 30% Real-ESRGAN over a plain resize (decision 13.104): at full strength
+  // 30% Real-ESRGAN over a plain resize (decision 13.113): at full strength
   // it turns raindrops on skin into cracks and gives eyes a glassy rim.
   out.up_blend = {
     class_type: "ImageBlend",
@@ -1408,7 +1411,7 @@ export function applyUpscale1080(
   return out
 }
 
-/** How much of Real-ESRGAN's frame is kept over a plain resize (13.104). */
+/** How much of Real-ESRGAN's frame is kept over a plain resize (13.113). */
 export const UPSCALE_STRENGTH = 0.3
 
 /**
