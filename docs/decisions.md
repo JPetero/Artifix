@@ -3150,3 +3150,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `applyMotionSteps` puts a third `KSamplerAdvanced` in front of the Lightning pair: the high-noise expert as loaded (a character LoRA included, no Lightning) at CFG 3.5 for steps 0–2 of a 6-step schedule, then high Lightning 2–4 and low Lightning 4–6 (`MOTION_CFG`). On for best video (Wan 14B Lightning); core nodes only.
 - **Tested** on the raincoat look-up shot, same seed, raw 480p: current 7 min, motion steps 10 min (looks fully up, rain streaks show, slight camera drift), 576p 13 min (sharper, same small motion; not adopted: twice the time). Full pipeline through `localWorkflow` (motion steps, NAG, 30% Real-ESRGAN, RIFE): 30 min for 5 s at 1920×1108, 32 fps; she texts, looks up, sighs, looks down; falling rain, a passer-by with an umbrella, clean face.
 - **Status:** Built. Open: the camera drifts a little despite "camera static".
+
+### 13.107 "Full quality on your PC" in the film export
+
+- **Why:** the editor side of 13.106.
+- **What:** with Your PC chosen, the export panel shows "Full quality on your PC" beside "Export film". The browser reads the clips' real lengths, draws every caption frame (`captionFrames`) with the compositor's `drawText` into transparent PNGs, and `runFilmRender` (`lib/engines/comfy-browser.ts`) sends the media and captions to ComfyUI's `input/artifix`, runs `ArtifixRenderFilm` with the `renderSpec` description, follows its progress and brings the MP4 back; it then downloads or saves to the library like the browser export. An engine without the node is told to update.
+- **Verified:** `tests/film-render.test.mjs` runs `runFilmRender` against a stand-in ComfyUI server that stores the uploads and runs the real Python node with FFmpeg; the MP4 comes back, the description has the right film length and engine file names. Not yet run on a real ComfyUI.
+- **Status:** Built.

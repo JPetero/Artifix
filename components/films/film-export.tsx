@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Download, Loader2, Upload, X } from "lucide-react"
+import { Cpu, Download, Loader2, Upload, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -14,9 +14,12 @@ import {
 import type { Film } from "@/lib/films/model"
 import { formatTime, isPlayable } from "@/lib/films/timeline"
 import { setWebmDuration } from "@/lib/films/webm-duration"
+import { runFilmRender } from "@/lib/engines/comfy-browser"
+import { safeZone } from "@/lib/films/platforms"
+import { captionFrames, renderFiles, renderSpec } from "@/lib/films/render-spec"
 import { uploadAsset } from "@/lib/studio/uploads"
 
-import { Compositor } from "./compositor"
+import { Compositor, drawText } from "./compositor"
 
 type Done = { url: string; name: string; file: File }
 
@@ -28,7 +31,14 @@ type Done = { url: string; name: string; file: File }
  * MediaRecorder saves it. It takes as long as the film plays. The result
  * downloads, or an MP4 saves to the user's library like an upload.
  */
-export function FilmExport({ film }: { film: Film }) {
+export function FilmExport({
+  film,
+  engineBase,
+}: {
+  film: Film
+  /** The user's ComfyUI when "Your PC" is the engine (13.106), else null. */
+  engineBase: string | null
+}) {
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<Done | null>(null)
@@ -131,6 +141,99 @@ export function FilmExport({ film }: { film: Film }) {
     }
   }
 
+  // Full quality on the user's engine (13.106): the same timeline, rendered
+  // by FFmpeg there. Captions are drawn here so they match the preview.
+  const runOnEngine = async () => {
+    if (!engineBase) return
+    if (done) URL.revokeObjectURL(done.url)
+    setDone(null)
+    setSaved(null)
+    setError(null)
+    const controller = new AbortController()
+    abort.current = controller
+    const size = EXPORT_SIZES[film.aspect]
+    const compositor = new Compositor(document.createElement("canvas"), {
+      clips,
+      texts: film.texts,
+      audio: film.audio,
+      musicUrl: film.musicUrl,
+      grade: film.grade,
+      platform: film.platform,
+      speakers: false,
+      ...size,
+    })
+    try {
+      setProgress("Reading the clips…")
+      await compositor.load()
+      const lengths = compositor.videoLengths
+      compositor.destroy()
+      setProgress("Drawing the captions…")
+      const canvas = document.createElement("canvas")
+      canvas.width = size.width
+      canvas.height = size.height
+      const ctx = canvas.getContext("2d")
+      if (!ctx) throw new Error("This browser cannot draw the captions.")
+      const zone = safeZone(film.platform ?? null)
+      const captions: { blob: Blob; start: number; end: number }[] = []
+      for (const frame of captionFrames(film.texts)) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        drawText(ctx, frame.text, zone, frame.at)
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/png")
+        )
+        if (!blob) throw new Error("This browser cannot draw the captions.")
+        captions.push({ blob, start: frame.start, end: frame.end })
+      }
+      const file = await runFilmRender(
+        engineBase,
+        {
+          urls: renderFiles(clips, film.musicUrl),
+          captions,
+          build: (name, files) =>
+            renderSpec({
+              clips,
+              videoLengths: lengths,
+              ...size,
+              audio: film.audio,
+              musicUrl: film.musicUrl,
+              grade: film.grade,
+              name,
+              captions: files,
+            }),
+        },
+        {
+          signal: controller.signal,
+          onProgress: (step) =>
+            setProgress(
+              step.step === "sending"
+                ? `Sending to your PC (${step.done} of ${step.total})…`
+                : step.step === "rendering"
+                  ? "Your PC is rendering the film…"
+                  : "Bringing it back…"
+            ),
+        }
+      )
+      const name = exportFileName(
+        film.platform ? `${film.title} ${film.platform}` : film.title,
+        "video/mp4"
+      )
+      setDone({
+        url: URL.createObjectURL(file),
+        name,
+        file: new File([file], name, { type: "video/mp4" }),
+      })
+    } catch (caught) {
+      if (!controller.signal.aborted)
+        setError(
+          caught instanceof Error ? caught.message : "The render failed."
+        )
+    } finally {
+      compositor.destroy()
+      if (abort.current === controller) abort.current = null
+      setProgress(null)
+    }
+  }
+
   const save = async () => {
     if (!done) return
     setSaved("saving")
@@ -154,6 +257,9 @@ export function FilmExport({ film }: { film: Film }) {
         Records the timeline (trims, fades, captions, narration and music) into
         one file, in your browser. It takes as long as the film plays. Keep this
         tab open.
+        {engineBase
+          ? " Full quality on your PC renders it with FFmpeg on your engine instead: exact frames, levelled sound, a proper MP4."
+          : ""}
       </p>
       {progress ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -171,14 +277,26 @@ export function FilmExport({ film }: { film: Film }) {
           </Button>
         </div>
       ) : (
-        <Button
-          variant="outline"
-          onClick={() => void run()}
-          disabled={!clips.length}
-        >
-          <Download aria-hidden />
-          Export film
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => void run()}
+            disabled={!clips.length}
+          >
+            <Download aria-hidden />
+            Export film
+          </Button>
+          {engineBase ? (
+            <Button
+              variant="outline"
+              onClick={() => void runOnEngine()}
+              disabled={!clips.length}
+            >
+              <Cpu aria-hidden />
+              Full quality on your PC
+            </Button>
+          ) : null}
+        </div>
       )}
       {done ? (
         <div className="flex flex-wrap items-center gap-2">

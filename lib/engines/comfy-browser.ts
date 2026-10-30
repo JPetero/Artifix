@@ -18,13 +18,11 @@ import {
   type ApiWorkflow,
 } from "@/lib/local-gpu/workflows"
 
+import type { RenderSpec } from "@/lib/films/render-spec"
+
 import { clipFinishWorkflow, type ClipFinish } from "./clip-finish"
 import { explainEngineFailure } from "./diagnose"
-import {
-  localWorkflow,
-  picksBest,
-  type LocalJob,
-} from "./local-plan"
+import { localWorkflow, picksBest, type LocalJob } from "./local-plan"
 import { bestIndex, imageScore } from "./pick-best"
 
 /**
@@ -229,7 +227,11 @@ async function blobScore(blob: Blob): Promise<number> {
   if (!context) return 0
   context.drawImage(bitmap, 0, 0, width, height)
   bitmap.close()
-  return imageScore(context.getImageData(0, 0, width, height).data, width, height)
+  return imageScore(
+    context.getImageData(0, 0, width, height).data,
+    width,
+    height
+  )
 }
 
 /** Queues a workflow and waits for its output files (images or video). */
@@ -379,6 +381,99 @@ export async function runClipFinish(
     "video",
     { signal, onProgress }
   )
+  const blob = await download(base, file!, signal)
+  return new File([blob], file!.filename, { type: "video/mp4" })
+}
+
+export type FilmRenderStep =
+  | { step: "sending"; done: number; total: number }
+  | { step: "rendering" }
+  | { step: "downloading" }
+
+/** A file's extension for its name on the engine (from the URL or type). */
+function extensionOf(url: string, type: string): string {
+  const fromUrl = /\.([a-z0-9]{2,4})(?:$|\?)/i.exec(new URL(url).pathname)?.[1]
+  if (fromUrl) return fromUrl.toLowerCase()
+  const fromType = /\/(mp4|webm|png|jpe?g|webp|mpeg|wav|ogg)/.exec(type)?.[1]
+  return fromType === "mpeg" ? "mp3" : (fromType ?? "bin")
+}
+
+/**
+ * Full-quality film export on the user's engine (decision 13.106): sends
+ * the film's media and caption images to ComfyUI's input/artifix folder,
+ * runs ArtifixRenderFilm with the description `build` makes from the
+ * engine's file names, and answers the MP4.
+ */
+export async function runFilmRender(
+  base: string,
+  input: {
+    urls: readonly string[]
+    captions: readonly { blob: Blob; start: number; end: number }[]
+    build: (
+      name: (url: string) => string,
+      captions: { file: string; start: number; end: number }[]
+    ) => RenderSpec
+  },
+  options: { signal?: AbortSignal; onProgress?: (step: FilmRenderStep) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixRenderFilm)
+    throw new Error(
+      "Full-quality export needs the Artifix nodes from the latest installer. Update the engine, then try again."
+    )
+  const jobId = crypto.randomUUID().slice(0, 8)
+  const total = input.urls.length + input.captions.length
+  let done = 0
+  const send = async (blob: Blob, file: string) => {
+    onProgress?.({ step: "sending", done, total })
+    const form = new FormData()
+    form.append("image", blob, file)
+    form.append("type", "input")
+    form.append("subfolder", "artifix")
+    form.append("overwrite", "true")
+    const uploaded = await json<{ name: string }>(base, "/upload/image", {
+      method: "POST",
+      body: form,
+      signal,
+    })
+    done += 1
+    return uploaded.name
+  }
+  const names = new Map<string, string>()
+  for (const [i, url] of input.urls.entries()) {
+    const source = await fetch(url, { signal })
+    if (!source.ok) throw new Error("Could not read one of the film's files.")
+    const blob = await source.blob()
+    names.set(
+      url,
+      await send(blob, `film-${jobId}-${i}.${extensionOf(url, blob.type)}`)
+    )
+  }
+  const captions: { file: string; start: number; end: number }[] = []
+  for (const [i, caption] of input.captions.entries())
+    captions.push({
+      file: await send(caption.blob, `film-${jobId}-c${i}.png`),
+      start: caption.start,
+      end: caption.end,
+    })
+  const spec = input.build((url) => names.get(url)!, captions)
+  onProgress?.({ step: "rendering" })
+  const [file] = await submitAndWait(
+    base,
+    {
+      render: {
+        class_type: "ArtifixRenderFilm",
+        inputs: { film: JSON.stringify(spec) },
+      },
+    },
+    jobId,
+    "video",
+    { signal }
+  )
+  onProgress?.({ step: "downloading" })
   const blob = await download(base, file!, signal)
   return new File([blob], file!.filename, { type: "video/mp4" })
 }
