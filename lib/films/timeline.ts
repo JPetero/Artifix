@@ -93,6 +93,36 @@ export type TextOverlay = {
   style: TextStyle
   /** How the caption comes in (13.124); none when unset. */
   animation?: TextAnimation
+  /** The caption's colour and typeface (13.130); white sans when unset. */
+  color?: TextColor
+  font?: TextFont
+}
+
+/** Caption colours (decision 13.130): fill, and the outline drawn round it. */
+export const TEXT_COLORS = {
+  white: { fill: "#ffffff", outline: "rgba(0,0,0,0.85)" },
+  yellow: { fill: "#ffd84d", outline: "rgba(0,0,0,0.85)" },
+  red: { fill: "#ff4d5e", outline: "rgba(0,0,0,0.85)" },
+  cyan: { fill: "#5ce1ff", outline: "rgba(0,0,0,0.85)" },
+  black: { fill: "#111111", outline: "rgba(255,255,255,0.9)" },
+} as const
+export type TextColor = keyof typeof TEXT_COLORS
+
+/** Caption typefaces: system font stacks, so nothing is downloaded. */
+export const TEXT_FONTS = {
+  sans: "system-ui, sans-serif",
+  serif: "Georgia, 'Times New Roman', serif",
+  rounded:
+    "ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Varela Round', system-ui, sans-serif",
+  condensed:
+    "Impact, 'Arial Narrow Bold', 'Roboto Condensed', sans-serif-condensed, sans-serif",
+  mono: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+} as const
+export type TextFont = keyof typeof TEXT_FONTS
+
+/** The highlight of the spoken word: yellow, or white on yellow captions. */
+export function spokenColor(color: TextColor | undefined): string {
+  return color === "yellow" ? "#ffffff" : "#ffd84d"
 }
 
 /** Caption entrances (decision 13.124). */
@@ -244,6 +274,16 @@ export function parseTexts(value: unknown): Check<TextOverlay[]> {
       ...((TEXT_ANIMATIONS as readonly unknown[]).includes(raw.animation) &&
       raw.animation !== "none"
         ? { animation: raw.animation as TextAnimation }
+        : {}),
+      ...(typeof raw.color === "string" &&
+      raw.color in TEXT_COLORS &&
+      raw.color !== "white"
+        ? { color: raw.color as TextColor }
+        : {}),
+      ...(typeof raw.font === "string" &&
+      raw.font in TEXT_FONTS &&
+      raw.font !== "sans"
+        ? { font: raw.font as TextFont }
         : {}),
     })
   }

@@ -12,6 +12,9 @@ import {
   logoRect,
   spokenWord,
   textMotion,
+  spokenColor,
+  TEXT_COLORS,
+  TEXT_FONTS,
   type Placed,
   type TextOverlay,
   type TimelineClip,
@@ -478,7 +481,9 @@ export function drawText(
         : text.style === "words"
           ? short * 0.065
           : short * 0.05
-  ctx.font = `${text.style === "label" ? 600 : 800} ${Math.round(size)}px system-ui, sans-serif`
+  // Colour and typeface (13.130); white sans when unset.
+  const colors = TEXT_COLORS[text.color ?? "white"]
+  ctx.font = `${text.style === "label" ? 600 : 800} ${Math.round(size)}px ${TEXT_FONTS[text.font ?? "sans"]}`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   // Word by word spaces its words wider, so it wraps a little sooner.
@@ -515,13 +520,13 @@ export function drawText(
       const w = ctx.measureText(line).width + size
       ctx.fillStyle = "rgba(0,0,0,0.6)"
       ctx.fillRect(centre - w / 2, y - lineHeight / 2, w, lineHeight)
-      ctx.fillStyle = "#fff"
+      ctx.fillStyle = text.color === "black" ? "#fff" : colors.fill
       ctx.fillText(line, centre, y)
       return
     }
     ctx.lineJoin = "round"
     ctx.lineWidth = Math.max(2, size * 0.14)
-    ctx.strokeStyle = "rgba(0,0,0,0.85)"
+    ctx.strokeStyle = colors.outline
     if (text.style === "words") {
       const words = line.split(" ")
       const space = ctx.measureText(" ").width * 1.5
@@ -539,7 +544,7 @@ export function drawText(
           ctx.translate(-(x + widths[k]! / 2), -y)
         }
         ctx.strokeText(word, x, y)
-        ctx.fillStyle = on ? "#ffd84d" : "#fff"
+        ctx.fillStyle = on ? spokenColor(text.color) : colors.fill
         ctx.fillText(word, x, y)
         ctx.restore()
         x += widths[k]! + space
@@ -548,7 +553,7 @@ export function drawText(
       return
     }
     ctx.strokeText(line, centre, y)
-    ctx.fillStyle = "#fff"
+    ctx.fillStyle = colors.fill
     ctx.fillText(line, centre, y)
   })
   ctx.restore()
