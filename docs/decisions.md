@@ -3319,3 +3319,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/film-render.test.mjs` checks the volume in the render description.
   - `tests/python/test_film_render.py` checks half level in the graph, a muted clip leaving the mix, and that out-of-range values are refused.
 - **Status:** Built.
+
+### 13.123 Reverse and boomerang
+
+- **Why:** two of CapCut's quick clip effects creators reach for on short-form videos.
+- **What:**
+  - **Node:** `ArtifixReverse` (`comfyui/artifix_nodes/reverse.py`) runs FFmpeg's `reverse`/`areverse`.
+    - "reverse" plays the clip backwards, sound too.
+    - "boomerang" plays it forward then backwards in one clip, twice as long.
+    - Clips are read up to 60 s, since these filters hold the clip in memory; film clips are 15 s at most.
+  - **Editor:** the Clip tools panel (13.121) gains Reverse and Boomerang cards. Either resets the clip's trims, which belonged to the old video, and a boomerang doubles the clip's planned length. The engine feature list shows them.
+- **Verified:**
+  - `tests/python/test_reverse.py` covers both plans and real renders of a brightening clip: reversed, it darkens; as a boomerang, it has twice the frames, peaks in the middle and keeps its sound.
+  - `tests/reverse.test.mjs` runs that and `runReverse` against a stand-in ComfyUI (a 2 s boomerang from a 1 s clip).
+- **Status:** Built.

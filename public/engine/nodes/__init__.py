@@ -131,6 +131,11 @@ from .stabilize import ArtifixStabilize  # noqa: E402 - steady shaky clips (13.1
 NODE_CLASS_MAPPINGS["ArtifixStabilize"] = ArtifixStabilize
 NODE_DISPLAY_NAME_MAPPINGS["ArtifixStabilize"] = "Artifix: Stabilise a clip (FFmpeg)"
 
+from .reverse import ArtifixReverse  # noqa: E402 - reverse and boomerang (13.123)
+
+NODE_CLASS_MAPPINGS["ArtifixReverse"] = ArtifixReverse
+NODE_DISPLAY_NAME_MAPPINGS["ArtifixReverse"] = "Artifix: Reverse or boomerang a clip (FFmpeg)"
+
 from .film_render import ArtifixRenderFilm  # noqa: E402 - full-quality film export (13.106)
 
 NODE_CLASS_MAPPINGS["ArtifixRenderFilm"] = ArtifixRenderFilm
