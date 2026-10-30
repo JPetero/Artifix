@@ -1,15 +1,18 @@
 "use client"
 
 import { useState } from "react"
-import { LayoutTemplate } from "lucide-react"
+import { LayoutTemplate, ScrollText } from "lucide-react"
 
 import { ChoiceSelect } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import type { CastMember } from "@/lib/cast/model"
-import type { Film } from "@/lib/films/model"
+import { MAX_CLIPS, type Film } from "@/lib/films/model"
 import {
   applyTemplate,
   FILM_TEMPLATES,
+  filmFromScript,
+  MAX_SCRIPT_CHARS,
+  scriptScenes,
   getTemplate,
   type TemplatePicks,
 } from "@/lib/films/templates"
@@ -47,13 +50,26 @@ export function TemplatePicker({
     return member ? { id: member.id, name: member.name } : null
   }
 
+  const picks = (): TemplatePicks => ({
+    character: pick(ids.character),
+    product: pick(ids.product),
+    place: pick(ids.place),
+  })
   const use = () => {
-    const picks: TemplatePicks = {
-      character: pick(ids.character),
-      product: pick(ids.product),
-      place: pick(ids.place),
-    }
-    const filled = applyTemplate(template, picks, () => crypto.randomUUID())
+    const filled = applyTemplate(template, picks(), () => crypto.randomUUID())
+    edit((current) => ({ ...current, ...filled }))
+  }
+
+  // Script to film (decision 13.100).
+  const [script, setScript] = useState("")
+  const scenes = scriptScenes(script)
+  const fromScript = () => {
+    const filled = filmFromScript(
+      script,
+      picks(),
+      () => crypto.randomUUID(),
+      MAX_CLIPS
+    )
     edit((current) => ({ ...current, ...filled }))
   }
 
@@ -125,6 +141,38 @@ export function TemplatePicker({
           Fills the clips, captions, style and music brief. Then press Make the
           whole film.
         </span>
+      </div>
+      <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
+        <span className="text-sm font-semibold">Or from a script</span>
+        <textarea
+          aria-label="Script"
+          value={script}
+          maxLength={MAX_SCRIPT_CHARS}
+          rows={5}
+          placeholder={
+            "Paste your script. A blank line starts a new scene.\n\nThe city never sleeps.\n\nBut tonight, Maya does something new."
+          }
+          onChange={(event) => setScript(event.target.value)}
+          className="rounded-md border border-white/10 bg-white/[0.03] p-2 text-sm"
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={fromScript}
+            disabled={!scenes.length}
+          >
+            <ScrollText aria-hidden />
+            Make {scenes.length || ""} {scenes.length === 1 ? "clip" : "clips"}{" "}
+            from the script
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            Each scene becomes a clip with its line as the narration. Voice
+            them, then use Captions from narration.
+            {scenes.length > MAX_CLIPS
+              ? ` Only the first ${MAX_CLIPS} scenes fit one film.`
+              : ""}
+          </span>
+        </div>
       </div>
     </section>
   )

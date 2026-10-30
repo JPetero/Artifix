@@ -13,8 +13,7 @@ const tl = await import("../lib/films/timeline.ts")
 const styles = await import("../lib/cast/styles.ts")
 const { resolvePlane } = await import("../generation/to-platform.ts")
 
-let n = 10
-const makeId = () => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n++).padStart(2, "0")}`
+const makeId = () => crypto.randomUUID()
 const MAYA = "2a0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c01"
 const SERUM = "2a0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c02"
 const ROOF = "2a0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c03"
@@ -71,4 +70,23 @@ test("template clips build valid frame requests", () => {
     assert.ok(!("error" in plane), `${template.id}: ${plane.error}`)
     assert.doesNotThrow(() => resolvePlane(plane), template.id)
   }
+})
+
+test("script to film: scenes, reading lengths, narration (13.100)", () => {
+  const script = "The city never sleeps.\n\nBut tonight, Maya does something new.\n\n\nShe leaves."
+  assert.deepEqual(tp.scriptScenes(script), ["The city never sleeps.", "But tonight, Maya does something new.", "She leaves."])
+  assert.deepEqual(tp.scriptScenes("One. Two. Three. Four. Five."), ["One. Two.", "Three. Four.", "Five."])
+  assert.deepEqual(tp.scriptScenes("   "), [])
+  assert.equal(tp.readingSeconds("a b"), 3, "never shorter than a clip")
+  assert.equal(tp.readingSeconds("word ".repeat(20)), 8)
+  assert.equal(tp.readingSeconds("word ".repeat(100)), 15, "never longer than a clip")
+  const film = tp.filmFromScript(script, picks, makeId, 40)
+  assert.equal(film.clips.length, 3)
+  assert.equal(film.clips[1].narration, "But tonight, Maya does something new.")
+  assert.match(film.clips[0].scene, /^Maya: /)
+  assert.equal(film.clips[0].characterId, MAYA)
+  assert.equal(film.clips[0].continueFromPrevious, false)
+  assert.equal(tp.filmFromScript("A.\n\nB.\n\nC.", none, makeId, 2).clips.length, 2, "capped at the film's clip limit")
+  const check = films.validateFilm({ title: "x", aspect: "9:16", ...film })
+  assert.equal(check.ok, true, check.error)
 })
