@@ -710,7 +710,8 @@ export function TimelineEditor({
       {showCard ? (
         <TitleCardMaker
           film={film}
-          total={length}
+          // The film's real length once the clips have loaded (13.139).
+          total={total > 0 ? total : layout.total}
           edit={edit}
           onDone={(message) => {
             setShowCard(false)
