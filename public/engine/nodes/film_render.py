@@ -134,6 +134,7 @@ def parse_spec(raw, resolve):
         if isinstance(music, dict)
         else None
     )
+    out["pips"] = _parse_pips(spec.get("pips", []), resolve, width, height, total)
     grade = spec.get("grade")
     out["grade"] = (
         {
@@ -146,6 +147,36 @@ def parse_spec(raw, resolve):
         else None
     )
     return out
+
+
+MAX_PIPS = 10
+
+
+def _parse_pips(pips, resolve, width, height, total):
+    """Picture-in-picture items (13.134): boxes in pixels inside the frame."""
+    if not isinstance(pips, list) or len(pips) > MAX_PIPS:
+        raise SpecError("Too many picture-in-picture items.")
+    out = []
+    for pip in pips:
+        if not isinstance(pip, dict) or pip.get("kind") not in ("video", "image"):
+            raise SpecError("A picture-in-picture item is invalid.")
+        w = int(_num(pip.get("width"), 2, width, "width")) // 2 * 2
+        h = int(_num(pip.get("height"), 2, height, "height")) // 2 * 2
+        out.append(
+            {
+                "path": _file(pip.get("file"), resolve),
+                "kind": pip["kind"],
+                "start": _num(pip.get("start"), 0, total, "start"),
+                "end": _num(pip.get("end"), 0, total, "end"),
+                "x": int(_num(pip.get("x"), 0, width - w, "x")),
+                "y": int(_num(pip.get("y"), 0, height - h, "y")),
+                "width": w,
+                "height": h,
+                "circle": pip.get("circle") is True,
+                "sound": pip.get("sound") is True and pip["kind"] == "video",
+            }
+        )
+    return [p for p in out if p["end"] > p["start"]]
 
 
 def _t(value):
@@ -300,6 +331,39 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264", overlay_se
     if grade:
         graph.append(f"{current}{grade}[graded]")
         current = "[graded]"
+
+    # Picture in picture (13.134): under the logo and captions.
+    for k, pip in enumerate(film.get("pips", [])):
+        span = pip["end"] - pip["start"]
+        if pip["kind"] == "video":
+            index = add_input("-t", _t(span), "-i", pip["path"])
+        else:
+            index = add_input("-loop", "1", "-t", _t(span), "-i", pip["path"])
+        w, h = pip["width"], pip["height"]
+        chain = (
+            f"[{index}:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
+            f"fps={fps},format=rgba"
+        )
+        if pip["circle"]:
+            chain += (
+                ",geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)'"
+                ":a='if(lte(hypot(X-W/2,Y-H/2),W/2),255,0)'"
+            )
+        chain += f",setpts=PTS-STARTPTS+{pip['start']:.3f}/TB[pip{k}]"
+        graph.append(chain)
+        label = f"[pv{k}]"
+        graph.append(
+            f"{current}[pip{k}]overlay={pip['x']}:{pip['y']}:format=auto"
+            f":enable='between(t,{_t(pip['start'])},{_t(pip['end'])})'{label}"
+        )
+        current = label
+        if pip["sound"] and has_audio(pip["path"]):
+            delay = round(pip["start"] * 1000)
+            graph.append(
+                f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS,atrim=duration={_t(span)},"
+                f"adelay={delay}:all=1[pa{k}]"
+            )
+            clip_audio.append(f"[pa{k}]")
 
     if overlay_sequence:
         index = add_input("-f", "concat", "-safe", "0", "-i", overlay_sequence)

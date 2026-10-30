@@ -1,4 +1,6 @@
 import {
+  pipRect,
+  type PipItem,
   ENTRANCE_SECONDS,
   EXIT_SECONDS,
   isNeutralGrade,
@@ -53,6 +55,19 @@ export type RenderSpec = {
   voices: { file: string; at: number }[]
   music: { file: string; volume: number; duck: boolean } | null
   grade: Grade | null
+  /** Picture-in-picture items, boxes in pixels of the frame (13.134). */
+  pips: {
+    file: string
+    kind: "video" | "image"
+    start: number
+    end: number
+    x: number
+    y: number
+    width: number
+    height: number
+    circle: boolean
+    sound: boolean
+  }[]
 }
 
 /** A caption image to draw: the caption as it looks at time `at`. */
@@ -113,13 +128,20 @@ export const ANIMATION_STEP = 0.05
 /** The files a render needs on the engine, by URL, each named once. */
 export function renderFiles(
   clips: readonly TimelineClip[],
-  musicUrl: string | null
+  musicUrl: string | null,
+  pips: readonly Pick<PipItem, "url">[] = []
 ): string[] {
   const urls = clips.flatMap((clip) => [
     isStill(clip) ? clip.frameUrl! : clip.videoUrl,
     clip.narrationUrl,
   ])
-  return [...new Set([...urls, musicUrl].filter((u): u is string => !!u))]
+  return [
+    ...new Set(
+      [...urls, musicUrl, ...pips.map((p) => p.url)].filter(
+        (u): u is string => !!u
+      )
+    ),
+  ]
 }
 
 /**
@@ -137,6 +159,9 @@ export function renderSpec(input: {
   grade: Grade | null
   name: (url: string) => string
   captions: readonly { file: string; start: number; end: number }[]
+  /** Picture-in-picture items with their media's size (13.134). */
+  pips?: readonly { item: PipItem; media: { width: number; height: number } }[]
+  zone?: { top: number; right: number; bottom: number }
 }): RenderSpec {
   const { placed, total } = layoutTimeline(input.clips, input.videoLengths)
   const byId = new Map(input.clips.map((clip) => [clip.id, clip]))
@@ -183,6 +208,17 @@ export function renderSpec(input: {
         }
       : null,
     grade: neutral ? null : input.grade,
+    pips: (input.pips ?? [])
+      .filter(({ item }) => item.start < total)
+      .map(({ item, media }) => ({
+        file: input.name(item.url),
+        kind: item.kind,
+        start: item.start,
+        end: Math.min(item.end, total),
+        ...pipRect(input, media, item, input.zone),
+        circle: item.shape === "circle",
+        sound: item.sound,
+      })),
   }
 }
 

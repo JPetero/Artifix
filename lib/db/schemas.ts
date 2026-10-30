@@ -38,6 +38,7 @@ import {
   TEXT_STYLES,
   TEXT_ANIMATIONS,
   LOGO_CORNERS,
+  MAX_PIPS,
   TEXT_COLORS,
   TEXT_FONTS,
   type TextColor,
@@ -1213,6 +1214,23 @@ export const filmSchema = z.object({
       opacity: z.number().min(0.2).max(1),
     })
     .nullable()
+    .optional(),
+  /** Picture in picture (decision 13.134). */
+  pip: z
+    .array(
+      z.object({
+        id: uuidV4,
+        url: mediaUrlSchema,
+        kind: z.enum(["video", "image"]),
+        start: z.number().min(0),
+        end: z.number().min(0),
+        corner: z.enum(LOGO_CORNERS),
+        size: z.number().min(0.2).max(0.6),
+        shape: z.enum(["rect", "circle"]),
+        sound: z.boolean(),
+      })
+    )
+    .max(MAX_PIPS)
     .optional(),
   clips: z
     .array(

@@ -10,6 +10,8 @@ import {
   type FrameMotion,
   type Logo,
   logoRect,
+  type PipItem,
+  pipRect,
   spokenWord,
   textMotion,
   spokenColor,
@@ -88,11 +90,20 @@ export type CompositorInput = {
   speakers?: boolean
   /** A brand logo on every frame (13.129). */
   logo?: Logo | null
+  /** Picture-in-picture items (13.134). */
+  pip?: readonly PipItem[]
+}
+
+type PipSource = {
+  item: PipItem
+  video: HTMLVideoElement | null
+  image: HTMLImageElement | null
 }
 
 export class Compositor {
   readonly canvas: HTMLCanvasElement
   private logoImage: HTMLImageElement | null = null
+  private pips: PipSource[] = []
   private ctx: CanvasRenderingContext2D
   private input: CompositorInput
   private sources = new Map<string, Source>()
@@ -157,6 +168,23 @@ export class Compositor {
     }
     if (this.input.logo)
       this.logoImage = await loadImage(this.input.logo.url).catch(() => null)
+    // Picture in picture (13.134); one that fails to load is left out.
+    this.pips = (
+      await Promise.all(
+        (this.input.pip ?? []).map(async (item): Promise<PipSource | null> => {
+          try {
+            if (item.kind === "image")
+              return { item, video: null, image: await loadImage(item.url) }
+            const video = document.createElement("video")
+            video.playsInline = true
+            await waitFor(video, item.url)
+            return { item, video, image: null }
+          } catch {
+            return null
+          }
+        })
+      )
+    ).filter((pip): pip is PipSource => pip !== null)
     const clips = this.input.clips.filter((clip) => this.sources.has(clip.id))
     const layout = layoutTimeline(clips, lengths)
     this.placed = layout.placed
@@ -187,6 +215,12 @@ export class Compositor {
         route(source.video, level)
       }
       if (source.voice) route(source.voice)
+    }
+    for (const pip of this.pips) {
+      if (!pip.video) continue
+      const level = audio.createGain()
+      level.gain.value = pip.item.sound ? 1 : 0
+      route(pip.video, level)
     }
     if (this.music) {
       this.musicGain = audio.createGain()
@@ -247,6 +281,7 @@ export class Compositor {
       source.voice?.pause()
     }
     this.music?.pause()
+    for (const pip of this.pips) pip.video?.pause()
     this.from = Math.min(t, this.total)
   }
 
@@ -257,6 +292,8 @@ export class Compositor {
       const source = this.sources.get(p.clip.id)
       if (source?.video) source.video.currentTime = p.sourceTime
     }
+    for (const pip of this.pips)
+      if (pip.video) pip.video.currentTime = pipTime(pip, this.from)
     this.draw(this.from)
     this.onTime?.(this.from)
     if (wasPlaying) this.play(this.from)
@@ -300,6 +337,21 @@ export class Compositor {
       const next = this.placed.find((p) => p.id === id)
       if (next && next.start > t && next.start - t < 1)
         video.currentTime = next.sourceStart
+    }
+    for (const pip of this.pips) {
+      const video = pip.video
+      if (!video) continue
+      const on = t >= pip.item.start && t < pip.item.end
+      if (!on) {
+        if (!video.paused) video.pause()
+        continue
+      }
+      const target = pipTime(pip, t)
+      if (Math.abs(video.currentTime - target) > DRIFT)
+        video.currentTime = target
+      // A video shorter than its stretch holds its last frame.
+      if (video.paused && target < video.duration - 0.05)
+        void video.play().catch(() => null)
     }
     if (this.musicGain && this.audio)
       this.musicGain.gain.setTargetAtTime(
@@ -394,6 +446,8 @@ export class Compositor {
       ctx.restore()
     }
     const zone = safeZone(this.input.platform ?? null)
+    for (const pip of this.pips)
+      if (t >= pip.item.start && t < pip.item.end) drawPip(ctx, pip, zone)
     if (this.logoImage && this.input.logo)
       drawLogo(ctx, this.logoImage, this.input.logo, zone)
     for (const text of textsAt(this.input.texts, t))
@@ -436,11 +490,63 @@ export class Compositor {
       source.voice?.removeAttribute("src")
     }
     this.music?.removeAttribute("src")
+    for (const pip of this.pips) pip.video?.removeAttribute("src")
     void this.audio?.close()
   }
 }
 
 /** One caption, scaled to the canvas, with an outline so it reads on any shot. */
+/** Where a picture-in-picture video is at film time t (held at its end). */
+function pipTime(pip: PipSource, t: number): number {
+  const into = Math.max(0, t - pip.item.start)
+  const length = pip.video?.duration
+  return length && Number.isFinite(length)
+    ? Math.min(into, Math.max(0, length - 0.05))
+    : into
+}
+
+/** A picture-in-picture item in its box, cover-cropped, round or plain. */
+function drawPip(
+  ctx: CanvasRenderingContext2D,
+  pip: PipSource,
+  zone: SafeZone
+): void {
+  const media = pip.video ?? pip.image
+  if (!media) return
+  const width = pip.video ? pip.video.videoWidth : pip.image!.naturalWidth
+  const height = pip.video ? pip.video.videoHeight : pip.image!.naturalHeight
+  if (!width || !height || (pip.video && pip.video.readyState < 2)) return
+  const rect = pipRect(ctx.canvas, { width, height }, pip.item, zone)
+  // Cover: the media fills the box, its middle kept.
+  const scale = Math.max(rect.width / width, rect.height / height)
+  const sw = rect.width / scale
+  const sh = rect.height / scale
+  ctx.save()
+  ctx.beginPath()
+  if (pip.item.shape === "circle")
+    ctx.arc(
+      rect.x + rect.width / 2,
+      rect.y + rect.height / 2,
+      rect.width / 2,
+      0,
+      Math.PI * 2
+    )
+  else ctx.rect(rect.x, rect.y, rect.width, rect.height)
+  ctx.clip()
+  ctx.drawImage(
+    media,
+    (width - sw) / 2,
+    (height - sh) / 2,
+    sw,
+    sh,
+    rect.x,
+    rect.y,
+    rect.width,
+    rect.height
+  )
+  ctx.restore()
+}
+
 /** The film's logo in its corner, inside the platform's safe area (13.129). */
 export function drawLogo(
   ctx: CanvasRenderingContext2D,

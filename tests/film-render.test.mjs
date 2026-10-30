@@ -221,3 +221,14 @@ test("overlay segments: what shows at once, drawn together, same looks shared (1
   assert.deepEqual(rs.overlaySegments([], 4, true).map((s) => [s.start, s.end]), [[0, 4]])
   assert.deepEqual(rs.overlaySegments([], 4), [])
 })
+
+test("render spec: picture-in-picture boxes in pixels, files uploaded (13.134)", () => {
+  const item = { id: ID(6), url: "https://m.example.com/p.mp4", kind: "video", start: 1, end: 99, corner: "bottom-right", size: 0.3, shape: "rect", sound: true }
+  assert.ok(rs.renderFiles(clips, null, [item]).includes(item.url))
+  const spec = rs.renderSpec({
+    clips: [clips[1]], videoLengths: { [ID(2)]: 3 }, width: 720, height: 1280,
+    audio: { musicVolume: 0.3, duck: true }, musicUrl: null, grade: null, name: (u) => u.slice(u.lastIndexOf("/") + 1), captions: [],
+    pips: [{ item, media: { width: 640, height: 360 } }], zone: { top: 0, right: 0, bottom: 0.2 },
+  })
+  assert.deepEqual(spec.pips, [{ file: "p.mp4", kind: "video", start: 1, end: spec.total, x: 720 - 29 - 216, y: Math.round(1280 * 0.8 - 29 - 122), width: 216, height: 122, circle: false, sound: true }])
+})

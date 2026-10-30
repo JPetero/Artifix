@@ -24,6 +24,8 @@ import {
   parseGrade,
   parseLogo,
   type Logo,
+  parsePips,
+  type PipItem,
   type ClipEdit,
   type TextOverlay,
 } from "./timeline"
@@ -105,6 +107,8 @@ export type FilmInput = {
   platform: FilmPlatform | null
   /** A brand logo on every frame (13.129); absent or null when none. */
   logo?: Logo | null
+  /** Picture-in-picture items over the film (13.134). */
+  pip?: PipItem[]
   clips: FilmClip[]
 }
 
@@ -262,6 +266,7 @@ export function validateFilm(data: unknown): Check<FilmInput> {
           ? data.platform
           : null,
       logo: parseLogo(data.logo),
+      pip: parsePips(data.pip),
       audio: isRecord(data.audio)
         ? parseAudioMix(data.audio)
         : { ...DEFAULT_AUDIO_MIX },

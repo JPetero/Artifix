@@ -3473,3 +3473,19 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - Every other film/video conversion (render description, filmstrips, frame grab, compositor, drag-trim) was checked and already uses the speed.
 - **Verified:** `tests/smart-edit.test.mjs`, on a 2× clip: a beat at 2.5 s cuts the video at 5 s and the clip ends on the beat; a word said 4 s into the video shows 2 s into the film.
 - **Status:** Fixed.
+
+### 13.134 Picture in picture
+
+- **Why:** a face cam, a reaction or a product shot over the film is one of CapCut's most-used overlays; films had one picture at a time.
+- **What:**
+  - **Items:** a film holds up to 10 picture-in-picture items. Each is one of the user's videos or pictures (checked as theirs on save), with a start and end in film time, a corner, a width of 20–60% of the frame's short side, a rectangle or circle shape, and, for a video, whether its sound plays.
+  - **Placement:** `pipRect` (pure) places it with a 4% margin inside the platform's safe area: a circle is square, a rectangle keeps the media's shape, and pixels are even.
+  - **Preview and browser export:** the compositor plays each video in step with film time, holding its last frame when shorter than its stretch. It draws it cover-cropped into its box (round for a circle) under the logo and captions, and its sound goes through the mix at full or none.
+  - **Full-quality render:** the browser reads each item's media size, places the box with the same `pipRect` and sends pixels. The node scales and crops to the box, cuts a circle with an alpha mask, shifts it to its start and overlays it during its stretch. A short video holds its last frame, and its sound is mixed in when on.
+  - **Editor:** a "Picture in picture" panel in the timeline's film settings: add a video or picture at the playhead (3 s), then set times, corner, size, shape and sound, or remove it. Time edits keep the item valid instead of dropping it.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers parsing (short, bad kind, clamping, the 10-item cap), boxes, items showing in their stretch, and a film keeping its items.
+  - `tests/film-render.test.mjs` covers boxes in pixels in the render description, inside the safe area, and the files uploaded.
+  - `tests/python/test_film_render.py` covers a real render: a round item red only in its box and stretch, holding its last frame, the circle's corner cut, its sound kept, and boxes outside the frame refused.
+  - A round item over a film was drawn in Chromium by the compositor and checked by eye.
+- **Status:** Built.
