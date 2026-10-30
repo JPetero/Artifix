@@ -878,6 +878,7 @@ export function FilmEditor({
                             { value: "zoom-out", label: "Zoom out" },
                             { value: "pan-left", label: "Pan left" },
                             { value: "pan-right", label: "Pan right" },
+                            { value: "hold", label: "Hold still" },
                           ]}
                           value={clip.still ?? ""}
                           onChange={(value) =>

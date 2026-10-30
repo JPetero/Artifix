@@ -388,6 +388,35 @@ export class Compositor {
       drawText(ctx, text, zone, t)
   }
 
+  /**
+   * The clip picture at film time t as a PNG, at the video's own size,
+   * without captions or grade (13.125, freeze frame). Null for a still or
+   * a video not ready to draw.
+   */
+  async grabFrame(t: number): Promise<{ id: string; blob: Blob } | null> {
+    const frame = framesAt(this.placed, t).sort(
+      (a, b) => a.clip.index - b.clip.index
+    )[0]
+    const video = frame && this.sources.get(frame.clip.id)?.video
+    if (!frame || !video) return null
+    if (Math.abs(video.currentTime - frame.sourceTime) > 0.02) {
+      const seeked = new Promise((resolve) =>
+        video.addEventListener("seeked", resolve, { once: true })
+      )
+      video.currentTime = frame.sourceTime
+      await seeked
+    }
+    if (video.readyState < 2 || !video.videoWidth) return null
+    const canvas = document.createElement("canvas")
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext("2d")?.drawImage(video, 0, 0)
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/png")
+    )
+    return blob ? { id: frame.clip.id, blob } : null
+  }
+
   destroy(): void {
     this.pause()
     for (const source of this.sources.values()) {

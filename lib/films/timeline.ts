@@ -26,6 +26,8 @@ export const STILL_MOTIONS = [
   "zoom-out",
   "pan-left",
   "pan-right",
+  // A freeze frame holds still (13.125).
+  "hold",
 ] as const
 export type StillMotion = (typeof STILL_MOTIONS)[number]
 
@@ -298,6 +300,8 @@ export function stillTransform(
       return { scale: 1 + STILL_ZOOM, x: margin * (1 - 2 * p) }
     case "pan-right":
       return { scale: 1 + STILL_ZOOM, x: -margin * (1 - 2 * p) }
+    case "hold":
+      return { scale: 1, x: 0 }
   }
 }
 

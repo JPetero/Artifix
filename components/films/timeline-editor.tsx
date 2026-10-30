@@ -14,6 +14,7 @@ import {
   Mic,
   Volume2,
   VolumeX,
+  Snowflake,
 } from "lucide-react"
 
 import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
@@ -29,7 +30,8 @@ import {
   tempoOf,
   waveformPeaks,
 } from "@/lib/films/smart-edit"
-import type { Film, FilmClip } from "@/lib/films/model"
+import { MAX_CLIPS, type Film, type FilmClip } from "@/lib/films/model"
+import { uploadAsset } from "@/lib/studio/uploads"
 import {
   formatTime,
   layoutTimeline,
@@ -61,6 +63,9 @@ import {
 
 import { Compositor } from "./compositor"
 import { ClipStrip } from "./filmstrip"
+
+/** How long a freeze frame holds, seconds (13.125). */
+const FREEZE_SECONDS = 2
 
 /** The tag on a track clip for how it goes into the next one. */
 const TRANSITION_TAGS: Record<Transition, string> = {
@@ -259,6 +264,73 @@ export function TimelineEditor({
       ),
     }))
     setSelected({ kind: "clip", id: second.id })
+  }
+  // Freeze frame (13.125): the picture at the playhead held for 2 s as a
+  // still clip there, splitting the clip when the playhead is inside it.
+  const [freezing, setFreezing] = useState(false)
+  const freeze = async () => {
+    const c = compositor.current
+    if (!c || !placedAtTime) return
+    setFreezing(true)
+    setSmart(null)
+    try {
+      if (c.isPlaying) c.pause()
+      const grabbed = await c.grabFrame(time)
+      if (!grabbed) {
+        setSmart("This clip's picture is not ready to freeze yet.")
+        return
+      }
+      const item = await uploadAsset(
+        new File([grabbed.blob], "freeze-frame.png", { type: "image/png" })
+      )
+      const clip = film.clips.find((x) => x.id === grabbed.id)
+      if (!clip) return
+      const halves = splitClip(clip, placedAtTime, time, crypto.randomUUID())
+      const hold: FilmClip = {
+        ...clip,
+        id: crypto.randomUUID(),
+        scene: clip.scene,
+        frameUrl: item.src,
+        videoUrl: null,
+        narration: "",
+        narrationUrl: null,
+        continueFromPrevious: false,
+        duration: FREEZE_SECONDS,
+        trimStart: 0,
+        trimEnd: null,
+        transition: "cut",
+        still: "hold",
+        speed: 1,
+      }
+      edit((current) => ({
+        ...current,
+        clips: current.clips.flatMap((x) => {
+          if (x.id !== clip.id) return [x]
+          if (!halves) return [x, hold]
+          const [first, second] = halves
+          return [
+            first,
+            hold,
+            {
+              ...second,
+              narration: "",
+              narrationUrl: null,
+              continueFromPrevious: false,
+            },
+          ]
+        }),
+      }))
+      setSelected({ kind: "clip", id: hold.id })
+      setSmart(
+        "Freeze frame added: a 2 s still. Change its length in the clip."
+      )
+    } catch (caught) {
+      setSmart(
+        caught instanceof Error ? caught.message : "Could not freeze the frame."
+      )
+    } finally {
+      setFreezing(false)
+    }
   }
   // One-click edits (decision 13.94).
   const [beats, setBeats] = useState<{ url: string; times: number[] } | null>(
@@ -521,6 +593,24 @@ export function TimelineEditor({
         >
           <Scissors aria-hidden />
           Split at playhead
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void freeze()}
+          disabled={
+            freezing ||
+            !placedAtTime ||
+            !film.clips.find((c) => c.id === placedAtTime.id)?.videoUrl ||
+            film.clips.length >= MAX_CLIPS
+          }
+        >
+          {freezing ? (
+            <Loader2 aria-hidden className="animate-spin" />
+          ) : (
+            <Snowflake aria-hidden />
+          )}
+          Freeze frame
         </Button>
         <Button size="sm" variant="outline" onClick={addCaption}>
           <Captions aria-hidden />

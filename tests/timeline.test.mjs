@@ -289,3 +289,11 @@ test("caption entrances: pop, fade and rise over 0.3 s (13.124)", () => {
   assert.ok(parsed.ok)
   assert.deepEqual(parsed.value.map((t) => t.animation), ["pop", undefined, undefined])
 })
+
+test("freeze frames hold still (13.125)", () => {
+  assert.deepEqual(tl.stillTransform("hold", 0.7), { scale: 1, x: 0 })
+  assert.equal(tl.parseClipEdit({ still: "hold" }).still, "hold")
+  const hold = clip(9, { videoUrl: null, frameUrl: "https://m.example.com/f.png", still: "hold", duration: 2, transition: "cut" })
+  assert.ok(tl.isPlayable(hold) && tl.isStill(hold))
+  assert.equal(tl.clipSeconds(hold), 2)
+})
