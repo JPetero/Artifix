@@ -15,6 +15,7 @@ import {
   Volume2,
   VolumeX,
   Snowflake,
+  Keyboard,
 } from "lucide-react"
 
 import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
@@ -31,6 +32,7 @@ import {
   waveformPeaks,
 } from "@/lib/films/smart-edit"
 import { MAX_CLIPS, type Film, type FilmClip } from "@/lib/films/model"
+import { seekTarget, SHORTCUTS, shortcutFor } from "@/lib/films/shortcuts"
 import { uploadAsset } from "@/lib/studio/uploads"
 import {
   formatTime,
@@ -265,6 +267,7 @@ export function TimelineEditor({
     }))
     setSelected({ kind: "clip", id: second.id })
   }
+  const [smart, setSmart] = useState<string | null>(null)
   // Freeze frame (13.125): the picture at the playhead held for 2 s as a
   // still clip there, splitting the clip when the playhead is inside it.
   const [freezing, setFreezing] = useState(false)
@@ -332,11 +335,11 @@ export function TimelineEditor({
       setFreezing(false)
     }
   }
+
   // One-click edits (decision 13.94).
   const [beats, setBeats] = useState<{ url: string; times: number[] } | null>(
     null
   )
-  const [smart, setSmart] = useState<string | null>(null)
   const autoCaptions = (style: "caption" | "words") => {
     const c = compositor.current
     if (!c) return
@@ -515,6 +518,50 @@ export function TimelineEditor({
       : undefined
   const pct = (t: number) => `${(Math.min(t, length) / length) * 100}%`
 
+  // Keyboard shortcuts (13.126), shared with the shortcuts list.
+  const [showKeys, setShowKeys] = useState(false)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const action = shortcutFor({
+        key: event.key,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        inField: Boolean(
+          target?.closest(
+            "input, textarea, select, button, [contenteditable], [role=dialog]"
+          )
+        ),
+      })
+      if (!action) return
+      event.preventDefault()
+      const to = seekTarget(action, timeRef.current, length)
+      if (to !== null) return seek(to)
+      if (action === "play") toggle()
+      else if (action === "split") split()
+      else if (action === "freeze") void freeze()
+      else if (action === "caption") addCaption()
+      else if (action === "help") setShowKeys((v) => !v)
+      else if (action === "delete" && selected?.kind === "text") {
+        edit((current) => ({
+          ...current,
+          texts: current.texts.filter((t) => t.id !== selected.id),
+        }))
+        setSelected(null)
+      } else if (action === "delete" && selected?.kind === "clip") {
+        edit((current) => ({
+          ...current,
+          clips: current.clips.filter((c) => c.id !== selected.id),
+        }))
+        setSelected(null)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
+
   if (!playable.length)
     return (
       <section className="flex flex-col gap-2 rounded-2xl border border-white/8 bg-(--panel-bg) p-4">
@@ -616,7 +663,41 @@ export function TimelineEditor({
           <Captions aria-hidden />
           Add caption
         </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={showKeys}
+          aria-controls="timeline-shortcuts"
+          onClick={() => setShowKeys((v) => !v)}
+        >
+          <Keyboard aria-hidden />
+          Shortcuts
+        </Button>
       </div>
+      {showKeys ? (
+        <div
+          id="timeline-shortcuts"
+          className="rounded-xl border border-white/10 bg-white/[0.02] p-3"
+        >
+          <span className="text-sm font-semibold">Keyboard shortcuts</span>
+          <dl className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+            {SHORTCUTS.map((shortcut) => (
+              <div key={shortcut.action} className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{shortcut.does}</dt>
+                <dd>
+                  <kbd className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono">
+                    {shortcut.keys}
+                  </kbd>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Undo and redo: Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac). Keys typed
+            into a field are left alone.
+          </p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-muted-foreground">
           One click:
