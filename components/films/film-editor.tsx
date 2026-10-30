@@ -115,9 +115,12 @@ function formatSeconds(total: number): string {
 export function FilmEditor({
   film: saved,
   cast,
+  sources = [],
 }: {
   film: Film
   cast: readonly CastMember[]
+  /** The user's other films, offered as templates while this one is empty. */
+  sources?: readonly Film[]
 }) {
   const router = useRouter()
   const runner = useStudioRunner(FILM_MODELS)
@@ -430,7 +433,7 @@ export function FilmEditor({
       <EnginePanel engine={engine} />
       <TimelineEditor film={film} edit={edit} />
       {film.clips.length === 0 ? (
-        <TemplatePicker cast={cast} edit={edit} />
+        <TemplatePicker cast={cast} edit={edit} sources={sources} />
       ) : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">

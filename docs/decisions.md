@@ -3164,3 +3164,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `pnpm engine:nodes` (`scripts/sync-engine-nodes.mjs`) copies every `comfyui/artifix_nodes/*.py` to `public/engine/nodes/`. `artifix-engine.sh` (and its Colab notebook copy) downloads them into `custom_nodes/artifix_nodes`, removes the older guard-only `artifix_guard` folder (the pack installs the same guard), and adds imageio-ffmpeg (the render's FFmpeg) and headless OpenCV (face repair). `public/engine/artifix-guard.py` stays for notebooks saved before this.
 - **Verified:** `tests/cloud-engine.test.mjs` (the script's NODES list is every node file; the public copies match the source byte for byte; the Colab notebook carries the same script).
 - **Status:** Built.
+
+### 13.109 Your own films as templates
+
+- **Why:** `docs/specs/video-editor.md` Phase F ("a template is a film with empty slots"): a creator who made one good film wants the next one in the same shape. Sharing templates in the community feed needs moderation and stays a later step.
+- **What:** while a film is empty, the template picker also offers "Copy one of your films" (up to 20 of the user's films that have clips, read with the page's owned-film list). `filmAsTemplate` copies the clips (scene, motion, length, Cast slots, transition, still motion, narration line), captions, style, voice, music brief, grade, mix and platform with new ids, and clears every made file (frames, videos, voices, music) and the trims, so the new film is made fresh. Saving goes through the usual `updateFilm` checks.
+- **Verified:** `tests/film-templates.test.mjs` (structure kept, files and trims cleared, new ids, a valid film, the source untouched).
+- **Status:** Built.
