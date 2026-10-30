@@ -36,3 +36,21 @@ test("clip fades: a quarter second in and out at the joins (13.85)", async () =>
   assert.equal(ex.clipFade(0.25, 0.8), 1, "short clips fade over a quarter of their length")
   assert.equal(ex.clipFade(1, Number.NaN), 1, "unknown duration: no fade")
 })
+
+test("export sizes: 720p, 1080p and 4K per shape; the browser stops at 1080p (13.128)", () => {
+
+  assert.deepEqual(ex.exportSize("16:9", "720p"), ex.EXPORT_SIZES["16:9"])
+  assert.deepEqual(ex.exportSize("9:16", "720p"), ex.EXPORT_SIZES["9:16"])
+  assert.deepEqual(ex.exportSize("1:1", "720p"), ex.EXPORT_SIZES["1:1"])
+  assert.deepEqual(ex.exportSize("16:9", "1080p"), { width: 1920, height: 1080 })
+  assert.deepEqual(ex.exportSize("9:16", "4k"), { width: 2160, height: 3840 })
+  assert.deepEqual(ex.exportSize("1:1", "4k"), { width: 2880, height: 2880 })
+  for (const q of ex.EXPORT_QUALITIES)
+    for (const a of ["16:9", "9:16", "1:1"]) {
+      const { width, height } = ex.exportSize(a, q)
+      assert.ok(width % 2 === 0 && height % 2 === 0 && Math.max(width, height) <= 3840, `${a} ${q}`)
+    }
+  assert.equal(ex.browserCanExport("1080p"), true)
+  assert.equal(ex.browserCanExport("4k"), false)
+  assert.ok(ex.exportBitrate("1080p") > ex.exportBitrate("720p"))
+})

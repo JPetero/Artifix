@@ -3390,3 +3390,15 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/voiceover.test.mjs` covers the WAV header, which FFmpeg reads as mono 16-bit 24 kHz, clipping, and silence trimming.
   - The whole path ran in Chromium with its fake microphone: 1.5 s of WebM/Opus decoded, resampled, trimmed to the 0.9 s with sound and encoded to a 43 KB WAV.
 - **Status:** Built.
+
+### 13.128 Export size: 720p, 1080p or 4K
+
+- **Why:** every export was 720p (13.82). Creators want 1080p for the platforms, 4K for the sharpest copy; low-power PCs and slow connections want the light 720p.
+- **What:**
+  - **Choice:** the export panel has a Size choice: 720p, 1080p (default) and 4K. 4K is offered only with the Your PC engine, since recording 4K in a browser tab is too heavy.
+  - **Sizes:** `exportSize` makes the frame from the film's shape: the short side is 720, 1080 or 2160 pixels, a square film gets 4/3 of that as before, and every side is even.
+  - **Browser export:** records at the chosen size up to 1080p, with a bitrate to match (`exportBitrate`: 6, 10 or 35 Mbit/s).
+  - **Full-quality engine render:** renders at the chosen size, and the caption images are drawn at it. The largest frame (3840) is inside the node's limit.
+  - Each size says in one line what it is for.
+- **Verified:** `tests/film-export.test.mjs` (720p equals the old sizes; 1080p and 4K per shape; even and within the limit; the browser stops at 1080p; bitrates rise with size).
+- **Status:** Built.
