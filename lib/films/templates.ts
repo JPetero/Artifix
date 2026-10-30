@@ -343,3 +343,77 @@ export function applyTemplate(
     })),
   }
 }
+
+// script to film (decision 13.99) ---------------------------------------------
+
+/** Reading pace for narration, words per second (an unhurried voice). */
+export const WORDS_PER_SECOND = 2.5
+export const MAX_SCRIPT_CHARS = 20_000
+
+/**
+ * A script as scenes: blank lines separate scenes; a single long paragraph
+ * is split into sentence groups of about two sentences. Each scene keeps
+ * its text, the narration its clip will read.
+ */
+export function scriptScenes(script: string): string[] {
+  const text = script.replace(/\r/g, "").trim()
+  if (!text) return []
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+  if (paragraphs.length > 1) return paragraphs
+  const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]*/g) ?? [text]
+  const scenes: string[] = []
+  for (let i = 0; i < sentences.length; i += 2)
+    scenes.push(
+      sentences
+        .slice(i, i + 2)
+        .map((sentence) => sentence.trim())
+        .join(" ")
+    )
+  return scenes.filter(Boolean)
+}
+
+/** How long a line takes to read, clamped to a clip's 3–15 s. */
+export function readingSeconds(text: string): number {
+  const words = text.split(/\s+/).filter(Boolean).length
+  return Math.min(15, Math.max(3, Math.ceil(words / WORDS_PER_SECOND)))
+}
+
+/**
+ * A film from a script: one clip per scene, its narration the scene's text
+ * (cut to the narration limit), its picture described by the same text with
+ * the character named, and a length that fits the line. Dips between
+ * clips, captions left for "Captions from narration" once voiced.
+ */
+export function filmFromScript(
+  script: string,
+  picks: TemplatePicks,
+  makeId: () => string,
+  maxClips: number
+): Pick<FilmInput, "clips"> {
+  const scenes = scriptScenes(script.slice(0, MAX_SCRIPT_CHARS)).slice(
+    0,
+    maxClips
+  )
+  const who = picks.character?.name
+  return {
+    clips: scenes.map((text, index) => ({
+      id: makeId(),
+      scene: (who ? `${who}: ${text}` : text).slice(0, 1500),
+      motion: "Gentle, natural camera movement",
+      duration: readingSeconds(text),
+      characterId: picks.character?.id ?? null,
+      lookId: null,
+      locationId: picks.place?.id ?? null,
+      productIds: picks.product ? [picks.product.id] : [],
+      continueFromPrevious: index > 0,
+      frameUrl: null,
+      videoUrl: null,
+      narration: text.slice(0, 1000),
+      narrationUrl: null,
+      ...DEFAULT_CLIP_EDIT,
+    })),
+  }
+}

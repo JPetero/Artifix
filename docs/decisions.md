@@ -3071,3 +3071,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** a 9:16 film can be "Made for" TikTok, Instagram Reels or YouTube Shorts (`films.platform`; null for other aspects). Captions then stay inside that app's safe area: the bottom and right margins are the clipper's (13.42: TikTok 24 %/14 %, Reels 22 %/12 %, Shorts 20 %/10 %) plus a top margin for the app header (10 %, 10 %, 8 %); captions wrap between 5 % from the left and the right margin and centre in that span. "Show the app's no-go areas" shades them over the preview (not drawn into the export). The export's file name carries the platform. The preview box now keeps the film's shape (9:16 and 1:1 were stretched to the panel's width).
 - **Verified:** `tests/timeline.test.mjs` (zones, labels, 9:16-only validation).
 - **Status:** Built.
+
+### 13.99 Script to film
+
+- **Why:** suggestion 4 of `docs/specs/video-editor.md`: a creator's script should become a film without retyping it clip by clip.
+- **What:** on an empty film, beside the templates, "Or from a script". `scriptScenes` splits a script at blank lines (one paragraph becomes groups of two sentences); `filmFromScript` makes one clip per scene (up to the film's 40): its narration is the scene's text, its picture description is the same text with the chosen character named, its length is the reading time at 2.5 words/s (3–15 s), the picked character, place and product fill its Cast slots, and each clip continues from the one before. The user then voices the lines and presses "Captions from narration" (13.94) and "Make the whole film" (13.80).
+- **Verified:** `tests/film-templates.test.mjs` (scene splitting, reading lengths and bounds, the clip cap, picks, a valid film).
+- **Status:** Built.
