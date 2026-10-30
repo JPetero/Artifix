@@ -160,3 +160,14 @@ test("drag to trim holds the clip inside its video (13.97)", () => {
   assert.deepEqual(tl.dragTrim({ trimStart: 1, trimEnd: 4 }, "end", 3, 5), { trimStart: 1, trimEnd: null }, "back to the video's end")
   assert.deepEqual(tl.dragTrim(c, "end", -9, 5), { trimStart: 1, trimEnd: 1.5 })
 })
+
+test("made-for platforms: 9:16 only, captions kept to the safe area (13.98)", async () => {
+  const pf = await import("../lib/films/platforms.ts")
+  assert.deepEqual(pf.safeZone("tiktok"), { top: 0.1, bottom: 0.24, right: 0.14 })
+  assert.equal(pf.safeZone(null).bottom, 0.08)
+  for (const id of pf.FILM_PLATFORMS) assert.ok(pf.PLATFORM_LABELS[id])
+  const base = { title: "x", clips: [] }
+  assert.equal(films.validateFilm({ ...base, aspect: "9:16", platform: "reels" }).value.platform, "reels")
+  assert.equal(films.validateFilm({ ...base, aspect: "16:9", platform: "reels" }).value.platform, null, "only vertical films")
+  assert.equal(films.validateFilm({ ...base, aspect: "9:16", platform: "myspace" }).value.platform, null)
+})

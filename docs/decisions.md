@@ -3064,3 +3064,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Phase C (colour):** a film-wide grade (`films.grade`: brightness, contrast, saturation 0.5–1.5/0–2, warmth −1…1) with six looks (Natural, Vivid, Warm, Cool, Faded film, Mono). The compositor draws the clips through a canvas filter and lays warmth as a soft-light orange or blue wash (≤ 25 %); captions are drawn after, ungraded. Preview and export both use it.
 - **Verified:** `tests/timeline.test.mjs` (grade clamping, filter string, wash, every look round-trips; drag-trim bounds), `tests/smart-edit.test.mjs` (waveform peaks). In Chromium, a red test frame read [216,0,39] ungraded, [51,51,51] in Mono, [221,0,33] warm and [210,0,54] cool.
 - **Status:** Built.
+
+### 13.98 Made-for-platform films (TikTok, Reels, Shorts)
+
+- **Why:** suggestion 5 of `docs/specs/video-editor.md`: creators post vertical films to apps whose buttons and text cover parts of the frame.
+- **What:** a 9:16 film can be "Made for" TikTok, Instagram Reels or YouTube Shorts (`films.platform`; null for other aspects). Captions then stay inside that app's safe area: the bottom and right margins are the clipper's (13.42: TikTok 24 %/14 %, Reels 22 %/12 %, Shorts 20 %/10 %) plus a top margin for the app header (10 %, 10 %, 8 %); captions wrap between 5 % from the left and the right margin and centre in that span. "Show the app's no-go areas" shades them over the preview (not drawn into the export). The export's file name carries the platform. The preview box now keeps the film's shape (9:16 and 1:1 were stretched to the panel's width).
+- **Verified:** `tests/timeline.test.mjs` (zones, labels, 9:16-only validation).
+- **Status:** Built.

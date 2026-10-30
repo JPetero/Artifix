@@ -39,6 +39,13 @@ import {
   type Grade,
 } from "@/lib/films/timeline"
 
+import {
+  FILM_PLATFORMS,
+  isFilmPlatform,
+  PLATFORM_LABELS,
+  safeZone,
+} from "@/lib/films/platforms"
+
 import { Compositor } from "./compositor"
 
 /** Beat times of a music track, decoded and analysed in the browser. */
@@ -54,10 +61,11 @@ async function musicBeats(url: string): Promise<number[]> {
   }
 }
 
-const ASPECT_CLASS: Record<Film["aspect"], string> = {
-  "16:9": "aspect-video",
-  "9:16": "aspect-[9/16] max-h-[60vh]",
-  "1:1": "aspect-square max-h-[60vh]",
+/** The preview's box: the film's shape, never wider or taller than fits. */
+const FRAME_CLASS: Record<Film["aspect"], string> = {
+  "16:9": "aspect-video w-full",
+  "9:16": "aspect-[9/16] h-[60vh] max-w-full",
+  "1:1": "aspect-square h-[60vh] max-w-full",
 }
 
 /** Everything the compositor draws, as one key: a change rebuilds it. */
@@ -67,6 +75,7 @@ function renderKey(film: Film): string {
     film.musicUrl,
     film.audio,
     film.grade,
+    film.platform,
     film.texts,
     film.clips.map((c) => [
       c.id,
@@ -102,6 +111,8 @@ export function TimelineEditor({
   const compositor = useRef<Compositor | null>(null)
   const [time, setTime] = useState(0)
   const [total, setTotal] = useState(0)
+  const [showSafe, setShowSafe] = useState(false)
+  const zone = safeZone(film.platform)
   const [lineLengths, setLineLengths] = useState<Record<string, number>>({})
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -126,6 +137,7 @@ export function TimelineEditor({
       audio: film.audio,
       musicUrl: film.musicUrl,
       grade: film.grade,
+      platform: film.platform,
       ...size,
     })
     next.onTime = (t) => {
@@ -385,11 +397,31 @@ export function TimelineEditor({
       aria-label="Timeline"
       className="flex flex-col gap-3 rounded-2xl border border-white/8 bg-(--panel-bg) p-4"
     >
-      <div className="relative mx-auto w-full">
+      <div className={`relative mx-auto ${FRAME_CLASS[film.aspect]}`}>
         <canvas
           ref={canvas}
-          className={`mx-auto block w-full rounded-xl bg-black object-contain ${ASPECT_CLASS[film.aspect]}`}
+          className="block h-full w-full rounded-xl bg-black"
         />
+        {showSafe && film.aspect === "9:16" ? (
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <div
+              className="absolute inset-x-0 top-0 bg-red-500/20"
+              style={{ height: `${zone.top * 100}%` }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 bg-red-500/20"
+              style={{ height: `${zone.bottom * 100}%` }}
+            />
+            <div
+              className="absolute right-0 bg-red-500/20"
+              style={{
+                top: `${zone.top * 100}%`,
+                bottom: `${zone.bottom * 100}%`,
+                width: `${zone.right * 100}%`,
+              }}
+            />
+          </div>
+        ) : null}
         {loading ? (
           <span className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
             <Loader2 aria-hidden className="mr-2 size-4 animate-spin" />
@@ -677,6 +709,31 @@ export function TimelineEditor({
       ) : null}
 
       <div className="flex flex-col gap-3 border-t border-white/8 pt-3">
+        {film.aspect === "9:16" ? (
+          <div className="flex flex-col gap-3">
+            <ChoiceChips
+              label="Made for"
+              auto
+              options={FILM_PLATFORMS.map((id) => ({
+                value: id,
+                label: PLATFORM_LABELS[id],
+              }))}
+              value={film.platform ?? ""}
+              onChange={(value) =>
+                edit((current) => ({
+                  ...current,
+                  platform: isFilmPlatform(value) ? value : null,
+                }))
+              }
+            />
+            <ToggleRow
+              label="Show the app's no-go areas"
+              description="Captions already keep clear of them."
+              checked={showSafe}
+              onChange={setShowSafe}
+            />
+          </div>
+        ) : null}
         <span className="text-sm font-semibold">Colour</span>
         <ChoiceChips
           label="Look"
