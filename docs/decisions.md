@@ -3496,3 +3496,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** when a film has any, the timeline shows a row of bars at their times under the captions ("PiP 1", "PiP 2", marked as video or picture). Clicking one moves the playhead to its start, where the panel's "Add at" and preview show it. `docs/specs/video-editor.md`'s status now lists 13.130–13.135.
 - **Verified:** typecheck, lint and build pass; the row reuses the caption track's layout (`pct`) and the playhead's `seek`.
 - **Status:** Built.
+
+### 13.136 Film cards on the Video Studio page
+
+- **Why:** the films list was a row of titles; a creator with several films could not see which was which, or how far each had got.
+- **What:**
+  - **Cards:** the films page shows a grid of cards (one column on phones). Each card has the film's first frame in the film's own shape (or "No frames yet"), the shape and platform as a badge, the title, and "N of M clips made · S s" with a progress bar.
+  - **Edited date:** the date it was last edited, as a date only, since the server cannot know the viewer's time zone.
+  - **Summary:** `filmSummary` (pure) gives the picture, clips made (a video or a still with motion) of all clips, and the planned length.
+- **Verified:** `tests/films.test.mjs` (first frame found, videos and moving stills counted as made, length rounded, an empty film). Typecheck, lint and build pass. The page needs a signed-in database session, so it was not opened in a browser here.
+- **Status:** Built.

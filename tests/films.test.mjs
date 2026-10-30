@@ -148,3 +148,12 @@ test("fill a gap: a short linking shot that keeps the Cast and continues", () =>
   const checked = films.validateFilm({ ...film })
   assert.ok(checked.ok || !/clip/i.test(checked.error), checked.error)
 })
+
+test("film cards: first frame, clips made of all, planned length (13.136)", () => {
+  const uuid = () => crypto.randomUUID()
+  const a = { ...films.emptyClip(uuid()), duration: 4, frameUrl: null }
+  const b = { ...films.emptyClip(uuid()), duration: 5.4, frameUrl: "https://m.example.com/f.png", videoUrl: "https://m.example.com/v.mp4" }
+  const c = { ...films.emptyClip(uuid()), duration: 3, frameUrl: "https://m.example.com/g.png", still: "zoom-in" }
+  assert.deepEqual(films.filmSummary({ title: "T", aspect: "9:16", clips: [a, b, c] }), { thumb: "https://m.example.com/f.png", made: 2, total: 3, seconds: 12 })
+  assert.deepEqual(films.filmSummary({ title: "T", aspect: "9:16", clips: [] }), { thumb: null, made: 0, total: 0, seconds: 0 })
+})

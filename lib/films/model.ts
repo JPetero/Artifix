@@ -530,3 +530,22 @@ export function insertBridge(
     ...clips.slice(index + 1),
   ]
 }
+
+/**
+ * A film's card on the films page (decision 13.136): its first frame as
+ * the picture, how many clips are made (a video, or a still with motion)
+ * out of how many, and its planned length.
+ */
+export function filmSummary(film: FilmInput): {
+  thumb: string | null
+  made: number
+  total: number
+  seconds: number
+} {
+  return {
+    thumb: film.clips.find((clip) => clip.frameUrl)?.frameUrl ?? null,
+    made: film.clips.filter(isPlayable).length,
+    total: film.clips.length,
+    seconds: Math.round(filmSeconds(film)),
+  }
+}
