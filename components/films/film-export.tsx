@@ -11,7 +11,7 @@ import {
   pickExportType,
 } from "@/lib/films/export"
 import type { Film } from "@/lib/films/model"
-import { formatTime } from "@/lib/films/timeline"
+import { formatTime, isPlayable } from "@/lib/films/timeline"
 import { uploadAsset } from "@/lib/studio/uploads"
 
 import { Compositor } from "./compositor"
@@ -32,7 +32,7 @@ export function FilmExport({ film }: { film: Film }) {
   const [done, setDone] = useState<Done | null>(null)
   const [saved, setSaved] = useState<"saving" | "saved" | null>(null)
   const abort = useRef<AbortController | null>(null)
-  const clips = film.clips.filter((clip) => clip.videoUrl)
+  const clips = film.clips.filter(isPlayable)
 
   const supported =
     typeof window !== "undefined" &&

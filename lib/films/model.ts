@@ -13,6 +13,7 @@ import { makePlane, type StudioAsset } from "@/lib/studios/plane"
 import {
   DEFAULT_AUDIO_MIX,
   DEFAULT_CLIP_EDIT,
+  isPlayable,
   parseAudioMix,
   parseClipEdit,
   parseTexts,
@@ -254,13 +255,13 @@ export function validateFilm(data: unknown): Check<FilmInput> {
 /** The film's length in seconds (finished clips only, or all planned). */
 export function filmSeconds(film: FilmInput, finishedOnly = false): number {
   return film.clips
-    .filter((clip) => !finishedOnly || clip.videoUrl)
+    .filter((clip) => !finishedOnly || isPlayable(clip))
     .reduce((total, clip) => total + clip.duration, 0)
 }
 
 /** Clips with a video, in order: what the player plays. */
 export function playableClips(film: FilmInput): FilmClip[] {
-  return film.clips.filter((clip) => clip.videoUrl)
+  return film.clips.filter(isPlayable)
 }
 
 // planes --------------------------------------------------------------------
@@ -405,7 +406,7 @@ export type FlowStep = { index: number; kind: "frame" | "video" }
 export function nextFlowStep(film: Pick<FilmInput, "clips">): FlowStep | null {
   for (const [index, clip] of film.clips.entries()) {
     if (!clip.frameUrl) return { index, kind: "frame" }
-    if (!clip.videoUrl) return { index, kind: "video" }
+    if (!clip.videoUrl && !clip.still) return { index, kind: "video" }
   }
   return null
 }
@@ -413,7 +414,8 @@ export function nextFlowStep(film: Pick<FilmInput, "clips">): FlowStep | null {
 /** How many generations the flow still has to run. */
 export function flowStepsLeft(film: Pick<FilmInput, "clips">): number {
   return film.clips.reduce(
-    (total, clip) => total + (clip.frameUrl ? 0 : 1) + (clip.videoUrl ? 0 : 1),
+    (total, clip) =>
+      total + (clip.frameUrl ? 0 : 1) + (clip.videoUrl || clip.still ? 0 : 1),
     0
   )
 }

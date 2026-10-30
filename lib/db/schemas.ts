@@ -32,6 +32,7 @@ import {
 } from "../films/limits"
 import {
   MAX_TEXTS,
+  STILL_MOTIONS,
   TEXT_MAX,
   TEXT_POSITIONS,
   TEXT_STYLES,
@@ -1217,6 +1218,8 @@ export const filmSchema = z.object({
         trimStart: z.number().min(0).optional(),
         trimEnd: z.number().min(0).nullable().optional(),
         transition: z.enum(TRANSITIONS).optional(),
+        // A still frame with motion instead of a video (decision 13.95).
+        still: z.enum(STILL_MOTIONS).nullable().optional(),
       })
     )
     .max(MAX_CLIPS),

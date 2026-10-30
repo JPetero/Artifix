@@ -3039,3 +3039,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Verified:** `tests/smart-edit.test.mjs` (phrasing, caption timing and merging, beats and 120 BPM on a synthetic click track, beat fitting with reach and limits). In Chromium, an 8 s MP3 click track at 120 BPM decoded to beats every 0.5 s and 120 BPM.
 - **Next in Phase D:** speech-to-text captions for clips with spoken sound, upscaling and smooth slow motion on the engine, background removal.
 - **Status:** Built.
+
+### 13.95 Stills with motion (Ken Burns): a clip without a video
+
+- **Why:** a video run is the most expensive step of a film. For low-budget users (and the free engine on modest PCs), a clip can now use its frame with a slow zoom or pan instead, free and instant, like the photo motion every editor offers.
+- **What:** `clips[].still` (`zoom-in | zoom-out | pan-left | pan-right`, or null). A clip with a frame, no video and a still motion plays (`isPlayable`, `isStill`) for its planned length; trims, transitions, captions, narration and export apply as to any clip. `stillTransform` zooms 15 % about the centre, or holds 15 % zoom and pans across the margin, so the frame never shows past its edge. The compositor draws the frame clipped to its letterboxed area. On the film page, a clip without a video offers "No video? Move the frame instead (free)". "Make the whole film" skips the video step for such clips.
+- **Verified:** `tests/timeline.test.mjs` (playable rules, layout, the transform's range and symmetry, the flow skipping the video step). In Chromium, a 4 s pan-left still moved the centre pixel steadily from the red half towards the blue half of a test frame.
+- **Status:** Built.

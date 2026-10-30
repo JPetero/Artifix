@@ -10,6 +10,9 @@ import {
   type Placed,
   type TextOverlay,
   type TimelineClip,
+  isPlayable,
+  isStill,
+  stillTransform,
 } from "@/lib/films/timeline"
 import { containRect } from "@/lib/films/export"
 
@@ -23,10 +26,22 @@ import { containRect } from "@/lib/films/export"
  * offered as one MediaStream.
  */
 
+/** A clip's media: its video, or its frame played as a still (13.95). */
 type Source = {
   clip: TimelineClip
-  video: HTMLVideoElement
+  video: HTMLVideoElement | null
+  image: HTMLImageElement | null
   voice: HTMLAudioElement | null
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.crossOrigin = "anonymous"
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error("A frame could not be loaded."))
+    image.src = src
+  })
 }
 
 const DRIFT = 0.25
@@ -88,23 +103,28 @@ export class Compositor {
     const lengths: Record<string, number> = {}
     const lines: Record<string, number> = {}
     await Promise.all(
-      this.input.clips
-        .filter((clip) => clip.videoUrl)
-        .map(async (clip) => {
-          const video = document.createElement("video")
+      this.input.clips.filter(isPlayable).map(async (clip) => {
+        let video: HTMLVideoElement | null = null
+        let image: HTMLImageElement | null = null
+        if (isStill(clip)) {
+          image = await loadImage(clip.frameUrl!)
+          lengths[clip.id] = clip.duration
+        } else {
+          video = document.createElement("video")
           video.playsInline = true
           await waitFor(video, clip.videoUrl!)
           lengths[clip.id] = video.duration
-          let voice: HTMLAudioElement | null = null
-          if (clip.narrationUrl) {
-            voice = new Audio()
-            await waitFor(voice, clip.narrationUrl).catch(() => {
-              voice = null
-            })
-            if (voice) lines[clip.id] = voice.duration
-          }
-          this.sources.set(clip.id, { clip, video, voice })
-        })
+        }
+        let voice: HTMLAudioElement | null = null
+        if (clip.narrationUrl) {
+          voice = new Audio()
+          await waitFor(voice, clip.narrationUrl).catch(() => {
+            voice = null
+          })
+          if (voice) lines[clip.id] = voice.duration
+        }
+        this.sources.set(clip.id, { clip, video, image, voice })
+      })
     )
     if (this.input.musicUrl) {
       const music = new Audio()
@@ -135,7 +155,7 @@ export class Compositor {
       target.connect(this.out!)
     }
     for (const source of this.sources.values()) {
-      route(source.video)
+      if (source.video) route(source.video)
       if (source.voice) route(source.voice)
     }
     if (this.music) {
@@ -193,7 +213,7 @@ export class Compositor {
     this.playing = false
     cancelAnimationFrame(this.frame)
     for (const source of this.sources.values()) {
-      source.video.pause()
+      source.video?.pause()
       source.voice?.pause()
     }
     this.music?.pause()
@@ -205,7 +225,7 @@ export class Compositor {
     this.pause(Math.max(0, Math.min(t, this.total)))
     for (const p of framesAt(this.placed, this.from)) {
       const source = this.sources.get(p.clip.id)
-      if (source) source.video.currentTime = p.sourceTime
+      if (source?.video) source.video.currentTime = p.sourceTime
     }
     this.draw(this.from)
     this.onTime?.(this.from)
@@ -223,9 +243,12 @@ export class Compositor {
       active.add(p.clip.id)
       const source = this.sources.get(p.clip.id)
       if (!source) continue
-      if (Math.abs(source.video.currentTime - p.sourceTime) > DRIFT)
-        source.video.currentTime = p.sourceTime
-      if (source.video.paused) void source.video.play().catch(() => null)
+      const video = source.video
+      if (video) {
+        if (Math.abs(video.currentTime - p.sourceTime) > DRIFT)
+          video.currentTime = p.sourceTime
+        if (video.paused) void video.play().catch(() => null)
+      }
       const voice = source.voice
       if (voice) {
         const into = t - p.clip.start
@@ -237,11 +260,13 @@ export class Compositor {
     }
     for (const [id, source] of this.sources) {
       if (active.has(id)) continue
-      if (!source.video.paused) source.video.pause()
+      const video = source.video
+      if (!video) continue
+      if (!video.paused) video.pause()
       // Prepare the next clip so it starts without a stall.
       const next = this.placed.find((p) => p.id === id)
       if (next && next.start > t && next.start - t < 1)
-        source.video.currentTime = next.sourceStart
+        video.currentTime = next.sourceStart
     }
     if (this.musicGain && this.audio)
       this.musicGain.gain.setTargetAtTime(
@@ -261,13 +286,42 @@ export class Compositor {
       (a, b) => b.clip.index - a.clip.index
     )
     for (const frame of frames) {
-      const video = this.sources.get(frame.clip.id)?.video
+      const source = this.sources.get(frame.clip.id)
+      ctx.globalAlpha = frame.opacity
+      if (source?.image && source.clip.still) {
+        // A still: its frame, zoomed or panned along the clip (13.95).
+        const image = source.image
+        const rect = containRect(
+          { width: image.naturalWidth, height: image.naturalHeight },
+          canvas
+        )
+        const length = frame.clip.end - frame.clip.start
+        const { scale, x } = stillTransform(
+          source.clip.still,
+          length > 0 ? (t - frame.clip.start) / length : 0
+        )
+        const w = rect.width * scale
+        const h = rect.height * scale
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(rect.x, rect.y, rect.width, rect.height)
+        ctx.clip()
+        ctx.drawImage(
+          image,
+          rect.x + (rect.width - w) / 2 + x * rect.width,
+          rect.y + (rect.height - h) / 2,
+          w,
+          h
+        )
+        ctx.restore()
+        continue
+      }
+      const video = source?.video
       if (!video || video.readyState < 2) continue
       const rect = containRect(
         { width: video.videoWidth, height: video.videoHeight },
         canvas
       )
-      ctx.globalAlpha = frame.opacity
       ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height)
     }
     ctx.globalAlpha = 1
@@ -277,7 +331,7 @@ export class Compositor {
   destroy(): void {
     this.pause()
     for (const source of this.sources.values()) {
-      source.video.removeAttribute("src")
+      source.video?.removeAttribute("src")
       source.voice?.removeAttribute("src")
     }
     this.music?.removeAttribute("src")

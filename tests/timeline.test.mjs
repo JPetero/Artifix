@@ -16,7 +16,7 @@ const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0"
 const clip = (n, over = {}) => ({ id: ID(n), duration: 5, videoUrl: `https://m.example.com/${n}.mp4`, narrationUrl: null, ...tl.DEFAULT_CLIP_EDIT, ...over })
 
 test("clip edits: trims rounded, a too-short end dropped, transition defaults to a dip", () => {
-  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade" })
+  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade", still: null })
   assert.equal(tl.parseClipEdit({ trimStart: 2, trimEnd: 2.2 }).trimEnd, null)
   assert.equal(tl.parseClipEdit({ trimStart: -3 }).trimStart, 0)
   assert.equal(tl.parseClipEdit({ transition: "wipe" }).transition, "black")
@@ -109,4 +109,29 @@ test("the film keeps its timeline through validation and the schema", () => {
   const now = new Date()
   assert.equal(filmSchema.safeParse({ ...check.value, _id: ID(7), userId: "u", createdAt: now, updatedAt: now }).success, true)
   assert.deepEqual(films.validateFilm({ ...raw, texts: undefined, audio: undefined }).value.audio, tl.DEFAULT_AUDIO_MIX)
+})
+
+test("stills: a frame with motion plays without a video (13.95)", () => {
+  const still = clip(1, { videoUrl: null, frameUrl: "https://m.example.com/f.png", still: "zoom-in", duration: 4, transition: "cut" })
+  assert.equal(tl.isPlayable(still), true)
+  assert.equal(tl.isStill(still), true)
+  assert.equal(tl.isPlayable({ ...still, still: null }), false, "a frame alone does not play")
+  assert.equal(tl.isStill({ ...still, videoUrl: "v.mp4" }), false, "a video wins over the still")
+  const { total } = tl.layoutTimeline([still, clip(2, { transition: "cut" })])
+  assert.equal(total, 9)
+  assert.deepEqual(tl.stillTransform("zoom-in", 0), { scale: 1, x: 0 })
+  assert.equal(tl.stillTransform("zoom-in", 1).scale, 1 + tl.STILL_ZOOM)
+  assert.equal(tl.stillTransform("zoom-out", 1).scale, 1)
+  const left = [0, 1].map((p) => tl.stillTransform("pan-left", p).x)
+  assert.ok(left[0] > 0 && left[1] < 0 && Math.abs(left[0] + left[1]) < 1e-9, "pans across and back by the same margin")
+  assert.ok(left[0] <= tl.STILL_ZOOM / 2 / (1 + tl.STILL_ZOOM) + 1e-9, "never shows past the zoomed edge")
+  assert.equal(tl.parseClipEdit({ still: "spin" }).still, null)
+})
+
+test("the film flow skips the video step for a still clip", () => {
+  const base = { ...films.emptyClip(ID(1)), scene: "s", frameUrl: "https://m.example.com/f.png" }
+  assert.deepEqual(films.nextFlowStep({ clips: [base] }), { index: 0, kind: "video" })
+  assert.equal(films.nextFlowStep({ clips: [{ ...base, still: "pan-left" }] }), null)
+  assert.equal(films.flowStepsLeft({ clips: [{ ...base, still: "pan-left" }] }), 0)
+  assert.equal(films.playableClips({ clips: [{ ...base, still: "pan-left" }] }).length, 1)
 })

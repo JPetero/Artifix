@@ -32,6 +32,7 @@ export function toFilm(doc: FilmDocument): Film {
       trimStart: clip.trimStart ?? DEFAULT_CLIP_EDIT.trimStart,
       trimEnd: clip.trimEnd ?? null,
       transition: clip.transition ?? DEFAULT_CLIP_EDIT.transition,
+      still: clip.still ?? null,
     })),
     updatedAt: doc.updatedAt.getTime(),
   }

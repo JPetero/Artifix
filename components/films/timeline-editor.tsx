@@ -31,6 +31,7 @@ import {
   splitClip,
   TEXT_MAX,
   type TextOverlay,
+  isPlayable,
 } from "@/lib/films/timeline"
 
 import { Compositor } from "./compositor"
@@ -64,6 +65,8 @@ function renderKey(film: Film): string {
     film.clips.map((c) => [
       c.id,
       c.videoUrl,
+      c.frameUrl,
+      c.still,
       c.narrationUrl,
       c.trimStart,
       c.trimEnd,
@@ -100,10 +103,7 @@ export function TimelineEditor({
   const key = renderKey(film)
   const timeRef = useRef(0)
 
-  const playable = useMemo(
-    () => film.clips.filter((clip) => clip.videoUrl),
-    [film.clips]
-  )
+  const playable = useMemo(() => film.clips.filter(isPlayable), [film.clips])
   // The planned layout (before real lengths load) for drawing the tracks.
   const layout = useMemo(() => layoutTimeline(playable), [playable])
   const length = Math.max(total, layout.total, 1)
@@ -245,7 +245,7 @@ export function TimelineEditor({
       const lengths = compositor.current?.videoLengths ?? {}
       edit((current) => {
         const fitted = fitToBeats(
-          current.clips.filter((c) => c.videoUrl),
+          current.clips.filter(isPlayable),
           times,
           lengths
         )
