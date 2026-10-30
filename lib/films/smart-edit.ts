@@ -347,3 +347,58 @@ export function applyCaptionPreset(
     }
   })
 }
+
+// title cards (decision 13.139) -------------------------------------------------
+
+export const TITLE_CARD_SECONDS = 3
+
+/** Title card backgrounds: a flat colour or a two-colour gradient. */
+export const TITLE_CARD_BACKGROUNDS = {
+  black: { from: "#0b0b0f", to: "#1c1c26", text: "white" },
+  white: { from: "#ffffff", to: "#eceff3", text: "black" },
+  night: { from: "#0f1a3d", to: "#3b1a5c", text: "white" },
+  sunset: { from: "#ff7a45", to: "#d63384", text: "white" },
+} as const
+export type TitleCardBackground = keyof typeof TITLE_CARD_BACKGROUNDS
+
+/**
+ * A film with a title card added at its start or end: the card's clip,
+ * and its title as a caption over the card. At the start everything after
+ * moves later by the card's length (captions and picture in picture keep
+ * their place against the clips); `total` is the film's length before.
+ */
+export function withTitleCard<
+  F extends {
+    clips: C[]
+    texts: TextOverlay[]
+    pip?: { start: number; end: number }[]
+  },
+  C,
+>(
+  film: F,
+  card: { clip: C; title: TextOverlay },
+  at: "start" | "end",
+  total: number
+): F {
+  const length = TITLE_CARD_SECONDS
+  if (at === "end")
+    return {
+      ...film,
+      clips: [...film.clips, card.clip],
+      texts: [
+        ...film.texts,
+        { ...card.title, start: round(total), end: round(total + length) },
+      ],
+    }
+  const later = <T extends { start: number; end: number }>(item: T): T => ({
+    ...item,
+    start: round(item.start + length),
+    end: round(item.end + length),
+  })
+  return {
+    ...film,
+    clips: [card.clip, ...film.clips],
+    texts: [{ ...card.title, start: 0, end: length }, ...film.texts.map(later)],
+    ...(film.pip ? { pip: film.pip.map(later) } : {}),
+  }
+}

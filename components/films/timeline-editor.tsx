@@ -79,6 +79,7 @@ import {
 import { Compositor } from "./compositor"
 import { ClipStrip } from "./filmstrip"
 import { PipPanel } from "./pip-panel"
+import { TitleCardMaker } from "./title-card"
 
 /** How long a freeze frame holds, seconds (13.125). */
 const FREEZE_SECONDS = 2
@@ -542,6 +543,7 @@ export function TimelineEditor({
 
   // Keyboard shortcuts (13.126), shared with the shortcuts list.
   const [showKeys, setShowKeys] = useState(false)
+  const [showCard, setShowCard] = useState(false)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -687,6 +689,15 @@ export function TimelineEditor({
         </Button>
         <Button
           size="sm"
+          variant="outline"
+          aria-expanded={showCard}
+          onClick={() => setShowCard((v) => !v)}
+        >
+          <Type aria-hidden />
+          Title card
+        </Button>
+        <Button
+          size="sm"
           variant="ghost"
           aria-expanded={showKeys}
           aria-controls="timeline-shortcuts"
@@ -696,6 +707,17 @@ export function TimelineEditor({
           Shortcuts
         </Button>
       </div>
+      {showCard ? (
+        <TitleCardMaker
+          film={film}
+          total={length}
+          edit={edit}
+          onDone={(message) => {
+            setShowCard(false)
+            setSmart(message)
+          }}
+        />
+      ) : null}
       {showKeys ? (
         <div
           id="timeline-shortcuts"
