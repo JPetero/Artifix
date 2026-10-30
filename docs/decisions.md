@@ -3178,3 +3178,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `components/films/strip-cache.ts` keeps each sampled strip in this browser's IndexedDB by video URL (a per-viewer convenience, like the last-used model: nothing is shared or sent). The filmstrip reads it first and samples only on a miss; past 300 strips the oldest go. Every call fails soft, so a private window or blocked storage just samples as before.
 - **Verified:** in Chromium (cap lowered to 3): a miss reads null, a saved strip reads back, the two oldest of five are dropped.
 - **Status:** Built.
+
+### 13.111 Remove background with BiRefNet on the engine
+
+- **Why:** `docs/specs/video-editor.md` Phase D ("Remove background: an open matting model"); the owner chose BiRefNet. RMBG-2.0 is BiRefNet retrained on private data under a non-commercial licence, so the original MIT weights are used.
+- **What:**
+  - **Model:** `ArtifixRemoveBackground` (`comfyui/artifix_nodes/remove_background.py`) runs BiRefNet's official ONNX export (GitHub release v1, general model, Swin-tiny backbone, 224 MB) with onnxruntime. It uses the GPU when onnxruntime-gpu finds CUDA through PyTorch's libraries, else the CPU. The bigger general model (972 MB) is used instead if the owner adds it to `models/birefnet`.
+  - **Image handling:** the picture is read at 1024×1024 with ImageNet normalisation. The model's logits become an alpha channel at the picture's own size, and the result is a transparent PNG. The input must be a plain name inside `input/artifix`.
+  - **Install:** the installer gains the model (manifest `birefnet`, AI OFM group) and `onnxruntime-gpu`. The rented-GPU script gains both, and the node ships with the pack (13.108).
+  - **In the editor:** with Your PC chosen, a Cast member's reference images get "Remove background". The cut-out goes to the library and is added as a new picture; the original stays.
+- **Verified:**
+  - `tests/python/test_remove_background.py` covers input normalisation, logits to alpha, model preference, and the real model when `ARTIFIX_BIREFNET` is set.
+  - `tests/remove-background.test.mjs` runs `runCutout` against a stand-in ComfyUI running the node.
+  - Both were run here with the real lite model: subject kept, background gone. A cafe portrait was checked by eye (hair, cup and phone cut cleanly; 34 s on this CPU including loading).
+- **Status:** Built. Video background removal (per frame) is a later step.

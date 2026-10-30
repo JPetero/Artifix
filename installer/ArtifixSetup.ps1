@@ -285,6 +285,11 @@ if (-not $VerifyOnly) {
       # Smooth motion (decision 13.69): RIFE's packages. torch, numpy, Pillow
       # and torchvision come with ComfyUI; opencv-python comes with VHS above
       # (the pack's opencv-contrib-python would clash with it).
+      # Remove background (decision 13.111): BiRefNet runs with onnxruntime,
+      # on the GPU through PyTorch's CUDA libraries, else on the CPU.
+      if ($p.id -eq "birefnet") {
+        Pip (Join-Path $Comfy "python_embeded\python.exe") @("onnxruntime-gpu")
+      }
       if ($p.id -eq "frame-interpolation") {
         Pip (Join-Path $Comfy "python_embeded\python.exe") @("einops", "kornia", "scipy", "tqdm")
       }
