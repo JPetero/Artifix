@@ -17,6 +17,51 @@ export const EXPORT_SIZES: Record<
   "1:1": { width: 960, height: 960 },
 }
 
+/** Export sizes (decision 13.128): 720p is the browser's light default. */
+export const EXPORT_QUALITIES = ["720p", "1080p", "4k"] as const
+export type ExportQuality = (typeof EXPORT_QUALITIES)[number]
+
+const SHORT_SIDE: Record<ExportQuality, number> = {
+  "720p": 720,
+  "1080p": 1080,
+  "4k": 2160,
+}
+
+/**
+ * The frame size of an export: the short side 720, 1080 or 2160 pixels
+ * (a square film gets 4/3 of that, as EXPORT_SIZES does at 720p), even
+ * numbers for H.264.
+ */
+export function exportSize(
+  aspect: FilmAspect,
+  quality: ExportQuality
+): { width: number; height: number } {
+  const short = SHORT_SIDE[quality]
+  const even = (n: number) => Math.round(n / 2) * 2
+  if (aspect === "1:1") {
+    const side = even((short * 4) / 3)
+    return { width: side, height: side }
+  }
+  const long = even((short * 16) / 9)
+  return aspect === "16:9"
+    ? { width: long, height: short }
+    : { width: short, height: long }
+}
+
+/** The browser recorder's video bitrate for a size (13.128). */
+export function exportBitrate(quality: ExportQuality): number {
+  return quality === "720p"
+    ? 6_000_000
+    : quality === "1080p"
+      ? 10_000_000
+      : 35_000_000
+}
+
+/** The browser records up to 1080p; 4K is the engine's (13.128). */
+export function browserCanExport(quality: ExportQuality): boolean {
+  return quality !== "4k"
+}
+
 /** Containers in preference order: MP4 where the browser records it, else WebM. */
 export const EXPORT_TYPES = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",

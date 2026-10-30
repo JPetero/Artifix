@@ -3,10 +3,15 @@
 import { useRef, useState } from "react"
 import { Cpu, Download, Loader2, Upload, X } from "lucide-react"
 
+import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import {
   canSaveExport,
-  EXPORT_SIZES,
+  browserCanExport,
+  exportBitrate,
+  EXPORT_QUALITIES,
+  exportSize,
+  type ExportQuality,
   exportExtension,
   exportFileName,
   pickExportType,
@@ -45,6 +50,11 @@ export function FilmExport({
   const [saved, setSaved] = useState<"saving" | "saved" | null>(null)
   const abort = useRef<AbortController | null>(null)
   const clips = film.clips.filter(isPlayable)
+  // The export size (13.128); the browser records up to 1080p.
+  const [quality, setQuality] = useState<ExportQuality>("1080p")
+  const browserQuality: ExportQuality = browserCanExport(quality)
+    ? quality
+    : "1080p"
 
   const supported =
     typeof window !== "undefined" &&
@@ -71,7 +81,7 @@ export function FilmExport({
       grade: film.grade,
       platform: film.platform,
       speakers: false,
-      ...EXPORT_SIZES[film.aspect],
+      ...exportSize(film.aspect, browserQuality),
     })
     let stream: MediaStream | null = null
     try {
@@ -82,7 +92,7 @@ export function FilmExport({
       const chunks: Blob[] = []
       const recorder = new MediaRecorder(stream, {
         mimeType: type,
-        videoBitsPerSecond: 6_000_000,
+        videoBitsPerSecond: exportBitrate(browserQuality),
       })
       recorder.ondataavailable = (event) => {
         if (event.data.size) chunks.push(event.data)
@@ -151,7 +161,7 @@ export function FilmExport({
     setError(null)
     const controller = new AbortController()
     abort.current = controller
-    const size = EXPORT_SIZES[film.aspect]
+    const size = exportSize(film.aspect, quality)
     const compositor = new Compositor(document.createElement("canvas"), {
       clips,
       texts: film.texts,
@@ -261,6 +271,30 @@ export function FilmExport({
           ? " Full quality on your PC renders it with FFmpeg on your engine instead: exact frames, levelled sound, a proper MP4."
           : ""}
       </p>
+      <ChoiceChips
+        label="Size"
+        options={EXPORT_QUALITIES.filter(
+          (q) => engineBase || browserCanExport(q)
+        ).map((q) => ({
+          value: q,
+          label: q === "4k" ? "4K (your PC)" : q,
+        }))}
+        value={quality}
+        onChange={(value) =>
+          setQuality(
+            (EXPORT_QUALITIES as readonly string[]).includes(value)
+              ? (value as ExportQuality)
+              : "1080p"
+          )
+        }
+      />
+      <span className="text-xs text-muted-foreground">
+        {quality === "720p"
+          ? "Fastest and smallest; good for phones and slow connections."
+          : quality === "1080p"
+            ? "Sharp on every phone and most screens."
+            : "Sharpest; full-quality export on your PC only, and slower."}
+      </span>
       {progress ? (
         <div className="flex flex-wrap items-center gap-2">
           <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -281,7 +315,7 @@ export function FilmExport({
           <Button
             variant="outline"
             onClick={() => void run()}
-            disabled={!clips.length}
+            disabled={!clips.length || !browserCanExport(quality)}
           >
             <Download aria-hidden />
             Export film
