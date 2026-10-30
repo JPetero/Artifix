@@ -3402,3 +3402,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - Each size says in one line what it is for.
 - **Verified:** `tests/film-export.test.mjs` (720p equals the old sizes; 1080p and 4K per shape; even and within the limit; the browser stops at 1080p; bitrates rise with size).
 - **Status:** Built.
+
+### 13.129 Brand logo on every frame
+
+- **Why:** businesses and creators put their logo on every video (a common ask of CapCut users); without it they edited it in elsewhere.
+- **What:**
+  - **Settings:** a film can have a logo: one of the user's images (checked as theirs on save like every other film file), a corner (top-right by default), a width of 8–30% of the frame's short side, and an opacity of 20–100% (`parseLogo`).
+  - **Placement:** `logoRect` (pure) places it with a 3% margin, inside the platform's safe area on TikTok, Reels and Shorts films.
+  - **Preview and browser export:** the compositor draws it on every frame, under the captions.
+  - **Full-quality render:** the browser draws it into one full-frame image held for the whole film, overlaid before the captions, so the engine needs no change.
+  - **Editor:** the timeline's film settings have a Logo section with a picker, corner, size and opacity.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers parsing and clamping, corner placement with margins, and the TikTok safe area at the bottom-right and top-left. It also checks that a film keeps its logo, or none, through validation.
+  - The compositor drew a logo bottom-right on a TikTok film in Chromium; checked by eye.
+- **Status:** Built.

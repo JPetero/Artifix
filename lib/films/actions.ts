@@ -106,6 +106,7 @@ export async function updateFilm(
     const known = new Set(
       [
         current.musicUrl,
+        current.logo?.url ?? null,
         ...current.clips.flatMap((clip) => [
           clip.frameUrl,
           clip.videoUrl,
@@ -115,6 +116,7 @@ export async function updateFilm(
     )
     const media: [string | null, "image" | "video" | "audio"][] = [
       [film.musicUrl, "audio"],
+      [film.logo?.url ?? null, "image"],
       ...film.clips.flatMap(
         (clip) =>
           [
@@ -191,6 +193,7 @@ export async function updateFilm(
           audio: film.audio,
           grade: film.grade,
           platform: film.platform,
+          logo: film.logo ?? null,
           clips,
           updatedAt: new Date(),
         },

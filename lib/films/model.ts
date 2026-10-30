@@ -22,6 +22,8 @@ import {
   type AudioMix,
   type Grade,
   parseGrade,
+  parseLogo,
+  type Logo,
   type ClipEdit,
   type TextOverlay,
 } from "./timeline"
@@ -101,6 +103,8 @@ export type FilmInput = {
   grade: Grade
   /** The app a 9:16 film is made for: captions keep clear of its UI (13.98). */
   platform: FilmPlatform | null
+  /** A brand logo on every frame (13.129); absent or null when none. */
+  logo?: Logo | null
   clips: FilmClip[]
 }
 
@@ -257,6 +261,7 @@ export function validateFilm(data: unknown): Check<FilmInput> {
         data.aspect === "9:16" && isFilmPlatform(data.platform)
           ? data.platform
           : null,
+      logo: parseLogo(data.logo),
       audio: isRecord(data.audio)
         ? parseAudioMix(data.audio)
         : { ...DEFAULT_AUDIO_MIX },

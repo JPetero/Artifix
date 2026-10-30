@@ -18,6 +18,7 @@ import {
   Keyboard,
 } from "lucide-react"
 
+import { SingleAssetField } from "@/components/studios/asset-field"
 import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import type { Word } from "@/lib/clipper/transcript"
@@ -50,6 +51,9 @@ import {
   isTransition,
   SPEEDS,
   MAX_CLIP_VOLUME,
+  DEFAULT_LOGO,
+  parseLogo,
+  type Logo,
   TEXT_ANIMATIONS,
   type TextAnimation,
   clipVolume,
@@ -107,6 +111,7 @@ function renderKey(film: Film): string {
     film.audio,
     film.grade,
     film.platform,
+    film.logo,
     film.texts,
     film.clips.map((c) => [
       c.id,
@@ -175,6 +180,7 @@ export function TimelineEditor({
       musicUrl: film.musicUrl,
       grade: film.grade,
       platform: film.platform,
+      logo: film.logo ?? null,
       ...size,
     })
     next.onTime = (t) => {
@@ -1050,6 +1056,11 @@ export function TimelineEditor({
         ))}
       </div>
 
+      <LogoPanel
+        logo={film.logo ?? null}
+        onChange={(logo) => edit((current) => ({ ...current, logo }))}
+      />
+
       <div className="flex flex-col gap-3 border-t border-white/8 pt-3">
         <span className="text-sm font-semibold">Music mix</span>
         <label className="flex items-center gap-3 text-sm">
@@ -1341,6 +1352,91 @@ function TextPanel({
           })
         }
       />
+    </div>
+  )
+}
+
+/** The film's brand logo (decision 13.129): picture, corner, size, opacity. */
+function LogoPanel({
+  logo,
+  onChange,
+}: {
+  logo: Logo | null
+  onChange: (logo: Logo | null) => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 border-t border-white/8 pt-3">
+      <span className="text-sm font-semibold">Logo</span>
+      <SingleAssetField
+        label="Your logo"
+        kind="image"
+        hint="A PNG with a transparent background looks best"
+        value={
+          logo ? { id: `logo:${logo.url}`, url: logo.url, kind: "image" } : null
+        }
+        onChange={(next) =>
+          onChange(next ? { ...DEFAULT_LOGO, ...logo, url: next.url } : null)
+        }
+      />
+      {logo ? (
+        <>
+          <ChoiceChips
+            label="Corner"
+            options={[
+              { value: "top-left", label: "Top left" },
+              { value: "top-right", label: "Top right" },
+              { value: "bottom-left", label: "Bottom left" },
+              { value: "bottom-right", label: "Bottom right" },
+            ]}
+            value={logo.corner}
+            onChange={(corner) => onChange(parseLogo({ ...logo, corner }))}
+          />
+          <label className="flex items-center gap-3 text-sm">
+            <span className="w-28 shrink-0 text-muted-foreground">Size</span>
+            <input
+              type="range"
+              min={8}
+              max={30}
+              value={Math.round(logo.size * 100)}
+              onChange={(event) =>
+                onChange(
+                  parseLogo({ ...logo, size: Number(event.target.value) / 100 })
+                )
+              }
+              className="w-full accent-white"
+            />
+            <span className="w-10 text-right tabular-nums">
+              {Math.round(logo.size * 100)}%
+            </span>
+          </label>
+          <label className="flex items-center gap-3 text-sm">
+            <span className="w-28 shrink-0 text-muted-foreground">Opacity</span>
+            <input
+              type="range"
+              min={20}
+              max={100}
+              value={Math.round(logo.opacity * 100)}
+              onChange={(event) =>
+                onChange(
+                  parseLogo({
+                    ...logo,
+                    opacity: Number(event.target.value) / 100,
+                  })
+                )
+              }
+              className="w-full accent-white"
+            />
+            <span className="w-10 text-right tabular-nums">
+              {Math.round(logo.opacity * 100)}%
+            </span>
+          </label>
+        </>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          Put your brand on every frame. On TikTok, Reels and Shorts it keeps
+          clear of the app&apos;s buttons.
+        </span>
+      )}
     </div>
   )
 }

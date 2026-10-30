@@ -8,6 +8,8 @@ import {
   textsAt,
   type AudioMix,
   type FrameMotion,
+  type Logo,
+  logoRect,
   spokenWord,
   textMotion,
   type Placed,
@@ -45,7 +47,7 @@ type Source = {
   voice: HTMLAudioElement | null
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.crossOrigin = "anonymous"
@@ -81,10 +83,13 @@ export type CompositorInput = {
   grade?: Grade
   /** False for export: the mix goes to the recorder only, not the speakers. */
   speakers?: boolean
+  /** A brand logo on every frame (13.129). */
+  logo?: Logo | null
 }
 
 export class Compositor {
   readonly canvas: HTMLCanvasElement
+  private logoImage: HTMLImageElement | null = null
   private ctx: CanvasRenderingContext2D
   private input: CompositorInput
   private sources = new Map<string, Source>()
@@ -147,6 +152,8 @@ export class Compositor {
       await waitFor(music, this.input.musicUrl).catch(() => null)
       this.music = music.src ? music : null
     }
+    if (this.input.logo)
+      this.logoImage = await loadImage(this.input.logo.url).catch(() => null)
     const clips = this.input.clips.filter((clip) => this.sources.has(clip.id))
     const layout = layoutTimeline(clips, lengths)
     this.placed = layout.placed
@@ -384,6 +391,8 @@ export class Compositor {
       ctx.restore()
     }
     const zone = safeZone(this.input.platform ?? null)
+    if (this.logoImage && this.input.logo)
+      drawLogo(ctx, this.logoImage, this.input.logo, zone)
     for (const text of textsAt(this.input.texts, t))
       drawText(ctx, text, zone, t)
   }
@@ -429,6 +438,25 @@ export class Compositor {
 }
 
 /** One caption, scaled to the canvas, with an outline so it reads on any shot. */
+/** The film's logo in its corner, inside the platform's safe area (13.129). */
+export function drawLogo(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  logo: Logo,
+  zone: SafeZone = safeZone(null)
+): void {
+  const rect = logoRect(
+    ctx.canvas,
+    { width: image.naturalWidth, height: image.naturalHeight },
+    logo,
+    zone
+  )
+  ctx.save()
+  ctx.globalAlpha = logo.opacity
+  ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height)
+  ctx.restore()
+}
+
 export function drawText(
   ctx: CanvasRenderingContext2D,
   text: TextOverlay,
