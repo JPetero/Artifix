@@ -37,6 +37,12 @@ if [ ! -d custom_nodes/ComfyUI-VideoHelperSuite ]; then
   python3 -m pip install --quiet -r custom_nodes/ComfyUI-VideoHelperSuite/requirements.txt
 fi
 
+# Slow motion for film clips (decision 13.101): RIFE frame interpolation.
+if [ ! -d custom_nodes/ComfyUI-Frame-Interpolation ]; then
+  git clone --depth 1 https://github.com/Fannovel16/ComfyUI-Frame-Interpolation.git custom_nodes/ComfyUI-Frame-Interpolation
+  python3 -m pip install --quiet -r custom_nodes/ComfyUI-Frame-Interpolation/requirements-no-cupy.txt || true
+fi
+
 # Only the Artifix site may call this engine from a browser (decision 13.83).
 mkdir -p custom_nodes/artifix_guard
 curl -fsSL "$ORIGIN/engine/artifix-guard.py" -o custom_nodes/artifix_guard/__init__.py
@@ -52,6 +58,7 @@ image models/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors https://hugging
 image models/vae/qwen_image_vae.safetensors https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors
 video models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
 video models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+video models/upscale_models/RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
 video models/vae/wan2.2_vae.safetensors https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors
 "
 echo "$MODELS" | while read -r group dest url; do

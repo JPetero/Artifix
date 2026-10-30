@@ -6,7 +6,12 @@ import type { GenerationPlane } from "@/generation/catalog"
 import { watchGeneration } from "@/generation/poll"
 import { useAuthGate } from "@/components/auth/auth-gate"
 import type { StudioRunner } from "@/components/studios/use-studio-runner"
-import { runLocalJob, type LocalProgress } from "@/lib/engines/comfy-browser"
+import {
+  runClipFinish,
+  runLocalJob,
+  type LocalProgress,
+} from "@/lib/engines/comfy-browser"
+import type { ClipFinish } from "@/lib/engines/clip-finish"
 import { localJobFor } from "@/lib/engines/local-plan"
 import { useEnginePrefs } from "@/lib/engines/prefs"
 import { normalizeEngineUrl } from "@/lib/engines/local-plan"
@@ -120,6 +125,56 @@ export function useEngine(runner: StudioRunner) {
     [base, gate, prefs.quality]
   )
 
+  /** Upscales or slows a made clip on the user's PC (decision 13.101). */
+  const finishClip = useCallback(
+    async (
+      mode: ClipFinish,
+      videoUrl: string,
+      label: string,
+      from: string
+    ): Promise<Outcome> => {
+      if (!gate.signedIn) {
+        gate.openSignIn("Sign in to save what your PC makes.")
+        return { url: null, error: "Sign in first." }
+      }
+      setSource(from)
+      setError(null)
+      const fail = (text: string): Outcome => {
+        setError({ source: from, text })
+        return { url: null, error: text }
+      }
+      if (!base) return fail("Enter your PC's ComfyUI address.")
+      const controller = new AbortController()
+      abort.current = controller
+      try {
+        setRun({ label, step: "queued" })
+        const file = await runClipFinish(base, mode, videoUrl, {
+          signal: controller.signal,
+          onProgress: (step) => setRun({ label, step }),
+        })
+        setRun({ label, step: "saving" })
+        const item = await uploadAsset(file)
+        const result: LocalResult = {
+          id: item.id,
+          url: item.src,
+          kind: "video",
+          label,
+        }
+        setResults((current) => [result, ...current].slice(0, 24))
+        return { url: result.url, error: null }
+      } catch (caught) {
+        if (controller.signal.aborted) return { url: null, error: "Canceled." }
+        return fail(
+          caught instanceof Error ? caught.message : "Your PC run failed."
+        )
+      } finally {
+        if (abort.current === controller) abort.current = null
+        setRun(null)
+      }
+    },
+    [base, gate]
+  )
+
   const cancelLocal = useCallback(() => abort.current?.abort(), [])
 
   /** One plane on Artifix cloud (Higgsfield, credits), waited for. */
@@ -180,6 +235,7 @@ export function useEngine(runner: StudioRunner) {
     source,
     runLocal,
     cancelLocal,
+    finishClip,
     runAndWait,
     runCloud,
     clearError: () => setError(null),
