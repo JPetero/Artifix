@@ -80,6 +80,7 @@ import type { RunRecord } from "@/lib/studio/history"
 import { FilmExport } from "./film-export"
 import { TemplatePicker } from "./template-picker"
 import { TimelineEditor } from "./timeline-editor"
+import { VoiceRecorder } from "./voice-recorder"
 import { STILL_MOTIONS, type StillMotion } from "@/lib/films/timeline"
 
 const NONE = "none"
@@ -913,6 +914,11 @@ export function FilmEditor({
                       label="Make voice"
                       url={clip.narrationUrl}
                       onChange={(narrationUrl) =>
+                        editClip(clip.id, (c) => ({ ...c, narrationUrl }))
+                      }
+                    />
+                    <VoiceRecorder
+                      onUse={(narrationUrl) =>
                         editClip(clip.id, (c) => ({ ...c, narrationUrl }))
                       }
                     />

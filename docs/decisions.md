@@ -3375,3 +3375,18 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Left alone:** keys typed into a field or on a focused button, and Ctrl/Cmd/Alt combinations. Undo and redo stay with the film editor.
 - **Verified:** `tests/shortcuts.test.mjs` (every key, fields and modifier combinations ignored, seeks clamped at both ends, the list covering every action once).
 - **Status:** Built.
+
+### 13.127 Record your own voiceover
+
+- **Why:** CapCut's voiceover. Not every creator wants a generated voice (13.80), or can pay credits for one; their own voice is free.
+- **What:**
+  - **Recording:** each clip's narration gets "Record your voice" beside "Make voice". The browser records the microphone (echo cancellation and noise suppression on) for up to 60 s.
+  - **Processing:** the take is decoded, mixed to mono at 24 kHz through an OfflineAudioContext, and trimmed of the silence before and after the voice (`trimSilence`, 20 ms RMS windows, 0.15 s kept on each side).
+  - **WAV:** it is written as 16-bit WAV (`encodeWav`, about 48 KB per second), the audio type the upload contract takes.
+  - **Keeping a take:** the user plays the take back, then "Use this take" saves it to the library as the clip's narration, so captions from narration (13.94), ducking and both exports pick it up. "Record again" and discard are there too.
+  - **Microphone refused or silent:** both say so in words.
+  - **Rendering:** the recorder only appears in browsers that can record, decided without a server/browser mismatch.
+- **Verified:**
+  - `tests/voiceover.test.mjs` covers the WAV header, which FFmpeg reads as mono 16-bit 24 kHz, clipping, and silence trimming.
+  - The whole path ran in Chromium with its fake microphone: 1.5 s of WebM/Opus decoded, resampled, trimmed to the 0.9 s with sound and encoded to a 43 KB WAV.
+- **Status:** Built.
