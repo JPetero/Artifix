@@ -95,6 +95,14 @@ test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
   const fallback = local.localWorkflow({ ...best, imageUrl: null }, "a.png", 1, "j", { hd: true })
   assert.equal(nodes(fallback, "SeedVR2Preprocess").length, 1, "SeedVR2 without our node")
   assert.equal(nodes(fallback, "NAGuidance").length, 0)
+  // 13.122: the camera holds unless the prompt moves it.
+  assert.match(finished["89"].inputs.text, /static frame/, "a push-in keeps the default negative")
+  const still = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "She texts in the rain. Camera static.", { duration: 5 })
+  const held = local.localJobFor(still, { surface: "video", aspect: "16:9", quality: "best" })
+  const heldGraph = local.localWorkflow({ ...held, imageUrl: null }, "a.png", 1, "j", { nag: true })
+  assert.match(heldGraph["89"].inputs.text, /camera pan, camera zoom/)
+  assert.doesNotMatch(heldGraph["89"].inputs.text, /static frame/)
+  assert.match(heldGraph["89"].inputs.text, /^cartoon, cgi/, "the default negative stays")
 })
 
 test("Your PC refuses prompts that suggest minors", () => {
@@ -172,6 +180,12 @@ test("prompt tuning: drops SD weights and tag spam, steadies Wan's camera (13.86
   assert.equal(t.tunePrompt("She walks.", "wan-video"), "She walks. The camera holds steady with natural, smooth motion.")
   assert.equal(t.tunePrompt("Slow dolly in on her face", "wan-video"), "Slow dolly in on her face")
   assert.equal(t.tunePrompt("best quality", "edit"), "best quality")
+  // 13.122: camera moves go in the negative unless the prompt asks for one.
+  const base = "cartoon, static frame, blurry"
+  assert.equal(t.wanNegative("She texts. Camera static, tilted dutch angle.", base), "cartoon, blurry, camera movement, camera pan, camera zoom, camera shake, handheld camera, drifting camera, tracking shot")
+  assert.equal(t.wanNegative("Slow dolly in on her face", base), base)
+  assert.equal(t.wanNegative("The camera follows the dog", base), base)
+  assert.equal(t.wanNegative("Drone shot over the coast", base), base)
 })
 
 test("photo prompt enhancer, best-of picking and text routing (13.91)", async () => {

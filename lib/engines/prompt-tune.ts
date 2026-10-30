@@ -34,6 +34,29 @@ export function tunePrompt(prompt: string, family: PromptFamily): string {
   return text
 }
 
+/** A camera move the prompt asks for ("tilted" is a framing, not a move). */
+const CAMERA_MOVES =
+  /\b(dolly|pans?|panning|tilts?|tilting|tracking|handheld|zooms?|zooming|orbits?|orbiting|crane|push(es)?[- ]in|pull(s)?[- ]back|drone|fly-?(through|over)|camera (moves|moving|circles|rotates|rises|descends|follows|following|pushes|pulls|glides|sweeps))\b/i
+
+const HELD_CAMERA_NEGATIVE =
+  "camera movement, camera pan, camera zoom, camera shake, handheld camera, drifting camera, tracking shot"
+
+/**
+ * The Wan video negative (decision 13.122): unless the prompt asks for a
+ * camera move, the camera holds. The motion steps (13.114) run at real CFG
+ * and drifted the camera 5% of the frame over a static-camera shot; camera
+ * moves in the negative, without "static frame" (which pushes towards any
+ * motion, the camera's included), hold it.
+ */
+export function wanNegative(prompt: string, base: string): string {
+  if (CAMERA_MOVES.test(prompt)) return base
+  const kept = base
+    .split(",")
+    .map((term) => term.trim())
+    .filter((term) => term && term !== "static frame")
+  return [...kept, HELD_CAMERA_NEGATIVE].join(", ")
+}
+
 /**
  * Photo prompt enhancer (decision 13.91): adds a photographic brief that
  * fits the subject (people, food, product, landscape, architecture,

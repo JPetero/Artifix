@@ -1,10 +1,11 @@
 import type { GenerationPlane } from "@/generation/catalog"
 import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
 
-import { enhancePhotoPrompt, tunePrompt } from "./prompt-tune"
+import { enhancePhotoPrompt, tunePrompt, wanNegative } from "./prompt-tune"
 import {
   buildWorkflow,
   resolveParams,
+  WORKFLOWS,
   type ApiWorkflow,
   type SmoothInputs,
   type WorkflowId,
@@ -42,6 +43,8 @@ export type LocalJob = {
   quality: LocalQuality
   /** The references the local model cannot use (it takes one image). */
   droppedReferences: number
+  /** In place of the workflow's default negative prompt. */
+  negative?: string
 }
 
 const IMAGE_SIZES: Record<string, [number, number]> = {
@@ -108,6 +111,11 @@ export function localJobFor(
         workflow: "wan22-14b-i2v-lightning",
         output: "video",
         prompt: tunePrompt(prompt, "wan-video"),
+        // The camera holds unless the prompt moves it (13.122).
+        negative: wanNegative(
+          prompt,
+          WORKFLOWS["wan22-14b-i2v-lightning"].defaults.negative ?? ""
+        ),
         imageUrl: start,
         width,
         height,
@@ -190,6 +198,7 @@ export function localWorkflow(
 ): ApiWorkflow {
   const params = resolveParams(job.workflow, {
     prompt: job.prompt,
+    negative: job.negative,
     seed,
     width: job.width,
     height: job.height,

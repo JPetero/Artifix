@@ -3299,3 +3299,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Cast:** "Remove background" (13.111) follows the same rule.
 - **Verified:** typecheck, lint and build pass. The panel was rendered in Chromium on a throwaway preview page (removed) with a stand-in engine: one tool missing its pack, one job running, and the place background offered. Checked by eye.
 - **Status:** Built.
+
+### 13.122 Best video holds the camera unless the prompt moves it (2026-10-31)
+- **Why:** after the motion steps (13.114) the camera drifted on a "camera static" shot: a streetlamp slid into view. Measured with point tracking on the background (median optical flow of the outer thirds, at 832 px wide), the raincoat clip's camera travelled 130–140 px with motion steps, 13 px with NAG alone and 4 px in SimpliGen's clip.
+- **What:** `wanNegative` (prompt-tune.ts): unless the prompt names a camera move (dolly, pan, tilt, tracking, zoom, orbit, crane, push-in, pull-back, drone, "camera follows"...), best video's negative adds camera movement, pan, zoom, shake, handheld, drifting camera and tracking shot, and drops "static frame", which pushes towards any motion. The motion steps run at real CFG and NAG guides the Lightning steps, so the negative counts. `LocalJob.negative` carries it to `localWorkflow`.
+- **Tested** on the raincoat shot, same seed, raw 480p, motion steps on: camera path 130 px → 30 px (camera words added) → 25 px (and no "static frame"; shipped); a lower motion CFG (2.5) instead drifted 148 px. She still texts, glances up and back down, and umbrellas pass; the look-up is smaller than with the drifting camera. Face crop clean. Render time unchanged (about 10½ min).
+- **Status:** Built. Open: the look-up is a glance; a stronger "looks up" without moving the camera is next.
