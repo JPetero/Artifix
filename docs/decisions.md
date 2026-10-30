@@ -3028,3 +3028,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Verified:** `tests/timeline.test.mjs` (edits, captions, cut/crossfade/dip layouts, frames and opacity, ducking, split, the film round trip through validation and the schema). The compositor ran in Chromium against generated clips: a 3 s clip trimmed by 0.5 s with a dip into a 3 s clip gave a 5.5 s film, red then near-black at the edge then blue, the title caption drawn mid-frame, and the recording carried video and audio.
 - **Known:** WebM recordings carry no duration (a MediaRecorder limit), so some players cannot seek them; MP4 recording (Chrome, Edge, Safari) is unaffected. Full-quality FFmpeg export on the engine is Phase E.
 - **Status:** Built.
+
+### 13.94 One-click edits: captions from narration, cut to the beat (Phase D, first part)
+
+- **Owner's ask (2026-10-30):** keep building the editor plan (`docs/specs/video-editor.md`) on its own.
+- **What (`lib/films/smart-edit.ts`, buttons under the timeline on `/films/[id]`):**
+  - **Captions from narration:** each narrated clip's line is split into caption phrases (at sentence and clause breaks, ≤ 42 characters) and timed across the narration audio's real length in proportion to their characters, from the clip's start. They replace only the plain captions they overlap; titles, labels and captions elsewhere stay. The text is the script the voice read, so it is exact, free and instant (no speech recognition needed).
+  - **Cut to the beat:** the music is decoded in the browser (Web Audio) and analysed by `detectBeats` (energy-rise onsets, a local adaptive threshold of mean + 1.5 σ over ~1.5 s, ≥ 0.25 s apart); `tempoOf` averages the steady gaps. `fitToBeats` trims each clip but the last so its end lands on the nearest beat within 1 s, never shorter than 0.5 s or past its video, clip by clip. Beats show as marks on the ruler. One undo restores the cuts.
+  - The compositor now exposes the real video and narration lengths it loads, which both tools use.
+- **Verified:** `tests/smart-edit.test.mjs` (phrasing, caption timing and merging, beats and 120 BPM on a synthetic click track, beat fitting with reach and limits). In Chromium, an 8 s MP3 click track at 120 BPM decoded to beats every 0.5 s and 120 BPM.
+- **Next in Phase D:** speech-to-text captions for clips with spoken sound, upscaling and smooth slow motion on the engine, background removal.
+- **Status:** Built.

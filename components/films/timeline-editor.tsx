@@ -4,16 +4,25 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Captions,
   Loader2,
+  Music,
   Pause,
   Play,
   Scissors,
   SkipBack,
+  Sparkles,
   Trash2,
 } from "lucide-react"
 
 import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import { EXPORT_SIZES } from "@/lib/films/export"
+import {
+  captionsFromNarration,
+  detectBeats,
+  fitToBeats,
+  mergeCaptions,
+  tempoOf,
+} from "@/lib/films/smart-edit"
 import type { Film, FilmClip } from "@/lib/films/model"
 import {
   formatTime,
@@ -25,6 +34,19 @@ import {
 } from "@/lib/films/timeline"
 
 import { Compositor } from "./compositor"
+
+/** Beat times of a music track, decoded and analysed in the browser. */
+async function musicBeats(url: string): Promise<number[]> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error("Could not read the music.")
+  const audio = new AudioContext()
+  try {
+    const buffer = await audio.decodeAudioData(await response.arrayBuffer())
+    return detectBeats(buffer.getChannelData(0), buffer.sampleRate)
+  } finally {
+    void audio.close()
+  }
+}
 
 const ASPECT_CLASS: Record<Film["aspect"], string> = {
   "16:9": "aspect-video",
@@ -187,6 +209,59 @@ export function TimelineEditor({
     }))
     setSelected({ kind: "clip", id: second.id })
   }
+  // One-click edits (decision 13.94).
+  const [beats, setBeats] = useState<{ url: string; times: number[] } | null>(
+    null
+  )
+  const [smart, setSmart] = useState<string | null>(null)
+  const autoCaptions = () => {
+    const c = compositor.current
+    if (!c) return
+    const { placed } = layoutTimeline(playable, c.videoLengths)
+    const fresh = captionsFromNarration(placed, playable, c.lineLengths, () =>
+      crypto.randomUUID()
+    )
+    if (!fresh.length) {
+      setSmart("Make the narration voices first: captions follow them.")
+      return
+    }
+    edit((current) => ({
+      ...current,
+      texts: mergeCaptions(current.texts, fresh),
+    }))
+    setSmart(`Added ${fresh.length} captions from the narration.`)
+  }
+  const cutToBeat = async () => {
+    const url = film.musicUrl
+    if (!url) return
+    setSmart("Listening for the beat…")
+    try {
+      const times = beats?.url === url ? beats.times : await musicBeats(url)
+      setBeats({ url, times })
+      if (!times.length) {
+        setSmart("No clear beat found in this music.")
+        return
+      }
+      const lengths = compositor.current?.videoLengths ?? {}
+      edit((current) => {
+        const fitted = fitToBeats(
+          current.clips.filter((c) => c.videoUrl),
+          times,
+          lengths
+        )
+        const byId = new Map(fitted.map((c) => [c.id, c]))
+        return {
+          ...current,
+          clips: current.clips.map((c) => byId.get(c.id) ?? c),
+        }
+      })
+      const bpm = tempoOf(times)
+      setSmart(`Cuts moved to the beat${bpm ? ` (${bpm} BPM)` : ""}.`)
+    } catch (caught) {
+      setSmart(caught instanceof Error ? caught.message : "Beat check failed.")
+    }
+  }
+
   const addCaption = () => {
     const id = crypto.randomUUID()
     const start = Math.round(time * 10) / 10
@@ -281,6 +356,34 @@ export function TimelineEditor({
           Add caption
         </Button>
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          One click:
+        </span>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={autoCaptions}
+          disabled={loading || !playable.some((c) => c.narrationUrl)}
+        >
+          <Sparkles aria-hidden />
+          Captions from narration
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void cutToBeat()}
+          disabled={loading || !film.musicUrl || playable.length < 2}
+        >
+          <Music aria-hidden />
+          Cut to the beat
+        </Button>
+        {smart ? (
+          <span role="status" className="text-xs text-muted-foreground">
+            {smart}
+          </span>
+        ) : null}
+      </div>
 
       {/* Ruler, tracks and playhead. Clicking anywhere moves the playhead. */}
       <div
@@ -356,6 +459,18 @@ export function TimelineEditor({
             )
           })}
         </div>
+        {beats?.url === film.musicUrl
+          ? beats.times
+              .filter((beat) => beat <= length)
+              .map((beat) => (
+                <span
+                  key={beat}
+                  aria-hidden
+                  className="pointer-events-none absolute top-3 h-1.5 w-px bg-amber-300/70"
+                  style={{ left: pct(beat) }}
+                />
+              ))
+          : null}
         <span
           aria-hidden
           className="pointer-events-none absolute top-4 bottom-0 w-px bg-white"

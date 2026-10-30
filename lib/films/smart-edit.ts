@@ -1,0 +1,199 @@
+import {
+  layoutTimeline,
+  MIN_CLIP_SECONDS,
+  type Placed,
+  type TextOverlay,
+  type TimelineClip,
+} from "./timeline"
+
+/**
+ * One-click edits for the Video Studio (decision 13.94, Phase D of
+ * docs/specs/video-editor.md): captions written from the narration lines
+ * and timed to the voice, and beat detection that trims clips so cuts land
+ * on the music's beats. Pure and free: no model, no credits, runs in any
+ * browser.
+ */
+
+/** The longest caption line, in characters (two short lines on a phone). */
+export const CAPTION_CHARS = 42
+
+/** Splits a line into caption-sized phrases, at sentence and comma breaks first. */
+export function captionPhrases(text: string, max = CAPTION_CHARS): string[] {
+  const words = text.replace(/\s+/g, " ").trim().split(" ").filter(Boolean)
+  const phrases: string[] = []
+  let current = ""
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word
+    if (next.length > max && current) {
+      phrases.push(current)
+      current = word
+    } else current = next
+    // Close a phrase at the end of a sentence or a clause once it has body.
+    if (
+      /[.!?]$/.test(word) ||
+      (/[,;:]$/.test(word) && current.length > max / 2)
+    ) {
+      phrases.push(current)
+      current = ""
+    }
+  }
+  if (current) phrases.push(current)
+  return phrases
+}
+
+/**
+ * Captions for every narrated clip: the line split into phrases, each shown
+ * for a share of the voice's length proportional to its characters, from
+ * the clip's start. `lineLengths` are the narration audio lengths in
+ * seconds; clips without one are skipped.
+ */
+export function captionsFromNarration(
+  placed: readonly Placed[],
+  clips: readonly (TimelineClip & { narration: string })[],
+  lineLengths: Readonly<Record<string, number>>,
+  makeId: () => string
+): TextOverlay[] {
+  const byId = new Map(clips.map((clip) => [clip.id, clip]))
+  const out: TextOverlay[] = []
+  for (const p of placed) {
+    const clip = byId.get(p.id)
+    const length = lineLengths[p.id]
+    if (!clip?.narration || !length || length <= 0) continue
+    const phrases = captionPhrases(clip.narration)
+    const chars = phrases.reduce((sum, phrase) => sum + phrase.length, 0)
+    let at = p.start
+    for (const phrase of phrases) {
+      const span = (length * phrase.length) / chars
+      out.push({
+        id: makeId(),
+        text: phrase,
+        start: round(at),
+        end: round(at + span),
+        position: "bottom",
+        style: "caption",
+      })
+      at += span
+    }
+  }
+  return out
+}
+
+/**
+ * Replaces the captions that fall inside narrated stretches with fresh
+ * ones; titles, labels and captions elsewhere stay.
+ */
+export function mergeCaptions(
+  existing: readonly TextOverlay[],
+  fresh: readonly TextOverlay[]
+): TextOverlay[] {
+  const covered = (text: TextOverlay) =>
+    text.style === "caption" &&
+    fresh.some((f) => text.start < f.end && f.start < text.end)
+  return [...existing.filter((text) => !covered(text)), ...fresh].sort(
+    (a, b) => a.start - b.start
+  )
+}
+
+// beats -----------------------------------------------------------------------
+
+const FRAME = 1024
+const HOP = 512
+/** Beats closer than this are one beat (240 BPM). */
+const MIN_BEAT_GAP = 0.25
+
+/**
+ * Beat times (seconds) in mono samples: spectral-free onset detection on
+ * the rise of short-time energy, with a local adaptive threshold (mean +
+ * 1.5 standard deviations over ~1.5 s) and a minimum gap. Good enough for
+ * music with a clear pulse, which is what cutting to the beat needs.
+ */
+export function detectBeats(
+  samples: Float32Array,
+  sampleRate: number
+): number[] {
+  const frames = Math.floor((samples.length - FRAME) / HOP) + 1
+  if (frames < 3) return []
+  const energy = new Float64Array(frames)
+  for (let f = 0; f < frames; f++) {
+    let sum = 0
+    const start = f * HOP
+    for (let i = 0; i < FRAME; i++) sum += samples[start + i]! ** 2
+    energy[f] = Math.sqrt(sum / FRAME)
+  }
+  const flux = new Float64Array(frames)
+  for (let f = 1; f < frames; f++)
+    flux[f] = Math.max(0, energy[f]! - energy[f - 1]!)
+  const window = Math.max(4, Math.round((1.5 * sampleRate) / HOP / 2))
+  const beats: number[] = []
+  let last = -Infinity
+  for (let f = 1; f < frames - 1; f++) {
+    const from = Math.max(0, f - window)
+    const to = Math.min(frames, f + window + 1)
+    let mean = 0
+    for (let i = from; i < to; i++) mean += flux[i]!
+    mean /= to - from
+    let variance = 0
+    for (let i = from; i < to; i++) variance += (flux[i]! - mean) ** 2
+    const deviation = Math.sqrt(variance / (to - from))
+    const value = flux[f]!
+    const peak = value >= flux[f - 1]! && value > flux[f + 1]!
+    if (!peak || value <= mean + 1.5 * deviation || value <= 1e-4) continue
+    const time = (f * HOP + FRAME / 2) / sampleRate
+    if (time - last < MIN_BEAT_GAP) continue
+    beats.push(round(time))
+    last = time
+  }
+  return beats
+}
+
+/**
+ * Beats per minute from beat times, or null: the mean of the steady gaps
+ * (within 25 % of the median), which cancels the analysis-step rounding a
+ * single median gap would keep.
+ */
+export function tempoOf(beats: readonly number[]): number | null {
+  if (beats.length < 4) return null
+  const gaps = beats.slice(1).map((beat, i) => beat - beats[i]!)
+  const sorted = [...gaps].sort((a, b) => a - b)
+  const median = sorted[Math.floor(sorted.length / 2)]!
+  const steady = gaps.filter((gap) => Math.abs(gap - median) <= median / 4)
+  const mean = steady.reduce((sum, gap) => sum + gap, 0) / steady.length
+  return mean > 0 ? Math.round(60 / mean) : null
+}
+
+/**
+ * Trims each clip (but the last) so its end lands on the nearest beat
+ * within `reach` seconds, never shorter than MIN_CLIP_SECONDS and never
+ * past its video. Clips are fitted in order, since each change moves the
+ * ones after it. `lengths` are the real video lengths where known.
+ */
+export function fitToBeats<T extends TimelineClip>(
+  clips: readonly T[],
+  beats: readonly number[],
+  lengths: Readonly<Record<string, number>> = {},
+  reach = 1
+): T[] {
+  const out = [...clips]
+  for (let i = 0; i < out.length - 1; i++) {
+    const { placed } = layoutTimeline(out, lengths)
+    const p = placed[i]!
+    const clip = out[i]!
+    const videoEnd = lengths[clip.id] ?? clip.duration
+    const minEnd = p.start + MIN_CLIP_SECONDS
+    const maxEnd = p.start + (videoEnd - p.sourceStart)
+    let best: number | null = null
+    for (const beat of beats) {
+      if (beat < minEnd || beat > maxEnd) continue
+      if (Math.abs(beat - p.end) > reach) continue
+      if (best === null || Math.abs(beat - p.end) < Math.abs(best - p.end))
+        best = beat
+    }
+    if (best === null) continue
+    out[i] = { ...clip, trimEnd: round(p.sourceStart + (best - p.start)) }
+  }
+  return out
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000
+}
