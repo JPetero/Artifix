@@ -932,6 +932,31 @@ export function TimelineEditor({
             )
           })}
         </div>
+        {film.pip?.length ? (
+          <div
+            aria-label="Picture in picture"
+            className="relative h-6 rounded-md bg-white/[0.03]"
+          >
+            {film.pip.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Picture in picture ${index + 1}, from ${formatTime(item.start)}`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => seek(item.start)}
+                className="absolute top-0 h-full overflow-hidden rounded-md border border-white/15 bg-fuchsia-500/25 px-1.5 text-left text-[11px] hover:bg-fuchsia-500/35 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                style={{
+                  left: pct(item.start),
+                  width: pct(Math.max(0.1, item.end - item.start)),
+                }}
+              >
+                <span className="block truncate leading-6">
+                  {item.kind === "video" ? "▶" : "▣"} PiP {index + 1}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {film.musicUrl ? (
           <div
             aria-label="Music"
