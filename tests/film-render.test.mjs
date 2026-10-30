@@ -102,3 +102,85 @@ fr.render(film, fr.find_ffmpeg(), os.path.join(d, "film.mp4"))
   const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", join(dir, "film.mp4")], { encoding: "utf8" })
   assert.ok(Math.abs(Number(probe.stdout) - spec.total) < 0.15, `${probe.stdout} vs ${spec.total}`)
 })
+
+test("runFilmRender: uploads, renders on a stand-in ComfyUI running the node, brings the MP4 back", async (t) => {
+  if (spawnSync("python3", ["--version"]).status !== 0 || spawnSync("ffmpeg", ["-version"]).status !== 0)
+    return t.skip("python3 or ffmpeg not installed")
+  const { createServer } = await import("node:http")
+  const { mkdirSync, readFileSync } = await import("node:fs")
+  const browser = await import("../lib/engines/comfy-browser.ts")
+  const root = mkdtempSync(join(tmpdir(), "artifix-comfy-"))
+  const media = join(root, "media")
+  const input = join(root, "input", "artifix")
+  const output = join(root, "output", "artifix")
+  for (const d of [media, input, output]) mkdirSync(d, { recursive: true })
+  const make = (name, ...args) => assert.equal(spawnSync("ffmpeg", ["-v", "error", "-y", ...args, join(media, name)]).status, 0, name)
+  make("a.mp4", "-f", "lavfi", "-i", "testsrc=s=704x1280:r=24:d=3", "-f", "lavfi", "-i", "sine=f=440:d=3", "-shortest", "-pix_fmt", "yuv420p")
+  make("b.mp4", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=3", "-pix_fmt", "yuv420p")
+  make("c.png", "-f", "lavfi", "-i", "color=c=white@0.0:s=720x1280,format=rgba", "-frames:v", "1")
+  const nodes = fileURLToPath(new URL("../comfyui/artifix_nodes", import.meta.url))
+  let history = null
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://x")
+    const body = await new Promise((resolve) => { const parts = []; req.on("data", (c) => parts.push(c)); req.on("end", () => resolve(Buffer.concat(parts))) })
+    const send = (value) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(value)) }
+    if (url.pathname.startsWith("/media/")) return res.end(readFileSync(join(media, url.pathname.slice(7))))
+    if (url.pathname === "/object_info") return send({ ArtifixRenderFilm: {} })
+    if (url.pathname === "/upload/image") {
+      const form = await new Request("http://x", { method: "POST", headers: req.headers, body }).formData()
+      const file = form.get("image")
+      assert.equal(form.get("subfolder"), "artifix")
+      writeFileSync(join(input, file.name), Buffer.from(await file.arrayBuffer()))
+      return send({ name: file.name, subfolder: "artifix", type: "input" })
+    }
+    if (url.pathname === "/prompt") {
+      const { prompt } = JSON.parse(body.toString())
+      assert.equal(prompt.render.class_type, "ArtifixRenderFilm")
+      writeFileSync(join(root, "spec.json"), prompt.render.inputs.film)
+      const script = `
+import os, sys
+sys.path.insert(0, ${JSON.stringify(nodes)})
+import film_render as fr
+d = ${JSON.stringify(input)}
+film = fr.parse_spec(open(${JSON.stringify(join(root, "spec.json"))}).read(), lambda n: os.path.join(d, n) if os.path.isfile(os.path.join(d, n)) else None)
+fr.render(film, fr.find_ffmpeg(), ${JSON.stringify(join(output, "film.mp4"))})
+`
+      const run = spawnSync("python3", ["-I", "-B", "-c", script], { encoding: "utf8" })
+      history = run.status === 0
+        ? { status: { completed: true, status_str: "success" }, outputs: { render: { gifs: [{ filename: "film.mp4", subfolder: "artifix", type: "output" }] } } }
+        : { status: { completed: true, status_str: "error", messages: [["execution_error", { exception_message: run.stderr, node_type: "ArtifixRenderFilm" }]] } }
+      return send({ prompt_id: "p1" })
+    }
+    if (url.pathname === "/history/p1") return send({ p1: history })
+    if (url.pathname === "/view") return res.end(readFileSync(join(output, url.searchParams.get("filename"))))
+    res.statusCode = 404
+    res.end()
+  })
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+  try {
+    const clips2 = [
+      clip(1, { videoUrl: `${base}/media/a.mp4`, transition: "fade" }),
+      clip(2, { videoUrl: `${base}/media/b.mp4` }),
+    ]
+    const steps = []
+    const file = await browser.runFilmRender(
+      base,
+      {
+        urls: rs.renderFiles(clips2, null),
+        captions: [{ blob: new Blob([readFileSync(join(media, "c.png"))], { type: "image/png" }), start: 0, end: 1 }],
+        build: (name, captions) => rs.renderSpec({ clips: clips2, videoLengths: { [ID(1)]: 3, [ID(2)]: 3 }, width: 720, height: 1280, audio: { musicVolume: 0.3, duck: true }, musicUrl: null, grade: null, name, captions }),
+      },
+      { onProgress: (s) => steps.push(s.step) }
+    )
+    assert.ok(history?.status.status_str === "success", JSON.stringify(history))
+    assert.equal(file.type, "video/mp4")
+    assert.ok(file.size > 10_000)
+    assert.deepEqual([...new Set(steps)], ["sending", "rendering", "downloading"])
+    const spec = JSON.parse(readFileSync(join(root, "spec.json"), "utf8"))
+    assert.equal(spec.total, 5.5)
+    assert.match(spec.clips[0].file, /^film-[0-9a-f]{8}-0\.mp4$/)
+  } finally {
+    server.close()
+  }
+})

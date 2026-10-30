@@ -888,7 +888,10 @@ export function FilmEditor({
             <Clapperboard aria-hidden className="size-4" />
             Finish
           </h2>
-          <FilmExport film={film} />
+          <FilmExport
+            film={film}
+            engineBase={engine.engine === "local" ? engine.base : null}
+          />
           <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
             <span className="text-sm font-semibold">Make the whole film</span>
             <p className="text-xs text-muted-foreground">
