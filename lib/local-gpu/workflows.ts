@@ -1306,7 +1306,11 @@ export function applyLightning(
 export const NAG_NODE = "NAGuidance"
 
 /** Our own node (comfyui/artifix_nodes, decision 13.52) for 1080p video. */
-export const UPSCALE_1080_NODES = ["ArtifixUpscaleFrames", "UpscaleModelLoader"]
+export const UPSCALE_1080_NODES = [
+  "ArtifixUpscaleFrames",
+  "UpscaleModelLoader",
+  "ImageBlend",
+]
 
 /**
  * Upscales every decoded frame with Real-ESRGAN, one frame at a time, and
@@ -1335,9 +1339,23 @@ export function applyUpscale1080(
       long_side: 1920,
     },
   }
-  combine.inputs.images = ["up_frames", 0]
+  // 30% Real-ESRGAN over a plain resize (decision 13.104): at full strength
+  // it turns raindrops on skin into cracks and gives eyes a glassy rim.
+  out.up_blend = {
+    class_type: "ImageBlend",
+    inputs: {
+      image1: ["up_frames", 0],
+      image2: combine.inputs.images,
+      blend_factor: 1 - UPSCALE_STRENGTH,
+      blend_mode: "normal",
+    },
+  }
+  combine.inputs.images = ["up_blend", 0]
   return out
 }
+
+/** How much of Real-ESRGAN's frame is kept over a plain resize (13.104). */
+export const UPSCALE_STRENGTH = 0.3
 
 /**
  * HD video (decision 13.88, after SimpliGen's SeedVR2 pass; wired as

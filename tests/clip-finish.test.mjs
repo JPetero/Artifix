@@ -25,7 +25,7 @@ test("upscale: Real-ESRGAN frames to 1920, keeps sound and frame rate", () => {
   assert.equal(w.up_model.inputs.model_name, "RealESRGAN_x4plus.pth")
   assert.deepEqual(w.up_frames.inputs.image, ["parts", 0])
   assert.equal(w.up_frames.inputs.long_side, 1920)
-  assert.deepEqual(w.combine.inputs.images, ["up_frames", 0])
+  assert.deepEqual(w.combine.inputs.images, ["up_blend", 0], "30% Real-ESRGAN (13.104)")
   assert.deepEqual(w.combine.inputs.audio, ["parts", 1])
   assert.deepEqual(w.combine.inputs.frame_rate, ["parts", 2])
   assert.equal(w.combine.inputs.filename_prefix, "artifix/job1")

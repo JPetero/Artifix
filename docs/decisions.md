@@ -3105,3 +3105,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** a fourth caption look, "Word by word" (`words`): bold, a little larger, with the word being spoken in yellow and slightly enlarged. `spokenWord` times each word by its length plus one (a voice's pace) across the caption's span. "Word-by-word captions" beside "Captions from narration" makes them from the voiced narration; either kind replaces the other in the same stretch. The compositor draws it, so the preview and the export match.
 - **Verified:** `tests/timeline.test.mjs` (word timing and bounds, the style is stored), `tests/smart-edit.test.mjs` (made from narration, replaces plain captions). Rendered in Chromium through the compositor at 720×1280 (and the slide of 13.102 at its midpoint).
 - **Status:** Built.
+
+### 13.104 Video upscale: 30% Real-ESRGAN over a plain resize (2026-10-30)
+- **Why:** the owner saw cracked, veiny skin and eyes with a double rim in the best-quality raincoat video. Tested step by step on the same shot and seed: Wan 14B's raw 480p frames, NAG and the RIFE smoothing were clean; `RealESRGAN_x4plus` at full strength turned raindrops on skin into cracks and gave the eyes a glassy rim.
+- **What:** `applyUpscale1080` blends the Real-ESRGAN frames with the plain frames through ComfyUI's core `ImageBlend` (`blend_factor` 0.7, so 30% Real-ESRGAN; `UPSCALE_STRENGTH`). `ImageBlend` joins `UPSCALE_1080_NODES` and the mock ComfyUI.
+- **Verified:** the full best-video pipeline on the same look-up shot (Wan 14B Lightning 480p, NAG, upscale, RIFE): no cracks, natural eyes, slightly softer; 22 min for 5 s at 1920×1108, 32 fps. Speed per 5 s clip at 480p before finishing: Wan 14B Lightning 4–7 min, Wan 5B 5½ min (mushy faces), Wan 2.1 1.3B 11 min.
+- **Status:** Built. Open: 5–10 min videos in 1–3 h do not fit all-video on an 8 GB card (14B: ~4–8 h for 5 min); a mix with stills with motion is next to size.

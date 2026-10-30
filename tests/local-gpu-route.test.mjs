@@ -259,7 +259,7 @@ test("smooth motion (13.69): RIFE after the 1080p upscale, the encoder at twice 
   await tick()
   const sent = [...mock.state.prompts.values()].at(-1).prompt
   assert.equal(sent.smooth.class_type, "RIFE VFI")
-  assert.deepEqual(sent.smooth.inputs.frames, ["up_frames", 0])
+  assert.deepEqual(sent.smooth.inputs.frames, ["up_blend", 0])
   const combine = Object.values(sent).find((n) => n.class_type === "VHS_VideoCombine")
   assert.deepEqual(combine.inputs.images, ["smooth", 0])
   assert.equal(combine.inputs.frame_rate, 48)

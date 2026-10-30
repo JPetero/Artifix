@@ -174,7 +174,7 @@ test("AI OFM workflows follow the official templates (13.54)", () => {
   assert.deepEqual(
     Object.values(wg).find((n) => n.class_type === "VHS_VideoCombine").inputs
       .images,
-    ["up_frames", 0]
+    ["up_blend", 0]
   )
   assert.equal(wf.missingFiles("wan22-14b-i2v", {}).missing.length, 4)
   assert.equal(wf.missingFiles("z-image", {}).missing.length, 3)
