@@ -3416,3 +3416,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/timeline.test.mjs` covers parsing and clamping, corner placement with margins, and the TikTok safe area at the bottom-right and top-left. It also checks that a film keeps its logo, or none, through validation.
   - The compositor drew a logo bottom-right on a TikTok film in Chromium; checked by eye.
 - **Status:** Built.
+
+### 13.130 Caption colour and font
+
+- **Why:** every caption was white sans-serif; creators match captions to a brand or a mood.
+- **What:**
+  - **Colour:** white (default), yellow, red, cyan or black. Each has an outline that reads over any picture: dark for light colours, white for black.
+  - **Font:** Clean (system sans, default), Classic (serif), Rounded, Bold condensed or Typewriter. These are system font stacks, so nothing is downloaded and the user's own device draws them. Where a face is missing, the stack falls back.
+  - **Highlight:** the spoken-word highlight of word-by-word captions turns white on yellow captions. Labels keep their dark box, and a black label is drawn white on it.
+  - **Drawing:** `drawText` draws all of it. The full-quality export uses the same browser-drawn images, so every output matches.
+  - **Editor and storage:** the caption editor has Colour and Font choices. The defaults are not stored.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers parsing (defaults not stored, junk dropped) and the highlight on yellow.
+  - Every colour and font was drawn in Chromium and checked by eye. Rounded and condensed fell back to sans on the Linux test machine, as their stacks intend.
+- **Status:** Built.

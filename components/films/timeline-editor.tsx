@@ -56,6 +56,10 @@ import {
   type Logo,
   TEXT_ANIMATIONS,
   type TextAnimation,
+  TEXT_COLORS,
+  TEXT_FONTS,
+  type TextColor,
+  type TextFont,
   clipVolume,
   type Transition,
 } from "@/lib/films/timeline"
@@ -1330,6 +1334,46 @@ function TextPanel({
         value={text.style}
         onChange={(value) =>
           onChange((t) => ({ ...t, style: value as TextOverlay["style"] }))
+        }
+      />
+      <ChoiceChips
+        label="Colour"
+        options={[
+          { value: "white", label: "White" },
+          { value: "yellow", label: "Yellow" },
+          { value: "red", label: "Red" },
+          { value: "cyan", label: "Cyan" },
+          { value: "black", label: "Black" },
+        ]}
+        value={text.color ?? "white"}
+        onChange={(value) =>
+          onChange((t) => {
+            const { color: _old, ...rest } = t
+            void _old
+            return value in TEXT_COLORS && value !== "white"
+              ? { ...rest, color: value as TextColor }
+              : rest
+          })
+        }
+      />
+      <ChoiceChips
+        label="Font"
+        options={[
+          { value: "sans", label: "Clean" },
+          { value: "serif", label: "Classic" },
+          { value: "rounded", label: "Rounded" },
+          { value: "condensed", label: "Bold condensed" },
+          { value: "mono", label: "Typewriter" },
+        ]}
+        value={text.font ?? "sans"}
+        onChange={(value) =>
+          onChange((t) => {
+            const { font: _old, ...rest } = t
+            void _old
+            return value in TEXT_FONTS && value !== "sans"
+              ? { ...rest, font: value as TextFont }
+              : rest
+          })
         }
       />
       <ChoiceChips

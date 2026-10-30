@@ -38,6 +38,10 @@ import {
   TEXT_STYLES,
   TEXT_ANIMATIONS,
   LOGO_CORNERS,
+  TEXT_COLORS,
+  TEXT_FONTS,
+  type TextColor,
+  type TextFont,
   TRANSITIONS,
 } from "../films/timeline"
 import { PLATFORMS } from "../clipper/captions"
@@ -1249,6 +1253,12 @@ export const filmSchema = z.object({
         position: z.enum(TEXT_POSITIONS),
         style: z.enum(TEXT_STYLES),
         animation: z.enum(TEXT_ANIMATIONS).optional(),
+        color: z
+          .enum(Object.keys(TEXT_COLORS) as [TextColor, ...TextColor[]])
+          .optional(),
+        font: z
+          .enum(Object.keys(TEXT_FONTS) as [TextFont, ...TextFont[]])
+          .optional(),
       })
     )
     .max(MAX_TEXTS)

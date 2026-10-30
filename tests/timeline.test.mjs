@@ -322,3 +322,16 @@ test("a film keeps its logo through validation", () => {
   assert.equal(checked.value.logo.corner, "bottom-left")
   assert.equal(films.validateFilm({ ...film, logo: null }).value.logo, null)
 })
+
+test("caption colour and font: stored when not the default, junk dropped (13.130)", () => {
+  const parsed = tl.parseTexts([
+    { id: ID(1), text: "A", start: 0, end: 1, position: "bottom", style: "title", color: "yellow", font: "serif" },
+    { id: ID(2), text: "B", start: 1, end: 2, position: "bottom", style: "title", color: "plaid", font: "comic" },
+    { id: ID(3), text: "C", start: 2, end: 3, position: "bottom", style: "title", color: "white", font: "sans" },
+  ])
+  assert.ok(parsed.ok)
+  assert.deepEqual(parsed.value.map((t) => [t.color, t.font]), [["yellow", "serif"], [undefined, undefined], [undefined, undefined]])
+  assert.equal(tl.spokenColor("yellow"), "#ffffff")
+  assert.equal(tl.spokenColor(undefined), "#ffd84d")
+  assert.match(tl.TEXT_COLORS.black.outline, /255/)
+})
