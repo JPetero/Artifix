@@ -82,6 +82,22 @@ async function json<T>(base: string, path: string, init?: RequestInit) {
   return body
 }
 
+/**
+ * What the engine can run (13.116), on its own: null when it cannot be
+ * reached, so callers leave every tool on and let a run explain itself.
+ */
+export async function readEngineFeatures(
+  base: string
+): Promise<EngineFeature[] | null> {
+  const [info, caps] = await Promise.all([
+    json<Parameters<typeof engineFeatures>[0]>(base, "/object_info").catch(
+      () => null
+    ),
+    json<unknown>(base, "/artifix/capabilities").catch(() => null),
+  ])
+  return info ? engineFeatures(info, parseCapabilities(caps)) : null
+}
+
 export async function checkEngine(base: string): Promise<EngineStatus> {
   try {
     const stats = await json<SystemStats>(base, "/system_stats")
