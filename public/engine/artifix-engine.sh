@@ -43,9 +43,16 @@ if [ ! -d custom_nodes/ComfyUI-Frame-Interpolation ]; then
   python3 -m pip install --quiet -r custom_nodes/ComfyUI-Frame-Interpolation/requirements-no-cupy.txt || true
 fi
 
-# Only the Artifix site may call this engine from a browser (decision 13.83).
-mkdir -p custom_nodes/artifix_guard
-curl -fsSL "$ORIGIN/engine/artifix-guard.py" -o custom_nodes/artifix_guard/__init__.py
+# Artifix's own nodes (decision 13.108): the origin guard, so only the
+# Artifix site may call this engine from a browser (13.83), 1080p upscale,
+# face repair and the full-quality film render (FFmpeg through imageio-ffmpeg).
+NODES="__init__.py face_fix.py film_render.py lora_info.py origin_guard.py"
+mkdir -p custom_nodes/artifix_nodes
+for file in $NODES; do
+  curl -fsSL "$ORIGIN/engine/nodes/$file" -o "custom_nodes/artifix_nodes/$file"
+done
+rm -rf custom_nodes/artifix_guard
+python3 -m pip install --quiet imageio-ffmpeg opencv-python-headless
 
 # group  destination  url
 MODELS="

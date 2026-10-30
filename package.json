@@ -17,6 +17,7 @@
     "typecheck": "node scripts/sync-models.mjs && tsc --noEmit",
     "test": "node --conditions=react-server --test tests/*.test.mjs",
     "models": "node scripts/sync-models.mjs",
+    "engine:nodes": "node scripts/sync-engine-nodes.mjs",
     "db:init": "node --conditions=react-server --env-file-if-exists=.env.local scripts/db-init.ts",
     "db:dev": "node scripts/dev-db.mjs",
     "db:seed:presets": "node --conditions=react-server --env-file-if-exists=.env.local scripts/seed-presets.ts",

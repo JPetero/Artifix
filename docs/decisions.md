@@ -3157,3 +3157,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** with Your PC chosen, the export panel shows "Full quality on your PC" beside "Export film". The browser reads the clips' real lengths, draws every caption frame (`captionFrames`) with the compositor's `drawText` into transparent PNGs, and `runFilmRender` (`lib/engines/comfy-browser.ts`) sends the media and captions to ComfyUI's `input/artifix`, runs `ArtifixRenderFilm` with the `renderSpec` description, follows its progress and brings the MP4 back; it then downloads or saves to the library like the browser export. An engine without the node is told to update.
 - **Verified:** `tests/film-render.test.mjs` runs `runFilmRender` against a stand-in ComfyUI server that stores the uploads and runs the real Python node with FFmpeg; the MP4 comes back, the description has the right film length and engine file names. Not yet run on a real ComfyUI.
 - **Status:** Built.
+
+### 13.108 Rented engines get the Artifix nodes
+
+- **Why:** RunPod and Colab engines only had the origin guard, so clip upscale (13.101) and the full-quality film render (13.106, 13.107) worked on Windows installs only.
+- **What:** `pnpm engine:nodes` (`scripts/sync-engine-nodes.mjs`) copies every `comfyui/artifix_nodes/*.py` to `public/engine/nodes/`. `artifix-engine.sh` (and its Colab notebook copy) downloads them into `custom_nodes/artifix_nodes`, removes the older guard-only `artifix_guard` folder (the pack installs the same guard), and adds imageio-ffmpeg (the render's FFmpeg) and headless OpenCV (face repair). `public/engine/artifix-guard.py` stays for notebooks saved before this.
+- **Verified:** `tests/cloud-engine.test.mjs` (the script's NODES list is every node file; the public copies match the source byte for byte; the Colab notebook carries the same script).
+- **Status:** Built.
