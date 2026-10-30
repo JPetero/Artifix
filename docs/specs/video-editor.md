@@ -61,3 +61,38 @@ In-browser AI with **ONNX Runtime Web** (WebGPU) covers small models on low-powe
 4. **Script to film**: paste a script, get scenes, clips, narration, captions and music laid out on the timeline in one go (the movie creator 13.43 + the film flow 13.80).
 5. **Creator-ready output**: per-platform exports (9:16 with safe areas for TikTok/Reels/Shorts, captions inside the safe zone), link pages (13.64) for publishing.
 6. **Honest AI labels** by default (C2PA), which platforms increasingly require.
+
+## Status (2026-10-31)
+
+What is built, by phase, with its decision. Everything runs on the free engines (Your PC, RunPod, Colab) or in the browser; nothing here uses credits.
+
+**A · Timeline:** trims, transitions, captions, audio mix, split, undo (13.93); drag-trim on the tracks (13.97); clip speed 0.5×–2× (13.119); clip sound level and mute (13.122); freeze frame and "hold still" stills (13.125); keyboard shortcuts with an on-screen list (13.126).
+
+**B · Preview:** drag to trim (13.97); filmstrips on the clip track, kept in the browser (13.104, 13.110); the music waveform (13.94). *Not yet:* WebCodecs decoding, WebGL drawing, 540p proxies.
+
+**C · Effects, colour, text:** colour grade and looks (13.97); Ken Burns stills (13.95); slide, zoom and whip transitions (13.102); word-by-word captions (13.103); caption entrances (pop, fade, rise) (13.124); brand logo (13.129). *Not yet:* Lottie text templates, downloadable effect packs.
+
+**D · One-click AI:**
+
+| Button | Built | Decision |
+|---|---|---|
+| Captions from narration | yes | 13.94 |
+| Captions from speech (faster-whisper) | yes | 13.117 |
+| Cut to the beat | yes | 13.94 |
+| Upscale to 1080p (Real-ESRGAN) | yes | 13.101 |
+| Smooth slow motion (RIFE / FILM) | yes | 13.101 |
+| Remove background, pictures (BiRefNet) | yes | 13.111 |
+| Replace a clip's background (BiRefNet) | yes | 13.112 |
+| Reframe to the film's shape | yes | 13.118 |
+| Stabilise | yes | 13.120 |
+| Reverse and boomerang | yes | 13.123 |
+| Fill a gap (the shot between two clips) | yes | 13.102 |
+| Record your own voiceover | yes | 13.127 |
+
+The clip tools sit in one panel that greys out what the engine cannot run yet (13.121), from the engine's feature list (13.116).
+
+**E · Export:** browser recording with a WebM duration fix (13.105); full-quality FFmpeg render on the engine (13.106, 13.107); 720p, 1080p and 4K (13.128). *Not yet:* C2PA content credentials (needs the owner's signing decision).
+
+**F · Templates:** story templates (13.96); script to film (13.100); any of your films as a template (13.109). *Not yet:* sharing templates in the community feed (needs a moderation rule).
+
+**Engines:** rented engines get the whole Artifix node pack (13.108); the engine reports what it can run (13.116).
