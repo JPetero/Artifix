@@ -264,3 +264,28 @@ test("clip sound: 0 (mute) to 2, in steps of 5% (13.122)", () => {
   assert.equal(tl.parseClipEdit({ volume: "loud" }).volume, 1)
   assert.equal(tl.parseClipEdit({}).volume, 1)
 })
+
+test("caption entrances: pop, fade and rise over 0.3 s (13.124)", () => {
+  const base = { start: 2, end: 6 }
+  assert.deepEqual(tl.textMotion(base, 2), { alpha: 1, scale: 1, rise: 0 })
+  const pop = { ...base, animation: "pop" }
+  assert.equal(tl.textMotion(pop, 2).alpha, 0)
+  assert.ok(Math.abs(tl.textMotion(pop, 2).scale - 0.6) < 1e-9)
+  assert.ok(tl.textMotion(pop, 2.2).scale > 1, "overshoots")
+  assert.deepEqual(tl.textMotion(pop, 3), { alpha: 1, scale: 1, rise: 0 })
+  const rise = { ...base, animation: "rise" }
+  assert.equal(tl.textMotion(rise, 2).rise, 0.04)
+  assert.equal(tl.textMotion(rise, 2.3).rise, 0)
+  const fade = { ...base, animation: "fade" }
+  assert.equal(tl.textMotion(fade, 4).alpha, 1)
+  assert.ok(tl.textMotion(fade, 5.9).alpha < 0.6, "fades out")
+  // A very short caption keeps its entrance inside it.
+  assert.equal(tl.textMotion({ start: 0, end: 0.2, animation: "rise" }, 0.1).rise, 0)
+  const parsed = tl.parseTexts([
+    { id: ID(1), text: "A", start: 0, end: 1, position: "bottom", style: "title", animation: "pop" },
+    { id: ID(2), text: "B", start: 1, end: 2, position: "bottom", style: "title", animation: "spin" },
+    { id: ID(3), text: "C", start: 2, end: 3, position: "bottom", style: "title", animation: "none" },
+  ])
+  assert.ok(parsed.ok)
+  assert.deepEqual(parsed.value.map((t) => t.animation), ["pop", undefined, undefined])
+})

@@ -36,6 +36,7 @@ import {
   TEXT_MAX,
   TEXT_POSITIONS,
   TEXT_STYLES,
+  TEXT_ANIMATIONS,
   TRANSITIONS,
 } from "../films/timeline"
 import { PLATFORMS } from "../clipper/captions"
@@ -1236,6 +1237,7 @@ export const filmSchema = z.object({
         end: z.number().min(0),
         position: z.enum(TEXT_POSITIONS),
         style: z.enum(TEXT_STYLES),
+        animation: z.enum(TEXT_ANIMATIONS).optional(),
       })
     )
     .max(MAX_TEXTS)

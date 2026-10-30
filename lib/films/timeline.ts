@@ -89,6 +89,49 @@ export type TextOverlay = {
   end: number
   position: TextPosition
   style: TextStyle
+  /** How the caption comes in (13.124); none when unset. */
+  animation?: TextAnimation
+}
+
+/** Caption entrances (decision 13.124). */
+export const TEXT_ANIMATIONS = ["none", "pop", "fade", "rise"] as const
+export type TextAnimation = (typeof TEXT_ANIMATIONS)[number]
+export const ENTRANCE_SECONDS = 0.3
+export const EXIT_SECONDS = 0.2
+
+/**
+ * A caption's look at film time `t` through its entrance: opacity, size
+ * and how far below its place it is (a share of the frame's height).
+ * Pop grows in with a small overshoot, fade fades in and out, rise slides
+ * up while fading in.
+ */
+export function textMotion(
+  text: Pick<TextOverlay, "start" | "end" | "animation">,
+  t: number
+): { alpha: number; scale: number; rise: number } {
+  const still = { alpha: 1, scale: 1, rise: 0 }
+  const kind = text.animation ?? "none"
+  if (kind === "none") return still
+  const span = Math.max(
+    0.05,
+    Math.min(ENTRANCE_SECONDS, (text.end - text.start) / 2)
+  )
+  const p = Math.max(0, Math.min(1, (t - text.start) / span))
+  const ease = 1 - (1 - p) ** 3
+  if (kind === "pop") {
+    // easeOutBack: 0.6 → a touch over 1 → 1.
+    const c = 1.70158
+    const back = 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2
+    return { alpha: Math.min(1, p * 2), scale: 0.6 + 0.4 * back, rise: 0 }
+  }
+  if (kind === "rise") return { alpha: ease, scale: 1, rise: 0.04 * (1 - ease) }
+  // fade: in, and out over the last EXIT_SECONDS.
+  const out = Math.max(
+    0.05,
+    Math.min(EXIT_SECONDS, (text.end - text.start) / 2)
+  )
+  const leaving = Math.max(0, Math.min(1, (text.end - t) / out))
+  return { alpha: Math.min(ease, leaving), scale: 1, rise: 0 }
 }
 
 export type AudioMix = {
@@ -196,6 +239,10 @@ export function parseTexts(value: unknown): Check<TextOverlay[]> {
       style: (TEXT_STYLES as readonly unknown[]).includes(raw.style)
         ? (raw.style as TextStyle)
         : "caption",
+      ...((TEXT_ANIMATIONS as readonly unknown[]).includes(raw.animation) &&
+      raw.animation !== "none"
+        ? { animation: raw.animation as TextAnimation }
+        : {}),
     })
   }
   texts.sort((a, b) => a.start - b.start)

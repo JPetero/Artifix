@@ -1,4 +1,6 @@
 import {
+  ENTRANCE_SECONDS,
+  EXIT_SECONDS,
   isNeutralGrade,
   isStill,
   layoutTimeline,
@@ -70,24 +72,43 @@ const round = (value: number) => Math.round(value * 1000) / 1000
 export function captionFrames(texts: readonly TextOverlay[]): CaptionFrame[] {
   return texts.flatMap((text) => {
     if (text.end <= text.start) return []
-    if (text.style !== "words")
-      return [{ text, at: text.start, start: text.start, end: text.end }]
-    // Walk the caption in small steps and cut where the spoken word changes.
-    const frames: CaptionFrame[] = []
-    const step = 0.02
-    let from = text.start
-    let word = spokenWord(text, from)
-    for (let t = text.start + step; t < text.end + step / 2; t += step) {
-      const now = t >= text.end ? -2 : spokenWord(text, t)
-      if (now === word) continue
-      const end = Math.min(text.end, round(t))
-      frames.push({ text, at: from, start: round(from), end })
-      from = end
-      word = now
+    // Where the drawn caption changes: its ends, each step of an entrance
+    // or exit (13.124), and each spoken word of a word-by-word caption.
+    const cuts = new Set([round(text.start), round(text.end)])
+    const animated = (text.animation ?? "none") !== "none"
+    if (animated) {
+      for (
+        let t = text.start;
+        t < text.start + ENTRANCE_SECONDS;
+        t += ANIMATION_STEP
+      )
+        cuts.add(round(Math.min(text.end, t)))
+      cuts.add(round(Math.min(text.end, text.start + ENTRANCE_SECONDS)))
+      if (text.animation === "fade")
+        for (let t = text.end - EXIT_SECONDS; t < text.end; t += ANIMATION_STEP)
+          cuts.add(round(Math.max(text.start, t)))
     }
+    if (text.style === "words") {
+      const step = 0.02
+      let word = spokenWord(text, text.start)
+      for (let t = text.start + step; t < text.end; t += step) {
+        const now = spokenWord(text, t)
+        if (now !== word) cuts.add(round(t))
+        word = now
+      }
+    }
+    const times = [...cuts]
+      .filter((t) => t >= text.start && t <= text.end)
+      .sort((a, b) => a - b)
+    const frames: CaptionFrame[] = []
+    for (let i = 0; i + 1 < times.length; i++)
+      frames.push({ text, at: times[i]!, start: times[i]!, end: times[i + 1]! })
     return frames.filter((frame) => frame.end > frame.start)
   })
 }
+
+/** Seconds between the drawn steps of a caption's entrance (20 per second). */
+export const ANIMATION_STEP = 0.05
 
 /** The files a render needs on the engine, by URL, each named once. */
 export function renderFiles(

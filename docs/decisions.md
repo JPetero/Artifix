@@ -3333,3 +3333,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/python/test_reverse.py` covers both plans and real renders of a brightening clip: reversed, it darkens; as a boomerang, it has twice the frames, peaks in the middle and keeps its sound.
   - `tests/reverse.test.mjs` runs that and `runReverse` against a stand-in ComfyUI (a 2 s boomerang from a 1 s clip).
 - **Status:** Built.
+
+### 13.124 Caption entrances
+
+- **Why:** `docs/specs/video-editor.md` Phase C (text animation): captions and titles that just appear look flat next to CapCut's animated text.
+- **What:**
+  - **Choices:** each caption can have an entrance: Pop (grows in from 60% with a small overshoot), Fade (fades in, and out over its last 0.2 s) or Rise (slides up 4% of the frame while fading in), over 0.3 s or half the caption if shorter.
+  - **Drawing:** `textMotion` (pure) gives opacity, size and rise at any moment. The compositor's `drawText` applies it, so the preview and the browser export match.
+  - **Full-quality render:** the browser already draws captions as images. `captionFrames` now cuts each caption at every 0.05 s step of its entrance (and of Fade's exit) as well as at each spoken word, so the engine's overlays animate exactly like the preview.
+  - **Editor and storage:** the caption editor has an "Entrance" choice, and the animation is stored on the caption (unset means none).
+- **Verified:**
+  - `tests/timeline.test.mjs` covers each curve's start, overshoot and end, the fade-out, short captions and parsing.
+  - `tests/film-render.test.mjs` covers the entrance drawn in six 0.05 s steps and then held, the four fade-out steps, and no extra frames without an animation.
+  - Pop and Rise were drawn in Chromium by the real `drawText` at 0.05, 0.15 and 0.3 s and checked by eye.
+- **Status:** Built.
