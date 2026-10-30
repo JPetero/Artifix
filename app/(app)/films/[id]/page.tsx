@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation"
 
 import { FilmEditor } from "@/components/films/film-editor"
 import { listOwnedCast } from "@/lib/cast/read"
-import { getOwnedFilm } from "@/lib/films/read"
+import { getOwnedFilm, listOwnedFilms } from "@/lib/films/read"
 import { getViewer, settleWithin } from "@/lib/site/server"
 
 type Params = Promise<{ id: string }>
@@ -18,10 +18,16 @@ export default async function FilmPage({ params }: { params: Params }) {
   const [{ id }, viewer] = await Promise.all([params, getViewer()])
   if (!viewer)
     redirect(`/login?callbackUrl=${encodeURIComponent(`/films/${id}`)}`)
-  const [film, cast] = await Promise.all([
+  const [film, cast, films] = await Promise.all([
     settleWithin(getOwnedFilm(id, viewer.id), 5_000, null, "film read"),
     settleWithin(listOwnedCast(viewer.id), 5_000, [], "cast list read"),
+    settleWithin(listOwnedFilms(viewer.id), 5_000, [], "film list read"),
   ])
   if (!film) notFound()
-  return <FilmEditor key={film.id} film={film} cast={cast} />
+  // Only an empty film offers templates; its own earlier films are some
+  // (decision 13.109).
+  const sources = film.clips.length
+    ? []
+    : films.filter((f) => f.id !== film.id && f.clips.length).slice(0, 20)
+  return <FilmEditor key={film.id} film={film} cast={cast} sources={sources} />
 }

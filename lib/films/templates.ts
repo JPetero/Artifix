@@ -417,3 +417,43 @@ export function filmFromScript(
     })),
   }
 }
+
+// your own films as templates (decision 13.109) -------------------------------
+
+/** The film fields copying another film sets (everything but the title). */
+export type CopiedFilm = Omit<FilmInput, "title">
+
+/**
+ * Another of the user's films as a starting point: its clips (scenes,
+ * motion, lengths, Cast slots, transitions, still motion, narration lines),
+ * captions, style, voice, music brief, grade, mix and platform, with new
+ * ids and every made file cleared (frames, videos, voices, music) so the
+ * new film is made fresh. Trims reset, since they belonged to the old
+ * videos.
+ */
+export function filmAsTemplate(
+  source: FilmInput,
+  makeId: () => string
+): CopiedFilm {
+  return {
+    aspect: source.aspect,
+    styleId: source.styleId,
+    voiceId: source.voiceId,
+    musicPrompt: source.musicPrompt,
+    musicUrl: null,
+    texts: source.texts.map((text) => ({ ...text, id: makeId() })),
+    audio: { ...source.audio },
+    grade: { ...source.grade },
+    platform: source.platform,
+    clips: source.clips.map((clip) => ({
+      ...clip,
+      id: makeId(),
+      productIds: [...clip.productIds],
+      frameUrl: null,
+      videoUrl: null,
+      narrationUrl: null,
+      trimStart: DEFAULT_CLIP_EDIT.trimStart,
+      trimEnd: DEFAULT_CLIP_EDIT.trimEnd,
+    })),
+  }
+}

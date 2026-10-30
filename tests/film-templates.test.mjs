@@ -90,3 +90,41 @@ test("script to film: scenes, reading lengths, narration (13.100)", () => {
   const check = films.validateFilm({ title: "x", aspect: "9:16", ...film })
   assert.equal(check.ok, true, check.error)
 })
+
+test("your own film as a template: same structure, new ids, no made files", () => {
+  const cast = makeId()
+  const product = makeId()
+  const source = {
+    title: "Launch", aspect: "9:16", styleId: "cinematic", voiceId: "abcdefgh12", musicPrompt: "Warm beat",
+    musicUrl: "https://m.example.com/m.mp3",
+    texts: [{ id: makeId(), text: "Hi", start: 0, end: 2, position: "top", style: "title" }],
+    audio: { musicVolume: 0.5, duck: false }, grade: { brightness: 1.1, contrast: 1, saturation: 1, warmth: 0.2 }, platform: "tiktok",
+    clips: [
+      { ...films.emptyClip(makeId()), scene: "She smiles", motion: "Push in", duration: 4, characterId: cast, productIds: [product],
+        frameUrl: "https://m.example.com/f.png", videoUrl: "https://m.example.com/v.mp4", narration: "Hello.", narrationUrl: "https://m.example.com/n.mp3",
+        trimStart: 1, trimEnd: 3, transition: "whip", still: "zoom-in" },
+    ],
+  }
+  const copy = tp.filmAsTemplate(source, makeId)
+  const [clip] = copy.clips
+  assert.notEqual(clip.id, source.clips[0].id)
+  assert.notEqual(copy.texts[0].id, source.texts[0].id)
+  assert.equal(clip.scene, "She smiles")
+  assert.equal(clip.characterId, cast)
+  assert.deepEqual(clip.productIds, [product])
+  assert.equal(clip.transition, "whip")
+  assert.equal(clip.still, "zoom-in")
+  assert.equal(clip.narration, "Hello.")
+  for (const key of ["frameUrl", "videoUrl", "narrationUrl"]) assert.equal(clip[key], null, key)
+  assert.equal(clip.trimStart, 0)
+  assert.equal(clip.trimEnd, null)
+  assert.equal(copy.musicUrl, null)
+  assert.equal(copy.platform, "tiktok")
+  assert.equal(copy.grade.warmth, 0.2)
+  assert.ok(!("title" in copy))
+  // The copy is a valid film, and the source is untouched.
+  assert.ok(films.validateFilm({ title: "New", ...copy }).ok)
+  copy.clips[0].productIds.push(makeId())
+  assert.equal(source.clips[0].productIds.length, 1)
+  assert.equal(source.clips[0].videoUrl, "https://m.example.com/v.mp4")
+})
