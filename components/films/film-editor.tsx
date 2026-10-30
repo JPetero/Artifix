@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState, useTransition } from "react"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -10,7 +10,9 @@ import {
   Film as FilmIcon,
   ImageIcon,
   Plus,
+  Redo2,
   Trash2,
+  Undo2,
 } from "lucide-react"
 
 import { PRIMARY } from "@/components/admin/admin-ui"
@@ -55,7 +57,6 @@ import {
   MAX_DURATION,
   MIN_DURATION,
   nextFlowStep,
-  playableClips,
   TITLE_MAX,
   type Film,
   type FilmClip,
@@ -67,7 +68,7 @@ import { runToLibraryItems } from "@/lib/studio/gallery-items"
 import type { RunRecord } from "@/lib/studio/history"
 
 import { FilmExport } from "./film-export"
-import { FilmPlayer } from "./film-player"
+import { TimelineEditor } from "./timeline-editor"
 
 const NONE = "none"
 
@@ -123,11 +124,47 @@ export function FilmEditor({
   const locations = cast.filter((member) => member.kind === "location")
   const products = cast.filter((member) => member.kind === "product")
 
+  // Undo and redo (decision 13.93): every edit keeps the film before it.
+  const [history, setHistory] = useState<{ past: Film[]; future: Film[] }>({
+    past: [],
+    future: [],
+  })
   const edit = (change: (current: Film) => Film) => {
+    setHistory((h) => ({ past: [...h.past.slice(-49), film], future: [] }))
     setFilm(change)
     setDirty(true)
     setStatus(null)
   }
+  const undo = () => {
+    const previous = history.past.at(-1)
+    if (!previous) return
+    setHistory((h) => ({
+      past: h.past.slice(0, -1),
+      future: [film, ...h.future],
+    }))
+    setFilm(previous)
+    setDirty(true)
+  }
+  const redo = () => {
+    const next = history.future[0]
+    if (!next) return
+    setHistory((h) => ({ past: [...h.past, film], future: h.future.slice(1) }))
+    setFilm(next)
+    setDirty(true)
+  }
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest("input, textarea, select, [contenteditable]")) return
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z")
+        return
+      event.preventDefault()
+      if (event.shiftKey) redo()
+      else undo()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
   const editClip = (id: string, change: (clip: FilmClip) => FilmClip) =>
     edit((current) => ({
       ...current,
@@ -304,8 +341,6 @@ export function FilmEditor({
     }
   }
 
-  const playable = playableClips(film)
-
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-12 md:px-8 md:pt-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -351,6 +386,24 @@ export function FilmEditor({
             {pending ? "Saving…" : dirty ? "Save film" : "Saved"}
           </button>
           <Button
+            variant="ghost"
+            size="sm"
+            onClick={undo}
+            disabled={!history.past.length}
+            aria-label="Undo (Ctrl+Z)"
+          >
+            <Undo2 aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={redo}
+            disabled={!history.future.length}
+            aria-label="Redo (Ctrl+Shift+Z)"
+          >
+            <Redo2 aria-hidden />
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             onClick={remove}
@@ -363,6 +416,7 @@ export function FilmEditor({
       </header>
 
       <EnginePanel engine={engine} />
+      <TimelineEditor film={film} edit={edit} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <section className="flex flex-col gap-3 rounded-2xl border border-white/8 bg-(--panel-bg) p-4">
@@ -732,24 +786,14 @@ export function FilmEditor({
         </div>
 
         <aside
-          aria-label="Film preview"
+          aria-label="Finish the film"
           className="flex flex-col gap-3 rounded-2xl border border-white/8 bg-(--panel-bg) p-4 lg:sticky lg:top-4"
         >
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Clapperboard aria-hidden className="size-4" />
-            Preview
+            Finish
           </h2>
-          <FilmPlayer
-            clips={playable}
-            aspect={film.aspect}
-            musicUrl={film.musicUrl}
-          />
-          <FilmExport
-            clips={playable}
-            aspect={film.aspect}
-            musicUrl={film.musicUrl}
-            title={film.title}
-          />
+          <FilmExport film={film} />
           <div className="flex flex-col gap-2 border-t border-white/8 pt-3">
             <span className="text-sm font-semibold">Make the whole film</span>
             <p className="text-xs text-muted-foreground">

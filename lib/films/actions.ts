@@ -13,6 +13,7 @@ import {
   validateTitle,
   type Film,
 } from "./model"
+import { DEFAULT_AUDIO_MIX } from "./timeline"
 import { isOwnedMedia, toFilm } from "./read"
 
 /**
@@ -68,6 +69,8 @@ export async function createFilm(
       voiceId: null,
       musicPrompt: "",
       musicUrl: null,
+      texts: [],
+      audio: { ...DEFAULT_AUDIO_MIX },
       clips: [],
       createdAt: now,
       updatedAt: now,
@@ -182,6 +185,8 @@ export async function updateFilm(
           voiceId: film.voiceId,
           musicPrompt: film.musicPrompt,
           musicUrl: film.musicUrl,
+          texts: film.texts,
+          audio: film.audio,
           clips,
           updatedAt: new Date(),
         },

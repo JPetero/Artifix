@@ -11,6 +11,17 @@ import { getStyle, withStyle, type StylePack } from "@/lib/cast/styles"
 import { makePlane, type StudioAsset } from "@/lib/studios/plane"
 
 import {
+  DEFAULT_AUDIO_MIX,
+  DEFAULT_CLIP_EDIT,
+  parseAudioMix,
+  parseClipEdit,
+  parseTexts,
+  type AudioMix,
+  type ClipEdit,
+  type TextOverlay,
+} from "./timeline"
+
+import {
   CLIP_PROMPT_MAX,
   FILM_ASPECTS,
   MAX_CLIP_PRODUCTS,
@@ -48,7 +59,7 @@ export {
   type FilmAspect,
 } from "./limits"
 
-export type FilmClip = {
+export type FilmClip = ClipEdit & {
   id: string
   /** What happens in the clip (the frame's scene and the motion). */
   scene: string
@@ -78,6 +89,9 @@ export type FilmInput = {
   /** What the film's music sounds like, and the made track. */
   musicPrompt: string
   musicUrl: string | null
+  /** The text track and the audio mix (decision 13.93). */
+  texts: TextOverlay[]
+  audio: AudioMix
   clips: FilmClip[]
 }
 
@@ -136,6 +150,7 @@ export function emptyClip(id: string, previous?: FilmClip): FilmClip {
     videoUrl: null,
     narration: "",
     narrationUrl: null,
+    ...DEFAULT_CLIP_EDIT,
   }
 }
 
@@ -203,6 +218,7 @@ export function validateFilm(data: unknown): Check<FilmInput> {
       videoUrl: urlOrNull(raw.videoUrl),
       narration,
       narrationUrl: urlOrNull(raw.narrationUrl),
+      ...parseClipEdit(raw),
     })
   }
   const musicPrompt =
@@ -212,6 +228,8 @@ export function validateFilm(data: unknown): Check<FilmInput> {
       ok: false,
       error: `Keep the music brief under ${MUSIC_PROMPT_MAX} characters.`,
     }
+  const texts = parseTexts(data.texts)
+  if (!texts.ok) return texts
   return {
     ok: true,
     value: {
@@ -224,6 +242,10 @@ export function validateFilm(data: unknown): Check<FilmInput> {
       voiceId: voiceId(data.voiceId),
       musicPrompt,
       musicUrl: urlOrNull(data.musicUrl),
+      texts: texts.value,
+      audio: isRecord(data.audio)
+        ? parseAudioMix(data.audio)
+        : { ...DEFAULT_AUDIO_MIX },
       clips,
     },
   }

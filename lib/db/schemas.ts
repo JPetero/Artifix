@@ -30,6 +30,13 @@ import {
   NARRATION_MAX,
   TITLE_MAX as FILM_TITLE_MAX,
 } from "../films/limits"
+import {
+  MAX_TEXTS,
+  TEXT_MAX,
+  TEXT_POSITIONS,
+  TEXT_STYLES,
+  TRANSITIONS,
+} from "../films/timeline"
 
 /**
  * Document shapes for every collection in build brief §6. Validate with these
@@ -1206,9 +1213,30 @@ export const filmSchema = z.object({
         // Narration (decision 13.80); absent on clips made before it.
         narration: z.string().max(NARRATION_MAX).optional(),
         narrationUrl: mediaUrlSchema.nullable().optional(),
+        // The clip's cut (decision 13.93); absent on clips made before it.
+        trimStart: z.number().min(0).optional(),
+        trimEnd: z.number().min(0).nullable().optional(),
+        transition: z.enum(TRANSITIONS).optional(),
       })
     )
     .max(MAX_CLIPS),
+  /** The text track and the audio mix (decision 13.93). */
+  texts: z
+    .array(
+      z.object({
+        id: uuidV4,
+        text: z.string().min(1).max(TEXT_MAX),
+        start: z.number().min(0),
+        end: z.number().min(0),
+        position: z.enum(TEXT_POSITIONS),
+        style: z.enum(TEXT_STYLES),
+      })
+    )
+    .max(MAX_TEXTS)
+    .optional(),
+  audio: z
+    .object({ musicVolume: z.number().min(0).max(1), duck: z.boolean() })
+    .optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
 })
