@@ -3445,3 +3445,19 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - The row shows once the film has captions.
 - **Verified:** `tests/smart-edit.test.mjs` (titles untouched, the preset's fields applied and the others cleared, positions kept, unique ids, every preset a valid caption after parsing).
 - **Status:** Built.
+
+### 13.132 Review fixes: preview refresh, and overlays as one image sequence
+
+- **Why:** a review of the recent editor and engine work found two bugs a real user would hit.
+  1. The preview's rebuild key left out each clip's duration, speed and sound level, so changing a clip's speed (13.119), sound (13.122) or a still's length (13.125) did not refresh the preview.
+  2. The full-quality render gave FFmpeg one input per caption image. Word-by-word captions (one image per word) and entrances (seven steps each) make hundreds. That breaks Windows' 32,767-character command line, and the node also refused more than 200 overlays.
+- **What:**
+  1. The rebuild key includes duration, speed and volume.
+  2. The browser cuts the film into stretches where what shows stays the same (`overlaySegments`), draws everything on screen in each stretch (logo and captions together) into one image, and uploads each distinct image once.
+     - The node writes those stretches as an FFmpeg concat list, with a transparent frame of the film's size in the gaps, and reads it as one input, so the command stays short however many captions there are.
+     - Overlays that overlap (from an older page) still take the old path.
+     - The node accepts up to 5,000 stretches.
+- **Verified:**
+  - `tests/python/test_film_render.py` covers the concat list (gaps, quoting, the repeated last file) and overlap detection. A real render of 300 stretches between 1 s and 2 s shows white only there, with a command under 4,000 characters.
+  - `tests/film-render.test.mjs` covers the segments (what shows at once, gaps with a logo, never overlapping); its end-to-end export now goes through the sequence.
+- **Status:** Fixed.

@@ -480,7 +480,8 @@ export async function runFilmRender(
       "Full-quality export needs the Artifix nodes from the latest installer. Update the engine, then try again."
     )
   const jobId = crypto.randomUUID().slice(0, 8)
-  const total = input.urls.length + input.captions.length
+  const total =
+    input.urls.length + new Set(input.captions.map((c) => c.blob)).size
   let done = 0
   const send = async (blob: Blob, file: string) => {
     onProgress?.({ step: "sending", done, total })
@@ -507,13 +508,17 @@ export async function runFilmRender(
       await send(blob, `film-${jobId}-${i}.${extensionOf(url, blob.type)}`)
     )
   }
+  // Each distinct overlay image goes up once (13.132).
+  const sent = new Map<Blob, string>()
   const captions: { file: string; start: number; end: number }[] = []
-  for (const [i, caption] of input.captions.entries())
-    captions.push({
-      file: await send(caption.blob, `film-${jobId}-c${i}.png`),
-      start: caption.start,
-      end: caption.end,
-    })
+  for (const caption of input.captions) {
+    let file = sent.get(caption.blob)
+    if (!file) {
+      file = await send(caption.blob, `film-${jobId}-c${sent.size}.png`)
+      sent.set(caption.blob, file)
+    }
+    captions.push({ file, start: caption.start, end: caption.end })
+  }
   const spec = input.build((url) => names.get(url)!, captions)
   onProgress?.({ step: "rendering" })
   const [file] = await submitAndWait(

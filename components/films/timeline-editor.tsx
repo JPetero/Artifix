@@ -129,6 +129,10 @@ function renderKey(film: Film): string {
       c.trimStart,
       c.trimEnd,
       c.transition,
+      // A still's length, clip speed and clip sound change the preview too.
+      c.duration,
+      c.speed,
+      c.volume,
     ]),
   ])
 }
