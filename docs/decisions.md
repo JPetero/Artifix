@@ -3362,3 +3362,16 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/python/test_film_render.py` checks the render keeps a held still at zoom 1.
   - `grabFrame` was run in Chromium on a two-clip film: at 4 s it returned the second clip's picture at 704×1280 as a PNG.
 - **Status:** Built.
+
+### 13.126 Timeline keyboard shortcuts
+
+- **Why:** editing by mouse alone is slow; every desktop editor (CapCut included) has play, split and nudge keys.
+- **What:**
+  - **Keys:** with the timeline open:
+    - Space or K plays and pauses; S splits at the playhead; F freezes the frame (13.125); C adds a caption.
+    - Delete or Backspace removes the selected clip or caption.
+    - ← and → move the playhead one frame, with Shift one second; Home and End go to the start and end; ? shows the list.
+  - **Map:** `lib/films/shortcuts.ts` (pure) maps a key press to its action and keeps seeks inside the film. One table drives both the keys and the "Shortcuts" list, which the toolbar's Shortcuts button or ? opens.
+  - **Left alone:** keys typed into a field or on a focused button, and Ctrl/Cmd/Alt combinations. Undo and redo stay with the film editor.
+- **Verified:** `tests/shortcuts.test.mjs` (every key, fields and modifier combinations ignored, seeks clamped at both ends, the list covering every action once).
+- **Status:** Built.
