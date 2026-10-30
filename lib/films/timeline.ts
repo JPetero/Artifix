@@ -7,7 +7,14 @@
  * code and tests.
  */
 
-export const TRANSITIONS = ["black", "fade", "cut"] as const
+export const TRANSITIONS = [
+  "black",
+  "fade",
+  "cut",
+  "slide",
+  "zoom",
+  "whip",
+] as const
 export type Transition = (typeof TRANSITIONS)[number]
 
 /**
@@ -32,6 +39,16 @@ export const TEXT_MAX = 200
 export const MAX_TEXTS = 100
 /** A crossfade between two clips, in seconds. */
 export const FADE_SECONDS = 0.5
+/**
+ * How long each overlapping transition takes (decision 13.102): both clips
+ * play together for this long, capped at half of the shorter clip.
+ */
+export const OVERLAP_SECONDS: Partial<Record<Transition, number>> = {
+  fade: FADE_SECONDS,
+  slide: 0.5,
+  zoom: 0.5,
+  whip: 0.3,
+}
 /**
  * A dip to black at a clip edge, in seconds (at most a quarter of the
  * clip): decision 13.85's soft edges, kept as the default transition.
@@ -106,10 +123,7 @@ export function parseClipEdit(raw: Record<string, unknown>): ClipEdit {
   return {
     trimStart,
     trimEnd: end !== null && end >= trimStart + MIN_CLIP_SECONDS ? end : null,
-    transition:
-      raw.transition === "fade" || raw.transition === "cut"
-        ? raw.transition
-        : "black",
+    transition: isTransition(raw.transition) ? raw.transition : "black",
     still: (STILL_MOTIONS as readonly unknown[]).includes(raw.still)
       ? (raw.still as StillMotion)
       : null,
@@ -229,8 +243,13 @@ export type Placed = {
   /** Seconds into the clip's video at its start and end. */
   sourceStart: number
   sourceEnd: number
-  /** Crossfade into the next clip, seconds (0 unless "fade"). */
+  /** Overlap with the next clip, seconds (0 for a dip or a cut). */
   fadeOut: number
+  /** How this clip leaves (into the next) and arrives (from the previous). */
+  outTransition: Transition
+  inTransition: Transition
+  /** Overlap with the previous clip, seconds (its fadeOut). */
+  fadeIn: number
   /** Dip from and to black at this clip's edges, seconds (0 when none). */
   dipIn: number
   dipOut: number
@@ -259,10 +278,9 @@ export function layoutTimeline(
     const playing = clipSeconds(clip, lengths[clip.id])
     const next = clips[index + 1]
     const nextSeconds = next ? clipSeconds(next, lengths[next.id]) : 0
+    const overlap = OVERLAP_SECONDS[clip.transition]
     const fadeOut =
-      clip.transition === "fade" && next
-        ? Math.min(FADE_SECONDS, playing / 2, nextSeconds / 2)
-        : 0
+      overlap && next ? Math.min(overlap, playing / 2, nextSeconds / 2) : 0
     const sourceStart = Math.min(clip.trimStart, lengths[clip.id] ?? Infinity)
     const previous = index > 0 ? clips[index - 1] : undefined
     const dip = (seconds: number) => Math.min(DIP_SECONDS, seconds / 4)
@@ -282,6 +300,9 @@ export function layoutTimeline(
       sourceStart,
       sourceEnd: round(sourceStart + playing),
       fadeOut: round(fadeOut),
+      outTransition: clip.transition,
+      inTransition: previous?.transition ?? "cut",
+      fadeIn: placed.at(-1)?.fadeOut ?? 0,
       dipIn: round(dipIn),
       dipOut: round(dipOut),
     })
@@ -295,30 +316,105 @@ function round(value: number): number {
   return Math.round(value * 1000) / 1000
 }
 
+/** Where a clip is drawn: offset (in canvas widths), zoom and blur (in px at 1080). */
+export type FrameMotion = { x: number; scale: number; blur: number }
+
+const STILL: FrameMotion = { x: 0, scale: 1, blur: 0 }
+
 /**
- * What shows at film time `t`: the clip, how far into its video, and its
- * opacity (below 1 while it fades out; the next clip then draws beneath).
+ * A clip's motion and opacity through its transitions; `out` and `into`
+ * run 0→1 across the overlap with the next and the previous clip.
+ */
+function transitionMotion(
+  outKind: Transition,
+  out: number,
+  inKind: Transition,
+  into: number
+): FrameMotion & { opacity: number } {
+  const ease = (p: number) => p * p * (3 - 2 * p)
+  let x = 0
+  let scale = 1
+  let blur = 0
+  let opacity = 1
+  if (out > 0) {
+    const p = ease(out)
+    if (outKind === "fade") opacity = 1 - out
+    else if (outKind === "slide") x = -p
+    else if (outKind === "zoom") {
+      scale = 1 + 0.6 * p
+      opacity = 1 - p
+    } else if (outKind === "whip") {
+      x = -p
+      blur = 40 * Math.sin(Math.PI * out)
+    }
+  }
+  if (into < 1) {
+    const p = ease(into)
+    if (inKind === "slide") x = 1 - p
+    else if (inKind === "zoom") scale = 0.85 + 0.15 * p
+    else if (inKind === "whip") {
+      x = 1 - p
+      blur = 40 * Math.sin(Math.PI * into)
+    }
+  }
+  return { x, scale, blur, opacity }
+}
+
+/**
+ * What shows at film time `t`: the clip, how far into its video, its
+ * opacity (below 1 while it fades out; the next clip then draws beneath)
+ * and its motion through a slide, zoom or whip.
  */
 export function framesAt(
   placed: readonly Placed[],
   t: number
-): { clip: Placed; sourceTime: number; opacity: number }[] {
-  const out: { clip: Placed; sourceTime: number; opacity: number }[] = []
+): {
+  clip: Placed
+  sourceTime: number
+  opacity: number
+  motion: FrameMotion
+}[] {
+  const out: {
+    clip: Placed
+    sourceTime: number
+    opacity: number
+    motion: FrameMotion
+  }[] = []
   for (const clip of placed) {
     if (t < clip.start || t >= clip.end) continue
     const fadeFrom = clip.end - clip.fadeOut
-    const cross =
-      clip.fadeOut > 0 && t > fadeFrom ? (clip.end - t) / clip.fadeOut : 1
+    const leaving =
+      clip.fadeOut > 0 && t > fadeFrom ? (t - fadeFrom) / clip.fadeOut : 0
+    const arriving = clip.fadeIn > 0 ? (t - clip.start) / clip.fadeIn : 1
+    const { opacity: moved, ...motion } = transitionMotion(
+      clip.outTransition,
+      Math.min(1, leaving),
+      clip.inTransition,
+      Math.min(1, arriving)
+    )
     const dipIn = clip.dipIn > 0 ? (t - clip.start) / clip.dipIn : 1
     const dipOut = clip.dipOut > 0 ? (clip.end - t) / clip.dipOut : 1
-    const opacity = Math.min(cross, dipIn, dipOut)
+    const opacity = Math.min(moved, dipIn, dipOut)
+    const still = motion.x === 0 && motion.scale === 1 && motion.blur === 0
     out.push({
       clip,
       sourceTime: round(clip.sourceStart + (t - clip.start)),
       opacity: Math.max(0, Math.min(1, opacity)),
+      motion: still
+        ? STILL
+        : {
+            x: round(motion.x),
+            scale: round(motion.scale),
+            blur: round(motion.blur),
+          },
     })
   }
   return out
+}
+
+/** A known transition name. */
+export function isTransition(value: unknown): value is Transition {
+  return (TRANSITIONS as readonly unknown[]).includes(value)
 }
 
 /** The captions on screen at film time `t`. */
