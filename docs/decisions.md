@@ -3072,7 +3072,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Verified:** `tests/timeline.test.mjs` (zones, labels, 9:16-only validation).
 - **Status:** Built.
 
-### 13.99 Script to film
+### 13.99 Best video: 480p Wan 14B, Real-ESRGAN instead of SeedVR2, NAG (2026-10-30)
+  - SimpliGen's raincoat sample (its embedded workflow: Wan 2.2 14B T2V + Lightning, 4 steps at CFG 1, 832×480, 16 fps, no upscale, 35 min) ignored the negative prompt (CFG 1 drops it) and much of the prompt (smiling, no dutch angle, little rain).
+  - Best video now renders Wan 14B at 480p (832×480 / 480×832 / 624×624) and upscales every frame to 1080p with Real-ESRGAN (`ArtifixUpscaleFrames`), as SimpliGen's enhance does; SeedVR2 painted halos on video and stays only as the fallback without our node.
+  - Each Lightning expert runs through ComfyUI's core `NAGuidance` (scale 11, alpha 0.25, tau 2.5) so the negative prompt counts at CFG 1.
+- **Status:** Same request on our engine: best still 5 min + video 23 min (1920×1108, 32 fps) vs SimpliGen's 35 min at 480p/16 fps; dutch angle, sad expression and passing cars followed. 720p 14B took 3½ h on the RTX 4060 / 16 GB RAM. Open: 5–10 min long videos in 1–3 h need a faster clip model; timing next.
+
+### 13.100 Script to film
 
 - **Why:** suggestion 4 of `docs/specs/video-editor.md`: a creator's script should become a film without retyping it clip by clip.
 - **What:** on an empty film, beside the templates, "Or from a script". `scriptScenes` splits a script at blank lines (one paragraph becomes groups of two sentences); `filmFromScript` makes one clip per scene (up to the film's 40): its narration is the scene's text, its picture description is the same text with the chosen character named, its length is the reading time at 2.5 words/s (3–15 s), the picked character, place and product fill its Cast slots, and each clip continues from the one before. The user then voices the lines and presses "Captions from narration" (13.94) and "Make the whole film" (13.80).

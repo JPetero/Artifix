@@ -344,7 +344,7 @@ export function applyTemplate(
   }
 }
 
-// script to film (decision 13.99) ---------------------------------------------
+// script to film (decision 13.100) ---------------------------------------------
 
 /** Reading pace for narration, words per second (an unhurried voice). */
 export const WORDS_PER_SECOND = 2.5

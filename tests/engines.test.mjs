@@ -72,8 +72,20 @@ test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
   assert.equal(best.workflow, "wan22-14b-i2v-lightning", "best animates with Wan 14B Lightning (13.92)")
   assert.equal(best.frames, 81, "capped at 14B's 81 frames")
   assert.equal(best.fps, 16)
-  assert.deepEqual([best.width, best.height], [1280, 720])
+  assert.deepEqual([best.width, best.height], [832, 480], "480p, upscaled after (13.99)")
   assert.equal(local.localJobFor(move, { surface: "video", aspect: "9:16", quality: "fast" }).frames % 4, 1)
+
+  // 13.99: Real-ESRGAN instead of SeedVR2, and NAG so the negative counts.
+  const nodes = (wfl, type) => Object.entries(wfl).filter(([, n]) => n.class_type === type)
+  const finished = local.localWorkflow({ ...best, imageUrl: null }, "a.png", 1, "j", { hd: true, upscale1080: true, nag: true })
+  assert.equal(nodes(finished, "ArtifixUpscaleFrames").length, 1)
+  assert.equal(nodes(finished, "SeedVR2Preprocess").length, 0, "ESRGAN wins over SeedVR2")
+  const nag = nodes(finished, "NAGuidance")
+  assert.equal(nag.length, 2, "one per expert")
+  for (const [id] of nag) assert.ok(Object.values(finished).some((n) => n.class_type === "ModelSamplingSD3" && n.inputs.model[0] === id))
+  const fallback = local.localWorkflow({ ...best, imageUrl: null }, "a.png", 1, "j", { hd: true })
+  assert.equal(nodes(fallback, "SeedVR2Preprocess").length, 1, "SeedVR2 without our node")
+  assert.equal(nodes(fallback, "NAGuidance").length, 0)
 })
 
 test("Your PC refuses prompts that suggest minors", () => {

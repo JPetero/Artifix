@@ -11,6 +11,8 @@ import {
   FACE_FIX_NODES,
   HAND_DETECTOR,
   HAND_FIX_NODES,
+  NAG_NODE,
+  UPSCALE_1080_NODES,
   hdReady,
   smoothInputs,
   type ApiWorkflow,
@@ -133,7 +135,13 @@ async function finishingPasses(
           info.UltralyticsDetectorProvider?.input?.required?.model_name ?? []
         ).includes(HAND_DETECTOR),
     }
-  return { hd: hdReady(info), smooth: smoothInputs(info) ?? undefined }
+  return {
+    hd: hdReady(info),
+    // Real-ESRGAN with our own node when installed (13.99), else SeedVR2.
+    upscale1080: UPSCALE_1080_NODES.every((node) => info[node]),
+    nag: Boolean(info[NAG_NODE]),
+    smooth: smoothInputs(info) ?? undefined,
+  }
 }
 
 export type LocalProgress = "uploading" | "queued" | "running" | "downloading"

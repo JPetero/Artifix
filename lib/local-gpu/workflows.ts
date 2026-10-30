@@ -90,6 +90,11 @@ export type WorkflowParams = {
   faceFix?: boolean
   /** Hand repair with the Impact Pack's detailer (13.92). Images only. */
   handFix?: boolean
+  /**
+   * Normalized Attention Guidance (decision 13.99) on Lightning video: at
+   * CFG 1 the negative prompt is otherwise ignored.
+   */
+  nag?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -759,6 +764,7 @@ export function resolveParams(
   params.detail = !video && merged.detail === true
   params.faceFix = !video && merged.faceFix === true
   params.handFix = !video && merged.handFix === true
+  params.nag = video && merged.nag === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -900,7 +906,7 @@ export function buildWorkflow(
   if (params.faceFix) out = applyFaceFix(out, params)
   if (params.handFix) out = applyHandFix(out, params)
   if (params.detail) out = applyDetail(out, params)
-  if (spec.lightning) out = applyLightning(out, spec.lightning)
+  if (spec.lightning) out = applyLightning(out, spec.lightning, params.nag)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
   if (params.hd)
     out = applyHd(
@@ -1266,7 +1272,8 @@ export function loraMismatch(
  */
 export function applyLightning(
   workflow: ApiWorkflow,
-  loras: { high: string; low: string } = LIGHTNING_LORAS
+  loras: { high: string; low: string } = LIGHTNING_LORAS,
+  nag = false
 ): ApiWorkflow {
   const out: ApiWorkflow = structuredClone(workflow)
   // 104 / 103 are the high- and low-noise ModelSamplingSD3 nodes; anything
@@ -1282,11 +1289,21 @@ export function applyLightning(
       },
     }
     out[sampling]!.inputs.model = [id, 0]
+    if (!nag) return
+    // NAG (13.99): the Wan settings from the NAG authors' examples.
+    out[`${id}_nag`] = {
+      class_type: NAG_NODE,
+      inputs: { model: [id, 0], nag_scale: 11, nag_alpha: 0.25, nag_tau: 2.5 },
+    }
+    out[sampling]!.inputs.model = [`${id}_nag`, 0]
   }
   wire("104", loras.high, "lightning_high")
   wire("103", loras.low, "lightning_low")
   return out
 }
+
+/** ComfyUI's core Normalized Attention Guidance node (decision 13.99). */
+export const NAG_NODE = "NAGuidance"
 
 /** Our own node (comfyui/artifix_nodes, decision 13.52) for 1080p video. */
 export const UPSCALE_1080_NODES = ["ArtifixUpscaleFrames", "UpscaleModelLoader"]
