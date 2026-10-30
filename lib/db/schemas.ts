@@ -37,6 +37,7 @@ import {
   TEXT_POSITIONS,
   TEXT_STYLES,
   TEXT_ANIMATIONS,
+  LOGO_CORNERS,
   TRANSITIONS,
 } from "../films/timeline"
 import { PLATFORMS } from "../clipper/captions"
@@ -1199,6 +1200,16 @@ export const filmSchema = z.object({
   voiceId: z.string().max(40).nullable().optional(),
   musicPrompt: z.string().max(MUSIC_PROMPT_MAX).optional(),
   musicUrl: mediaUrlSchema.nullable().optional(),
+  /** A brand logo on every frame (decision 13.129). */
+  logo: z
+    .object({
+      url: mediaUrlSchema,
+      corner: z.enum(LOGO_CORNERS),
+      size: z.number().min(0.08).max(0.3),
+      opacity: z.number().min(0.2).max(1),
+    })
+    .nullable()
+    .optional(),
   clips: z
     .array(
       z.object({

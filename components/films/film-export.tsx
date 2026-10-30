@@ -24,7 +24,10 @@ import { safeZone } from "@/lib/films/platforms"
 import { captionFrames, renderFiles, renderSpec } from "@/lib/films/render-spec"
 import { uploadAsset } from "@/lib/studio/uploads"
 
-import { Compositor, drawText } from "./compositor"
+import { Compositor, drawLogo, drawText, loadImage } from "./compositor"
+
+/** Longer than any film; renderSpec clips overlays to the film. */
+const MAX_FILM_SECONDS = 24 * 60 * 60
 
 type Done = { url: string; name: string; file: File }
 
@@ -80,6 +83,7 @@ export function FilmExport({
       musicUrl: film.musicUrl,
       grade: film.grade,
       platform: film.platform,
+      logo: film.logo ?? null,
       speakers: false,
       ...exportSize(film.aspect, browserQuality),
     })
@@ -169,6 +173,7 @@ export function FilmExport({
       musicUrl: film.musicUrl,
       grade: film.grade,
       platform: film.platform,
+      logo: film.logo ?? null,
       speakers: false,
       ...size,
     })
@@ -185,6 +190,18 @@ export function FilmExport({
       if (!ctx) throw new Error("This browser cannot draw the captions.")
       const zone = safeZone(film.platform ?? null)
       const captions: { blob: Blob; start: number; end: number }[] = []
+      // The logo (13.129): one full-frame image held for the whole film.
+      if (film.logo) {
+        const image = await loadImage(film.logo.url).catch(() => null)
+        if (image) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+          drawLogo(ctx, image, film.logo, zone)
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, "image/png")
+          )
+          if (blob) captions.push({ blob, start: 0, end: MAX_FILM_SECONDS })
+        }
+      }
       for (const frame of captionFrames(film.texts)) {
         ctx.clearRect(0, 0, canvas.width, canvas.height)
         drawText(ctx, frame.text, zone, frame.at)

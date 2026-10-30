@@ -26,6 +26,7 @@ export function toFilm(doc: FilmDocument): Film {
     audio: doc.audio ?? { ...DEFAULT_AUDIO_MIX },
     grade: doc.grade ?? { ...DEFAULT_GRADE },
     platform: doc.platform ?? null,
+    logo: doc.logo ?? null,
     clips: doc.clips.map((clip) => ({
       ...clip,
       productIds: [...clip.productIds],

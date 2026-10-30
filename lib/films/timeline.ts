@@ -753,3 +753,76 @@ export function dragTrim(
     trimEnd: next >= videoLength - 0.01 ? null : round(next),
   }
 }
+
+// brand logo (decision 13.129) ------------------------------------------------
+
+export const LOGO_CORNERS = [
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+] as const
+export type LogoCorner = (typeof LOGO_CORNERS)[number]
+
+/** A logo on every frame: the user's image, a corner, width and opacity. */
+export type Logo = {
+  url: string
+  corner: LogoCorner
+  /** Width as a share of the frame's short side, 0.08–0.3. */
+  size: number
+  /** 0.2–1. */
+  opacity: number
+}
+
+export const DEFAULT_LOGO: Omit<Logo, "url"> = {
+  corner: "top-right",
+  size: 0.16,
+  opacity: 0.9,
+}
+
+/** A logo from the editor, or null; values clamped and rounded. */
+export function parseLogo(value: unknown): Logo | null {
+  if (!isRecord(value) || typeof value.url !== "string" || !value.url)
+    return null
+  const clamp = (v: unknown, min: number, max: number, fallback: number) =>
+    typeof v === "number" && Number.isFinite(v)
+      ? Math.round(Math.min(max, Math.max(min, v)) * 100) / 100
+      : fallback
+  return {
+    url: value.url,
+    corner: (LOGO_CORNERS as readonly unknown[]).includes(value.corner)
+      ? (value.corner as LogoCorner)
+      : DEFAULT_LOGO.corner,
+    size: clamp(value.size, 0.08, 0.3, DEFAULT_LOGO.size),
+    opacity: clamp(value.opacity, 0.2, 1, DEFAULT_LOGO.opacity),
+  }
+}
+
+/**
+ * Where the logo goes on a frame: its width from the short side, its
+ * height from the image's shape, a 3% margin, and inside the platform's
+ * safe area (`zone` shares of the frame kept clear at the top, right and
+ * bottom).
+ */
+export function logoRect(
+  frame: { width: number; height: number },
+  image: { width: number; height: number },
+  logo: Pick<Logo, "corner" | "size">,
+  zone: { top: number; right: number; bottom: number } = {
+    top: 0,
+    right: 0,
+    bottom: 0,
+  }
+): { x: number; y: number; width: number; height: number } {
+  const short = Math.min(frame.width, frame.height)
+  const width = Math.round(short * logo.size)
+  const height = Math.round(width * (image.height / Math.max(1, image.width)))
+  const margin = Math.round(short * 0.03)
+  const left = margin
+  const right = frame.width * (1 - zone.right) - margin - width
+  const top = Math.max(margin, frame.height * zone.top)
+  const bottom = frame.height * (1 - zone.bottom) - margin - height
+  const x = logo.corner.endsWith("left") ? left : right
+  const y = logo.corner.startsWith("top") ? top : bottom
+  return { x: Math.round(x), y: Math.round(y), width, height }
+}

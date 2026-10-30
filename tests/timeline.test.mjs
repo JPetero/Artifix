@@ -297,3 +297,28 @@ test("freeze frames hold still (13.125)", () => {
   assert.ok(tl.isPlayable(hold) && tl.isStill(hold))
   assert.equal(tl.clipSeconds(hold), 2)
 })
+
+test("logo: parsed and clamped, placed in its corner inside the safe area (13.129)", () => {
+  assert.equal(tl.parseLogo(null), null)
+  assert.equal(tl.parseLogo({ url: "" }), null)
+  assert.deepEqual(tl.parseLogo({ url: "https://m.example.com/l.png" }), { url: "https://m.example.com/l.png", corner: "top-right", size: 0.16, opacity: 0.9 })
+  assert.deepEqual(tl.parseLogo({ url: "u", corner: "middle", size: 2, opacity: 0 }), { url: "u", corner: "top-right", size: 0.3, opacity: 0.2 })
+  const frame = { width: 1080, height: 1920 }
+  const image = { width: 400, height: 200 }
+  // 16% of 1080 = 173 wide, half as tall; 32 px margin.
+  assert.deepEqual(tl.logoRect(frame, image, { corner: "top-left", size: 0.16 }), { x: 32, y: 32, width: 173, height: 87 })
+  assert.deepEqual(tl.logoRect(frame, image, { corner: "bottom-right", size: 0.16 }), { x: 1080 - 32 - 173, y: 1920 - 32 - 87, width: 173, height: 87 })
+  // TikTok: clear of the right-hand buttons and the bottom UI.
+  const zone = { top: 0.1, right: 0.15, bottom: 0.2 }
+  const r = tl.logoRect(frame, image, { corner: "bottom-right", size: 0.16 }, zone)
+  assert.ok(r.x + r.width <= 1080 * 0.85 && r.y + r.height <= 1920 * 0.8)
+  assert.ok(tl.logoRect(frame, image, { corner: "top-left", size: 0.16 }, zone).y >= 192)
+})
+
+test("a film keeps its logo through validation", () => {
+  const film = { title: "T", aspect: "9:16", clips: [], logo: { url: "https://m.example.com/l.png", corner: "bottom-left", size: 0.2, opacity: 0.5 } }
+  const checked = films.validateFilm(film)
+  assert.ok(checked.ok)
+  assert.equal(checked.value.logo.corner, "bottom-left")
+  assert.equal(films.validateFilm({ ...film, logo: null }).value.logo, null)
+})
