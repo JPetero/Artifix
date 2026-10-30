@@ -22,6 +22,11 @@ import type { RenderSpec } from "@/lib/films/render-spec"
 
 import { clipFinishWorkflow, type ClipFinish } from "./clip-finish"
 import { explainEngineFailure } from "./diagnose"
+import {
+  engineFeatures,
+  parseCapabilities,
+  type EngineFeature,
+} from "./features"
 import { localWorkflow, picksBest, type LocalJob } from "./local-plan"
 import { bestIndex, imageScore } from "./pick-best"
 
@@ -41,6 +46,8 @@ export type EngineStatus =
       vramGb: number | null
       ramGb: number | null
       version: string | null
+      /** What this engine can run (13.116); empty when unknown. */
+      features: EngineFeature[]
     }
   | { ok: false; error: string }
 
@@ -78,6 +85,13 @@ export async function checkEngine(base: string): Promise<EngineStatus> {
   try {
     const stats = await json<SystemStats>(base, "/system_stats")
     const device = stats.devices?.[0]
+    // The feature list never fails the connection test (13.116).
+    const [info, caps] = await Promise.all([
+      json<Parameters<typeof engineFeatures>[0]>(base, "/object_info").catch(
+        () => null
+      ),
+      json<unknown>(base, "/artifix/capabilities").catch(() => null),
+    ])
     return {
       ok: true,
       device: device?.name ?? "Unknown device",
@@ -88,6 +102,7 @@ export async function checkEngine(base: string): Promise<EngineStatus> {
         ? Math.round((stats.system.ram_total / 1024 ** 3) * 10) / 10
         : null,
       version: stats.system?.comfyui_version ?? null,
+      features: info ? engineFeatures(info, parseCapabilities(caps)) : [],
     }
   } catch (caught) {
     return {

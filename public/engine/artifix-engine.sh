@@ -47,7 +47,7 @@ fi
 # Artifix site may call this engine from a browser (13.83), 1080p upscale,
 # face repair, the full-quality film render (FFmpeg through imageio-ffmpeg)
 # and background removal (BiRefNet on onnxruntime, 13.111).
-NODES="__init__.py face_fix.py film_render.py lora_info.py origin_guard.py remove_background.py"
+NODES="__init__.py capabilities.py face_fix.py film_render.py lora_info.py origin_guard.py remove_background.py"
 mkdir -p custom_nodes/artifix_nodes
 for file in $NODES; do
   curl -fsSL "$ORIGIN/engine/nodes/$file" -o "custom_nodes/artifix_nodes/$file"

@@ -129,6 +129,10 @@ try:  # The route needs ComfyUI's server; the nodes work without it.
     from .lora_info import register_routes
 
     register_routes(PromptServer.instance, folder_paths, web)
+
+    from .capabilities import register_capabilities
+
+    register_capabilities(PromptServer.instance, folder_paths, web)
 except Exception as error:  # pragma: no cover - only outside a ComfyUI server
     print(f"[artifix] /artifix/lora_info not registered: {error}")
 

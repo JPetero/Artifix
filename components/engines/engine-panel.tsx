@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Cpu, Loader2, Plug, Sparkles } from "lucide-react"
+import { Check, Cpu, Loader2, Plug, Sparkles, X } from "lucide-react"
 
 import { FIELD } from "@/components/admin/admin-ui"
 import { useAuthGate } from "@/components/auth/auth-gate"
@@ -192,6 +192,34 @@ function EngineStatusNote({ status }: { status: EngineStatus }) {
           {note}
         </p>
       ))}
+      {status.features.length ? (
+        <ul aria-label="What this engine can do" className="mt-1 flex flex-col">
+          {status.features.map((feature) => (
+            <li key={feature.id} className="flex gap-1.5">
+              {feature.ok ? (
+                <Check
+                  aria-hidden
+                  className="mt-0.5 size-3.5 text-emerald-300"
+                />
+              ) : (
+                <X aria-hidden className="mt-0.5 size-3.5 text-amber-200" />
+              )}
+              <span>
+                <span className="sr-only">
+                  {feature.ok ? "Ready: " : "Not ready: "}
+                </span>
+                {feature.label}
+                {feature.missing ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {feature.missing}
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }
