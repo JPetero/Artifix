@@ -787,6 +787,18 @@ export function FilmEditor({
                           from={`finish-${clip.id}`}
                           placeUrl={placeUrl}
                           aspect={film.aspect}
+                          onStabilize={async () => {
+                            const outcome = await engine.stabilize(
+                              clip.videoUrl!,
+                              `Clip ${index + 1} stabilised`,
+                              `finish-${clip.id}`
+                            )
+                            if (outcome.url)
+                              editClip(clip.id, (c) => ({
+                                ...c,
+                                videoUrl: outcome.url,
+                              }))
+                          }}
                           onReframe={async () => {
                             const outcome = await engine.reframe(
                               clip.videoUrl!,

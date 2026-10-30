@@ -11,6 +11,7 @@ import {
   runCutout,
   runVideoCutout,
   runReframe,
+  runStabilize,
   runTranscribe,
   runLocalJob,
   type LocalProgress,
@@ -223,6 +224,15 @@ export function useEngine(runner: StudioRunner) {
     [runPcTask]
   )
 
+  /** Steadies a shaky clip on the user's PC (decision 13.120). */
+  const stabilize = useCallback(
+    (videoUrl: string, label: string, from: string) =>
+      runPcTask("video", label, from, (pc, options) =>
+        runStabilize(pc, videoUrl, options)
+      ),
+    [runPcTask]
+  )
+
   /** Removes a picture's background on the user's PC (decision 13.111). */
   const cutout = useCallback(
     (imageUrl: string, label: string, from: string) =>
@@ -330,6 +340,7 @@ export function useEngine(runner: StudioRunner) {
     cutout,
     cutoutVideo,
     reframe,
+    stabilize,
     transcribe,
     runAndWait,
     runCloud,

@@ -3276,3 +3276,15 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/film-render.test.mjs` checks speed in the render description and the film length at 2×.
   - `tests/python/test_film_render.py` checks the retime in the graph and the source span read, and a real render with a 1.25× clip has the right film length.
 - **Status:** Built.
+
+### 13.120 Stabilise a shaky clip
+
+- **Why:** CapCut's stabilise. Phone footage and some generated clips shake; a creator wants one click to steady them.
+- **What:**
+  - **Node:** `ArtifixStabilize` (`comfyui/artifix_nodes/stabilize.py`) runs FFmpeg's vid.stab when this FFmpeg has it: `vidstabdetect`, then `vidstabtransform` with smoothing 20, an automatic zoom that hides the moving edges and a light sharpen. Otherwise it runs FFmpeg's built-in `deshake`.
+  - **Output:** the clip keeps its size, frame rate and sound. The passes run in a temporary folder with a relative transforms file, so no Windows path is escaped inside a filter.
+  - **Editor:** with Your PC chosen, a clip gets "Stabilize" beside Upscale, Slow motion and Reframe. The engine feature list shows it.
+- **Verified:**
+  - `tests/python/test_stabilize.py` covers both command plans and a real render of a jittered test clip: frame-to-frame shake fell from 27.4 to 5.4 with vid.stab here, and the sound was kept.
+  - `tests/stabilize.test.mjs` runs that and `runStabilize` against a stand-in ComfyUI.
+- **Status:** Built.
