@@ -72,7 +72,11 @@ export type ClipEdit = {
   still: StillMotion | null
   /** Playback speed of the clip's video (13.119): 0.5 slow … 2 fast. */
   speed: number
+  /** The clip's own sound (13.122): 0 muted, 1 as recorded, up to 2. */
+  volume: number
 }
+
+export const MAX_CLIP_VOLUME = 2
 
 /** The clip speeds the editor offers (decision 13.119). */
 export const SPEEDS = [0.5, 0.75, 1, 1.5, 2] as const
@@ -100,6 +104,7 @@ export const DEFAULT_CLIP_EDIT: ClipEdit = {
   transition: "black",
   still: null,
   speed: 1,
+  volume: 1,
 }
 
 export const DEFAULT_AUDIO_MIX: AudioMix = {
@@ -136,7 +141,14 @@ export function parseClipEdit(raw: Record<string, unknown>): ClipEdit {
     speed: (SPEEDS as readonly unknown[]).includes(raw.speed)
       ? (raw.speed as number)
       : 1,
+    volume: clipVolume(raw.volume),
   }
+}
+
+/** A clip's sound level from the editor: 0–2 in steps of 0.05, else 1. */
+export function clipVolume(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 1
+  return Math.round(Math.min(MAX_CLIP_VOLUME, Math.max(0, value)) * 20) / 20
 }
 
 export function parseAudioMix(raw: Record<string, unknown>): AudioMix {

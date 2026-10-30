@@ -99,6 +99,8 @@ def parse_spec(raw, resolve):
                 "zoom": _num(clip.get("zoom", 0.15), 0, 1, "zoom"),
                 # Clip speed (13.119): video seconds per film second.
                 "speed": _num(clip.get("speed", 1), 0.5, 2, "speed") if kind == "video" else 1.0,
+                # The clip's own sound level (13.122); 0 leaves it out.
+                "volume": _num(clip.get("volume", 1), 0, 2, "volume"),
             }
         )
     overlays = spec.get("overlays", [])
@@ -222,7 +224,7 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
         if clip["dip_out"] > 0:
             chain += f",fade=t=out:st={_t(clip['length'] - clip['dip_out'])}:d={_t(clip['dip_out'])}"
         graph.append(f"{chain}[v{i}]")
-        if clip["kind"] == "video" and has_audio(clip["path"]):
+        if clip["kind"] == "video" and clip["volume"] > 0 and has_audio(clip["path"]):
             fades = ""
             previous = film["clips"][i - 1] if i else None
             if previous and previous["overlap"] > 0:
@@ -230,9 +232,10 @@ def build_command(film, ffmpeg, output, has_audio, encoder="libx264"):
             if clip["overlap"] > 0:
                 fades += f",afade=t=out:st={_t(clip['length'] - clip['overlap'])}:d={_t(clip['overlap'])}"
             delay = round(clip["start"] * 1000)
+            tempo = f",atempo={speed:.4f}" if speed != 1 else ""
+            level = f",volume={clip['volume']:.3f}" if clip["volume"] != 1 else ""
             graph.append(
-                f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS"
-                f"{f',atempo={speed:.4f}' if speed != 1 else ''}{fades},adelay={delay}:all=1[ca{i}]"
+                f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS{tempo}{level}{fades},adelay={delay}:all=1[ca{i}]"
             )
             clip_audio.append(f"[ca{i}]")
 

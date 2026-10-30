@@ -31,7 +31,7 @@ def film(**over):
         "fps": 30,
         "total": 5.5,
         "clips": [
-            {"file": "a.mp4", "kind": "video", "start": 0, "from": 0, "length": 3, "out": "slide", "overlap": 0.5},
+            {"file": "a.mp4", "kind": "video", "start": 0, "from": 0, "length": 3, "out": "slide", "overlap": 0.5, "volume": 0.5},
             {"file": "b.mp4", "kind": "video", "start": 2.5, "from": 0.5, "length": 2, "out": "black", "dip_out": 0.25, "speed": 1.25},
             {"file": "s.png", "kind": "image", "start": 4.5, "length": 1, "motion": "zoom-in", "dip_in": 0.25},
         ],
@@ -85,6 +85,7 @@ class ParseTest(unittest.TestCase):
             film(clips=[{**film()["clips"][0], "motion": "spin"}]),
             film(clips=[{**film()["clips"][0], "overlap": 2.9}]),
             film(clips=[{**film()["clips"][0], "speed": 8}]),
+            film(clips=[{**film()["clips"][0], "volume": 3}]),
         ]
         for case in cases:
             with self.assertRaises(film_render.SpecError):
@@ -108,6 +109,11 @@ class ParseTest(unittest.TestCase):
         self.assertIn("sidechaincompress", graph)
         self.assertIn("loudnorm=I=-14", graph)
         self.assertIn("colorbalance", graph)
+        # Clip a's own sound at half level (13.122).
+        self.assertIn("volume=0.500", graph)
+        muted = film_render.parse_spec(film(clips=[{**film()["clips"][0], "volume": 0}]), self.folder.resolve)
+        quiet = film_render.build_command(muted, "ffmpeg", "out.mp4", lambda p: True)
+        self.assertNotIn("[ca0]", quiet[quiet.index("-filter_complex") + 1])
         # Only the clip with sound feeds clip audio.
         self.assertIn("[ca0]", graph)
         self.assertNotIn("[ca1]", graph)

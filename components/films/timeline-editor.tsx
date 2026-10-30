@@ -12,6 +12,8 @@ import {
   Sparkles,
   Trash2,
   Mic,
+  Volume2,
+  VolumeX,
 } from "lucide-react"
 
 import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
@@ -43,6 +45,8 @@ import {
   isStill,
   isTransition,
   SPEEDS,
+  MAX_CLIP_VOLUME,
+  clipVolume,
   type Transition,
 } from "@/lib/films/timeline"
 
@@ -982,6 +986,47 @@ function ClipPanel({
           onChange={(value) => onChange((c) => ({ ...c, trimEnd: value }))}
         />
       </div>
+      {clip.videoUrl ? (
+        <div className="flex items-center gap-3 text-sm">
+          <label className="flex flex-1 items-center gap-3">
+            <span className="w-24 shrink-0 text-muted-foreground">
+              Clip sound
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={MAX_CLIP_VOLUME * 100}
+              step={5}
+              value={Math.round((clip.volume ?? 1) * 100)}
+              onChange={(event) =>
+                onChange((c) => ({
+                  ...c,
+                  volume: clipVolume(Number(event.target.value) / 100),
+                }))
+              }
+              className="w-full accent-white"
+            />
+            <span className="w-12 text-right tabular-nums">
+              {Math.round((clip.volume ?? 1) * 100)}%
+            </span>
+          </label>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={(clip.volume ?? 1) === 0}
+            onClick={() =>
+              onChange((c) => ({ ...c, volume: (c.volume ?? 1) === 0 ? 1 : 0 }))
+            }
+          >
+            {(clip.volume ?? 1) === 0 ? (
+              <Volume2 aria-hidden />
+            ) : (
+              <VolumeX aria-hidden />
+            )}
+            {(clip.volume ?? 1) === 0 ? "Unmute" : "Mute"}
+          </Button>
+        </div>
+      ) : null}
       {clip.videoUrl ? (
         <ChoiceChips
           label="Speed"

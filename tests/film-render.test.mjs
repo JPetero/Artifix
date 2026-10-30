@@ -56,6 +56,7 @@ test("render spec: film times from the timeline layout, files by name", () => {
   assert.deepEqual(spec.voices, [{ file: names.get("https://m.example.com/n.wav"), at: 0 }])
   assert.equal(spec.grade, null)
   assert.deepEqual(spec.clips.map((c) => c.speed), [1, 1, 1])
+  assert.deepEqual(spec.clips.map((c) => c.volume), [1, 1, 1])
   const faster = rs.renderSpec({
     clips: [{ ...clips[1], speed: 2 }], videoLengths: { [ID(2)]: 3 }, width: 720, height: 1280,
     audio: { musicVolume: 0.3, duck: true }, musicUrl: null, grade: null, name: (u) => u, captions: [],
