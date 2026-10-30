@@ -46,6 +46,8 @@ import {
   isTransition,
   SPEEDS,
   MAX_CLIP_VOLUME,
+  TEXT_ANIMATIONS,
+  type TextAnimation,
   clipVolume,
   type Transition,
 } from "@/lib/films/timeline"
@@ -1146,6 +1148,26 @@ function TextPanel({
         value={text.style}
         onChange={(value) =>
           onChange((t) => ({ ...t, style: value as TextOverlay["style"] }))
+        }
+      />
+      <ChoiceChips
+        label="Entrance"
+        options={[
+          { value: "none", label: "None" },
+          { value: "pop", label: "Pop" },
+          { value: "fade", label: "Fade" },
+          { value: "rise", label: "Rise" },
+        ]}
+        value={text.animation ?? "none"}
+        onChange={(value) =>
+          onChange((t) => {
+            const { animation: _old, ...rest } = t
+            void _old
+            return (TEXT_ANIMATIONS as readonly string[]).includes(value) &&
+              value !== "none"
+              ? { ...rest, animation: value as TextAnimation }
+              : rest
+          })
         }
       />
     </div>

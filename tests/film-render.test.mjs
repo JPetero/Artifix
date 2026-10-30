@@ -191,3 +191,16 @@ fr.render(film, fr.find_ffmpeg(), ${JSON.stringify(join(output, "film.mp4"))})
     server.close()
   }
 })
+
+test("caption frames: an entrance is drawn in 0.05 s steps, then held (13.124)", () => {
+  const pop = { id: ID(3), text: "Hi", start: 1, end: 3, position: "center", style: "title", animation: "pop" }
+  const frames = rs.captionFrames([pop])
+  assert.equal(frames[0].start, 1)
+  assert.equal(frames.at(-1).end, 3)
+  for (let i = 1; i < frames.length; i++) assert.equal(frames[i].start, frames[i - 1].end)
+  assert.equal(frames.filter((f) => f.end <= 1.3).length, 6)
+  assert.deepEqual([frames.at(-1).start, frames.at(-1).at], [1.3, 1.3])
+  const fade = rs.captionFrames([{ ...pop, animation: "fade" }])
+  assert.equal(fade.filter((f) => f.start >= 2.8).length, 4)
+  assert.equal(rs.captionFrames([{ ...pop, animation: undefined }]).length, 1)
+})

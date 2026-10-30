@@ -9,6 +9,7 @@ import {
   type AudioMix,
   type FrameMotion,
   spokenWord,
+  textMotion,
   type Placed,
   type TextOverlay,
   type TimelineClip,
@@ -440,6 +441,17 @@ export function drawText(
       : text.position === "center"
         ? (height - block) / 2
         : height * (1 - zone.bottom) - block
+  // The caption's entrance (13.124): opacity, size about its middle, rise.
+  const motion = textMotion(text, t)
+  if (motion.alpha <= 0) return
+  ctx.save()
+  ctx.globalAlpha *= motion.alpha
+  if (motion.scale !== 1 || motion.rise !== 0) {
+    const middle = top + block / 2 + motion.rise * height
+    ctx.translate(centre, middle)
+    ctx.scale(motion.scale, motion.scale)
+    ctx.translate(-centre, -(top + block / 2))
+  }
   lines.forEach((line, i) => {
     const y = top + lineHeight * (i + 0.5)
     if (text.style === "label") {
@@ -482,6 +494,7 @@ export function drawText(
     ctx.fillStyle = "#fff"
     ctx.fillText(line, centre, y)
   })
+  ctx.restore()
 }
 
 function wrap(
