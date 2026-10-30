@@ -1,0 +1,343 @@
+"use client"
+
+import {
+  framesAt,
+  layoutTimeline,
+  musicGainAt,
+  narrationSpans,
+  textsAt,
+  type AudioMix,
+  type Placed,
+  type TextOverlay,
+  type TimelineClip,
+} from "@/lib/films/timeline"
+import { containRect } from "@/lib/films/export"
+
+/**
+ * The Video Studio compositor (decision 13.93): one renderer for the
+ * preview and the export, so what plays is what exports. Each clip has its
+ * own video element; at film time t the canvas draws the clips framesAt(t)
+ * names (a fading clip over the next one), then the captions textsAt(t).
+ * Clip sound, narration lines and the music go through Web Audio, with the
+ * music ducked under narration. For export, the canvas and the mix are also
+ * offered as one MediaStream.
+ */
+
+type Source = {
+  clip: TimelineClip
+  video: HTMLVideoElement
+  voice: HTMLAudioElement | null
+}
+
+const DRIFT = 0.25
+
+function waitFor(element: HTMLMediaElement, src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    element.crossOrigin = "anonymous"
+    element.preload = "auto"
+    element.onloadedmetadata = () => resolve()
+    element.onerror = () => reject(new Error("A clip could not be loaded."))
+    element.src = src
+    element.load()
+  })
+}
+
+export type CompositorInput = {
+  clips: readonly TimelineClip[]
+  texts: readonly TextOverlay[]
+  audio: AudioMix
+  musicUrl: string | null
+  width: number
+  height: number
+  /** False for export: the mix goes to the recorder only, not the speakers. */
+  speakers?: boolean
+}
+
+export class Compositor {
+  readonly canvas: HTMLCanvasElement
+  private ctx: CanvasRenderingContext2D
+  private input: CompositorInput
+  private sources = new Map<string, Source>()
+  private music: HTMLAudioElement | null = null
+  private audio: AudioContext | null = null
+  private musicGain: GainNode | null = null
+  private out: MediaStreamAudioDestinationNode | null = null
+  private placed: Placed[] = []
+  private spans: { start: number; end: number }[] = []
+  private frame = 0
+  private origin = 0
+  private from = 0
+  private playing = false
+  total = 0
+  onTime: ((t: number) => void) | null = null
+  onEnd: (() => void) | null = null
+
+  constructor(canvas: HTMLCanvasElement, input: CompositorInput) {
+    this.canvas = canvas
+    this.ctx = canvas.getContext("2d")!
+    this.input = input
+    canvas.width = input.width
+    canvas.height = input.height
+  }
+
+  /** Loads every clip's video and audio; real lengths refine the layout. */
+  async load(): Promise<void> {
+    const lengths: Record<string, number> = {}
+    const lines: Record<string, number> = {}
+    await Promise.all(
+      this.input.clips
+        .filter((clip) => clip.videoUrl)
+        .map(async (clip) => {
+          const video = document.createElement("video")
+          video.playsInline = true
+          await waitFor(video, clip.videoUrl!)
+          lengths[clip.id] = video.duration
+          let voice: HTMLAudioElement | null = null
+          if (clip.narrationUrl) {
+            voice = new Audio()
+            await waitFor(voice, clip.narrationUrl).catch(() => {
+              voice = null
+            })
+            if (voice) lines[clip.id] = voice.duration
+          }
+          this.sources.set(clip.id, { clip, video, voice })
+        })
+    )
+    if (this.input.musicUrl) {
+      const music = new Audio()
+      music.loop = true
+      await waitFor(music, this.input.musicUrl).catch(() => null)
+      this.music = music.src ? music : null
+    }
+    const clips = this.input.clips.filter((clip) => this.sources.has(clip.id))
+    const layout = layoutTimeline(clips, lengths)
+    this.placed = layout.placed
+    this.total = layout.total
+    this.spans = narrationSpans(layout.placed, clips, lines)
+    this.draw(0)
+  }
+
+  /** Routes every source through Web Audio (once, on the first play). */
+  private connectAudio(): AudioContext {
+    if (this.audio) return this.audio
+    const audio = new AudioContext()
+    this.out = audio.createMediaStreamDestination()
+    const route = (element: HTMLMediaElement, gain?: GainNode) => {
+      const node = audio.createMediaElementSource(element)
+      const target = gain ?? audio.createGain()
+      node.connect(target)
+      if (this.input.speakers !== false) target.connect(audio.destination)
+      target.connect(this.out!)
+    }
+    for (const source of this.sources.values()) {
+      route(source.video)
+      if (source.voice) route(source.voice)
+    }
+    if (this.music) {
+      this.musicGain = audio.createGain()
+      this.musicGain.gain.value = this.input.audio.musicVolume
+      route(this.music, this.musicGain)
+    }
+    this.audio = audio
+    return audio
+  }
+
+  /** Canvas video plus the mixed sound, for the recorder. */
+  stream(fps = 30): MediaStream {
+    this.connectAudio()
+    return new MediaStream([
+      ...this.canvas.captureStream(fps).getVideoTracks(),
+      ...this.out!.stream.getAudioTracks(),
+    ])
+  }
+
+  play(from = this.from): void {
+    if (this.playing || !this.total) return
+    const audio = this.connectAudio()
+    void audio.resume()
+    this.from = from >= this.total ? 0 : from
+    this.origin = performance.now()
+    this.playing = true
+    if (this.music) {
+      this.music.currentTime = this.from % (this.music.duration || Infinity)
+      void this.music.play().catch(() => null)
+    }
+    const tick = () => {
+      if (!this.playing) return
+      const t = this.from + (performance.now() - this.origin) / 1000
+      if (t >= this.total) {
+        this.pause(this.total)
+        this.from = 0
+        this.onEnd?.()
+        return
+      }
+      this.sync(t)
+      this.draw(t)
+      this.onTime?.(t)
+      this.frame = requestAnimationFrame(tick)
+    }
+    this.frame = requestAnimationFrame(tick)
+  }
+
+  pause(at?: number): void {
+    const t =
+      at ??
+      (this.playing
+        ? this.from + (performance.now() - this.origin) / 1000
+        : this.from)
+    this.playing = false
+    cancelAnimationFrame(this.frame)
+    for (const source of this.sources.values()) {
+      source.video.pause()
+      source.voice?.pause()
+    }
+    this.music?.pause()
+    this.from = Math.min(t, this.total)
+  }
+
+  seek(t: number): void {
+    const wasPlaying = this.playing
+    this.pause(Math.max(0, Math.min(t, this.total)))
+    for (const p of framesAt(this.placed, this.from)) {
+      const source = this.sources.get(p.clip.id)
+      if (source) source.video.currentTime = p.sourceTime
+    }
+    this.draw(this.from)
+    this.onTime?.(this.from)
+    if (wasPlaying) this.play(this.from)
+  }
+
+  get isPlaying(): boolean {
+    return this.playing
+  }
+
+  /** Keeps each element in step with film time t. */
+  private sync(t: number): void {
+    const active = new Set<string>()
+    for (const p of framesAt(this.placed, t)) {
+      active.add(p.clip.id)
+      const source = this.sources.get(p.clip.id)
+      if (!source) continue
+      if (Math.abs(source.video.currentTime - p.sourceTime) > DRIFT)
+        source.video.currentTime = p.sourceTime
+      if (source.video.paused) void source.video.play().catch(() => null)
+      const voice = source.voice
+      if (voice) {
+        const into = t - p.clip.start
+        if (voice.paused && into < voice.duration) {
+          voice.currentTime = into
+          void voice.play().catch(() => null)
+        }
+      }
+    }
+    for (const [id, source] of this.sources) {
+      if (active.has(id)) continue
+      if (!source.video.paused) source.video.pause()
+      // Prepare the next clip so it starts without a stall.
+      const next = this.placed.find((p) => p.id === id)
+      if (next && next.start > t && next.start - t < 1)
+        source.video.currentTime = next.sourceStart
+    }
+    if (this.musicGain && this.audio)
+      this.musicGain.gain.setTargetAtTime(
+        musicGainAt(this.input.audio, this.spans, t),
+        this.audio.currentTime,
+        0.08
+      )
+  }
+
+  /** Draws film time t: clips under fades first, then the captions. */
+  draw(t: number): void {
+    const { ctx, canvas } = this
+    ctx.globalAlpha = 1
+    ctx.fillStyle = "#000"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    const frames = framesAt(this.placed, t).sort(
+      (a, b) => b.clip.index - a.clip.index
+    )
+    for (const frame of frames) {
+      const video = this.sources.get(frame.clip.id)?.video
+      if (!video || video.readyState < 2) continue
+      const rect = containRect(
+        { width: video.videoWidth, height: video.videoHeight },
+        canvas
+      )
+      ctx.globalAlpha = frame.opacity
+      ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height)
+    }
+    ctx.globalAlpha = 1
+    for (const text of textsAt(this.input.texts, t)) drawText(ctx, text)
+  }
+
+  destroy(): void {
+    this.pause()
+    for (const source of this.sources.values()) {
+      source.video.removeAttribute("src")
+      source.voice?.removeAttribute("src")
+    }
+    this.music?.removeAttribute("src")
+    void this.audio?.close()
+  }
+}
+
+/** One caption, scaled to the canvas, with an outline so it reads on any shot. */
+export function drawText(
+  ctx: CanvasRenderingContext2D,
+  text: TextOverlay
+): void {
+  const { width, height } = ctx.canvas
+  const short = Math.min(width, height)
+  const size =
+    text.style === "title"
+      ? short * 0.085
+      : text.style === "label"
+        ? short * 0.035
+        : short * 0.05
+  ctx.font = `${text.style === "label" ? 600 : 800} ${Math.round(size)}px system-ui, sans-serif`
+  ctx.textAlign = "center"
+  ctx.textBaseline = "middle"
+  const lines = wrap(ctx, text.text, width * 0.86)
+  const lineHeight = size * 1.2
+  const block = lines.length * lineHeight
+  const top =
+    text.position === "top"
+      ? height * 0.08
+      : text.position === "center"
+        ? (height - block) / 2
+        : height * 0.9 - block
+  lines.forEach((line, i) => {
+    const y = top + lineHeight * (i + 0.5)
+    if (text.style === "label") {
+      const w = ctx.measureText(line).width + size
+      ctx.fillStyle = "rgba(0,0,0,0.6)"
+      ctx.fillRect(width / 2 - w / 2, y - lineHeight / 2, w, lineHeight)
+      ctx.fillStyle = "#fff"
+      ctx.fillText(line, width / 2, y)
+      return
+    }
+    ctx.lineJoin = "round"
+    ctx.lineWidth = Math.max(2, size * 0.14)
+    ctx.strokeStyle = "rgba(0,0,0,0.85)"
+    ctx.strokeText(line, width / 2, y)
+    ctx.fillStyle = "#fff"
+    ctx.fillText(line, width / 2, y)
+  })
+}
+
+function wrap(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  max: number
+): string[] {
+  const lines: string[] = []
+  let line = ""
+  for (const word of text.split(" ")) {
+    const next = line ? `${line} ${word}` : word
+    if (ctx.measureText(next).width > max && line) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  if (line) lines.push(line)
+  return lines.slice(0, 3)
+}

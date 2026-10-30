@@ -1,0 +1,327 @@
+/**
+ * The Video Studio timeline (decision 13.93), Phase A of the editor plan:
+ * a film is a description (tracks of clips, captions and audio settings),
+ * never a rendered file. Editing only changes this description; the preview
+ * and the export both read it through the pure functions below, so what
+ * plays is exactly what exports. Pure: safe in client components, server
+ * code and tests.
+ */
+
+export const TRANSITIONS = ["black", "fade", "cut"] as const
+export type Transition = (typeof TRANSITIONS)[number]
+
+export const TEXT_POSITIONS = ["top", "center", "bottom"] as const
+export type TextPosition = (typeof TEXT_POSITIONS)[number]
+
+export const TEXT_STYLES = ["caption", "title", "label"] as const
+export type TextStyle = (typeof TEXT_STYLES)[number]
+
+export const TEXT_MAX = 200
+export const MAX_TEXTS = 100
+/** A crossfade between two clips, in seconds. */
+export const FADE_SECONDS = 0.5
+/**
+ * A dip to black at a clip edge, in seconds (at most a quarter of the
+ * clip): decision 13.85's soft edges, kept as the default transition.
+ */
+export const DIP_SECONDS = 0.25
+/** The shortest a trimmed clip may be, in seconds. */
+export const MIN_CLIP_SECONDS = 0.5
+/** Music volume while a narration line plays (ducking). */
+export const DUCKED_GAIN = 0.12
+export const DEFAULT_MUSIC_VOLUME = 0.35
+
+/** A clip's cut: which part of its video plays, and how it ends. */
+export type ClipEdit = {
+  /** Seconds skipped at the start of the clip's video. */
+  trimStart: number
+  /** Where the clip's video stops (seconds into it); null = its end. */
+  trimEnd: number | null
+  /** How this clip hands over to the next one. */
+  transition: Transition
+}
+
+/** A caption or title on the text track, in film time. */
+export type TextOverlay = {
+  id: string
+  text: string
+  start: number
+  end: number
+  position: TextPosition
+  style: TextStyle
+}
+
+export type AudioMix = {
+  /** Music level, 0–1. */
+  musicVolume: number
+  /** Lower the music under narration lines. */
+  duck: boolean
+}
+
+export const DEFAULT_CLIP_EDIT: ClipEdit = {
+  trimStart: 0,
+  trimEnd: null,
+  transition: "black",
+}
+
+export const DEFAULT_AUDIO_MIX: AudioMix = {
+  musicVolume: DEFAULT_MUSIC_VOLUME,
+  duck: true,
+}
+
+type Check<T> = { ok: true; value: T } | { ok: false; error: string }
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function seconds(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.round(value * 100) / 100
+    : null
+}
+
+/** A clip's edit from the editor; bad values fall back to the defaults. */
+export function parseClipEdit(raw: Record<string, unknown>): ClipEdit {
+  const trimStart = seconds(raw.trimStart) ?? 0
+  const end = seconds(raw.trimEnd)
+  return {
+    trimStart,
+    trimEnd: end !== null && end >= trimStart + MIN_CLIP_SECONDS ? end : null,
+    transition:
+      raw.transition === "fade" || raw.transition === "cut"
+        ? raw.transition
+        : "black",
+  }
+}
+
+export function parseAudioMix(raw: Record<string, unknown>): AudioMix {
+  const volume =
+    typeof raw.musicVolume === "number" && Number.isFinite(raw.musicVolume)
+      ? Math.min(1, Math.max(0, Math.round(raw.musicVolume * 100) / 100))
+      : DEFAULT_MUSIC_VOLUME
+  return { musicVolume: volume, duck: raw.duck !== false }
+}
+
+/** The text track from the editor: valid, sorted by start time. */
+export function parseTexts(value: unknown): Check<TextOverlay[]> {
+  if (value === undefined) return { ok: true, value: [] }
+  if (!Array.isArray(value))
+    return { ok: false, error: "Captions are invalid." }
+  if (value.length > MAX_TEXTS)
+    return { ok: false, error: `A film holds up to ${MAX_TEXTS} captions.` }
+  const ids = new Set<string>()
+  const texts: TextOverlay[] = []
+  for (const raw of value as unknown[]) {
+    if (!isRecord(raw) || typeof raw.id !== "string" || !UUID.test(raw.id))
+      return { ok: false, error: "Captions are invalid." }
+    if (ids.has(raw.id)) return { ok: false, error: "Captions are invalid." }
+    ids.add(raw.id)
+    const text =
+      typeof raw.text === "string" ? raw.text.replace(/\s+/g, " ").trim() : ""
+    if (!text) return { ok: false, error: "Every caption needs text." }
+    if (text.length > TEXT_MAX)
+      return {
+        ok: false,
+        error: `Keep each caption under ${TEXT_MAX} characters.`,
+      }
+    const start = seconds(raw.start)
+    const end = seconds(raw.end)
+    if (start === null || end === null || end <= start)
+      return { ok: false, error: "A caption must end after it starts." }
+    texts.push({
+      id: raw.id,
+      text,
+      start,
+      end,
+      position: (TEXT_POSITIONS as readonly unknown[]).includes(raw.position)
+        ? (raw.position as TextPosition)
+        : "bottom",
+      style: (TEXT_STYLES as readonly unknown[]).includes(raw.style)
+        ? (raw.style as TextStyle)
+        : "caption",
+    })
+  }
+  texts.sort((a, b) => a.start - b.start)
+  return { ok: true, value: texts }
+}
+
+// layout --------------------------------------------------------------------
+
+/** What the layout needs of a clip. */
+export type TimelineClip = ClipEdit & {
+  id: string
+  /** The clip's planned length (its video's length when it is unknown). */
+  duration: number
+  videoUrl: string | null
+  narrationUrl: string | null
+}
+
+/** One clip placed on the film's timeline. */
+export type Placed = {
+  id: string
+  index: number
+  /** Film time this clip starts and ends. */
+  start: number
+  end: number
+  /** Seconds into the clip's video at its start and end. */
+  sourceStart: number
+  sourceEnd: number
+  /** Crossfade into the next clip, seconds (0 unless "fade"). */
+  fadeOut: number
+  /** Dip from and to black at this clip's edges, seconds (0 when none). */
+  dipIn: number
+  dipOut: number
+}
+
+/** How long a clip plays after its trims. */
+export function clipSeconds(clip: TimelineClip, videoLength?: number): number {
+  const length = videoLength ?? clip.duration
+  const end = Math.min(length, clip.trimEnd ?? length)
+  return Math.max(MIN_CLIP_SECONDS, end - Math.min(clip.trimStart, end))
+}
+
+/**
+ * Places the clips one after another. A fade overlaps the next clip by
+ * FADE_SECONDS (capped at half of the shorter clip), so the film gets
+ * shorter by that overlap, as in every editor. `lengths` gives the real
+ * video lengths where the player knows them.
+ */
+export function layoutTimeline(
+  clips: readonly TimelineClip[],
+  lengths: Readonly<Record<string, number>> = {}
+): { placed: Placed[]; total: number } {
+  const placed: Placed[] = []
+  let at = 0
+  clips.forEach((clip, index) => {
+    const playing = clipSeconds(clip, lengths[clip.id])
+    const next = clips[index + 1]
+    const nextSeconds = next ? clipSeconds(next, lengths[next.id]) : 0
+    const fadeOut =
+      clip.transition === "fade" && next
+        ? Math.min(FADE_SECONDS, playing / 2, nextSeconds / 2)
+        : 0
+    const sourceStart = Math.min(clip.trimStart, lengths[clip.id] ?? Infinity)
+    const previous = index > 0 ? clips[index - 1] : undefined
+    const dip = (seconds: number) => Math.min(DIP_SECONDS, seconds / 4)
+    const dipOut = clip.transition === "black" && next ? dip(playing) : 0
+    const dipIn =
+      previous?.transition === "black"
+        ? Math.min(
+            dip(playing),
+            dip(clipSeconds(previous, lengths[previous.id]))
+          )
+        : 0
+    placed.push({
+      id: clip.id,
+      index,
+      start: round(at),
+      end: round(at + playing),
+      sourceStart,
+      sourceEnd: round(sourceStart + playing),
+      fadeOut: round(fadeOut),
+      dipIn: round(dipIn),
+      dipOut: round(dipOut),
+    })
+    at += playing - fadeOut
+  })
+  const last = placed.at(-1)
+  return { placed, total: last ? last.end : 0 }
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000
+}
+
+/**
+ * What shows at film time `t`: the clip, how far into its video, and its
+ * opacity (below 1 while it fades out; the next clip then draws beneath).
+ */
+export function framesAt(
+  placed: readonly Placed[],
+  t: number
+): { clip: Placed; sourceTime: number; opacity: number }[] {
+  const out: { clip: Placed; sourceTime: number; opacity: number }[] = []
+  for (const clip of placed) {
+    if (t < clip.start || t >= clip.end) continue
+    const fadeFrom = clip.end - clip.fadeOut
+    const cross =
+      clip.fadeOut > 0 && t > fadeFrom ? (clip.end - t) / clip.fadeOut : 1
+    const dipIn = clip.dipIn > 0 ? (t - clip.start) / clip.dipIn : 1
+    const dipOut = clip.dipOut > 0 ? (clip.end - t) / clip.dipOut : 1
+    const opacity = Math.min(cross, dipIn, dipOut)
+    out.push({
+      clip,
+      sourceTime: round(clip.sourceStart + (t - clip.start)),
+      opacity: Math.max(0, Math.min(1, opacity)),
+    })
+  }
+  return out
+}
+
+/** The captions on screen at film time `t`. */
+export function textsAt(
+  texts: readonly TextOverlay[],
+  t: number
+): TextOverlay[] {
+  return texts.filter((text) => t >= text.start && t < text.end)
+}
+
+/** Film-time spans where narration plays (each line from its clip's start). */
+export function narrationSpans(
+  placed: readonly Placed[],
+  clips: readonly TimelineClip[],
+  lineLengths: Readonly<Record<string, number>>
+): { start: number; end: number }[] {
+  const byId = new Map(clips.map((clip) => [clip.id, clip]))
+  return placed.flatMap((p) => {
+    const clip = byId.get(p.id)
+    const length = lineLengths[p.id]
+    if (!clip?.narrationUrl || !length) return []
+    return [{ start: p.start, end: round(p.start + length) }]
+  })
+}
+
+/** The music's gain at film time `t`, ducked under narration. */
+export function musicGainAt(
+  mix: AudioMix,
+  spans: readonly { start: number; end: number }[],
+  t: number
+): number {
+  if (!mix.duck) return mix.musicVolume
+  const speaking = spans.some((span) => t >= span.start && t < span.end)
+  return speaking ? Math.min(mix.musicVolume, DUCKED_GAIN) : mix.musicVolume
+}
+
+/** "1:05.3" for 65.3 seconds. */
+export function formatTime(t: number): string {
+  const minutes = Math.floor(t / 60)
+  const rest = t - minutes * 60
+  return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`
+}
+
+/**
+ * Splits a clip at film time `t` into two clips over the same video (the
+ * CapCut "split" button). Answers null when `t` is not inside the clip, or
+ * either half would be shorter than MIN_CLIP_SECONDS.
+ */
+export function splitClip<T extends TimelineClip>(
+  clip: T,
+  placed: Placed,
+  t: number,
+  newId: string
+): [T, T] | null {
+  const cut = round(placed.sourceStart + (t - placed.start))
+  if (
+    cut - placed.sourceStart < MIN_CLIP_SECONDS ||
+    placed.sourceEnd - cut < MIN_CLIP_SECONDS
+  )
+    return null
+  return [
+    { ...clip, trimEnd: cut, transition: "cut" as const },
+    { ...clip, id: newId, trimStart: cut, trimEnd: clip.trimEnd },
+  ]
+}

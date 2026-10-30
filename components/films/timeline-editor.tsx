@@ -1,0 +1,599 @@
+"use client"
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  Captions,
+  Loader2,
+  Pause,
+  Play,
+  Scissors,
+  SkipBack,
+  Trash2,
+} from "lucide-react"
+
+import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
+import { Button } from "@/components/ui/button"
+import { EXPORT_SIZES } from "@/lib/films/export"
+import type { Film, FilmClip } from "@/lib/films/model"
+import {
+  formatTime,
+  layoutTimeline,
+  MIN_CLIP_SECONDS,
+  splitClip,
+  TEXT_MAX,
+  type TextOverlay,
+} from "@/lib/films/timeline"
+
+import { Compositor } from "./compositor"
+
+const ASPECT_CLASS: Record<Film["aspect"], string> = {
+  "16:9": "aspect-video",
+  "9:16": "aspect-[9/16] max-h-[60vh]",
+  "1:1": "aspect-square max-h-[60vh]",
+}
+
+/** Everything the compositor draws, as one key: a change rebuilds it. */
+function renderKey(film: Film): string {
+  return JSON.stringify([
+    film.aspect,
+    film.musicUrl,
+    film.audio,
+    film.texts,
+    film.clips.map((c) => [
+      c.id,
+      c.videoUrl,
+      c.narrationUrl,
+      c.trimStart,
+      c.trimEnd,
+      c.transition,
+    ]),
+  ])
+}
+
+type Selection = { kind: "clip" | "text"; id: string } | null
+
+/**
+ * The Video Studio timeline (decision 13.93): a canvas preview drawn by the
+ * same compositor the export uses, a ruler with a playhead, a video track
+ * and a caption track. A clip can be trimmed, split at the playhead and
+ * given a fade; captions are added at the playhead and edited in place; the
+ * music level and ducking are set here. Every change goes through `edit`,
+ * so undo and saving work as for the rest of the film.
+ */
+export function TimelineEditor({
+  film,
+  edit,
+}: {
+  film: Film
+  edit: (change: (current: Film) => Film) => void
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const compositor = useRef<Compositor | null>(null)
+  const [time, setTime] = useState(0)
+  const [total, setTotal] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Selection>(null)
+  const key = renderKey(film)
+  const timeRef = useRef(0)
+
+  const playable = useMemo(
+    () => film.clips.filter((clip) => clip.videoUrl),
+    [film.clips]
+  )
+  // The planned layout (before real lengths load) for drawing the tracks.
+  const layout = useMemo(() => layoutTimeline(playable), [playable])
+  const length = Math.max(total, layout.total, 1)
+
+  useEffect(() => {
+    const element = canvas.current
+    if (!element || !playable.length) return
+    let cancelled = false
+    const size = EXPORT_SIZES[film.aspect]
+    const next = new Compositor(element, {
+      clips: playable,
+      texts: film.texts,
+      audio: film.audio,
+      musicUrl: film.musicUrl,
+      ...size,
+    })
+    next.onTime = (t) => {
+      timeRef.current = t
+      setTime(t)
+    }
+    next.onEnd = () => setPlaying(false)
+    setLoading(true)
+    setError(null)
+    next
+      .load()
+      .then(() => {
+        if (cancelled) return
+        compositor.current = next
+        setTotal(next.total)
+        next.seek(Math.min(timeRef.current, next.total))
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled)
+          setError(caught instanceof Error ? caught.message : "Preview failed.")
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+      next.destroy()
+      if (compositor.current === next) compositor.current = null
+      setPlaying(false)
+    }
+    // `key` holds every input the compositor draws.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  const toggle = () => {
+    const c = compositor.current
+    if (!c) return
+    if (c.isPlaying) {
+      c.pause()
+      setPlaying(false)
+    } else {
+      c.play()
+      setPlaying(true)
+    }
+  }
+  const seek = (t: number) => {
+    timeRef.current = t
+    setTime(t)
+    compositor.current?.seek(t)
+  }
+
+  const editClip = (id: string, change: (clip: FilmClip) => FilmClip) =>
+    edit((current) => ({
+      ...current,
+      clips: current.clips.map((c) => (c.id === id ? change(c) : c)),
+    }))
+  const editText = (id: string, change: (text: TextOverlay) => TextOverlay) =>
+    edit((current) => ({
+      ...current,
+      texts: current.texts.map((t) => (t.id === id ? change(t) : t)),
+    }))
+
+  const placedAtTime = layout.placed.find(
+    (p) => time >= p.start && time < p.end
+  )
+  const split = () => {
+    if (!placedAtTime) return
+    const clip = film.clips.find((c) => c.id === placedAtTime.id)
+    if (!clip) return
+    const halves = splitClip(clip, placedAtTime, time, crypto.randomUUID())
+    if (!halves) return
+    // The second half keeps the picture, not a second copy of the line.
+    const [first, second] = halves
+    edit((current) => ({
+      ...current,
+      clips: current.clips.flatMap((c) =>
+        c.id === clip.id
+          ? [
+              first,
+              {
+                ...second,
+                narration: "",
+                narrationUrl: null,
+                continueFromPrevious: false,
+              },
+            ]
+          : [c]
+      ),
+    }))
+    setSelected({ kind: "clip", id: second.id })
+  }
+  const addCaption = () => {
+    const id = crypto.randomUUID()
+    const start = Math.round(time * 10) / 10
+    edit((current) => ({
+      ...current,
+      texts: [
+        ...current.texts,
+        {
+          id,
+          text: "New caption",
+          start,
+          end: Math.round((start + 2.5) * 10) / 10,
+          position: "bottom" as const,
+          style: "caption" as const,
+        },
+      ].sort((a, b) => a.start - b.start),
+    }))
+    setSelected({ kind: "text", id })
+  }
+
+  const clip =
+    selected?.kind === "clip"
+      ? film.clips.find((c) => c.id === selected.id)
+      : undefined
+  const text =
+    selected?.kind === "text"
+      ? film.texts.find((t) => t.id === selected.id)
+      : undefined
+  const pct = (t: number) => `${(Math.min(t, length) / length) * 100}%`
+
+  if (!playable.length)
+    return (
+      <section className="flex flex-col gap-2 rounded-2xl border border-white/8 bg-(--panel-bg) p-4">
+        <h2 className="text-base font-semibold">Timeline</h2>
+        <p className="text-sm text-muted-foreground">
+          Finished clips appear here to trim, split, fade and caption.
+        </p>
+      </section>
+    )
+
+  return (
+    <section
+      aria-label="Timeline"
+      className="flex flex-col gap-3 rounded-2xl border border-white/8 bg-(--panel-bg) p-4"
+    >
+      <div className="relative mx-auto w-full">
+        <canvas
+          ref={canvas}
+          className={`mx-auto block w-full rounded-xl bg-black object-contain ${ASPECT_CLASS[film.aspect]}`}
+        />
+        {loading ? (
+          <span className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
+            <Loader2 aria-hidden className="mr-2 size-4 animate-spin" />
+            Loading clips…
+          </span>
+        ) : null}
+      </div>
+      {error ? (
+        <p role="alert" className="text-xs text-[#ff8a8a]">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={toggle} disabled={loading}>
+          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          {playing ? "Pause" : "Play"}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label="Back to the start"
+          onClick={() => seek(0)}
+        >
+          <SkipBack aria-hidden />
+        </Button>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          {formatTime(time)} / {formatTime(length)}
+        </span>
+        <span className="flex-1" />
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={split}
+          disabled={!placedAtTime}
+        >
+          <Scissors aria-hidden />
+          Split at playhead
+        </Button>
+        <Button size="sm" variant="outline" onClick={addCaption}>
+          <Captions aria-hidden />
+          Add caption
+        </Button>
+      </div>
+
+      {/* Ruler, tracks and playhead. Clicking anywhere moves the playhead. */}
+      <div
+        className="relative flex cursor-pointer flex-col gap-1.5 select-none"
+        onPointerDown={(event) => {
+          const box = event.currentTarget.getBoundingClientRect()
+          seek(((event.clientX - box.left) / box.width) * length)
+        }}
+      >
+        <div className="relative h-4 text-[10px] text-muted-foreground">
+          {Array.from({ length: Math.floor(length / 5) + 1 }, (_, i) => (
+            <span
+              key={i}
+              className="absolute -translate-x-1/2"
+              style={{ left: pct(i * 5) }}
+            >
+              {formatTime(i * 5).replace(/\.0$/, "")}
+            </span>
+          ))}
+        </div>
+        <div className="relative h-12 rounded-md bg-white/[0.03]">
+          {layout.placed.map((p) => {
+            const on = selected?.kind === "clip" && selected.id === p.id
+            const c = film.clips.find((x) => x.id === p.id)
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={on}
+                aria-label={`Clip ${p.index + 1}, ${formatTime(p.end - p.start)}`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => setSelected({ kind: "clip", id: p.id })}
+                className={`absolute top-0 h-full overflow-hidden rounded-md border text-left text-[11px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                  on
+                    ? "border-white bg-sky-500/40"
+                    : "border-white/15 bg-sky-500/20 hover:bg-sky-500/30"
+                }`}
+                style={{ left: pct(p.start), width: pct(p.end - p.start) }}
+              >
+                <span className="block truncate px-1.5 pt-1 font-medium">
+                  {p.index + 1}. {c?.scene || "Clip"}
+                </span>
+                {c?.transition !== "cut" &&
+                p.index < layout.placed.length - 1 ? (
+                  <span className="absolute right-0 bottom-0 px-1 text-[10px] text-white/70">
+                    {c?.transition === "fade" ? "crossfade" : "dip"}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
+        </div>
+        <div className="relative h-7 rounded-md bg-white/[0.03]">
+          {film.texts.map((t) => {
+            const on = selected?.kind === "text" && selected.id === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={on}
+                aria-label={`Caption: ${t.text}`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => setSelected({ kind: "text", id: t.id })}
+                className={`absolute top-0 h-full overflow-hidden rounded-md border px-1.5 text-left text-[11px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                  on
+                    ? "border-white bg-amber-500/40"
+                    : "border-white/15 bg-amber-500/20 hover:bg-amber-500/30"
+                }`}
+                style={{ left: pct(t.start), width: pct(t.end - t.start) }}
+              >
+                <span className="block truncate leading-7">{t.text}</span>
+              </button>
+            )
+          })}
+        </div>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-4 bottom-0 w-px bg-white"
+          style={{ left: pct(time) }}
+        />
+      </div>
+
+      {clip ? (
+        <ClipPanel
+          clip={clip}
+          number={film.clips.indexOf(clip) + 1}
+          isLast={playable.at(-1)?.id === clip.id}
+          onChange={(change) => editClip(clip.id, change)}
+        />
+      ) : null}
+      {text ? (
+        <TextPanel
+          text={text}
+          length={length}
+          onChange={(change) => editText(text.id, change)}
+          onRemove={() => {
+            edit((current) => ({
+              ...current,
+              texts: current.texts.filter((t) => t.id !== text.id),
+            }))
+            setSelected(null)
+          }}
+        />
+      ) : null}
+
+      <div className="flex flex-col gap-3 border-t border-white/8 pt-3">
+        <span className="text-sm font-semibold">Music mix</span>
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-28 shrink-0 text-muted-foreground">
+            Music volume
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(film.audio.musicVolume * 100)}
+            onChange={(event) =>
+              edit((current) => ({
+                ...current,
+                audio: {
+                  ...current.audio,
+                  musicVolume: Number(event.target.value) / 100,
+                },
+              }))
+            }
+            className="w-full accent-white"
+          />
+          <span className="w-10 text-right tabular-nums">
+            {Math.round(film.audio.musicVolume * 100)}%
+          </span>
+        </label>
+        <ToggleRow
+          label="Lower the music under narration"
+          checked={film.audio.duck}
+          onChange={(duck) =>
+            edit((current) => ({
+              ...current,
+              audio: { ...current.audio, duck },
+            }))
+          }
+        />
+      </div>
+    </section>
+  )
+}
+
+function NumberField({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  value: number | null
+  min: number
+  max?: number
+  onChange: (value: number | null) => void
+  placeholder?: string
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+      {label}
+      <input
+        type="number"
+        step={0.1}
+        min={min}
+        {...(max !== undefined ? { max } : {})}
+        value={value ?? ""}
+        placeholder={placeholder}
+        onChange={(event) => {
+          const raw = event.target.value
+          if (raw === "") return onChange(null)
+          const next = Number(raw)
+          if (Number.isFinite(next)) onChange(Math.max(min, next))
+        }}
+        className="h-9 w-28 rounded-md border border-white/10 bg-white/[0.03] px-2 text-sm text-foreground"
+      />
+    </label>
+  )
+}
+
+function ClipPanel({
+  clip,
+  number,
+  isLast,
+  onChange,
+}: {
+  clip: FilmClip
+  number: number
+  isLast: boolean
+  onChange: (change: (clip: FilmClip) => FilmClip) => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+      <span className="text-sm font-semibold">Clip {number}</span>
+      <div className="flex flex-wrap gap-3">
+        <NumberField
+          label="Start at (s)"
+          value={clip.trimStart}
+          min={0}
+          onChange={(value) =>
+            onChange((c) => ({ ...c, trimStart: value ?? 0 }))
+          }
+        />
+        <NumberField
+          label="End at (s)"
+          value={clip.trimEnd}
+          min={clip.trimStart + MIN_CLIP_SECONDS}
+          placeholder="End"
+          onChange={(value) => onChange((c) => ({ ...c, trimEnd: value }))}
+        />
+      </div>
+      {isLast ? null : (
+        <ChoiceChips
+          label="Into the next clip"
+          options={[
+            { value: "black", label: "Dip to black" },
+            { value: "fade", label: "Crossfade" },
+            { value: "cut", label: "Cut" },
+          ]}
+          value={clip.transition}
+          onChange={(value) =>
+            onChange((c) => ({
+              ...c,
+              transition: value === "fade" || value === "cut" ? value : "black",
+            }))
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+function TextPanel({
+  text,
+  length,
+  onChange,
+  onRemove,
+}: {
+  text: TextOverlay
+  length: number
+  onChange: (change: (text: TextOverlay) => TextOverlay) => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold">Caption</span>
+        <Button variant="ghost" size="sm" onClick={onRemove}>
+          <Trash2 aria-hidden />
+          Remove
+        </Button>
+      </div>
+      <input
+        aria-label="Caption text"
+        value={text.text}
+        maxLength={TEXT_MAX}
+        onChange={(event) =>
+          onChange((t) => ({ ...t, text: event.target.value }))
+        }
+        className="h-9 rounded-md border border-white/10 bg-white/[0.03] px-2 text-sm"
+      />
+      <div className="flex flex-wrap gap-3">
+        <NumberField
+          label="From (s)"
+          value={text.start}
+          min={0}
+          max={length}
+          onChange={(value) =>
+            onChange((t) => {
+              const start = value ?? 0
+              return { ...t, start, end: Math.max(t.end, start + 0.5) }
+            })
+          }
+        />
+        <NumberField
+          label="To (s)"
+          value={text.end}
+          min={text.start + 0.1}
+          onChange={(value) =>
+            onChange((t) => ({ ...t, end: value ?? t.start + 2.5 }))
+          }
+        />
+      </div>
+      <ChoiceChips
+        label="Where"
+        options={[
+          { value: "top", label: "Top" },
+          { value: "center", label: "Middle" },
+          { value: "bottom", label: "Bottom" },
+        ]}
+        value={text.position}
+        onChange={(value) =>
+          onChange((t) => ({
+            ...t,
+            position: value as TextOverlay["position"],
+          }))
+        }
+      />
+      <ChoiceChips
+        label="Look"
+        options={[
+          { value: "caption", label: "Caption" },
+          { value: "title", label: "Big title" },
+          { value: "label", label: "Label" },
+        ]}
+        value={text.style}
+        onChange={(value) =>
+          onChange((t) => ({ ...t, style: value as TextOverlay["style"] }))
+        }
+      />
+    </div>
+  )
+}

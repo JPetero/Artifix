@@ -3014,3 +3014,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - Hand repair: the Impact Pack's `FaceDetailer` with the `bbox/hand_yolov8s.pt` detector at denoise 0.4, after face repair. On only when the owner-installed Impact Pack, Subpack and detector are present.
   - Best video animates with Wan 2.2 14B + Lightning LoRAs (SimpliGen's default), 720p, 16 fps, up to 81 frames; fast video stays Wan 2.2 5B.
 - **Status:** Raincoat prompt: quick 35 s (was 91 s), slow 6½ min (was 18, ~45 before the previews). Hand repair verified on three hand-heavy prompts (adds skin detail, no harm). Best video ran (1080×1920, 32 fps, 1 h 51 min) but SeedVR2 over-sharpens video: open.
+
+### 13.93 Video Studio timeline (Phase A of the editor plan)
+
+- **Owner's ask (2026-10-30):** a CapCut-style editor in the Video Studio, built for Artifix, plus suggestions to make it better. The plan and the suggestions are in `docs/specs/video-editor.md`. CapCut was studied from its installed file list only (which public components it bundles); its code was not decompiled or copied.
+- **What:**
+  - `lib/films/timeline.ts` (pure): clip edits (trim start/end, a transition into the next clip: **dip to black**, crossfade or cut), a text track (captions and titles in film time: top/middle/bottom, caption/title/label), the audio mix (music volume, ducking under narration), the layout (crossfades overlap the next clip by 0.5 s; dips take ≤ 0.25 s or a quarter of the clip on each side of the edge), `framesAt`, `textsAt`, `musicGainAt`, `splitClip`.
+  - The dip to black is 13.85's soft clip edges made a per-clip choice and the default, so films made before look the same.
+  - `components/films/compositor.ts`: one renderer for the preview and the export. Each clip has a video element kept in step with film time; the canvas draws the clips at time t (a fading clip over the next one) and then the captions (outlined, wrapped, scaled to the frame); clip sound, narration and music go through Web Audio, the music ducked under narration. The export records this compositor (canvas + mix, speakers off), so it exports exactly what the preview plays. The old one-video player is removed.
+  - `components/films/timeline-editor.tsx` on `/films/[id]`: canvas preview, play/pause, a ruler with a playhead (click to seek), the video track and the caption track, Split at playhead, Add caption, a panel for the selected clip (start/end, transition) or caption (text, from/to, position, look), music volume and ducking.
+  - Undo/redo on the film page (buttons, Ctrl+Z / Ctrl+Shift+Z outside text fields), 50 steps.
+  - Stored on the film (`clips[].trimStart/trimEnd/transition`, `texts`, `audio`), all optional in the schema, so older films load with the defaults.
+- **Verified:** `tests/timeline.test.mjs` (edits, captions, cut/crossfade/dip layouts, frames and opacity, ducking, split, the film round trip through validation and the schema). The compositor ran in Chromium against generated clips: a 3 s clip trimmed by 0.5 s with a dip into a 3 s clip gave a 5.5 s film, red then near-black at the edge then blue, the title caption drawn mid-frame, and the recording carried video and audio.
+- **Known:** WebM recordings carry no duration (a MediaRecorder limit), so some players cannot seek them; MP4 recording (Chrome, Edge, Safari) is unaffected. Full-quality FFmpeg export on the engine is Phase E.
+- **Status:** Built.

@@ -1,0 +1,112 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { registerTsResolver } from "./catalog-harness.mjs"
+
+// Decision 13.93: the Video Studio timeline's pure rules: clip edits,
+// layout with cuts, crossfades and dips to black, what shows at a time,
+// captions, ducking and split.
+
+registerTsResolver()
+const tl = await import("../lib/films/timeline.ts")
+const films = await import("../lib/films/model.ts")
+const { filmSchema } = await import("../lib/db/schemas.ts")
+
+const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0")}`
+const clip = (n, over = {}) => ({ id: ID(n), duration: 5, videoUrl: `https://m.example.com/${n}.mp4`, narrationUrl: null, ...tl.DEFAULT_CLIP_EDIT, ...over })
+
+test("clip edits: trims rounded, a too-short end dropped, transition defaults to a dip", () => {
+  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade" })
+  assert.equal(tl.parseClipEdit({ trimStart: 2, trimEnd: 2.2 }).trimEnd, null)
+  assert.equal(tl.parseClipEdit({ trimStart: -3 }).trimStart, 0)
+  assert.equal(tl.parseClipEdit({ transition: "wipe" }).transition, "black")
+  assert.equal(tl.parseClipEdit({}).transition, "black")
+})
+
+test("captions: validated and sorted; bad ones refused", () => {
+  const ok = tl.parseTexts([
+    { id: ID(2), text: " Second ", start: 3, end: 5, position: "top", style: "title" },
+    { id: ID(1), text: "First", start: 0, end: 2, position: "nowhere", style: "huge" },
+  ])
+  assert.equal(ok.ok, true)
+  assert.deepEqual(ok.value.map((t) => t.text), ["First", "Second"])
+  assert.equal(ok.value[0].position, "bottom")
+  assert.equal(ok.value[0].style, "caption")
+  assert.equal(tl.parseTexts([{ id: ID(1), text: "x", start: 2, end: 2 }]).ok, false)
+  assert.equal(tl.parseTexts([{ id: ID(1), text: "  ", start: 0, end: 1 }]).ok, false)
+  assert.equal(tl.parseTexts([{ id: ID(1), text: "x", start: 0, end: 1 }, { id: ID(1), text: "y", start: 1, end: 2 }]).ok, false)
+})
+
+test("cuts place clips end to end, trims shorten them", () => {
+  const { placed, total } = tl.layoutTimeline([clip(1, { transition: "cut", trimStart: 1 }), clip(2, { transition: "cut", trimEnd: 3 })])
+  assert.deepEqual(placed.map((p) => [p.start, p.end, p.sourceStart]), [[0, 4, 1], [4, 7, 0]])
+  assert.equal(total, 7)
+  assert.equal(placed[0].dipOut, 0)
+})
+
+test("a crossfade overlaps the next clip; real lengths win", () => {
+  const { placed, total } = tl.layoutTimeline([clip(1, { transition: "fade" }), clip(2)], { [ID(1)]: 4 })
+  assert.equal(placed[0].end, 4)
+  assert.equal(placed[0].fadeOut, tl.FADE_SECONDS)
+  assert.equal(placed[1].start, 3.5)
+  assert.equal(total, 8.5)
+  const mid = tl.framesAt(placed, 3.75)
+  assert.equal(mid.length, 2)
+  assert.equal(mid.find((f) => f.clip.index === 0).opacity, 0.5)
+})
+
+test("a dip to black fades out and in at the shared edge, without overlap", () => {
+  const { placed, total } = tl.layoutTimeline([clip(1), clip(2), clip(3, { transition: "cut" })])
+  assert.equal(total, 15)
+  assert.equal(placed[0].dipIn, 0, "nothing before the first clip")
+  assert.equal(placed[0].dipOut, tl.DIP_SECONDS)
+  assert.equal(placed[1].dipIn, tl.DIP_SECONDS)
+  assert.equal(placed[2].dipOut, 0, "the last clip ends on its picture")
+  assert.equal(tl.framesAt(placed, 4.875)[0].opacity, 0.5)
+  assert.equal(tl.framesAt(placed, 5)[0].opacity, 0)
+  assert.equal(tl.framesAt(placed, 2.5)[0].opacity, 1)
+})
+
+test("frames carry the source time inside the trimmed video", () => {
+  const { placed } = tl.layoutTimeline([clip(1, { trimStart: 2, transition: "cut" })])
+  assert.equal(tl.framesAt(placed, 1)[0].sourceTime, 3)
+  assert.deepEqual(tl.framesAt(placed, 3), [], "past the end: nothing")
+})
+
+test("music ducks under narration only when asked", () => {
+  const clips = [clip(1, { narrationUrl: "https://m.example.com/n.mp3", transition: "cut" }), clip(2, { transition: "cut" })]
+  const { placed } = tl.layoutTimeline(clips)
+  const spans = tl.narrationSpans(placed, clips, { [ID(1)]: 3 })
+  assert.deepEqual(spans, [{ start: 0, end: 3 }])
+  const mix = { musicVolume: 0.5, duck: true }
+  assert.equal(tl.musicGainAt(mix, spans, 1), tl.DUCKED_GAIN)
+  assert.equal(tl.musicGainAt(mix, spans, 4), 0.5)
+  assert.equal(tl.musicGainAt({ ...mix, duck: false }, spans, 1), 0.5)
+  assert.equal(tl.parseAudioMix({ musicVolume: 3 }).musicVolume, 1)
+})
+
+test("split cuts one clip into two over the same video", () => {
+  const c = clip(1, { trimStart: 1, transition: "fade" })
+  const { placed } = tl.layoutTimeline([c])
+  const halves = tl.splitClip(c, placed[0], 2, ID(9))
+  assert.deepEqual([halves[0].trimStart, halves[0].trimEnd, halves[0].transition], [1, 3, "cut"])
+  assert.deepEqual([halves[1].id, halves[1].trimStart, halves[1].transition], [ID(9), 3, "fade"])
+  assert.equal(tl.splitClip(c, placed[0], 0.2, ID(9)), null, "too close to the start")
+})
+
+test("the film keeps its timeline through validation and the schema", () => {
+  const raw = {
+    title: "x", aspect: "9:16",
+    clips: [{ ...films.emptyClip(ID(1)), scene: "s", trimStart: 0.5, trimEnd: 4, transition: "fade" }],
+    texts: [{ id: ID(5), text: "Hello", start: 0, end: 2, position: "top", style: "title" }],
+    audio: { musicVolume: 0.2, duck: false },
+  }
+  const check = films.validateFilm(raw)
+  assert.equal(check.ok, true)
+  assert.deepEqual([check.value.clips[0].trimStart, check.value.clips[0].transition], [0.5, "fade"])
+  assert.equal(check.value.texts[0].text, "Hello")
+  assert.deepEqual(check.value.audio, { musicVolume: 0.2, duck: false })
+  const now = new Date()
+  assert.equal(filmSchema.safeParse({ ...check.value, _id: ID(7), userId: "u", createdAt: now, updatedAt: now }).success, true)
+  assert.deepEqual(films.validateFilm({ ...raw, texts: undefined, audio: undefined }).value.audio, tl.DEFAULT_AUDIO_MIX)
+})
