@@ -10,8 +10,11 @@ import {
   type Placed,
   type TextOverlay,
   type TimelineClip,
+  gradeFilter,
   isPlayable,
   isStill,
+  warmthWash,
+  type Grade,
   stillTransform,
 } from "@/lib/films/timeline"
 import { containRect } from "@/lib/films/export"
@@ -64,6 +67,8 @@ export type CompositorInput = {
   musicUrl: string | null
   width: number
   height: number
+  /** The colour grade applied to the clips (not the captions). */
+  grade?: Grade
   /** False for export: the mix goes to the recorder only, not the speakers. */
   speakers?: boolean
 }
@@ -282,6 +287,8 @@ export class Compositor {
     ctx.globalAlpha = 1
     ctx.fillStyle = "#000"
     ctx.fillRect(0, 0, canvas.width, canvas.height)
+    const grade = this.input.grade
+    ctx.filter = grade ? gradeFilter(grade) : "none"
     const frames = framesAt(this.placed, t).sort(
       (a, b) => b.clip.index - a.clip.index
     )
@@ -324,7 +331,17 @@ export class Compositor {
       )
       ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height)
     }
+    ctx.filter = "none"
     ctx.globalAlpha = 1
+    const wash = grade && frames.length ? warmthWash(grade) : null
+    if (wash) {
+      ctx.save()
+      ctx.globalCompositeOperation = "soft-light"
+      ctx.globalAlpha = wash.alpha
+      ctx.fillStyle = wash.color
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.restore()
+    }
     for (const text of textsAt(this.input.texts, t)) drawText(ctx, text)
   }
 

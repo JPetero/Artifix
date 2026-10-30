@@ -1240,6 +1240,15 @@ export const filmSchema = z.object({
   audio: z
     .object({ musicVolume: z.number().min(0).max(1), duck: z.boolean() })
     .optional(),
+  /** The colour grade (decision 13.97); absent on films made before it. */
+  grade: z
+    .object({
+      brightness: z.number().min(0.5).max(1.5),
+      contrast: z.number().min(0.5).max(1.5),
+      saturation: z.number().min(0).max(2),
+      warmth: z.number().min(-1).max(1),
+    })
+    .optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
 })

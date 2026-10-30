@@ -22,6 +22,7 @@ import {
   fitToBeats,
   mergeCaptions,
   tempoOf,
+  waveformPeaks,
 } from "@/lib/films/smart-edit"
 import type { Film, FilmClip } from "@/lib/films/model"
 import {
@@ -32,6 +33,10 @@ import {
   TEXT_MAX,
   type TextOverlay,
   isPlayable,
+  dragTrim,
+  GRADE_LOOKS,
+  parseGrade,
+  type Grade,
 } from "@/lib/films/timeline"
 
 import { Compositor } from "./compositor"
@@ -61,6 +66,7 @@ function renderKey(film: Film): string {
     film.aspect,
     film.musicUrl,
     film.audio,
+    film.grade,
     film.texts,
     film.clips.map((c) => [
       c.id,
@@ -96,6 +102,7 @@ export function TimelineEditor({
   const compositor = useRef<Compositor | null>(null)
   const [time, setTime] = useState(0)
   const [total, setTotal] = useState(0)
+  const [lineLengths, setLineLengths] = useState<Record<string, number>>({})
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -118,6 +125,7 @@ export function TimelineEditor({
       texts: film.texts,
       audio: film.audio,
       musicUrl: film.musicUrl,
+      grade: film.grade,
       ...size,
     })
     next.onTime = (t) => {
@@ -133,6 +141,7 @@ export function TimelineEditor({
         if (cancelled) return
         compositor.current = next
         setTotal(next.total)
+        setLineLengths(next.lineLengths)
         next.seek(Math.min(timeRef.current, next.total))
       })
       .catch((caught: unknown) => {
@@ -261,6 +270,75 @@ export function TimelineEditor({
       setSmart(caught instanceof Error ? caught.message : "Beat check failed.")
     }
   }
+
+  // Drag a clip's edge to trim it (decision 13.97): the block follows the
+  // pointer, and one edit is made when it is let go (one undo step).
+  const track = useRef<HTMLDivElement>(null)
+  const [drag, setDrag] = useState<{
+    id: string
+    edge: "start" | "end"
+    x: number
+    delta: number
+  } | null>(null)
+  const videoLength = (id: string) =>
+    compositor.current?.videoLengths[id] ??
+    film.clips.find((c) => c.id === id)?.duration ??
+    5
+  const trimBy = (id: string, edge: "start" | "end", delta: number) =>
+    editClip(id, (c) => ({
+      ...c,
+      ...dragTrim(c, edge, delta, videoLength(id)),
+    }))
+  const beginDrag = (
+    event: React.PointerEvent<HTMLElement>,
+    id: string,
+    edge: "start" | "end"
+  ) => {
+    event.stopPropagation()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDrag({ id, edge, x: event.clientX, delta: 0 })
+  }
+  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
+    if (!drag || !track.current) return
+    const width = track.current.getBoundingClientRect().width || 1
+    setDrag({ ...drag, delta: ((event.clientX - drag.x) / width) * length })
+  }
+  const endDrag = () => {
+    if (!drag) return
+    if (Math.abs(drag.delta) >= 0.05) trimBy(drag.id, drag.edge, drag.delta)
+    setDrag(null)
+  }
+
+  // The music lane's waveform (decision 13.97), decoded once per track.
+  const [wave, setWave] = useState<{
+    url: string
+    peaks: number[]
+    seconds: number
+  } | null>(null)
+  useEffect(() => {
+    const url = film.musicUrl
+    if (!url || wave?.url === url) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const response = await fetch(url)
+        const audio = new AudioContext()
+        const buffer = await audio.decodeAudioData(await response.arrayBuffer())
+        void audio.close()
+        if (!cancelled)
+          setWave({
+            url,
+            peaks: waveformPeaks(buffer.getChannelData(0), 400),
+            seconds: buffer.duration,
+          })
+      } catch {
+        // No waveform: the lane still shows the music's span.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [film.musicUrl, wave?.url])
 
   const addCaption = () => {
     const id = crypto.randomUUID()
@@ -404,35 +482,86 @@ export function TimelineEditor({
             </span>
           ))}
         </div>
-        <div className="relative h-12 rounded-md bg-white/[0.03]">
+        <div ref={track} className="relative h-14 rounded-md bg-white/[0.03]">
           {layout.placed.map((p) => {
             const on = selected?.kind === "clip" && selected.id === p.id
             const c = film.clips.find((x) => x.id === p.id)
+            const shift = drag?.id === p.id ? drag : null
+            const left = p.start + (shift?.edge === "start" ? shift.delta : 0)
+            const width =
+              p.end -
+              p.start +
+              (shift?.edge === "end" ? shift.delta : 0) -
+              (shift?.edge === "start" ? shift.delta : 0)
             return (
-              <button
+              <div
                 key={p.id}
-                type="button"
-                aria-pressed={on}
-                aria-label={`Clip ${p.index + 1}, ${formatTime(p.end - p.start)}`}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={() => setSelected({ kind: "clip", id: p.id })}
-                className={`absolute top-0 h-full overflow-hidden rounded-md border text-left text-[11px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                  on
-                    ? "border-white bg-sky-500/40"
-                    : "border-white/15 bg-sky-500/20 hover:bg-sky-500/30"
-                }`}
-                style={{ left: pct(p.start), width: pct(p.end - p.start) }}
+                className="absolute top-0 h-full"
+                style={{ left: pct(left), width: pct(Math.max(0.1, width)) }}
               >
-                <span className="block truncate px-1.5 pt-1 font-medium">
-                  {p.index + 1}. {c?.scene || "Clip"}
-                </span>
-                {c?.transition !== "cut" &&
-                p.index < layout.placed.length - 1 ? (
-                  <span className="absolute right-0 bottom-0 px-1 text-[10px] text-white/70">
-                    {c?.transition === "fade" ? "crossfade" : "dip"}
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`Clip ${p.index + 1}, ${formatTime(p.end - p.start)}`}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={() => setSelected({ kind: "clip", id: p.id })}
+                  className={`absolute inset-0 overflow-hidden rounded-md border bg-cover bg-center text-left text-[11px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                    on ? "border-white" : "border-white/15"
+                  }`}
+                  style={
+                    c?.frameUrl
+                      ? { backgroundImage: `url("${c.frameUrl}")` }
+                      : undefined
+                  }
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute inset-0 ${
+                      on ? "bg-sky-500/35" : "bg-black/45 hover:bg-black/30"
+                    }`}
+                  />
+                  <span className="relative block truncate px-2 pt-1 font-medium text-white drop-shadow">
+                    {p.index + 1}. {c?.scene || "Clip"}
                   </span>
-                ) : null}
-              </button>
+                  {c?.transition !== "cut" &&
+                  p.index < layout.placed.length - 1 ? (
+                    <span className="absolute right-2 bottom-0 px-1 text-[10px] text-white/80">
+                      {c?.transition === "fade" ? "crossfade" : "dip"}
+                    </span>
+                  ) : null}
+                </button>
+                {(["start", "end"] as const).map((edge) => (
+                  <span
+                    key={edge}
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={`Trim the ${edge} of clip ${p.index + 1}`}
+                    aria-valuenow={
+                      Math.round(
+                        (edge === "start" ? p.sourceStart : p.sourceEnd) * 10
+                      ) / 10
+                    }
+                    onPointerDown={(event) => beginDrag(event, p.id, edge)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={() => setDrag(null)}
+                    onKeyDown={(event) => {
+                      const step =
+                        event.key === "ArrowLeft"
+                          ? -0.1
+                          : event.key === "ArrowRight"
+                            ? 0.1
+                            : 0
+                      if (!step) return
+                      event.preventDefault()
+                      trimBy(p.id, edge, step)
+                    }}
+                    className={`absolute top-0 z-10 h-full w-2 cursor-ew-resize rounded-sm bg-white/70 opacity-0 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none ${
+                      edge === "start" ? "left-0" : "right-0"
+                    } ${on ? "opacity-80" : ""}`}
+                  />
+                ))}
+              </div>
             )
           })}
         </div>
@@ -459,6 +588,52 @@ export function TimelineEditor({
             )
           })}
         </div>
+        {film.musicUrl ? (
+          <div
+            aria-label="Music"
+            className="relative h-7 overflow-hidden rounded-md bg-emerald-500/10"
+          >
+            {wave?.url === film.musicUrl && wave.seconds > 0 ? (
+              <svg
+                aria-hidden
+                viewBox="0 0 400 28"
+                preserveAspectRatio="none"
+                className="absolute inset-0 h-full w-full"
+              >
+                {Array.from({ length: 400 }, (_, i) => {
+                  const t = (i / 400) * length
+                  const at = Math.floor(
+                    ((t % wave.seconds) / wave.seconds) * wave.peaks.length
+                  )
+                  const h = Math.max(1, (wave.peaks[at] ?? 0) * 24)
+                  return (
+                    <rect
+                      key={i}
+                      x={i}
+                      y={14 - h / 2}
+                      width={0.7}
+                      height={h}
+                      className="fill-emerald-300/70"
+                    />
+                  )
+                })}
+              </svg>
+            ) : null}
+            {layout.placed.map((p) => {
+              const line = lineLengths[p.id]
+              const clip = film.clips.find((c) => c.id === p.id)
+              if (!clip?.narrationUrl || !line) return null
+              return (
+                <span
+                  key={p.id}
+                  title="Narration"
+                  className="absolute top-0 h-1.5 rounded-sm bg-violet-300/80"
+                  style={{ left: pct(p.start), width: pct(line) }}
+                />
+              )
+            })}
+          </div>
+        ) : null}
         {beats?.url === film.musicUrl
           ? beats.times
               .filter((beat) => beat <= length)
@@ -500,6 +675,62 @@ export function TimelineEditor({
           }}
         />
       ) : null}
+
+      <div className="flex flex-col gap-3 border-t border-white/8 pt-3">
+        <span className="text-sm font-semibold">Colour</span>
+        <ChoiceChips
+          label="Look"
+          options={GRADE_LOOKS.map((look) => ({
+            value: look.id,
+            label: look.label,
+          }))}
+          value={
+            GRADE_LOOKS.find((look) =>
+              (Object.keys(look.grade) as (keyof Grade)[]).every(
+                (key) => look.grade[key] === film.grade[key]
+              )
+            )?.id ?? ""
+          }
+          onChange={(id) => {
+            const look = GRADE_LOOKS.find((l) => l.id === id)
+            if (look)
+              edit((current) => ({ ...current, grade: { ...look.grade } }))
+          }}
+        />
+        {(
+          [
+            ["brightness", "Brightness", 50, 150],
+            ["contrast", "Contrast", 50, 150],
+            ["saturation", "Saturation", 0, 200],
+            ["warmth", "Warmth", -100, 100],
+          ] as const
+        ).map(([key, label, min, max]) => (
+          <label key={key} className="flex items-center gap-3 text-sm">
+            <span className="w-28 shrink-0 text-muted-foreground">{label}</span>
+            <input
+              type="range"
+              min={min}
+              max={max}
+              value={Math.round(film.grade[key] * 100)}
+              onChange={(event) =>
+                edit((current) => ({
+                  ...current,
+                  grade: parseGrade({
+                    ...current.grade,
+                    [key]: Number(event.target.value) / 100,
+                  }),
+                }))
+              }
+              className="w-full accent-white"
+            />
+            <span className="w-10 text-right tabular-nums">
+              {key === "warmth"
+                ? Math.round(film.grade[key] * 100)
+                : `${Math.round(film.grade[key] * 100)}%`}
+            </span>
+          </label>
+        ))}
+      </div>
 
       <div className="flex flex-col gap-3 border-t border-white/8 pt-3">
         <span className="text-sm font-semibold">Music mix</span>

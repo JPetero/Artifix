@@ -18,6 +18,8 @@ import {
   parseClipEdit,
   parseTexts,
   type AudioMix,
+  type Grade,
+  parseGrade,
   type ClipEdit,
   type TextOverlay,
 } from "./timeline"
@@ -93,6 +95,8 @@ export type FilmInput = {
   /** The text track and the audio mix (decision 13.93). */
   texts: TextOverlay[]
   audio: AudioMix
+  /** The film's colour grade (decision 13.97). */
+  grade: Grade
   clips: FilmClip[]
 }
 
@@ -244,6 +248,7 @@ export function validateFilm(data: unknown): Check<FilmInput> {
       musicPrompt,
       musicUrl: urlOrNull(data.musicUrl),
       texts: texts.value,
+      grade: parseGrade(data.grade),
       audio: isRecord(data.audio)
         ? parseAudioMix(data.audio)
         : { ...DEFAULT_AUDIO_MIX },

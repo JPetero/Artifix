@@ -5,7 +5,7 @@ import { isDatabaseConfigured } from "@/lib/db/mongo"
 import { uuidV4, type FilmDocument } from "@/lib/db/schemas"
 
 import type { Film } from "./model"
-import { DEFAULT_AUDIO_MIX, DEFAULT_CLIP_EDIT } from "./timeline"
+import { DEFAULT_AUDIO_MIX, DEFAULT_CLIP_EDIT, DEFAULT_GRADE } from "./timeline"
 
 /**
  * Server reads for Video Studio films (decision 13.79). Every read is scoped
@@ -24,6 +24,7 @@ export function toFilm(doc: FilmDocument): Film {
     musicUrl: doc.musicUrl ?? null,
     texts: (doc.texts ?? []).map((text) => ({ ...text })),
     audio: doc.audio ?? { ...DEFAULT_AUDIO_MIX },
+    grade: doc.grade ?? { ...DEFAULT_GRADE },
     clips: doc.clips.map((clip) => ({
       ...clip,
       productIds: [...clip.productIds],

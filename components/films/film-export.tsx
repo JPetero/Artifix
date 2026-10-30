@@ -56,6 +56,7 @@ export function FilmExport({ film }: { film: Film }) {
       texts: film.texts,
       audio: film.audio,
       musicUrl: film.musicUrl,
+      grade: film.grade,
       speakers: false,
       ...EXPORT_SIZES[film.aspect],
     })

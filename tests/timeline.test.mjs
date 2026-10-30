@@ -135,3 +135,28 @@ test("the film flow skips the video step for a still clip", () => {
   assert.equal(films.flowStepsLeft({ clips: [{ ...base, still: "pan-left" }] }), 0)
   assert.equal(films.playableClips({ clips: [{ ...base, still: "pan-left" }] }).length, 1)
 })
+
+test("colour grade: clamped, filters and warmth wash (13.97)", () => {
+  assert.deepEqual(tl.parseGrade({ brightness: 9, contrast: 0.1, saturation: -1, warmth: 0.333 }), { brightness: 1.5, contrast: 0.5, saturation: 0, warmth: 0.33 })
+  assert.deepEqual(tl.parseGrade("x"), tl.DEFAULT_GRADE)
+  assert.equal(tl.gradeFilter(tl.DEFAULT_GRADE), "none")
+  assert.equal(tl.isNeutralGrade(tl.DEFAULT_GRADE), true)
+  assert.equal(tl.gradeFilter({ brightness: 1.1, contrast: 1, saturation: 0, warmth: 0 }), "brightness(1.1) saturate(0)")
+  assert.equal(tl.warmthWash(tl.DEFAULT_GRADE), null)
+  assert.deepEqual(tl.warmthWash({ ...tl.DEFAULT_GRADE, warmth: 1 }), { color: "rgb(255,140,40)", alpha: 0.25 })
+  assert.equal(tl.warmthWash({ ...tl.DEFAULT_GRADE, warmth: -0.5 }).color, "rgb(40,120,255)")
+  for (const look of tl.GRADE_LOOKS) assert.deepEqual(tl.parseGrade(look.grade), look.grade, look.id)
+  const film = films.validateFilm({ title: "x", aspect: "9:16", clips: [], grade: { brightness: 1.2 } })
+  assert.equal(film.value.grade.brightness, 1.2)
+  assert.equal(film.value.grade.warmth, 0)
+})
+
+test("drag to trim holds the clip inside its video (13.97)", () => {
+  const c = { trimStart: 1, trimEnd: null }
+  assert.deepEqual(tl.dragTrim(c, "start", 0.5, 5), { trimStart: 1.5, trimEnd: null })
+  assert.deepEqual(tl.dragTrim(c, "start", -3, 5), { trimStart: 0, trimEnd: null })
+  assert.deepEqual(tl.dragTrim(c, "start", 9, 5), { trimStart: 4.5, trimEnd: null }, "keeps half a second")
+  assert.deepEqual(tl.dragTrim(c, "end", -1, 5), { trimStart: 1, trimEnd: 4 })
+  assert.deepEqual(tl.dragTrim({ trimStart: 1, trimEnd: 4 }, "end", 3, 5), { trimStart: 1, trimEnd: null }, "back to the video's end")
+  assert.deepEqual(tl.dragTrim(c, "end", -9, 5), { trimStart: 1, trimEnd: 1.5 })
+})

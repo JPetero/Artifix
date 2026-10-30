@@ -197,3 +197,31 @@ export function fitToBeats<T extends TimelineClip>(
 function round(value: number): number {
   return Math.round(value * 1000) / 1000
 }
+
+/**
+ * A waveform outline: the peak level (0–1) in each of `buckets` equal
+ * slices of the samples, for drawing the music lane.
+ */
+export function waveformPeaks(
+  samples: Float32Array,
+  buckets: number
+): number[] {
+  if (buckets <= 0 || samples.length === 0) return []
+  const size = samples.length / buckets
+  const peaks: number[] = []
+  let loudest = 0
+  for (let b = 0; b < buckets; b++) {
+    let peak = 0
+    const from = Math.floor(b * size)
+    const to = Math.min(samples.length, Math.floor((b + 1) * size))
+    for (let i = from; i < to; i++) {
+      const v = Math.abs(samples[i]!)
+      if (v > peak) peak = v
+    }
+    peaks.push(peak)
+    if (peak > loudest) loudest = peak
+  }
+  return loudest > 0
+    ? peaks.map((peak) => Math.round((peak / loudest) * 1000) / 1000)
+    : peaks
+}

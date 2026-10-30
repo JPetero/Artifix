@@ -3053,3 +3053,14 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What (`lib/films/templates.ts`, `components/films/template-picker.tsx`):** five structures of our own: Product ad (15 s, 9:16), Day in the life, Travel reel, Story teaser (16:9, narrated), Before and after. Each sets the aspect, a style pack, a music brief, its clips (scene, motion, length, transition, sometimes a still motion or a narration line) and captions/titles. Scenes and captions name {character}, {product} and {place}; the picker fills them with the user's Cast picks (and puts those members in each clip's Cast slots), or neutral stand-ins. Shown on `/films/[id]` while the film has no clips; one click fills it (undo empties it again), then "Make the whole film" makes it.
 - **Verified:** `tests/film-templates.test.mjs`: every template, with and without picks, validates as a film with every slot filled; captions end inside the film; picks land in the right Cast slots; every template's first clip builds a frame request the catalog accepts.
 - **Status:** Built.
+
+### 13.97 Timeline editing on the tracks and a colour grade (Phases B and C)
+
+- **Owner's ask (2026-10-30):** keep building Phase B "and everything else".
+- **Phase B (direct editing):**
+  - Clip blocks show the clip's frame as a thumbnail.
+  - **Drag to trim:** each clip block has a handle on each edge (also a keyboard slider: ←/→ moves 0.1 s). The block follows the pointer; one edit is made on release (one undo step). `dragTrim` keeps the clip inside its video and at least 0.5 s long; dragging the end back to the video's end clears the trim.
+  - **Music lane:** the music's waveform (`waveformPeaks`, 400 normalised peaks, decoded once per track in the browser, repeated where the music loops) with the narration lines marked over it.
+- **Phase C (colour):** a film-wide grade (`films.grade`: brightness, contrast, saturation 0.5–1.5/0–2, warmth −1…1) with six looks (Natural, Vivid, Warm, Cool, Faded film, Mono). The compositor draws the clips through a canvas filter and lays warmth as a soft-light orange or blue wash (≤ 25 %); captions are drawn after, ungraded. Preview and export both use it.
+- **Verified:** `tests/timeline.test.mjs` (grade clamping, filter string, wash, every look round-trips; drag-trim bounds), `tests/smart-edit.test.mjs` (waveform peaks). In Chromium, a red test frame read [216,0,39] ungraded, [51,51,51] in Mono, [221,0,33] warm and [210,0,54] cool.
+- **Status:** Built.
