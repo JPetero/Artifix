@@ -14,10 +14,12 @@ export type EngineCapabilities = {
   onnxruntime: boolean
   onnxGpu: boolean
   birefnet: boolean
+  /** A Python with faster-whisper (13.117). */
+  whisper: boolean
 }
 
 export type EngineFeature = {
-  id: "upscale" | "slowmo" | "render" | "cutout" | "video-cutout"
+  id: "upscale" | "slowmo" | "render" | "cutout" | "video-cutout" | "captions"
   label: string
   ok: boolean
   /** Why it is off, in words; null when it works. */
@@ -96,6 +98,13 @@ export function engineFeatures(
       ...birefnet,
       caps && !caps.ffmpeg && "FFmpeg is missing.",
     ]),
+    feature("captions", "Captions from speech", [
+      !has("ArtifixTranscribe") && "The Artifix speech node is missing.",
+      noCaps,
+      caps &&
+        !caps.whisper &&
+        "faster-whisper is missing (the installer's Clipper part).",
+    ]),
   ]
 }
 
@@ -108,5 +117,6 @@ export function parseCapabilities(value: unknown): EngineCapabilities | null {
     onnxruntime: v.onnxruntime === true,
     onnxGpu: v.onnxGpu === true,
     birefnet: v.birefnet === true,
+    whisper: v.whisper === true,
   }
 }

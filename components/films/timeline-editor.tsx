@@ -11,13 +11,16 @@ import {
   SkipBack,
   Sparkles,
   Trash2,
+  Mic,
 } from "lucide-react"
 
 import { ChoiceChips, ToggleRow } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
+import type { Word } from "@/lib/clipper/transcript"
 import { EXPORT_SIZES } from "@/lib/films/export"
 import {
   captionsFromNarration,
+  captionsFromSpeech,
   detectBeats,
   fitToBeats,
   mergeCaptions,
@@ -37,6 +40,7 @@ import {
   GRADE_LOOKS,
   parseGrade,
   type Grade,
+  isStill,
   isTransition,
   type Transition,
 } from "@/lib/films/timeline"
@@ -116,9 +120,15 @@ type Selection = { kind: "clip" | "text"; id: string } | null
 export function TimelineEditor({
   film,
   edit,
+  speech,
 }: {
   film: Film
   edit: (change: (current: Film) => Film) => void
+  /** Speech to text on the user's PC (13.117); absent off that engine. */
+  speech?: (
+    url: string,
+    label: string
+  ) => Promise<{ words: Word[] } | { error: string }>
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const compositor = useRef<Compositor | null>(null)
@@ -268,6 +278,33 @@ export function TimelineEditor({
       texts: mergeCaptions(current.texts, fresh),
     }))
     setSmart(`Added ${fresh.length} captions from the narration.`)
+  }
+  // Captions from what is said in the clips, on the user's PC (13.117).
+  const captionsFromClipSpeech = async () => {
+    const c = compositor.current
+    if (!c || !speech) return
+    const talking = playable.filter((clip) => clip.videoUrl && !isStill(clip))
+    const words: Record<string, Word[]> = {}
+    for (const [i, clip] of talking.entries()) {
+      setSmart(`Listening to clip ${i + 1} of ${talking.length} on your PC…`)
+      const heard = await speech(clip.videoUrl!, `Clip ${i + 1} speech`)
+      if ("error" in heard) {
+        setSmart(heard.error)
+        return
+      }
+      words[clip.id] = heard.words
+    }
+    const { placed } = layoutTimeline(playable, c.videoLengths)
+    const fresh = captionsFromSpeech(placed, words, () => crypto.randomUUID())
+    if (!fresh.length) {
+      setSmart("No speech found in the clips.")
+      return
+    }
+    edit((current) => ({
+      ...current,
+      texts: mergeCaptions(current.texts, fresh),
+    }))
+    setSmart(`Added ${fresh.length} captions from the clips' speech.`)
   }
   const cutToBeat = async () => {
     const url = film.musicUrl
@@ -505,6 +542,19 @@ export function TimelineEditor({
           <Sparkles aria-hidden />
           Word-by-word captions
         </Button>
+        {speech ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void captionsFromClipSpeech()}
+            disabled={
+              loading || !playable.some((c) => c.videoUrl && !isStill(c))
+            }
+          >
+            <Mic aria-hidden />
+            Captions from speech
+          </Button>
+        ) : null}
         <Button
           size="sm"
           variant="outline"

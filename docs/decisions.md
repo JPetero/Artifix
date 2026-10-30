@@ -3224,3 +3224,22 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Sync script:** `pnpm engine:nodes` now also rewrites the rented-GPU script's NODES list and its Colab copy.
 - **Verified:** `tests/engine-features.test.mjs` (a full engine, a bare ComfyUI, an engine before this route, a CPU-only one, strict parsing, and the Python route test).
 - **Status:** Built.
+
+### 13.117 Captions from speech, on the engine
+
+- **Why:** `docs/specs/video-editor.md` Phase D ("Auto captions: faster-whisper, Your PC / RunPod engine"), CapCut's most-used one-click feature. 13.94 only captioned the narration text; clips where people talk (talking videos, the user's own footage) had none.
+- **What:**
+  - **Node:** `ArtifixTranscribe` (`comfyui/artifix_nodes/speech.py`) runs `transcribe.py` (the clipper's own helper, 13.42, copied into the node pack and kept identical by `pnpm engine:nodes`) on a clip in `input/artifix`, with faster-whisper large-v3 and word timestamps.
+  - **Which Python runs it:**
+    - on Windows installs, the installer's clipper environment (`venvs/clipper`, with the model already downloaded);
+    - on rented engines, ComfyUI's own Python with faster-whisper, which the setup script now installs (the model downloads on first use);
+    - `ARTIFIX_WHISPER_PYTHON` overrides both.
+  - **Results:** the words come back in the job's history (`artifix_transcript`), so no file is written. `queueAndPoll` in `lib/engines/comfy-browser.ts` now serves both file jobs and data jobs.
+  - **Editor:** with Your PC chosen, the timeline's one-click row gets "Captions from speech". Each video clip is transcribed in turn. `captionsFromSpeech` keeps the words inside each clip's trimmed part and moves them to film time. They are grouped like the clipper's captions (`chunkWords`: one or two short lines, a new caption at each pause) as word-by-word captions, replacing captions already in those stretches.
+  - **Feature list:** the capabilities route reports `whisper`, and the engine's feature list (13.116) shows "Captions from speech".
+- **Verified:**
+  - `tests/speech-captions.test.mjs` covers trims, crossfade offsets, grouping and merge.
+  - It also runs the Python node tests (finding the Python, helper arguments, failures in words, the helper copy identical) and `runTranscribe` against a stand-in ComfyUI.
+  - `tests/engine-features.test.mjs` covers the new feature.
+  - faster-whisper itself could not run here (its models are on Hugging Face, blocked in this sandbox); the helper is the clipper's, already in use.
+- **Status:** Built.

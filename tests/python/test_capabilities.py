@@ -19,13 +19,13 @@ class CapabilitiesTest(unittest.TestCase):
     def test_everything_present(self):
         out = caps.capabilities(
             "/m", lambda: "/usr/bin/ffmpeg", lambda d: f"{d}/birefnet/x.onnx",
-            lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"],
+            lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"], lambda d: "/py",
         )
-        self.assertEqual(out, {"version": 1, "ffmpeg": True, "onnxruntime": True, "onnxGpu": True, "birefnet": True})
+        self.assertEqual(out, {"version": 1, "ffmpeg": True, "onnxruntime": True, "onnxGpu": True, "birefnet": True, "whisper": True})
 
     def test_nothing_present(self):
         out = caps.capabilities("/m", lambda: None, lambda d: None, lambda: None)
-        self.assertEqual(out, {"version": 1, "ffmpeg": False, "onnxruntime": False, "onnxGpu": False, "birefnet": False})
+        self.assertEqual(out, {"version": 1, "ffmpeg": False, "onnxruntime": False, "onnxGpu": False, "birefnet": False, "whisper": False})
 
     def test_cpu_only_onnxruntime(self):
         out = caps.capabilities("/m", lambda: None, lambda d: None, lambda: ["CPUExecutionProvider"])

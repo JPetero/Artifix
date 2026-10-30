@@ -18,6 +18,7 @@ import {
   type ApiWorkflow,
 } from "@/lib/local-gpu/workflows"
 
+import { parseWhisperOutput, type Word } from "@/lib/clipper/transcript"
 import type { RenderSpec } from "@/lib/films/render-spec"
 
 import { clipFinishWorkflow, type ClipFinish } from "./clip-finish"
@@ -257,6 +258,37 @@ async function submitAndWait(
   output: LocalJob["output"],
   options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
 ): Promise<ComfyFile[]> {
+  return queueAndPoll(
+    base,
+    workflow,
+    jobId,
+    (entry) => {
+      const files = historyFiles(entry).filter((f) =>
+        output === "video"
+          ? /\.(mp4|webm|mov)$/i.test(f.filename)
+          : /\.(png|jpe?g|webp)$/i.test(f.filename)
+      )
+      if (files.length) return files
+      if (entry.status?.completed)
+        throw new Error("The job finished without a file.")
+      return null
+    },
+    options
+  )
+}
+
+/**
+ * Queues a workflow and polls its history every 3 s until `pick` answers
+ * from the entry (decision 13.117: a job may answer data, not files).
+ * Aborting interrupts the prompt on the engine.
+ */
+async function queueAndPoll<T>(
+  base: string,
+  workflow: ApiWorkflow,
+  jobId: string,
+  pick: (entry: ComfyHistoryEntry) => T | null,
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<T> {
   const { signal, onProgress } = options
   onProgress?.("queued")
   const queued = await json<{ prompt_id?: string; error?: unknown }>(
@@ -302,18 +334,10 @@ async function submitAndWait(
         throw new Error(
           `Your PC could not finish it. ${explainEngineFailure(failed)}`
         )
-      const files = historyFiles(entry).filter((f) =>
-        output === "video"
-          ? /\.(mp4|webm|mov)$/i.test(f.filename)
-          : /\.(png|jpe?g|webp)$/i.test(f.filename)
-      )
-      if (!files.length) {
-        if (entry.status?.completed)
-          throw new Error("The job finished without a file.")
-        continue
-      }
+      const picked = pick(entry)
+      if (picked === null) continue
       onProgress?.("downloading")
-      return files
+      return picked
     }
   } finally {
     signal?.removeEventListener("abort", interrupt)
@@ -605,4 +629,48 @@ export async function runVideoCutout(
   )
   const result = await download(base, file!, signal)
   return new File([result], file!.filename, { type: "video/mp4" })
+}
+
+/**
+ * Speech to text on the user's engine (decision 13.117): sends a clip or
+ * voice line, runs ArtifixTranscribe (faster-whisper large-v3) and answers
+ * its words with their times in the file.
+ */
+export async function runTranscribe(
+  base: string,
+  mediaUrl: string,
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<Word[]> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixTranscribe)
+    throw new Error(
+      "Captions from speech need the Artifix nodes from the latest installer."
+    )
+  const jobId = crypto.randomUUID().slice(0, 8)
+  onProgress?.("uploading")
+  const media = await sendInput(base, mediaUrl, `speech-${jobId}`, signal)
+  return queueAndPoll(
+    base,
+    { speech: { class_type: "ArtifixTranscribe", inputs: { media } } },
+    jobId,
+    (entry) => {
+      const outputs = (entry.outputs ?? {}) as Record<
+        string,
+        { artifix_transcript?: unknown }
+      >
+      const raw = Object.values(outputs).find((out) =>
+        Array.isArray(out.artifix_transcript)
+      )?.artifix_transcript as unknown[] | undefined
+      if (!raw?.length) {
+        if (entry.status?.completed)
+          throw new Error("Speech to text finished without words.")
+        return null
+      }
+      return parseWhisperOutput(String(raw[0])).words
+    },
+    { signal, onProgress }
+  )
 }
