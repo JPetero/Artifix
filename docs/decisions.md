@@ -3214,3 +3214,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `buildWorkflow` applies smoothing before the upscale (Real-ESRGAN or the SeedVR2 fallback), so new frames are made at the render size and every frame is then upscaled. `ArtifixUpscaleFrames` runs the model under fp16 autocast on CUDA when the model supports half precision, and in one tile per frame while it fits (halved on out of memory, as before).
 - **Measured:** finishing the same clip: 1,986 s (upscale, then smoothing) → 529 s (smoothing first) → 409 s (and half precision). Against the old order the result is 45 dB PSNR; fp16 against fp32 is 47 dB PSNR, SSIM 0.992; a face crop of an in-between frame shows no difference.
 - **Status:** Built. Users get the faster node once the installer copies the new `artifix_nodes`; an older node still works, at the old upscale speed.
+### 13.116 What your engine can do
+
+- **Why:** the engine features (13.101, 13.106, 13.111, 13.112) each need nodes, models or tools on the user's engine; a missing one only showed up as an error after pressing a button.
+- **What:**
+  - **Route:** `GET /artifix/capabilities` (`comfyui/artifix_nodes/capabilities.py`, read-only, behind the origin guard) answers whether FFmpeg, onnxruntime (and its CUDA provider) and the BiRefNet model are present.
+  - **Feature list:** `engineFeatures` (`lib/engines/features.ts`) combines it with ComfyUI's `/object_info` into five features: upscale, slow motion, full-quality export, picture backgrounds and clip backgrounds. Each is ready or names what is missing and says to run the installer (or the engine setup) again.
+  - **Panel:** "Test connection" lists them under the GPU check. The list never fails the connection test, and an engine older than this shows its Artifix extras as out of date.
+  - **Sync script:** `pnpm engine:nodes` now also rewrites the rented-GPU script's NODES list and its Colab copy.
+- **Verified:** `tests/engine-features.test.mjs` (a full engine, a bare ComfyUI, an engine before this route, a CPU-only one, strict parsing, and the Python route test).
+- **Status:** Built.
