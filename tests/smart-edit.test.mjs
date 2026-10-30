@@ -97,3 +97,26 @@ test("word-by-word captions from narration replace plain ones in the same stretc
   assert.ok(!merged.some((t) => t.id === "p"))
   assert.equal(se.mergeCaptions(words, plain.map((t) => ({ ...t, start: 0.5 }))).filter((t) => t.style === "words").length, 0)
 })
+
+test("caption style presets restyle every caption, titles stay (13.131)", () => {
+  const texts = [
+    { id: "t", text: "Title", start: 0, end: 2, position: "center", style: "title", color: "red" },
+    { id: "a", text: "Hello", start: 2, end: 3, position: "bottom", style: "caption", color: "cyan", font: "mono", animation: "rise" },
+    { id: "b", text: "Next", start: 3, end: 4, position: "top", style: "label" },
+  ]
+  const byId = (list) => Object.fromEntries(list.map((t) => [t.id, t]))
+  const tiktok = byId(se.applyCaptionPreset(texts, se.CAPTION_PRESETS.find((p) => p.id === "tiktok")))
+  assert.deepEqual(tiktok.t, texts[0])
+  assert.deepEqual([tiktok.a.style, tiktok.a.font, tiktok.a.animation, tiktok.a.color], ["words", "condensed", "pop", undefined])
+  assert.equal(tiktok.b.position, "top", "keeps its place and text")
+  const minimal = byId(se.applyCaptionPreset(texts, se.CAPTION_PRESETS.find((p) => p.id === "minimal")))
+  assert.deepEqual(Object.keys(minimal.a).sort(), ["end", "id", "position", "start", "style", "text"])
+  const ids = se.CAPTION_PRESETS.map((p) => p.id)
+  assert.equal(new Set(ids).size, ids.length)
+  // Every preset is a valid caption once parsed.
+  for (const preset of se.CAPTION_PRESETS) {
+    const [styled] = se.applyCaptionPreset([texts[1]], preset)
+    const parsed = tl.parseTexts([{ ...styled, id: "1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c01" }])
+    assert.ok(parsed.ok && parsed.value[0].style === preset.look.style, preset.id)
+  }
+})

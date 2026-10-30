@@ -273,3 +273,70 @@ export function captionsFromSpeech(
   }
   return out
 }
+
+// caption style presets (decision 13.131) --------------------------------------
+
+export type CaptionPreset = {
+  id: string
+  name: string
+  does: string
+  look: Pick<TextOverlay, "style" | "color" | "font" | "animation">
+}
+
+/** One-click looks for every caption of a film. */
+export const CAPTION_PRESETS: readonly CaptionPreset[] = [
+  {
+    id: "tiktok",
+    name: "TikTok bold",
+    does: "Word by word, bold condensed, pops in",
+    look: { style: "words", font: "condensed", animation: "pop" },
+  },
+  {
+    id: "karaoke",
+    name: "Karaoke",
+    does: "Word by word in yellow, rounded",
+    look: { style: "words", color: "yellow", font: "rounded" },
+  },
+  {
+    id: "cinematic",
+    name: "Cinematic",
+    does: "Classic subtitles that fade in and out",
+    look: { style: "caption", font: "serif", animation: "fade" },
+  },
+  {
+    id: "news",
+    name: "News",
+    does: "Boxed labels that rise in",
+    look: { style: "label", animation: "rise" },
+  },
+  {
+    id: "minimal",
+    name: "Minimal",
+    does: "Plain white subtitles",
+    look: { style: "caption" },
+  },
+]
+
+/**
+ * Every caption (the plain, word-by-word and label looks) in the preset's
+ * look; titles keep theirs. Unset fields go back to their defaults.
+ */
+export function applyCaptionPreset(
+  texts: readonly TextOverlay[],
+  preset: CaptionPreset
+): TextOverlay[] {
+  return texts.map((text) => {
+    if (text.style === "title") return text
+    const { color: _c, font: _f, animation: _a, ...rest } = text
+    void _c
+    void _f
+    void _a
+    return {
+      ...rest,
+      style: preset.look.style,
+      ...(preset.look.color ? { color: preset.look.color } : {}),
+      ...(preset.look.font ? { font: preset.look.font } : {}),
+      ...(preset.look.animation ? { animation: preset.look.animation } : {}),
+    }
+  })
+}
