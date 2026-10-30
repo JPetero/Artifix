@@ -92,6 +92,15 @@
       "dest": "models/diffusion_models/z_image_bf16.safetensors"
     },
     {
+      "id": "z-image-int8",
+      "group": "aiofm",
+      "name": "Z-Image int8 (renders; fits 8 GB cards)",
+      "kind": "file",
+      "url": "https://huggingface.co/Comfy-Org/Z-Image/resolve/main/split_files/diffusion_models/z_image_int8_convrot.safetensors",
+      "bytes": 6201001296,
+      "dest": "models/diffusion_models/z_image_int8_convrot.safetensors"
+    },
+    {
       "id": "z-image-te",
       "group": "aiofm",
       "name": "Z-Image text encoder (Qwen3 4B)",

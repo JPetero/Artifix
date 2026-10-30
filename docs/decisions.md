@@ -3004,3 +3004,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Context:** The owner asked for images "100% better" than 13.90, with every improvement on the table.
 - **Decision:** A best-quality Z-Image job now (1) enhances the prompt by subject (`enhancePhotoPrompt`, user's words first), (2) renders 4 candidates and keeps the sharpest by Laplacian spread minus clipping (`lib/engines/pick-best.ts`, scored in the browser), (3) redraws each face with our own YuNet nodes (`ArtifixFaceCrops`/`ArtifixFacePaste`, denoise 0.35), (4) runs a 1.5× tiled detail pass at denoise 0.3, then (5) SeedVR2 at 2×. Prompts asking for written text (signs, labels, "that says…") route to Qwen-Image 2512 with the 8-step Lightning LoRA. Fast mode is unchanged. Hands are not repaired: that needs ComfyUI-Impact-Pack, which the owner installs themselves.
 - **Status:** Five subjects rendered through the runner's flow: faces, fur and wood detail clearly improved; the bakery sign is legible (one extra letter: "Pãno"). Best-quality Z-Image takes about 45 min on an RTX 4060 (four candidates plus finishing); the quick path stays about 1½ min.
+
+### 13.92 Faster best images (previews, int8 Z-Image), hand repair, Wan 14B Lightning for best video (2026-10-30)
+
+- **Context:** The owner wanted SimpliGen-class speed with 13.91's quality, hand repair, and SimpliGen's image-to-video model. Timing on an RTX 4060 (8 GB): a full-step batch of four candidates took 25 min of a ~45 min slow image; the 12.3 GB bf16 Z-Image does not fit 8 GB and swaps.
+- **Decision:**
+  - Best images render four quick previews (one seed each), score them, and render only the winning seed at full steps with face repair, hand repair, the detail pass and SeedVR2.
+  - Z-Image renders with Comfy-Org's `z_image_int8_convrot` (6.2 GB): same picture, 2–3× faster. The installers and cloud engine add it; bf16 stays for LoRA training.
+  - Hand repair: the Impact Pack's `FaceDetailer` with the `bbox/hand_yolov8s.pt` detector at denoise 0.4, after face repair. On only when the owner-installed Impact Pack, Subpack and detector are present.
+  - Best video animates with Wan 2.2 14B + Lightning LoRAs (SimpliGen's default), 720p, 16 fps, up to 81 frames; fast video stays Wan 2.2 5B.
+- **Status:** Raincoat prompt: quick 35 s (was 91 s), slow 6½ min (was 18, ~45 before the previews). Hand repair verified on three hand-heavy prompts (adds skin detail, no harm). Best video ran (1080×1920, 32 fps, 1 h 51 min) but SeedVR2 over-sharpens video: open.

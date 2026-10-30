@@ -236,7 +236,7 @@ test("characters apply model and LoRAs only to their own architecture", () => {
     seed: { mode: "fixed", seed: 1 },
     createdAt: "",
   }
-  const zImage = { ...base, modelSource: "unets", model: "z_image_bf16.safetensors" }
+  const zImage = { ...base, modelSource: "unets", model: "z_image_int8_convrot.safetensors" }
   assert.equal(chars.characterArchitecture(zImage), "z-image")
   // Same loader type (UNETLoader), different architecture: not applied.
   const onWan = chars.applyCharacter(zImage, "wan22-14b-t2v", { prompt: "walks" })

@@ -479,7 +479,7 @@ test("scenes: a long video from scene lines, keyframes from the character, one f
   const clips = job.steps.filter((s) => s.role === "clip")
   assert.equal(clips.length, res.body.plan.clips)
   assert.equal(keys[0].workflow, "z-image")
-  assert.equal(keys[0].overrides.model, "z_image_bf16.safetensors")
+  assert.equal(keys[0].overrides.model, "z_image_int8_convrot.safetensors")
   assert.equal(keys[0].overrides.steps, 25)
   assert.equal(keys[0].overrides.width, job.params.width)
   assert.match(clips[0].prompt, /she turns her head slowly\. static camera/)

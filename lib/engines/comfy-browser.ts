@@ -9,6 +9,8 @@ import {
 } from "@/lib/local-gpu/comfy-client"
 import {
   FACE_FIX_NODES,
+  HAND_DETECTOR,
+  HAND_FIX_NODES,
   hdReady,
   smoothInputs,
   type ApiWorkflow,
@@ -16,7 +18,6 @@ import {
 
 import { explainEngineFailure } from "./diagnose"
 import {
-  finishWorkflow,
   localWorkflow,
   picksBest,
   type LocalJob,
@@ -125,6 +126,12 @@ async function finishingPasses(
     return {
       hd: hdReady(info),
       faceFix: FACE_FIX_NODES.every((node) => info[node]),
+      // Hand repair needs the owner-installed Impact Pack and its detector.
+      handFix:
+        HAND_FIX_NODES.every((node) => info[node]) &&
+        JSON.stringify(
+          info.UltralyticsDetectorProvider?.input?.required?.model_name ?? []
+        ).includes(HAND_DETECTOR),
     }
   return { hd: hdReady(info), smooth: smoothInputs(info) ?? undefined }
 }
@@ -164,25 +171,26 @@ export async function runLocalJob(
   }
   const seed = 1 + Math.floor(Math.random() * 1_000_000)
   const passes = await finishingPasses(base, job, signal)
-  // Best images (13.91): four candidates in one batch, the sharpest is
-  // picked here, then only it gets the detail pass and SeedVR2.
+  // Best images (13.91, faster in 13.92): four quick previews, one seed
+  // each; the sharpest seed is rendered again at full steps and only it
+  // gets face repair, the detail pass and SeedVR2. A full-step batch of
+  // four took 25 min on an RTX 4060; four previews take under 4.
   if (picksBest(job) && passes.hd) {
-    const candidates = await submitAndWait(
-      base,
-      localWorkflow(job, image, seed, jobId, { candidates: BEST_OF }),
-      jobId,
-      job.output,
-      { signal, onProgress }
-    )
-    const blobs = await Promise.all(
-      candidates.map((f) => download(base, f, signal))
-    )
-    const scores = await Promise.all(blobs.map((b) => blobScore(b)))
-    onProgress?.("uploading")
-    const picked = await upload(base, blobs[bestIndex(scores)]!, `${jobId}-best`, signal)
+    const preview = { ...job, quality: "fast" as const }
+    const scores: number[] = []
+    for (let k = 0; k < BEST_OF; k++) {
+      const [file] = await submitAndWait(
+        base,
+        localWorkflow(preview, image, seed + k, `${jobId}-p${k}`),
+        jobId,
+        job.output,
+        { signal, onProgress }
+      )
+      scores.push(await blobScore(await download(base, file!, signal)))
+    }
     const [final] = await submitAndWait(
       base,
-      finishWorkflow(job, picked, seed, `${jobId}-hd`, passes.faceFix),
+      localWorkflow(job, image, seed + bestIndex(scores), jobId, passes),
       jobId,
       job.output,
       { signal, onProgress }
@@ -213,27 +221,6 @@ async function blobScore(blob: Blob): Promise<number> {
   context.drawImage(bitmap, 0, 0, width, height)
   bitmap.close()
   return imageScore(context.getImageData(0, 0, width, height).data, width, height)
-}
-
-async function upload(
-  base: string,
-  blob: Blob,
-  name: string,
-  signal?: AbortSignal
-): Promise<string> {
-  const form = new FormData()
-  form.append("image", blob, `${name}.png`)
-  form.append("type", "input")
-  form.append("subfolder", "artifix")
-  form.append("overwrite", "true")
-  const uploaded = await json<{ name: string; subfolder?: string }>(
-    base,
-    "/upload/image",
-    { method: "POST", body: form, signal }
-  )
-  return uploaded.subfolder
-    ? `${uploaded.subfolder}/${uploaded.name}`
-    : uploaded.name
 }
 
 /** Queues a workflow and waits for its output files (images or video). */

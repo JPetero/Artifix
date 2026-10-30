@@ -44,6 +44,7 @@ curl -fsSL "$ORIGIN/engine/artifix-guard.py" -o custom_nodes/artifix_guard/__ini
 # group  destination  url
 MODELS="
 image models/diffusion_models/z_image_bf16.safetensors https://huggingface.co/Comfy-Org/z_image/resolve/main/split_files/diffusion_models/z_image_bf16.safetensors
+image models/diffusion_models/z_image_int8_convrot.safetensors https://huggingface.co/Comfy-Org/Z-Image/resolve/main/split_files/diffusion_models/z_image_int8_convrot.safetensors
 image models/text_encoders/qwen_3_4b.safetensors https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors
 image models/vae/ae.safetensors https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors
 image models/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors

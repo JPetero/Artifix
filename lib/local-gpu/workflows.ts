@@ -88,6 +88,8 @@ export type WorkflowParams = {
   detail?: boolean
   /** Face repair (decision 13.91): each face redrawn at 1024 px; images only. */
   faceFix?: boolean
+  /** Hand repair with the Impact Pack's detailer (13.92). Images only. */
+  handFix?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -254,7 +256,9 @@ const Z_IMAGE_DEFAULTS: Partial<WorkflowParams> = {
   scheduler: "simple",
   // The teal-and-orange grade Z-Image falls into without a color cue (13.91).
   negative: `${REALISM_NEGATIVE}, teal and orange color grade, color cast, muddy shadows`,
-  model: "z_image_bf16.safetensors",
+  // Comfy-Org's int8 build (6.2 GB) fits an 8 GB card; the 12.3 GB bf16
+  // swapped and ran 2-3x slower with the same picture (13.92).
+  model: "z_image_int8_convrot.safetensors",
 }
 
 /**
@@ -754,6 +758,7 @@ export function resolveParams(
   params.hd = merged.hd === true
   params.detail = !video && merged.detail === true
   params.faceFix = !video && merged.faceFix === true
+  params.handFix = !video && merged.handFix === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -893,6 +898,7 @@ export function buildWorkflow(
         node.inputs.batch_size = params.batch
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
+  if (params.handFix) out = applyHandFix(out, params)
   if (params.detail) out = applyDetail(out, params)
   if (spec.lightning) out = applyLightning(out, spec.lightning)
   if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
@@ -1031,6 +1037,78 @@ export function applyFaceFix(
     inputs: { image, crops: ["ff_dec", 0], boxes: ["ff_crops", 1] },
   }
   save.inputs.images = ["ff_paste", 0]
+  return out
+}
+
+/** Hand repair (13.92): ComfyUI-Impact-Pack + Subpack, owner-installed. */
+export const HAND_FIX_NODES = ["FaceDetailer", "UltralyticsDetectorProvider"]
+export const HAND_DETECTOR = "bbox/hand_yolov8s.pt"
+
+/**
+ * Hand repair (decision 13.92): the Impact Pack's detailer finds hands with
+ * a YOLO hand detector, redraws each one larger with the image's own model
+ * and prompt at a moderate denoise, and blends it back with a feathered
+ * mask. Runs after face repair, before the detail pass.
+ */
+export function applyHandFix(
+  workflow: ApiWorkflow,
+  params: Pick<WorkflowParams, "seed" | "steps" | "cfg" | "sampler" | "scheduler">
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const save = Object.values(out).find((n) => n.class_type === "SaveImage")
+  const samplerId = Object.keys(out).find(
+    (id) => out[id].class_type === "KSampler"
+  )
+  if (!save || !samplerId) return out
+  const sampler = out[samplerId]
+  const positive = out[(sampler.inputs.positive as [string, number])[0]]
+  const decode = Object.values(out).find(
+    (n) => n.class_type === "VAEDecode" && n.inputs.vae
+  )
+  if (!decode || positive?.inputs.clip === undefined) return out
+  out.hf_detector = {
+    class_type: "UltralyticsDetectorProvider",
+    inputs: { model_name: HAND_DETECTOR },
+  }
+  out.hf = {
+    class_type: "FaceDetailer",
+    inputs: {
+      image: save.inputs.images,
+      model: sampler.inputs.model,
+      clip: positive.inputs.clip,
+      vae: decode.inputs.vae,
+      guide_size: 512,
+      guide_size_for: true,
+      max_size: 1024,
+      seed: params.seed,
+      steps: params.steps,
+      cfg: params.cfg,
+      sampler_name: params.sampler,
+      scheduler: params.scheduler,
+      positive: sampler.inputs.positive,
+      negative: sampler.inputs.negative,
+      denoise: 0.4,
+      feather: 5,
+      noise_mask: true,
+      force_inpaint: true,
+      bbox_threshold: 0.5,
+      bbox_dilation: 10,
+      bbox_crop_factor: 2.5,
+      sam_detection_hint: "center-1",
+      sam_dilation: 0,
+      sam_threshold: 0.93,
+      sam_bbox_expansion: 0,
+      sam_mask_hint_threshold: 0.7,
+      sam_mask_hint_use_negative: "False",
+      drop_size: 16,
+      bbox_detector: ["hf_detector", 0],
+      wildcard: "",
+      cycle: 1,
+      tiled_encode: true,
+      tiled_decode: true,
+    },
+  }
+  save.inputs.images = ["hf", 0]
   return out
 }
 
@@ -1729,10 +1807,10 @@ export const REQUIRED_FILES: Partial<Record<WorkflowId, RequiredFile[]>> = {
     file(
       "UNETLoader",
       "unet_name",
-      "z_image_bf16.safetensors",
+      "z_image_int8_convrot.safetensors",
       "diffusion_models",
-      "z_image/resolve/main/split_files/diffusion_models",
-      12.3
+      "Z-Image/resolve/main/split_files/diffusion_models",
+      6.2
     ),
     file(
       "CLIPLoader",

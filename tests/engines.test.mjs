@@ -64,10 +64,15 @@ test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
   assert.equal(edit.droppedReferences, 1)
 
   const move = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "", { duration: 15 })
-  const clip = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "best" })
+  const clip = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "fast" })
   assert.equal(clip.workflow, "wan22-i2v")
-  assert.equal(clip.frames, 121, "capped at Wan's 121 frames")
+  assert.equal(clip.frames, 73, "fast caps at 73 frames")
   assert.deepEqual([clip.width, clip.height], [1280, 704])
+  const best = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "best" })
+  assert.equal(best.workflow, "wan22-14b-i2v-lightning", "best animates with Wan 14B Lightning (13.92)")
+  assert.equal(best.frames, 81, "capped at 14B's 81 frames")
+  assert.equal(best.fps, 16)
+  assert.deepEqual([best.width, best.height], [1280, 720])
   assert.equal(local.localJobFor(move, { surface: "video", aspect: "9:16", quality: "fast" }).frames % 4, 1)
 })
 
@@ -190,4 +195,17 @@ test("face repair (13.91): our own nodes between the render and the detail pass"
   assert.equal(g.ff.inputs.denoise, 0.35)
   assert.equal(local.finishWorkflow(job, "a.png", 1, "j").ff_crops, undefined)
   assert.equal(local.localWorkflow({ ...job, quality: "fast" }, null, 1, "j", { hd: true, faceFix: true }).ff_crops, undefined)
+})
+
+test("hand repair (13.92): the Impact Pack detailer after face repair, before the detail pass", async () => {
+  const local = await import("../lib/engines/local-plan.ts")
+  const job = { workflow: "z-image", output: "image", prompt: "x", imageUrl: null, width: 896, height: 1152, frames: 1, fps: 24, quality: "best", droppedReferences: 0 }
+  const g = local.localWorkflow(job, null, 1, "j", { hd: true, faceFix: true, handFix: true })
+  assert.deepEqual(g.hf.inputs.image, ["ff_paste", 0])
+  assert.deepEqual(g.dt_up.inputs.input, ["hf", 0])
+  assert.equal(g.hf_detector.inputs.model_name, "bbox/hand_yolov8s.pt")
+  assert.equal(g.hf.inputs.denoise, 0.4)
+  assert.equal(local.localWorkflow(job, null, 1, "j", { hd: true }).hf, undefined)
+  assert.equal(local.localWorkflow({ ...job, quality: "fast" }, null, 1, "j", { hd: true, handFix: true }).hf, undefined)
+  assert.equal(local.localWorkflow({ ...job, workflow: "qwen-image" }, null, 1, "j", { hd: true, handFix: true }).hf, undefined)
 })

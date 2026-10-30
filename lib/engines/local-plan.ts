@@ -18,7 +18,9 @@ import {
  * - an image with no references → Z-Image (text to photo);
  * - an image with references → Qwen Image Edit 2511 from the first
  *   reference (the character's identity or the previous frame);
- * - a video → Wan 2.2 5B image to video from the start frame.
+ * - a video → Wan 2.2 5B image to video from the start frame on "fast";
+ *   Wan 2.2 14B with the Lightning LoRAs on "best" (decision 13.92), the
+ *   model SimpliGen-class apps animate with.
  *
  * Pure: the browser runner (comfy-browser.ts) uploads the image, submits
  * the workflow and brings the result back.
@@ -62,6 +64,15 @@ const VIDEO_SIZES: Record<string, [number, number]> = {
   "1:1": [960, 960],
 }
 
+/** Wan 2.2 14B's 720p sizes: its 16-fps grid at 81 frames (13.92). */
+const VIDEO_SIZES_14B: Record<string, [number, number]> = {
+  "16:9": [1280, 720],
+  "9:16": [720, 1280],
+  "1:1": [960, 960],
+}
+const WAN14B_FPS = 16
+const WAN14B_MAX_FRAMES = 81
+
 const WAN22_FPS = 24
 /** Wan's longest clip: 121 frames, about 5 s at 24 fps. */
 const WAN22_MAX_FRAMES = 121
@@ -84,8 +95,27 @@ export function localJobFor(
   if (options.surface === "video") {
     const start = plane.media.start?.[0]?.url
     if (!start) return { error: "Pick the frame to animate." }
-    const [width, height] = VIDEO_SIZES[options.aspect] ?? VIDEO_SIZES["9:16"]!
     const duration = Number(plane.settings.duration ?? 5)
+    const seconds = Number.isFinite(duration) ? duration : 5
+    if (options.quality === "best") {
+      const [width, height] =
+        VIDEO_SIZES_14B[options.aspect] ?? VIDEO_SIZES_14B["9:16"]!
+      const wanted = Math.round(seconds * WAN14B_FPS) + 1
+      const frames = Math.min(WAN14B_MAX_FRAMES, Math.max(17, wanted))
+      return {
+        workflow: "wan22-14b-i2v-lightning",
+        output: "video",
+        prompt: tunePrompt(prompt, "wan-video"),
+        imageUrl: start,
+        width,
+        height,
+        frames: Math.floor((frames - 1) / 4) * 4 + 1,
+        fps: WAN14B_FPS,
+        quality: options.quality,
+        droppedReferences: 0,
+      }
+    }
+    const [width, height] = VIDEO_SIZES[options.aspect] ?? VIDEO_SIZES["9:16"]!
     return {
       workflow: "wan22-i2v",
       output: "video",
@@ -151,6 +181,7 @@ export function localWorkflow(
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
+    handFix?: boolean
   } = {}
 ): ApiWorkflow {
   const params = resolveParams(job.workflow, {
@@ -178,6 +209,10 @@ export function localWorkflow(
               extras.hd && job.quality === "best" && job.workflow === "z-image",
             faceFix:
               extras.faceFix &&
+              job.quality === "best" &&
+              job.workflow === "z-image",
+            handFix:
+              extras.handFix &&
               job.quality === "best" &&
               job.workflow === "z-image",
           }),
