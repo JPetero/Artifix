@@ -8,6 +8,7 @@ import { useAuthGate } from "@/components/auth/auth-gate"
 import type { StudioRunner } from "@/components/studios/use-studio-runner"
 import {
   runClipFinish,
+  runCutout,
   runLocalJob,
   type LocalProgress,
 } from "@/lib/engines/comfy-browser"
@@ -125,13 +126,22 @@ export function useEngine(runner: StudioRunner) {
     [base, gate, prefs.quality]
   )
 
-  /** Upscales or slows a made clip on the user's PC (decision 13.101). */
-  const finishClip = useCallback(
+  /**
+   * A job on the user's PC that answers a file (clip finishing 13.101,
+   * background removal 13.111): saved to the library, listed in results.
+   */
+  const runPcTask = useCallback(
     async (
-      mode: ClipFinish,
-      videoUrl: string,
+      kind: LocalResult["kind"],
       label: string,
-      from: string
+      from: string,
+      work: (
+        base: string,
+        options: {
+          signal: AbortSignal
+          onProgress: (step: LocalProgress) => void
+        }
+      ) => Promise<File>
     ): Promise<Outcome> => {
       if (!gate.signedIn) {
         gate.openSignIn("Sign in to save what your PC makes.")
@@ -148,18 +158,13 @@ export function useEngine(runner: StudioRunner) {
       abort.current = controller
       try {
         setRun({ label, step: "queued" })
-        const file = await runClipFinish(base, mode, videoUrl, {
+        const file = await work(base, {
           signal: controller.signal,
           onProgress: (step) => setRun({ label, step }),
         })
         setRun({ label, step: "saving" })
         const item = await uploadAsset(file)
-        const result: LocalResult = {
-          id: item.id,
-          url: item.src,
-          kind: "video",
-          label,
-        }
+        const result: LocalResult = { id: item.id, url: item.src, kind, label }
         setResults((current) => [result, ...current].slice(0, 24))
         return { url: result.url, error: null }
       } catch (caught) {
@@ -173,6 +178,24 @@ export function useEngine(runner: StudioRunner) {
       }
     },
     [base, gate]
+  )
+
+  /** Upscales or slows a made clip on the user's PC (decision 13.101). */
+  const finishClip = useCallback(
+    (mode: ClipFinish, videoUrl: string, label: string, from: string) =>
+      runPcTask("video", label, from, (pc, options) =>
+        runClipFinish(pc, mode, videoUrl, options)
+      ),
+    [runPcTask]
+  )
+
+  /** Removes a picture's background on the user's PC (decision 13.111). */
+  const cutout = useCallback(
+    (imageUrl: string, label: string, from: string) =>
+      runPcTask("image", label, from, (pc, options) =>
+        runCutout(pc, imageUrl, options)
+      ),
+    [runPcTask]
   )
 
   const cancelLocal = useCallback(() => abort.current?.abort(), [])
@@ -236,6 +259,7 @@ export function useEngine(runner: StudioRunner) {
     runLocal,
     cancelLocal,
     finishClip,
+    cutout,
     runAndWait,
     runCloud,
     clearError: () => setError(null),

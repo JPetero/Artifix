@@ -209,6 +209,15 @@
       "dest": "models/upscale_models/RealESRGAN_x4plus.pth"
     },
     {
+      "id": "birefnet",
+      "group": "aiofm",
+      "name": "BiRefNet lite (remove background, MIT licence)",
+      "kind": "file",
+      "url": "https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx",
+      "bytes": 224005088,
+      "dest": "models/birefnet/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx"
+    },
+    {
       "id": "realvis",
       "group": "aiofm",
       "name": "RealVisXL V5 (fast photoreal model, character face references)",

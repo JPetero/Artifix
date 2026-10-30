@@ -477,3 +477,56 @@ export async function runFilmRender(
   const blob = await download(base, file!, signal)
   return new File([blob], file!.filename, { type: "video/mp4" })
 }
+
+/**
+ * Removes a picture's background on the user's engine (decision 13.111):
+ * uploads it to input/artifix, runs ArtifixRemoveBackground (BiRefNet) and
+ * answers the transparent PNG.
+ */
+export async function runCutout(
+  base: string,
+  imageUrl: string,
+  options: { signal?: AbortSignal; onProgress?: (step: LocalProgress) => void }
+): Promise<File> {
+  const { signal, onProgress } = options
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  })
+  if (!info.ArtifixRemoveBackground)
+    throw new Error(
+      "Remove background needs the Artifix nodes and the BiRefNet model from the latest installer."
+    )
+  const jobId = crypto.randomUUID().slice(0, 8)
+  onProgress?.("uploading")
+  const source = await fetch(imageUrl, { signal })
+  if (!source.ok) throw new Error("Could not read the picture.")
+  const blob = await source.blob()
+  const form = new FormData()
+  form.append(
+    "image",
+    blob,
+    `cutout-${jobId}.${extensionOf(imageUrl, blob.type)}`
+  )
+  form.append("type", "input")
+  form.append("subfolder", "artifix")
+  form.append("overwrite", "true")
+  const uploaded = await json<{ name: string }>(base, "/upload/image", {
+    method: "POST",
+    body: form,
+    signal,
+  })
+  const [file] = await submitAndWait(
+    base,
+    {
+      cutout: {
+        class_type: "ArtifixRemoveBackground",
+        inputs: { image: uploaded.name },
+      },
+    },
+    jobId,
+    "image",
+    { signal, onProgress }
+  )
+  const result = await download(base, file!, signal)
+  return new File([result], file!.filename, { type: "image/png" })
+}

@@ -45,14 +45,15 @@ fi
 
 # Artifix's own nodes (decision 13.108): the origin guard, so only the
 # Artifix site may call this engine from a browser (13.83), 1080p upscale,
-# face repair and the full-quality film render (FFmpeg through imageio-ffmpeg).
-NODES="__init__.py face_fix.py film_render.py lora_info.py origin_guard.py"
+# face repair, the full-quality film render (FFmpeg through imageio-ffmpeg)
+# and background removal (BiRefNet on onnxruntime, 13.111).
+NODES="__init__.py face_fix.py film_render.py lora_info.py origin_guard.py remove_background.py"
 mkdir -p custom_nodes/artifix_nodes
 for file in $NODES; do
   curl -fsSL "$ORIGIN/engine/nodes/$file" -o "custom_nodes/artifix_nodes/$file"
 done
 rm -rf custom_nodes/artifix_guard
-python3 -m pip install --quiet imageio-ffmpeg opencv-python-headless
+python3 -m pip install --quiet imageio-ffmpeg opencv-python-headless onnxruntime-gpu
 
 # group  destination  url
 MODELS="
@@ -65,6 +66,7 @@ image models/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors https://hugging
 image models/vae/qwen_image_vae.safetensors https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors
 video models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
 video models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+image models/birefnet/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx
 video models/upscale_models/RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
 video models/vae/wan2.2_vae.safetensors https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors
 "

@@ -22,6 +22,7 @@ import {
   LocalResults,
 } from "@/components/engines/engine-generate"
 import { EnginePanel } from "@/components/engines/engine-panel"
+import { CutoutPanel } from "@/components/engines/cutout-panel"
 import { useEngine, type Engine } from "@/components/engines/use-engine"
 import { StudioFrame } from "@/components/studios/studio-frame"
 import { useStudioRunner } from "@/components/studios/use-studio-runner"
@@ -421,6 +422,17 @@ export function CastEditor({
               edit((current) => ({ ...current, images: fromAssets(next) }))
             }
             extra={images}
+          />
+          <CutoutPanel
+            engine={engine}
+            images={member.images}
+            from={`cutout-${member.id}`}
+            onCutout={(url) =>
+              edit((current) => ({
+                ...current,
+                images: addImage(current.images, url, MAX_IMAGES),
+              }))
+            }
           />
           <ChoiceChips
             label="Aspect ratio"
