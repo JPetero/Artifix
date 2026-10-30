@@ -1219,6 +1219,7 @@ export const filmSchema = z.object({
         trimStart: z.number().min(0).optional(),
         trimEnd: z.number().min(0).nullable().optional(),
         transition: z.enum(TRANSITIONS).optional(),
+        speed: z.number().min(0.25).max(4).optional(),
         // A still frame with motion instead of a video (decision 13.95).
         still: z.enum(STILL_MOTIONS).nullable().optional(),
       })

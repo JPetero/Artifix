@@ -34,6 +34,8 @@ export type RenderClip = {
   dip_out: number
   motion: TimelineClip["still"]
   zoom: number
+  /** Video seconds per film second (13.119). */
+  speed: number
 }
 
 export type RenderSpec = {
@@ -130,6 +132,7 @@ export function renderSpec(input: {
       dip_out: p.dipOut,
       motion: still ? clip.still : null,
       zoom: STILL_ZOOM,
+      speed: p.speed,
     }
   })
   const voices = placed.flatMap((p) => {

@@ -42,6 +42,7 @@ import {
   type Grade,
   isStill,
   isTransition,
+  SPEEDS,
   type Transition,
 } from "@/lib/films/timeline"
 
@@ -981,6 +982,24 @@ function ClipPanel({
           onChange={(value) => onChange((c) => ({ ...c, trimEnd: value }))}
         />
       </div>
+      {clip.videoUrl ? (
+        <ChoiceChips
+          label="Speed"
+          options={SPEEDS.map((speed) => ({
+            value: String(speed),
+            label: `${speed}×`,
+          }))}
+          value={String(clip.speed ?? 1)}
+          onChange={(value) =>
+            onChange((c) => ({
+              ...c,
+              speed: (SPEEDS as readonly number[]).includes(Number(value))
+                ? Number(value)
+                : 1,
+            }))
+          }
+        />
+      ) : null}
       {isLast ? null : (
         <ChoiceChips
           label="Into the next clip"

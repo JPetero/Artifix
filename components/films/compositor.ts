@@ -259,7 +259,10 @@ export class Compositor {
       if (!source) continue
       const video = source.video
       if (video) {
-        if (Math.abs(video.currentTime - p.sourceTime) > DRIFT)
+        // Clip speed (13.119); the browser keeps the voice's pitch.
+        if (video.playbackRate !== p.clip.speed)
+          video.playbackRate = p.clip.speed
+        if (Math.abs(video.currentTime - p.sourceTime) > DRIFT * p.clip.speed)
           video.currentTime = p.sourceTime
         if (video.paused) void video.play().catch(() => null)
       }

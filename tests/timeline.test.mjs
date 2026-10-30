@@ -16,7 +16,7 @@ const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0"
 const clip = (n, over = {}) => ({ id: ID(n), duration: 5, videoUrl: `https://m.example.com/${n}.mp4`, narrationUrl: null, ...tl.DEFAULT_CLIP_EDIT, ...over })
 
 test("clip edits: trims rounded, a too-short end dropped, transition defaults to a dip", () => {
-  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade", still: null })
+  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade", still: null, speed: 1 })
   assert.equal(tl.parseClipEdit({ trimStart: 2, trimEnd: 2.2 }).trimEnd, null)
   assert.equal(tl.parseClipEdit({ trimStart: -3 }).trimStart, 0)
   assert.equal(tl.parseClipEdit({ transition: "wipe" }).transition, "black")
@@ -225,4 +225,32 @@ test("filmstrip: eight frames across the video; the trimmed part keeps its own",
   // Shorter than one sample: the nearest frame.
   assert.deepEqual(tl.stripInRange(times, 5.6, 5.9), [5])
   assert.deepEqual(tl.stripInRange([], 0, 1), [])
+})
+
+
+test("clip speed: film time is video time over speed, everywhere (13.119)", () => {
+  assert.equal(tl.parseClipEdit({ speed: 2 }).speed, 2)
+  assert.equal(tl.parseClipEdit({ speed: 3 }).speed, 1)
+  assert.equal(tl.parseClipEdit({}).speed, 1)
+  assert.equal(tl.speedOf({}), 1)
+  // 4 s of video (1–5) at 2x plays 2 s; at 0.5x a 3 s clip plays 6 s.
+  const fast = clip(1, { trimStart: 1, speed: 2 })
+  const slow = clip(2, { duration: 3, speed: 0.5, transition: "cut" })
+  assert.equal(tl.clipSeconds(fast, 5), 2)
+  const { placed, total } = tl.layoutTimeline([{ ...fast, transition: "cut" }, slow], { [ID(1)]: 5, [ID(2)]: 3 })
+  assert.deepEqual([placed[0].start, placed[0].end, placed[0].sourceStart, placed[0].sourceEnd, placed[0].speed], [0, 2, 1, 5, 2])
+  assert.deepEqual([placed[1].start, placed[1].end, placed[1].sourceEnd], [2, 8, 3])
+  assert.equal(total, 8)
+  // Halfway through each clip, the video is halfway through its part.
+  assert.equal(tl.framesAt(placed, 1)[0].sourceTime, 3)
+  assert.equal(tl.framesAt(placed, 5)[0].sourceTime, 1.5)
+  // Split at film 1 s of the fast clip cuts its video at 3 s.
+  const [a, b] = tl.splitClip({ ...fast }, placed[0], 1, "new")
+  assert.deepEqual([a.trimEnd, b.trimStart, b.speed], [3, 3, 2])
+  assert.equal(tl.splitClip({ ...fast }, placed[0], 0.2, "x"), null)
+  // Dragging an edge 1 s of film moves a 2x clip's trim by 2 s of video.
+  assert.equal(tl.dragTrim({ trimStart: 1, trimEnd: null, speed: 2 }, "start", 1, 5).trimStart, 3)
+  // A still ignores speed.
+  const still = clip(3, { videoUrl: null, frameUrl: "https://m.example.com/f.png", still: "zoom-in", duration: 4, speed: 2 })
+  assert.equal(tl.clipSeconds(still), 4)
 })
