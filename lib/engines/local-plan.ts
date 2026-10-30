@@ -64,11 +64,13 @@ const VIDEO_SIZES: Record<string, [number, number]> = {
   "1:1": [960, 960],
 }
 
-/** Wan 2.2 14B's 720p sizes: its 16-fps grid at 81 frames (13.92). */
+/** Wan 2.2 14B's sizes: its 16-fps grid at 81 frames (13.92). */
+// 480p, as SimpliGen renders it (13.99): 720p took 3½ h on an 8 GB card
+// with 16 GB RAM; Real-ESRGAN then takes every frame to 1080p.
 const VIDEO_SIZES_14B: Record<string, [number, number]> = {
-  "16:9": [1280, 720],
-  "9:16": [720, 1280],
-  "1:1": [960, 960],
+  "16:9": [832, 480],
+  "9:16": [480, 832],
+  "1:1": [624, 624],
 }
 const WAN14B_FPS = 16
 const WAN14B_MAX_FRAMES = 81
@@ -178,6 +180,8 @@ export function localWorkflow(
   jobId: string,
   extras: {
     hd?: boolean
+    upscale1080?: boolean
+    nag?: boolean
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
@@ -196,9 +200,15 @@ export function localWorkflow(
     ...(job.quality === "fast" && FAST_STEPS[job.workflow]
       ? { steps: FAST_STEPS[job.workflow], refine: false }
       : {}),
-    upscale1080: false,
+    upscale1080: job.output === "video" && extras.upscale1080 === true,
     ...(job.output === "video"
-      ? { hd: extras.hd, smooth: extras.smooth }
+      ? // Real-ESRGAN, as SimpliGen does (13.99), wins over SeedVR2, which
+        // paints halos on video; SeedVR2 stays the fallback.
+        {
+          hd: extras.hd && !extras.upscale1080,
+          nag: extras.nag,
+          smooth: extras.smooth,
+        }
       : extras.candidates
         ? { batch: extras.candidates }
         : {
