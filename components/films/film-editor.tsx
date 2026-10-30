@@ -68,6 +68,7 @@ import { runToLibraryItems } from "@/lib/studio/gallery-items"
 import type { RunRecord } from "@/lib/studio/history"
 
 import { FilmExport } from "./film-export"
+import { TemplatePicker } from "./template-picker"
 import { TimelineEditor } from "./timeline-editor"
 import { STILL_MOTIONS, type StillMotion } from "@/lib/films/timeline"
 
@@ -418,6 +419,9 @@ export function FilmEditor({
 
       <EnginePanel engine={engine} />
       <TimelineEditor film={film} edit={edit} />
+      {film.clips.length === 0 ? (
+        <TemplatePicker cast={cast} edit={edit} />
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <section className="flex flex-col gap-3 rounded-2xl border border-white/8 bg-(--panel-bg) p-4">

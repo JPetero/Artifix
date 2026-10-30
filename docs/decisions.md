@@ -3046,3 +3046,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `clips[].still` (`zoom-in | zoom-out | pan-left | pan-right`, or null). A clip with a frame, no video and a still motion plays (`isPlayable`, `isStill`) for its planned length; trims, transitions, captions, narration and export apply as to any clip. `stillTransform` zooms 15 % about the centre, or holds 15 % zoom and pans across the margin, so the frame never shows past its edge. The compositor draws the frame clipped to its letterboxed area. On the film page, a clip without a video offers "No video? Move the frame instead (free)". "Make the whole film" skips the video step for such clips.
 - **Verified:** `tests/timeline.test.mjs` (playable rules, layout, the transform's range and symmetry, the flow skipping the video step). In Chromium, a 4 s pan-left still moved the centre pixel steadily from the red half towards the blue half of a test frame.
 - **Status:** Built.
+
+### 13.96 Film templates (Phase F of the editor plan)
+
+- **Why:** templates are what makes CapCut easy (a finished structure you drop your own media into). Ours fill an empty film from the Cast.
+- **What (`lib/films/templates.ts`, `components/films/template-picker.tsx`):** five structures of our own: Product ad (15 s, 9:16), Day in the life, Travel reel, Story teaser (16:9, narrated), Before and after. Each sets the aspect, a style pack, a music brief, its clips (scene, motion, length, transition, sometimes a still motion or a narration line) and captions/titles. Scenes and captions name {character}, {product} and {place}; the picker fills them with the user's Cast picks (and puts those members in each clip's Cast slots), or neutral stand-ins. Shown on `/films/[id]` while the film has no clips; one click fills it (undo empties it again), then "Make the whole film" makes it.
+- **Verified:** `tests/film-templates.test.mjs`: every template, with and without picks, validates as a film with every slot filled; captions end inside the film; picks land in the right Cast slots; every template's first clip builds a frame request the catalog accepts.
+- **Status:** Built.
