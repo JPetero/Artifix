@@ -3430,3 +3430,18 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - `tests/timeline.test.mjs` covers parsing (defaults not stored, junk dropped) and the highlight on yellow.
   - Every colour and font was drawn in Chromium and checked by eye. Rounded and condensed fell back to sans on the Linux test machine, as their stacks intend.
 - **Status:** Built.
+
+### 13.131 Caption style presets
+
+- **Why:** with looks, colours, fonts and entrances (13.103, 13.124, 13.130), styling every caption one by one is slow; CapCut offers one-click caption styles.
+- **What:**
+  - **Presets:** a "Caption style" row under the timeline's one-click row offers five, each a look, colour, font and entrance together:
+    - TikTok bold: word by word, bold condensed, pop;
+    - Karaoke: word by word, yellow, rounded;
+    - Cinematic: classic serif subtitles that fade;
+    - News: boxed labels that rise;
+    - Minimal: plain white subtitles.
+  - **Applying:** `applyCaptionPreset` (pure) restyles every caption (plain, word by word, label). Titles keep their look, and every caption keeps its words, times and place. A preset resets what it does not set to the default. Undo restores the old looks.
+  - The row shows once the film has captions.
+- **Verified:** `tests/smart-edit.test.mjs` (titles untouched, the preset's fields applied and the others cleared, positions kept, unique ids, every preset a valid caption after parsing).
+- **Status:** Built.

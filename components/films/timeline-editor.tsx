@@ -16,6 +16,7 @@ import {
   VolumeX,
   Snowflake,
   Keyboard,
+  Type,
 } from "lucide-react"
 
 import { SingleAssetField } from "@/components/studios/asset-field"
@@ -26,6 +27,8 @@ import { EXPORT_SIZES } from "@/lib/films/export"
 import {
   captionsFromNarration,
   captionsFromSpeech,
+  CAPTION_PRESETS,
+  applyCaptionPreset,
   detectBeats,
   fitToBeats,
   mergeCaptions,
@@ -758,6 +761,37 @@ export function TimelineEditor({
           </span>
         ) : null}
       </div>
+      {film.texts.some((t) => t.style !== "title") ? (
+        <div
+          role="group"
+          aria-label="Caption style for every caption"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <span className="text-xs font-medium text-muted-foreground">
+            Caption style:
+          </span>
+          {CAPTION_PRESETS.map((preset) => (
+            <Button
+              key={preset.id}
+              size="sm"
+              variant="outline"
+              title={preset.does}
+              onClick={() => {
+                edit((current) => ({
+                  ...current,
+                  texts: applyCaptionPreset(current.texts, preset),
+                }))
+                setSmart(
+                  `Every caption is now "${preset.name}": ${preset.does.toLowerCase()}. Undo with Ctrl+Z.`
+                )
+              }}
+            >
+              <Type aria-hidden />
+              {preset.name}
+            </Button>
+          ))}
+        </div>
+      ) : null}
 
       {/* Ruler, tracks and playhead. Clicking anywhere moves the playhead. */}
       <div
