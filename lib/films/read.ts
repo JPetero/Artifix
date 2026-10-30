@@ -35,6 +35,7 @@ export function toFilm(doc: FilmDocument): Film {
       trimEnd: clip.trimEnd ?? null,
       transition: clip.transition ?? DEFAULT_CLIP_EDIT.transition,
       speed: clip.speed ?? DEFAULT_CLIP_EDIT.speed,
+      volume: clip.volume ?? DEFAULT_CLIP_EDIT.volume,
       still: clip.still ?? null,
     })),
     updatedAt: doc.updatedAt.getTime(),

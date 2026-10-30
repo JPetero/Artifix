@@ -16,7 +16,7 @@ const ID = (n) => `1f0c7a52-2b1d-4c1e-9d55-3f1b5f0a2c${String(n).padStart(2, "0"
 const clip = (n, over = {}) => ({ id: ID(n), duration: 5, videoUrl: `https://m.example.com/${n}.mp4`, narrationUrl: null, ...tl.DEFAULT_CLIP_EDIT, ...over })
 
 test("clip edits: trims rounded, a too-short end dropped, transition defaults to a dip", () => {
-  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade", still: null, speed: 1 })
+  assert.deepEqual(tl.parseClipEdit({ trimStart: 1.234, trimEnd: 4, transition: "fade" }), { trimStart: 1.23, trimEnd: 4, transition: "fade", still: null, speed: 1, volume: 1 })
   assert.equal(tl.parseClipEdit({ trimStart: 2, trimEnd: 2.2 }).trimEnd, null)
   assert.equal(tl.parseClipEdit({ trimStart: -3 }).trimStart, 0)
   assert.equal(tl.parseClipEdit({ transition: "wipe" }).transition, "black")
@@ -253,4 +253,14 @@ test("clip speed: film time is video time over speed, everywhere (13.119)", () =
   // A still ignores speed.
   const still = clip(3, { videoUrl: null, frameUrl: "https://m.example.com/f.png", still: "zoom-in", duration: 4, speed: 2 })
   assert.equal(tl.clipSeconds(still), 4)
+})
+
+
+test("clip sound: 0 (mute) to 2, in steps of 5% (13.122)", () => {
+  assert.equal(tl.parseClipEdit({ volume: 0 }).volume, 0)
+  assert.equal(tl.parseClipEdit({ volume: 0.333 }).volume, 0.35)
+  assert.equal(tl.parseClipEdit({ volume: 9 }).volume, 2)
+  assert.equal(tl.parseClipEdit({ volume: -1 }).volume, 0)
+  assert.equal(tl.parseClipEdit({ volume: "loud" }).volume, 1)
+  assert.equal(tl.parseClipEdit({}).volume, 1)
 })

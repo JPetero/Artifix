@@ -169,7 +169,12 @@ export class Compositor {
       target.connect(this.out!)
     }
     for (const source of this.sources.values()) {
-      if (source.video) route(source.video)
+      if (source.video) {
+        // The clip's own sound level (13.122).
+        const level = audio.createGain()
+        level.gain.value = source.clip.volume ?? 1
+        route(source.video, level)
+      }
       if (source.voice) route(source.voice)
     }
     if (this.music) {

@@ -3305,3 +3305,17 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `wanNegative` (prompt-tune.ts): unless the prompt names a camera move (dolly, pan, tilt, tracking, zoom, orbit, crane, push-in, pull-back, drone, "camera follows"...), best video's negative adds camera movement, pan, zoom, shake, handheld, drifting camera and tracking shot, and drops "static frame", which pushes towards any motion. The motion steps run at real CFG and NAG guides the Lightning steps, so the negative counts. `LocalJob.negative` carries it to `localWorkflow`.
 - **Tested** on the raincoat shot, same seed, raw 480p, motion steps on: camera path 130 px → 30 px (camera words added) → 25 px (and no "static frame"; shipped); a lower motion CFG (2.5) instead drifted 148 px. She still texts, glances up and back down, and umbrellas pass; the look-up is smaller than with the drifting camera. Face crop clean. Render time unchanged (about 10½ min).
 - **Status:** Built. Open: the look-up is a glance; a stronger "looks up" without moving the camera is next.
+
+### 13.122 Clip sound level and mute
+
+- **Why:** a clip's own sound (a generated clip's noise, footage with wind) often needs turning down or off under narration and music; the mix only had the music level (13.93).
+- **What:**
+  - **Model:** each clip's edit gains `volume`, from 0 (muted) to 2 (twice as loud) in steps of 5%. Films saved before this play at 1.
+  - **Editor:** the timeline's clip panel shows a "Clip sound" slider and a Mute/Unmute button for video clips.
+  - **Preview and browser export:** the compositor gives each clip's video its own gain at that level.
+  - **Full-quality render:** applies `volume` to that clip's sound, and leaves a muted clip's sound out of the mix entirely.
+- **Verified:**
+  - `tests/timeline.test.mjs` covers parsing (mute, rounding, bounds, junk).
+  - `tests/film-render.test.mjs` checks the volume in the render description.
+  - `tests/python/test_film_render.py` checks half level in the graph, a muted clip leaving the mix, and that out-of-range values are refused.
+- **Status:** Built.

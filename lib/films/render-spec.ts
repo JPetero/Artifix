@@ -36,6 +36,8 @@ export type RenderClip = {
   zoom: number
   /** Video seconds per film second (13.119). */
   speed: number
+  /** The clip's own sound level, 0 muted … 2 (13.122). */
+  volume: number
 }
 
 export type RenderSpec = {
@@ -133,6 +135,7 @@ export function renderSpec(input: {
       motion: still ? clip.still : null,
       zoom: STILL_ZOOM,
       speed: p.speed,
+      volume: clip.volume ?? 1,
     }
   })
   const voices = placed.flatMap((p) => {
