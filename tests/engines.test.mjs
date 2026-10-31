@@ -103,6 +103,23 @@ test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
   assert.match(heldGraph["89"].inputs.text, /camera pan, camera zoom/)
   assert.doesNotMatch(heldGraph["89"].inputs.text, /static frame/)
   assert.match(heldGraph["89"].inputs.text, /^cartoon, cgi/, "the default negative stays")
+
+  // 13.140: the face pass redraws the face at 512 px and pastes it into the finished frames.
+  const smooth = { core_model: "film_net_fp16.safetensors", multiplier: 2 }
+  const faced = local.localWorkflow({ ...best, imageUrl: null }, "a.png", 9, "j", { upscale1080: true, nag: true, smooth, videoFace: true })
+  assert.deepEqual(faced.vf_crops.inputs.image, ["87", 0], "the decoded 480p frames")
+  assert.deepEqual(faced.vf_crops.inputs.start_image, ["97", 0], "the sharp start image")
+  const low = Object.values(nodes(faced, "KSamplerAdvanced")).map(([, n]) => n).find((n) => n.inputs.start_at_step === 4)
+  assert.deepEqual(faced.vf.inputs.model, low.inputs.model, "the low-noise expert with Lightning and NAG")
+  assert.deepEqual([faced.vf.inputs.start_at_step, faced.vf.inputs.steps, faced.vf.inputs.noise_seed], [2, 4, 9])
+  assert.equal(faced.vf_cond.inputs.width, 512)
+  assert.equal(faced.vf_cond.inputs.length, faced["98"].inputs.length)
+  assert.deepEqual(faced.vf_smooth.inputs.images, ["vf_dec", 0], "crops smoothed like the clip")
+  assert.deepEqual(faced.vf_paste.inputs.image, ["up_blend", 0], "pasted after the upscale")
+  assert.deepEqual(faced.vf_paste.inputs.crops, ["vf_smooth", 0])
+  assert.deepEqual(faced["108"].inputs.images, ["vf_paste", 0])
+  assert.equal(finished.vf_crops, undefined, "off without our nodes")
+  assert.equal(local.localWorkflow({ ...clip, imageUrl: null }, "a.png", 1, "j", { videoFace: true }).vf_crops, undefined, "best video only")
 })
 
 test("Your PC refuses prompts that suggest minors", () => {
@@ -186,6 +203,7 @@ test("prompt tuning: drops SD weights and tag spam, steadies Wan's camera (13.86
   assert.equal(t.wanNegative("Slow dolly in on her face", base), base)
   assert.equal(t.wanNegative("The camera follows the dog", base), base)
   assert.equal(t.wanNegative("Drone shot over the coast", base), base)
+  assert.equal(t.wanNegative("The camera tracks backwards in front of them", base), base)
 })
 
 test("photo prompt enhancer, best-of picking and text routing (13.91)", async () => {

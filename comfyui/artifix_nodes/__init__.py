@@ -103,6 +103,18 @@ try:  # Face repair (decision 13.91) needs OpenCV; the other nodes do not.
     NODE_DISPLAY_NAME_MAPPINGS.update(
         {"ArtifixFaceCrops": "Artifix: Crop faces", "ArtifixFacePaste": "Artifix: Paste faces"}
     )
+    # The face pass for video (13.140).
+    from .video_face import ArtifixVideoFaceCrops, ArtifixVideoFacePaste
+
+    NODE_CLASS_MAPPINGS.update(
+        {"ArtifixVideoFaceCrops": ArtifixVideoFaceCrops, "ArtifixVideoFacePaste": ArtifixVideoFacePaste}
+    )
+    NODE_DISPLAY_NAME_MAPPINGS.update(
+        {
+            "ArtifixVideoFaceCrops": "Artifix: Crop the face through a video",
+            "ArtifixVideoFacePaste": "Artifix: Paste the face back into a video",
+        }
+    )
 except Exception as error:  # pragma: no cover - only without OpenCV
     print(f"[artifix] face repair nodes not loaded: {error}")
 

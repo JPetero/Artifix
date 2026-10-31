@@ -3538,3 +3538,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
   - **Placement:** `withTitleCard` (pure) adds the card at the end, or at the start with every caption and picture-in-picture item moved 3 s later so they keep their place against the clips.
 - **Verified:** `tests/smart-edit.test.mjs` (opening: card first, its title at 0–3 s, the rest moved 3 s; closing: card last, its title after the old end, nothing moved; the original untouched). A closing card uses the film's real length once the clips have loaded, not the planned one.
 - **Status:** Built.
+
+### 13.140 Face pass for best video (2026-10-31)
+- **Why:** the owner saw eyes with extra layers that moved oddly in best video. At 480p each eye of a medium shot is about 13 px wide; Wan draws blobs with doubled lids that change every frame, and the upscale sharpens them into layered, shimmering irises.
+- **What:** `ArtifixVideoFaceCrops` / `ArtifixVideoFacePaste` (video_face.py): YuNet follows the main face through the decoded clip in one smoothed, fixed-size square per frame, scaled to 512 px; `applyVideoFace` redraws that crop clip with the low-noise expert (Lightning, NAG) from step 2 of 4, from the same square of the sharp start image and a face prompt, smooths it like the clip and pastes it into the finished frames with a soft edge. On for best video when the nodes are installed. Also: "tracks"/"trucking" count as camera moves (13.122).
+- **Tested** on the raincoat shot, same seed, through `localWorkflow`: round irises, single lids, the same eyes frame to frame, freckles and expression kept, no visible seam; camera path 34 px; 21 min for 5 s (the pass adds about 4 min).
+- **Status:** Built.

@@ -9,6 +9,7 @@ import {
 } from "@/lib/local-gpu/comfy-client"
 import {
   FACE_FIX_NODES,
+  VIDEO_FACE_NODES,
   HAND_DETECTOR,
   HAND_FIX_NODES,
   NAG_NODE,
@@ -171,6 +172,7 @@ async function finishingPasses(
     // Real-ESRGAN with our own node when installed (13.99), else SeedVR2.
     upscale1080: UPSCALE_1080_NODES.every((node) => info[node]),
     nag: Boolean(info[NAG_NODE]),
+    videoFace: VIDEO_FACE_NODES.every((node) => info[node]),
     smooth: smoothInputs(info) ?? undefined,
   }
 }

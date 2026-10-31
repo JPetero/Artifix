@@ -36,7 +36,7 @@ export function tunePrompt(prompt: string, family: PromptFamily): string {
 
 /** A camera move the prompt asks for ("tilted" is a framing, not a move). */
 const CAMERA_MOVES =
-  /\b(dolly|pans?|panning|tilts?|tilting|tracking|handheld|zooms?|zooming|orbits?|orbiting|crane|push(es)?[- ]in|pull(s)?[- ]back|drone|fly-?(through|over)|camera (moves|moving|circles|rotates|rises|descends|follows|following|pushes|pulls|glides|sweeps))\b/i
+  /\b(dolly|pans?|panning|tilts?|tilting|tracks?|tracking|trucks?|trucking|handheld|zooms?|zooming|orbits?|orbiting|crane|push(es)?[- ]in|pull(s)?[- ]back|drone|fly-?(through|over)|camera (moves|moving|circles|rotates|rises|descends|follows|following|pushes|pulls|glides|sweeps))\b/i
 
 const HELD_CAMERA_NEGATIVE =
   "camera movement, camera pan, camera zoom, camera shake, handheld camera, drifting camera, tracking shot"

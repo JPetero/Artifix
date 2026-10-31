@@ -100,6 +100,11 @@ export type WorkflowParams = {
    * the high-noise expert without Lightning before its four steps.
    */
   motion?: boolean
+  /**
+   * Face pass (decision 13.140) on Lightning image-to-video: the main face
+   * re-rendered at 512 px through the clip and pasted into the finished frames.
+   */
+  videoFace?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -771,6 +776,7 @@ export function resolveParams(
   params.handFix = !video && merged.handFix === true
   params.nag = video && merged.nag === true
   params.motion = video && merged.motion === true
+  params.videoFace = video && merged.videoFace === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -926,6 +932,7 @@ export function buildWorkflow(
         ? 1920
         : Math.min(4096, 2 * Math.max(params.width, params.height))
     )
+  if (spec.lightning && params.videoFace) out = applyVideoFace(out, params.seed)
   return params.faceDetail ? applyFaceDetail(out, params) : out
 }
 
@@ -1052,6 +1059,118 @@ export function applyFaceFix(
     inputs: { image, crops: ["ff_dec", 0], boxes: ["ff_crops", 1] },
   }
   save.inputs.images = ["ff_paste", 0]
+  return out
+}
+
+/** Our own video face nodes (comfyui/artifix_nodes/video_face.py, 13.140). */
+export const VIDEO_FACE_NODES = ["ArtifixVideoFaceCrops", "ArtifixVideoFacePaste"]
+export const VIDEO_FACE_SIZE = 512
+
+/**
+ * Face pass for video (decision 13.140). At 480p each eye of a face in a
+ * medium shot is about 13 px wide: Wan draws blobs with doubled lids that
+ * change a little every frame, and the upscale sharpens them into layered,
+ * shimmering irises. The main face is followed through the decoded clip in
+ * one smoothed square per frame, scaled to 512 px, and the whole crop clip is
+ * redrawn by the low-noise expert (Lightning, NAG) from step 2 of 4, from the
+ * same square of the sharp start image, with a face prompt. The redrawn clip
+ * gets the same frame smoothing and is pasted into the finished frames.
+ */
+export function applyVideoFace(workflow: ApiWorkflow, seed: number): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const combine = Object.values(out).find(
+    (n) => n.class_type === "VHS_VideoCombine"
+  )
+  const i2v = Object.values(out).find((n) => n.class_type === "WanImageToVideo")
+  const lowId = Object.keys(out).find(
+    (id) =>
+      out[id]!.class_type === "KSamplerAdvanced" &&
+      Number(out[id]!.inputs.start_at_step) > 0 &&
+      Number(out[id]!.inputs.end_at_step) >= 1000
+  )
+  const decodeId = Object.keys(out).find(
+    (id) =>
+      out[id]!.class_type === "VAEDecode" &&
+      (out[id]!.inputs.samples as [string, number])[0] === lowId
+  )
+  if (!combine || !i2v?.inputs.start_image || !lowId || !decodeId) return out
+  const positive = out[(i2v.inputs.positive as [string, number])[0]]
+  if (positive?.inputs.clip === undefined) return out
+  const vae = out[decodeId]!.inputs.vae
+  out.vf_crops = {
+    class_type: "ArtifixVideoFaceCrops",
+    inputs: {
+      image: [decodeId, 0],
+      start_image: i2v.inputs.start_image,
+      detector: FACE_DETECTOR,
+      crop_size: VIDEO_FACE_SIZE,
+      padding: 0.5,
+      min_face: 16,
+      max_face_ratio: 0.5,
+    },
+  }
+  out.vf_prompt = {
+    class_type: "CLIPTextEncode",
+    inputs: {
+      text: "A close-up of the same person's face: natural, clear eyes with round irises and single eyelids, realistic skin with its texture, subtle natural motion.",
+      clip: positive.inputs.clip,
+    },
+  }
+  out.vf_enc = {
+    class_type: "VAEEncode",
+    inputs: { pixels: ["vf_crops", 0], vae },
+  }
+  out.vf_cond = {
+    class_type: "WanImageToVideo",
+    inputs: {
+      positive: ["vf_prompt", 0],
+      negative: i2v.inputs.negative,
+      vae,
+      start_image: ["vf_crops", 1],
+      width: VIDEO_FACE_SIZE,
+      height: VIDEO_FACE_SIZE,
+      length: i2v.inputs.length,
+      batch_size: 1,
+    },
+  }
+  out.vf = {
+    class_type: "KSamplerAdvanced",
+    inputs: {
+      model: out[lowId]!.inputs.model,
+      add_noise: "enable",
+      noise_seed: seed,
+      steps: 4,
+      cfg: 1,
+      sampler_name: "euler",
+      scheduler: "simple",
+      positive: ["vf_cond", 0],
+      negative: ["vf_cond", 1],
+      latent_image: ["vf_enc", 0],
+      start_at_step: 2,
+      end_at_step: 10000,
+      return_with_leftover_noise: "disable",
+    },
+  }
+  out.vf_dec = {
+    class_type: "VAEDecode",
+    inputs: { samples: ["vf", 0], vae },
+  }
+  let crops: [string, number] = ["vf_dec", 0]
+  const smooth = out.smooth
+  if (smooth) {
+    // The same smoothing as the clip, so the crops line up with its frames.
+    const key = smooth.class_type === SMOOTH_NODE ? "frames" : "images"
+    out.vf_smooth = {
+      class_type: smooth.class_type,
+      inputs: { ...smooth.inputs, [key]: crops },
+    }
+    crops = ["vf_smooth", 0]
+  }
+  out.vf_paste = {
+    class_type: "ArtifixVideoFacePaste",
+    inputs: { image: combine.inputs.images, crops, boxes: ["vf_crops", 2] },
+  }
+  combine.inputs.images = ["vf_paste", 0]
   return out
 }
 

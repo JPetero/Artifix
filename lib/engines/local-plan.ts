@@ -190,6 +190,7 @@ export function localWorkflow(
     hd?: boolean
     upscale1080?: boolean
     nag?: boolean
+    videoFace?: boolean
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
@@ -218,6 +219,8 @@ export function localWorkflow(
           nag: extras.nag,
           // Best video only reaches here on Wan 14B Lightning (13.114).
           motion: job.quality === "best",
+          // The face pass (13.140) when our video face nodes are installed.
+          videoFace: job.quality === "best" && extras.videoFace,
           smooth: extras.smooth,
         }
       : extras.candidates
