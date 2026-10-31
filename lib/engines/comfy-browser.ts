@@ -184,6 +184,22 @@ export type LocalProgress = "uploading" | "queued" | "running" | "downloading"
  * Aborting interrupts the prompt there. Videos can take many minutes on a
  * modest PC, so there is no overall timeout, only a check every 3 s.
  */
+/** The H3 model file the PC's MiniMax H3 workflows load (13.53, 13.144). */
+const H3_MODEL = "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+
+/** True when the user's ComfyUI lists the MiniMax H3 model (13.144). */
+export async function engineHasH3(
+  base: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const info = await json<Record<string, unknown>>(
+    base,
+    "/object_info/UNETLoader",
+    { signal }
+  ).catch(() => null)
+  return JSON.stringify(info ?? {}).includes(H3_MODEL)
+}
+
 export async function runLocalJob(
   base: string,
   job: LocalJob,

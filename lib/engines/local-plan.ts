@@ -29,7 +29,12 @@ import {
 
 /** "max" (decision 13.143) is best at 576p: steadier hands, about twice the time. */
 export type LocalQuality = "fast" | "best" | "max"
-export type LocalVideoModel = "wan" | "h3"
+/**
+ * "auto" (decision 13.144): MiniMax H3 from words alone, Wan from a start
+ * frame. On the owner's tests H3 made the cleanest text-to-video (a fox in
+ * snow) but a worse person from a picture than Wan with the face pass.
+ */
+export type LocalVideoModel = "auto" | "wan" | "h3"
 
 export type LocalJob = {
   workflow: WorkflowId
@@ -115,7 +120,9 @@ export function localJobFor(
   if (max) options = { ...options, quality: "best" }
   if (options.surface === "video") {
     const start = plane.media.start?.[0]?.url
-    if (options.videoModel === "h3") return h3Job(prompt, start ?? null, plane, options)
+    const h3 =
+      options.videoModel === "h3" || (options.videoModel === "auto" && !start)
+    if (h3) return h3Job(prompt, start ?? null, plane, options)
     if (!start) return { error: "Pick the frame to animate." }
     const duration = Number(plane.settings.duration ?? 5)
     const seconds = Number.isFinite(duration) ? duration : 5

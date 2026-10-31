@@ -15,6 +15,7 @@ import {
   runReverse,
   readEngineFeatures,
   runTranscribe,
+  engineHasH3,
   runLocalJob,
   type LocalProgress,
   type VideoBackground,
@@ -98,11 +99,18 @@ export function useEngine(runner: StudioRunner) {
         return { url: null, error: text }
       }
       if (!base) return fail("Enter your PC's ComfyUI address.")
+      // A PC without the H3 model uses Wan (13.144).
+      const videoModel =
+        surface === "video" &&
+        prefs.videoModel !== "wan" &&
+        !(await engineHasH3(base))
+          ? "wan"
+          : prefs.videoModel
       const job = localJobFor(plane, {
         surface,
         aspect,
         quality: prefs.quality,
-        videoModel: prefs.videoModel,
+        videoModel,
       })
       if ("error" in job) return fail(job.error)
       const controller = new AbortController()

@@ -150,12 +150,15 @@ export function EnginePanel({ engine }: { engine: Engine }) {
           <ChoiceChips
             label="Video model"
             options={[
-              { value: "wan", label: "Wan 2.2" },
+              { value: "auto", label: "Auto" },
               { value: "h3", label: "MiniMax H3 (with sound)" },
+              { value: "wan", label: "Wan 2.2" },
             ]}
             value={engine.prefs.videoModel}
             onChange={(value) =>
-              engine.prefs.setVideoModel(value === "h3" ? "h3" : "wan")
+              engine.prefs.setVideoModel(
+                value === "h3" || value === "wan" ? value : "auto"
+              )
             }
           />
           <p className="text-xs leading-5 text-muted-foreground">
@@ -165,7 +168,7 @@ export function EnginePanel({ engine }: { engine: Engine }) {
               --enable-cors-header {origin || "<this site>"}
             </code>
             . Your PC uses Z-Image for new pictures, Qwen Image Edit to keep a
-            face (from the first reference), and Wan 2.2 or MiniMax H3 for clips. MiniMax H3 makes sound with the
+            face (from the first reference), and for clips, on Auto, MiniMax H3 from words alone and Wan 2.2 from a picture. MiniMax H3 makes sound with the
             picture and can start from words alone; on an 8 GB card it streams
             from your drive and is slow. Its licence does not cover the EU, UK,
             US or South Korea. Results are

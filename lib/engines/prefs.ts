@@ -23,7 +23,7 @@ type EnginePrefs = {
   engine: EngineId
   url: string
   quality: LocalQuality
-  /** The PC's video model (decision 13.141): Wan 2.2, or MiniMax H3 with sound. */
+  /** The PC's video model (13.141, 13.144): Auto, Wan 2.2 or MiniMax H3. */
   videoModel: LocalVideoModel
   setEngine: (engine: EngineId) => void
   setUrl: (url: string) => void
@@ -38,7 +38,8 @@ export const useEnginePrefs = create<EnginePrefs>()(
       engine: "higgsfield",
       url: DEFAULT_ENGINE_URL,
       quality: "fast",
-      videoModel: "wan",
+      // H3 from words, Wan from a picture (13.144).
+      videoModel: "auto",
       setEngine: (engine) => set({ engine }),
       setUrl: (url) => set({ url }),
       setQuality: (quality) => set({ quality }),

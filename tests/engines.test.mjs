@@ -286,3 +286,10 @@ test("Max quality (13.143): best video at 576p, the rest as best", () => {
   assert.equal(max.quality, "best", "every best pass still runs")
   assert.deepEqual(local.localJobFor(move, { surface: "video", aspect: "9:16", quality: "max" }).width, 576)
 })
+
+test("Auto video model (13.144): H3 from words, Wan from a picture", () => {
+  const withFrame = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "She waves", { duration: 5 })
+  const words = { ...withFrame, media: { ...withFrame.media, start: [] } }
+  assert.equal(local.localJobFor(withFrame, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" }).workflow, "wan22-14b-i2v-lightning")
+  assert.equal(local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" }).workflow, "minimax-h3-t2v")
+})

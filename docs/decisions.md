@@ -3562,3 +3562,8 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** at 480p a walking man's hands are a few dozen pixels: the hand on the leash and the free hand changed shape over the first second. At 576p (1024×576) both kept their shape; the clip took 40 min instead of 21.
 - **What:** the engine panel's Speed gets "Max (slow, video 576p)". `localJobFor` runs Max as Best (motion steps, NAG, face pass, upscale, smoothing) with Wan 14B at 1024×576, 576×1024 or 768×768. Images and H3 are the same on Max as on Best.
 - **Status:** Built; tests pass.
+
+### 13.144 Auto video model on Your PC: H3 from words, Wan from a picture (2026-10-31)
+- **Why:** on the owner's RTX 4060, MiniMax H3 made the cleanest clip so far from words alone (a fox in snow, 3½ min fast, 9 min Best), but the raincoat woman from a start image looked bad next to Wan with the face pass (owner's review).
+- **What:** "Video model" gets Auto, the new default: H3 when there is no start frame, Wan 14B (motion steps, NAG, face pass) when there is. H3 and Wan stay pickable. A PC whose ComfyUI does not list the H3 model (`engineHasH3`, `/object_info/UNETLoader`) uses Wan.
+- **Status:** Built; tests pass. Testing continues.
