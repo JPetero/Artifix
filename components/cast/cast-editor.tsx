@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button"
 import { deleteCastMember, updateCastMember } from "@/lib/cast/actions"
 import {
   basePlane,
+  MAX_SHOT_OUTFIT_IMAGES,
   PORTRAIT_OPTIONS,
   sheetPlanes,
   CAST_IMAGE_MODEL,
@@ -182,6 +183,7 @@ export function CastEditor({
     locationId: NONE,
     productIds: [] as string[],
     scene: "",
+    outfit: [] as StudioAsset[],
     aspectRatio: "9:16",
     imageSize: "1K",
     styleId: "",
@@ -207,6 +209,7 @@ export function CastEditor({
             location,
             products: products.filter((p) => shot.productIds.includes(p.id)),
             scene: shot.scene,
+            outfitImages: shot.outfit,
             style: getStyle(shot.styleId),
           },
           { aspectRatio: shot.aspectRatio, imageSize: shot.imageSize }
@@ -619,6 +622,20 @@ export function CastEditor({
                 }
               />
             </div>
+            <AssetField
+              label="Outfit pictures"
+              kind="image"
+              max={MAX_SHOT_OUTFIT_IMAGES}
+              value={shot.outfit}
+              onChange={(outfit) =>
+                setShot((current) => ({ ...current, outfit }))
+              }
+              extra={images}
+            />
+            <p className="-mt-2 text-xs text-muted-foreground">
+              Upload clothes to put on {member.name}: a dress, a hat, a jacket.
+              Works on Your PC too; a clip made from the shot keeps the outfit.
+            </p>
             {products.length ? (
               <ProductPicker
                 products={products}

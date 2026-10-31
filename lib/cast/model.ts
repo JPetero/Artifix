@@ -526,7 +526,12 @@ export type ShotInput = {
   scene: string
   /** A style pack's direction (decision 13.80). */
   style?: StylePack | null
+  /** Outfit pictures uploaded for this shot (decision 13.149), up to three. */
+  outfitImages?: readonly StudioAsset[]
 }
+
+/** Outfit pictures a shot takes (13.149). */
+export const MAX_SHOT_OUTFIT_IMAGES = 3
 
 /**
  * A shot: the character (its look's images first), the location and up to
@@ -539,6 +544,8 @@ export function shotPlane(
 ): GenerationPlane {
   const references = [
     ...identity(shot.character, shot.look, 4),
+    // Right after the face, so even a one-reference engine pairs them (13.149).
+    ...(shot.outfitImages ?? []).slice(0, MAX_SHOT_OUTFIT_IMAGES),
     ...(shot.location ? assets(shot.location.images, shot.location.id, 2) : []),
     ...shot.products
       .slice(0, MAX_SHOT_PRODUCTS)
@@ -558,6 +565,9 @@ export function shotPrompt(shot: ShotInput): string {
     sentence(shot.scene),
     sentence(`The person is ${describeCharacter(character)}`),
     look?.outfit ? sentence(`Wearing: ${look.outfit}`) : "",
+    shot.outfitImages?.length
+      ? "Dress the person in the outfit shown in the outfit pictures, exactly as it is."
+      : "",
     location ? sentence(`Setting: ${describeMember(location)}`) : "",
     products.length
       ? sentence(

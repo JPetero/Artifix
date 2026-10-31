@@ -168,3 +168,13 @@ test("ages hold (13.146): a number, and young faces without the pores line", asy
   assert.match(older, /a man, 45 years old/)
   assert.match(t.enhancePhotoPrompt(`Portrait photo of ${older}.`), /pores/)
 })
+
+test("outfit pictures on a shot (13.149): right after the face, with a wear line", () => {
+  const dress = { id: "up-dress", url: IMG("dress"), kind: "image" }
+  const plane = cast.shotPlane({ character: character(), look: null, location: null, products: [], scene: "In a garden", outfitImages: [dress] }, { aspectRatio: "3:4", imageSize: "1K" })
+  assert.deepEqual(plane.media.reference.map((r) => r.url), [IMG(1), IMG("dress")])
+  assert.match(plane.prompt.text, /outfit shown in the outfit pictures/)
+  assert.ok(resolvePlane(plane).ok !== false)
+  const plain = cast.shotPlane({ character: character(), look: null, location: null, products: [], scene: "In a garden" }, { aspectRatio: "3:4", imageSize: "1K" })
+  assert.doesNotMatch(plain.prompt.text, /outfit pictures/)
+})
