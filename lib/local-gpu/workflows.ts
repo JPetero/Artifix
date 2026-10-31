@@ -110,6 +110,11 @@ export type WorkflowParams = {
    * (decision 13.145), when the installed node has its `strength` input.
    */
   upscaleInNode?: boolean
+  /**
+   * Qwen Image Edit in 4 steps with lightx2v's Lightning LoRA (decision
+   * 13.147), when it is installed: 2¼ min a picture instead of 10 on 8 GB.
+   */
+  editLightning?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -783,6 +788,7 @@ export function resolveParams(
   params.motion = video && merged.motion === true
   params.videoFace = video && merged.videoFace === true
   params.upscaleInNode = video && merged.upscaleInNode === true
+  params.editLightning = id === "qwen-edit" && merged.editLightning === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -920,6 +926,7 @@ export function buildWorkflow(
     for (const node of Object.values(out))
       if (node.inputs.batch_size !== undefined)
         node.inputs.batch_size = params.batch
+  if (params.editLightning) out = applyEditLightning(out)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
   if (params.handFix) out = applyHandFix(out, params)
@@ -991,6 +998,34 @@ export function applyRefine(
     },
   }
   decode.inputs.samples = ["rf", 0]
+  return out
+}
+
+/** lightx2v's 4-step LoRA for Qwen-Image-Edit-2511 (Apache-2.0, 13.147). */
+export const EDIT_LIGHTNING_LORA =
+  "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors"
+
+/**
+ * Qwen Image Edit with its Lightning LoRA (decision 13.147): the LoRA on the
+ * diffusion model, 4 steps at CFG 1, as lightx2v's model card runs it. On
+ * the owner's RTX 4060 a character-sheet view took 134 s instead of 590 s
+ * at 20 steps, with the same face and slightly crisper detail.
+ */
+export function applyEditLightning(workflow: ApiWorkflow): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const unet = Object.keys(out).find((id) => out[id]!.class_type === "UNETLoader")
+  if (!unet) return out
+  for (const node of Object.values(out))
+    for (const [key, value] of Object.entries(node.inputs))
+      if (Array.isArray(value) && value[0] === unet && value[1] === 0)
+        node.inputs[key] = ["edit_lightning", 0]
+  out.edit_lightning = {
+    class_type: "LoraLoaderModelOnly",
+    inputs: { model: [unet, 0], lora_name: EDIT_LIGHTNING_LORA, strength_model: 1 },
+  }
+  for (const node of Object.values(out))
+    if (node.inputs.steps !== undefined && node.inputs.cfg !== undefined)
+      Object.assign(node.inputs, { steps: 4, cfg: 1 })
   return out
 }
 

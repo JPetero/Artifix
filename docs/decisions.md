@@ -3580,3 +3580,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Tested** on the same four seeds with Z-Image on the owner's PC: "in their twenties" → 20s to 40s; "25 years old" alone → mid-20s to about 35; with "young … youthful face" and no pores line → all four early-to-mid 20s.
 - **Also verified** on the real `/cast/[id]` page (local, signed in, Your PC): four portrait options in ~30 s each, "Add to" and Save keep one, and the character sheet's views (front, three-quarter, profile, smiling, serious) all keep the kept face. Sheet views took 1½–40 min each: Qwen Image Edit (~20 GB) swaps on 16 GB RAM.
 - **Status:** Built.
+
+### 13.147 Reference pictures in 4 steps: Qwen Image Edit with its Lightning LoRA (2026-10-31)
+- **Why:** character-sheet views, looks and shots (Qwen Image Edit 2511 from a reference) ran 20 steps on Your PC: 1½–40 min a picture on the owner's RTX 4060 with 16 GB RAM.
+- **What:** when the user's ComfyUI lists `Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors` (lightx2v, Apache-2.0, 0.85 GB; owner approved the download 2026-10-31), `applyEditLightning` puts it on the diffusion model and runs 4 steps at CFG 1, as the model card does. Optional: without the file, the 20-step graph runs as before.
+- **Tested:** the same sheet view (three-quarter) from the same kept face and seed: 4 steps 134 s, 20 steps 590 s; same face and freckles, slightly crisper.
+- **Status:** Built.

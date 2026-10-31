@@ -8,6 +8,7 @@ import {
   type SystemStats,
 } from "@/lib/local-gpu/comfy-client"
 import {
+  EDIT_LIGHTNING_LORA,
   FACE_FIX_NODES,
   VIDEO_FACE_NODES,
   HAND_DETECTOR,
@@ -204,6 +205,20 @@ export async function engineHasH3(
   return JSON.stringify(info ?? {}).includes(H3_MODEL)
 }
 
+/** True when the user's ComfyUI lists a LoRA file (13.147). */
+async function engineHasLora(
+  base: string,
+  name: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const info = await json<Record<string, unknown>>(
+    base,
+    "/object_info/LoraLoaderModelOnly",
+    { signal }
+  ).catch(() => null)
+  return JSON.stringify(info ?? {}).includes(name)
+}
+
 export async function runLocalJob(
   base: string,
   job: LocalJob,
@@ -231,7 +246,13 @@ export async function runLocalJob(
       : uploaded.name
   }
   const seed = 1 + Math.floor(Math.random() * 1_000_000)
-  const passes = await finishingPasses(base, job, signal)
+  const passes = {
+    ...(await finishingPasses(base, job, signal)),
+    // Reference pictures in 4 steps when the Lightning LoRA is there (13.147).
+    editLightning:
+      job.workflow === "qwen-edit" &&
+      (await engineHasLora(base, EDIT_LIGHTNING_LORA, signal)),
+  }
   // Best images (13.91, faster in 13.92): four quick previews, one seed
   // each; the sharpest seed is rendered again at full steps and only it
   // gets face repair, the detail pass and SeedVR2. A full-step batch of

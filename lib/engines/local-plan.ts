@@ -262,6 +262,7 @@ export function localWorkflow(
     nag?: boolean
     videoFace?: boolean
     upscaleInNode?: boolean
+    editLightning?: boolean
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
@@ -283,6 +284,7 @@ export function localWorkflow(
       : {}),
     upscale1080: job.output === "video" && extras.upscale1080 === true,
     upscaleInNode: extras.upscaleInNode,
+    editLightning: job.workflow === "qwen-edit" && extras.editLightning,
     ...(job.output === "video"
       ? // Real-ESRGAN, as SimpliGen does (13.99), wins over SeedVR2, which
         // paints halos on video; SeedVR2 stays the fallback.
