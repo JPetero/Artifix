@@ -3611,3 +3611,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `CHARACTER_TRAITS` gets Heritage (East Asian, Southeast Asian, Filipino, South Asian, Middle Eastern, Black, Latino, white, Pacific Islander, mixed-race), optional like every trait; `describeCharacter` names it before the presentation ("a young slim Filipino woman, 25 years old").
 - **Tested** on the garden shot (Nikkita, her car selfie and our dress picture, 4-step Your PC, ~70 s each): laughing and soft-smile versions both keep her face, heritage and slim build, and the dress now matches the outfit picture (closed V-neck dress with the slit).
 - **Status:** Built.
+
+### 13.152 Photo pass on best reference pictures: Z-Image texture, the person's face kept (2026-10-31)
+- **Why:** the owner's review of the garden shot: right face and dress, but the background looked plastic (flower beds like a render). Qwen Image Edit draws people well and scenes too clean.
+- **What:** on Best, a Qwen Image Edit picture on Your PC gets `applyPhotoPass`: Z-Image redraws the whole picture from it at denoise 0.55 with the same prompt, then `ArtifixFaceCrops` cuts the faces from the edit and `ArtifixFacePaste` puts them back with a soft edge. On when the PC has Z-Image and our face nodes (`engineHasPhotoPass`).
+- **Tested** on the same garden shot and seed: 20 full Qwen steps (10 min) softened colors but stayed smooth; the photo pass at 0.4 and 0.55 gave real gravel, petals and leaves with her face unchanged (+55–80 s). A text-led pass without the face paste had turned her into someone else (13.151). Then through `localWorkflow` on a new scene (Nikkita at a Paris café terrace in our dress and straw hat): natural light, real chairs and crowd, her face and hands right, 121 s on the RTX 4060.
+- **Status:** Built.

@@ -120,6 +120,12 @@ export type WorkflowParams = {
    * more of the character's face, or an outfit, beside the first.
    */
   moreImages?: string[]
+  /**
+   * Photo pass (decision 13.152) on Qwen Image Edit pictures: Z-Image redraws
+   * the picture at denoise 0.55 for real texture, and the face from the edit
+   * is pasted back, so the person stays the same.
+   */
+  photoPass?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -794,6 +800,7 @@ export function resolveParams(
   params.videoFace = video && merged.videoFace === true
   params.upscaleInNode = video && merged.upscaleInNode === true
   params.editLightning = id === "qwen-edit" && merged.editLightning === true
+  params.photoPass = id === "qwen-edit" && merged.photoPass === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -937,6 +944,7 @@ export function buildWorkflow(
         node.inputs.batch_size = params.batch
   if (params.moreImages?.length) out = applyMoreReferences(out, params.moreImages)
   if (params.editLightning) out = applyEditLightning(out)
+  if (params.photoPass) out = applyPhotoPass(out, params)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
   if (params.handFix) out = applyHandFix(out, params)
@@ -1036,6 +1044,82 @@ export function applyMoreReferences(
     for (const encoder of encoders)
       encoder.inputs[`image${slot}`] = [`ref${slot}_scaled`, 0]
   })
+  return out
+}
+
+/** How much the photo pass redraws (13.152): 0.55 kept the scene and added real texture. */
+export const PHOTO_PASS_DENOISE = 0.55
+
+/**
+ * The photo pass (decision 13.152). Qwen Image Edit makes the person right
+ * but its backgrounds look plastic (owner's review: flower beds like a
+ * render). Z-Image, our most photographic model, redraws the whole picture
+ * at denoise 0.55 with the same prompt; ArtifixFaceCrops cuts the faces from
+ * the edit and ArtifixFacePaste puts them back with a soft edge, since a
+ * text-led pass alone changed the owner's character into someone else.
+ */
+export function applyPhotoPass(
+  workflow: ApiWorkflow,
+  params: Pick<WorkflowParams, "prompt" | "seed">
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const save = Object.values(out).find((n) => n.class_type === "SaveImage")
+  if (!save) return out
+  const edited = save.inputs.images
+  const photo = buildWorkflow(
+    "z-image",
+    resolveParams("z-image", {
+      prompt: params.prompt,
+      seed: params.seed,
+      refine: false,
+    }),
+    "photo"
+  )
+  const decodeId = Object.keys(photo).find(
+    (id) => photo[id]!.class_type === "VAEDecode"
+  )
+  const samplerId = Object.keys(photo).find(
+    (id) => photo[id]!.class_type === "KSampler"
+  )
+  if (!decodeId || !samplerId) return out
+  const rename = (id: string) => `pp_${id}`
+  for (const [id, node] of Object.entries(photo)) {
+    if (node.class_type === "SaveImage" || node.class_type === "EmptySD3LatentImage")
+      continue
+    const copy = structuredClone(node)
+    for (const [key, value] of Object.entries(copy.inputs))
+      if (Array.isArray(value) && typeof value[0] === "string" && photo[value[0]])
+        copy.inputs[key] = [rename(value[0]), value[1]]
+    out[rename(id)] = copy
+  }
+  const vae = out[rename(decodeId)]!.inputs.vae
+  out.pp_encode = { class_type: "VAEEncode", inputs: { pixels: edited, vae } }
+  Object.assign(out[rename(samplerId)]!.inputs, {
+    latent_image: ["pp_encode", 0],
+    denoise: PHOTO_PASS_DENOISE,
+    steps: 20,
+  })
+  out.pp_faces = {
+    class_type: "ArtifixFaceCrops",
+    inputs: {
+      image: edited,
+      detector: FACE_DETECTOR,
+      crop_size: 512,
+      padding: 0.35,
+      min_face: 16,
+      max_face_ratio: 0.5,
+      max_faces: 4,
+    },
+  }
+  out.pp_paste = {
+    class_type: "ArtifixFacePaste",
+    inputs: {
+      image: [rename(decodeId), 0],
+      crops: ["pp_faces", 0],
+      boxes: ["pp_faces", 1],
+    },
+  }
+  save.inputs.images = ["pp_paste", 0]
   return out
 }
 

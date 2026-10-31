@@ -299,6 +299,7 @@ export function localWorkflow(
     upscaleInNode?: boolean
     editLightning?: boolean
     moreImages?: string[]
+    photoPass?: boolean
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
@@ -322,6 +323,9 @@ export function localWorkflow(
     upscaleInNode: extras.upscaleInNode,
     editLightning: job.workflow === "qwen-edit" && extras.editLightning,
     moreImages: job.workflow === "qwen-edit" ? extras.moreImages : undefined,
+    // Best reference pictures get the Z-Image photo pass (13.152).
+    photoPass:
+      job.workflow === "qwen-edit" && job.quality === "best" && extras.photoPass,
     ...(job.output === "video"
       ? // Real-ESRGAN, as SimpliGen does (13.99), wins over SeedVR2, which
         // paints halos on video; SeedVR2 stays the fallback.

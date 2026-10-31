@@ -339,3 +339,17 @@ test("references for Qwen Edit (13.148): one per member, face first", () => {
   for (const n of Object.values(g).filter((n) => n.class_type === "TextEncodeQwenImageEditPlus"))
     assert.deepEqual([n.inputs.image2, n.inputs.image3], [["ref2_scaled", 0], ["ref3_scaled", 0]])
 })
+
+test("photo pass on best reference pictures (13.152): Z-Image redraw, the edit's faces pasted back", () => {
+  const job = { workflow: "qwen-edit", output: "image", prompt: "A woman in a garden", imageUrl: null, width: 896, height: 1152, frames: 1, fps: 24, quality: "best", droppedReferences: 0 }
+  const g = local.localWorkflow(job, "a.png", 5, "j", { editLightning: true, photoPass: true })
+  const save = Object.values(g).find((n) => n.class_type === "SaveImage")
+  assert.deepEqual(save.inputs.images, ["pp_paste", 0])
+  const edited = g.pp_faces.inputs.image
+  assert.deepEqual(g.pp_encode.inputs.pixels, edited, "the redraw starts from the edit")
+  const zs = Object.entries(g).find(([k, n]) => k.startsWith("pp_") && n.class_type === "KSampler")[1]
+  assert.equal(zs.inputs.denoise, 0.55)
+  assert.deepEqual(zs.inputs.latent_image, ["pp_encode", 0])
+  assert.ok(Object.values(g).some((n) => n.class_type === "UNETLoader" && /z_image/.test(n.inputs.unet_name)))
+  assert.equal(local.localWorkflow({ ...job, quality: "fast" }, "a.png", 5, "j", { photoPass: true }).pp_paste, undefined, "best only")
+})

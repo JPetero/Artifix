@@ -205,6 +205,18 @@ export async function engineHasH3(
   return JSON.stringify(info ?? {}).includes(H3_MODEL)
 }
 
+/** True when the user's ComfyUI has Z-Image and our face nodes (13.152). */
+async function engineHasPhotoPass(
+  base: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const info = await json<Record<string, unknown>>(base, "/object_info", {
+    signal,
+  }).catch(() => null)
+  if (!info || !FACE_FIX_NODES.every((node) => node in info)) return false
+  return JSON.stringify(info.UNETLoader ?? {}).includes("z_image")
+}
+
 /** True when the user's ComfyUI lists a LoRA file (13.147). */
 async function engineHasLora(
   base: string,
@@ -260,6 +272,11 @@ export async function runLocalJob(
       job.workflow === "qwen-edit" &&
       (await engineHasLora(base, EDIT_LIGHTNING_LORA, signal)),
     moreImages,
+    // The photo pass needs Z-Image and our face nodes (13.152).
+    photoPass:
+      job.workflow === "qwen-edit" &&
+      job.quality === "best" &&
+      (await engineHasPhotoPass(base, signal)),
   }
   // Best images (13.91, faster in 13.92): four quick previews, one seed
   // each; the sharpest seed is rendered again at full steps and only it
