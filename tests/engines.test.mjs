@@ -300,3 +300,15 @@ test("Max with H3 (13.143): 1024×576, the rest as best", () => {
   assert.equal(job.workflow, "minimax-h3-t2v")
   assert.deepEqual([job.width, job.height, job.frames, job.quality], [1024, 576, 124, "best"])
 })
+
+test("upscale blend in our node (13.145): no ImageBlend over the whole clip", () => {
+  const words = { prompt: { text: "A fox in snow" }, media: { start: [] }, settings: { duration: 5 } }
+  const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" })
+  const g = local.localWorkflow(job, null, 1, "j", { upscale1080: true, upscaleInNode: true })
+  assert.equal(g.up_blend, undefined)
+  assert.equal(g.up_frames.inputs.strength, 0.3)
+  const combine = Object.values(g).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.deepEqual(combine.inputs.images, ["up_frames", 0])
+  const old = local.localWorkflow(job, null, 1, "j", { upscale1080: true })
+  assert.equal(old.up_blend.inputs.blend_factor, 0.7, "older nodes keep ImageBlend")
+})

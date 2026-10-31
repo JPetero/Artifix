@@ -105,6 +105,11 @@ export type WorkflowParams = {
    * re-rendered at 512 px through the clip and pasted into the finished frames.
    */
   videoFace?: boolean
+  /**
+   * Blend the 30% Real-ESRGAN inside ArtifixUpscaleFrames, frame by frame
+   * (decision 13.145), when the installed node has its `strength` input.
+   */
+  upscaleInNode?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -777,6 +782,7 @@ export function resolveParams(
   params.nag = video && merged.nag === true
   params.motion = video && merged.motion === true
   params.videoFace = video && merged.videoFace === true
+  params.upscaleInNode = video && merged.upscaleInNode === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -923,7 +929,8 @@ export function buildWorkflow(
   // Smoothing before the upscale (decision 13.115): new frames at the
   // render size take seconds; at 1920 px they took 28 min on an 8 GB card.
   if (params.smooth) out = applySmooth(out, params.smooth, params.fps)
-  if (params.upscale1080) out = applyUpscale1080(out, params.upscaleModel)
+  if (params.upscale1080)
+    out = applyUpscale1080(out, params.upscaleModel, params.upscaleInNode)
   if (params.hd)
     out = applyHd(
       out,
@@ -1496,7 +1503,8 @@ export const UPSCALE_1080_NODES = [
  */
 export function applyUpscale1080(
   workflow: ApiWorkflow,
-  upscaleModel: string
+  upscaleModel: string,
+  inNode = false
 ): ApiWorkflow {
   const out: ApiWorkflow = structuredClone(workflow)
   const combine = Object.values(out).find(
@@ -1517,6 +1525,13 @@ export function applyUpscale1080(
   }
   // 30% Real-ESRGAN over a plain resize (decision 13.113): at full strength
   // it turns raindrops on skin into cracks and gives eyes a glassy rim.
+  if (inNode) {
+    // Frame by frame in our node (13.145): ImageBlend over a whole 1080p clip
+    // ran a 16 GB PC out of memory.
+    out.up_frames.inputs.strength = UPSCALE_STRENGTH
+    combine.inputs.images = ["up_frames", 0]
+    return out
+  }
   out.up_blend = {
     class_type: "ImageBlend",
     inputs: {

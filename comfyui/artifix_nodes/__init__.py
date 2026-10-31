@@ -34,14 +34,20 @@ class ArtifixUpscaleFrames:
                 "upscale_model": ("UPSCALE_MODEL",),
                 "image": ("IMAGE",),
                 "long_side": ("INT", {"default": 1920, "min": 256, "max": 8192, "step": 2}),
-            }
+            },
+            # How much of the model's frame is kept over a plain bicubic
+            # resize, frame by frame (13.145): ImageBlend on the whole clip
+            # needed 6 GB more RAM than a 16 GB PC had for a 247-frame clip.
+            "optional": {
+                "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05}),
+            },
         }
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "upscale"
     CATEGORY = "artifix"
 
-    def upscale(self, upscale_model, image, long_side):
+    def upscale(self, upscale_model, image, long_side, strength=1.0):
         image = image[..., :3]
         frames, height, width = image.shape[0], image.shape[1], image.shape[2]
         ratio = long_side / float(max(width, height))
@@ -85,6 +91,9 @@ class ArtifixUpscaleFrames:
                         raise error
             big = torch.clamp(big, min=0, max=1.0)
             small = comfy.utils.common_upscale(big, out_w, out_h, "lanczos", "disabled")
+            if strength < 1.0:
+                plain = comfy.utils.common_upscale(in_img.float(), out_w, out_h, "bicubic", "disabled")
+                small = small.to(plain) * strength + plain.clamp(0, 1) * (1.0 - strength)
             results.append(small.movedim(-3, -1).to(model_management.intermediate_dtype()).cpu())
             del big, in_img
             pbar.update(1)

@@ -173,6 +173,10 @@ async function finishingPasses(
     upscale1080: UPSCALE_1080_NODES.every((node) => info[node]),
     nag: Boolean(info[NAG_NODE]),
     videoFace: VIDEO_FACE_NODES.every((node) => info[node]),
+    // The 30% blend inside our upscale node when it has `strength` (13.145).
+    upscaleInNode: JSON.stringify(info.ArtifixUpscaleFrames ?? {}).includes(
+      '"strength"'
+    ),
     smooth: smoothInputs(info) ?? undefined,
   }
 }

@@ -3567,3 +3567,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** on the owner's RTX 4060, MiniMax H3 made the cleanest clip so far from words alone (a fox in snow, 3½ min fast, 9 min Best), but the raincoat woman from a start image looked bad next to Wan with the face pass (owner's review).
 - **What:** "Video model" gets Auto, the new default: H3 when there is no start frame, Wan 14B (motion steps, NAG, face pass) when there is. H3 and Wan stay pickable. A PC whose ComfyUI does not list the H3 model (`engineHasH3`, `/object_info/UNETLoader`) uses Wan.
 - **Status:** Built; tests pass. Testing continues.
+
+### 13.145 The upscale blend frame by frame, so H3 clips finish at 1080p (2026-10-31)
+- **Why:** H3 at Best with the 1080p upscale and smoothing (124 frames, 247 after smoothing) failed in ComfyUI's `ImageBlend`: it needed 6.3 GB at once on top of what a 16 GB PC already held.
+- **What:** `ArtifixUpscaleFrames` takes an optional `strength`: each frame is blended with a plain bicubic resize as it is made (30%, 13.113). When the installed node has the input (`object_info`), `applyUpscale1080` sets it and leaves out `ImageBlend` (`upscaleInNode`); an older node keeps `ImageBlend`.
+- **Tested:** the H3 fox at Best, through `localWorkflow`: 1920×1108 at 48 fps with sound in 19 min on the RTX 4060, crisper fur than the plain 480p, no halos.
+- **Status:** Built.

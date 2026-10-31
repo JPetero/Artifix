@@ -261,6 +261,7 @@ export function localWorkflow(
     upscale1080?: boolean
     nag?: boolean
     videoFace?: boolean
+    upscaleInNode?: boolean
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
@@ -281,6 +282,7 @@ export function localWorkflow(
       ? { steps: FAST_STEPS[job.workflow], refine: false }
       : {}),
     upscale1080: job.output === "video" && extras.upscale1080 === true,
+    upscaleInNode: extras.upscaleInNode,
     ...(job.output === "video"
       ? // Real-ESRGAN, as SimpliGen does (13.99), wins over SeedVR2, which
         // paints halos on video; SeedVR2 stays the fallback.
