@@ -28,6 +28,7 @@ import {
  */
 
 export type LocalQuality = "fast" | "best"
+export type LocalVideoModel = "wan" | "h3"
 
 export type LocalJob = {
   workflow: WorkflowId
@@ -92,13 +93,19 @@ export function wanFrames(seconds: number, quality: LocalQuality): number {
 
 export function localJobFor(
   plane: GenerationPlane,
-  options: { surface: "image" | "video"; aspect: string; quality: LocalQuality }
+  options: {
+    surface: "image" | "video"
+    aspect: string
+    quality: LocalQuality
+    videoModel?: LocalVideoModel
+  }
 ): LocalJob | { error: string } {
   const prompt = plane.prompt.text.trim()
   const check = checkPromptForMinors(prompt)
   if (!check.ok) return { error: check.reason }
   if (options.surface === "video") {
     const start = plane.media.start?.[0]?.url
+    if (options.videoModel === "h3") return h3Job(prompt, start ?? null, plane, options)
     if (!start) return { error: "Pick the frame to animate." }
     const duration = Number(plane.settings.duration ?? 5)
     const seconds = Number.isFinite(duration) ? duration : 5
@@ -160,6 +167,46 @@ export function localJobFor(
     fps: WAN22_FPS,
     quality: options.quality,
     droppedReferences: Math.max(0, references.length - 1),
+  }
+}
+
+/**
+ * MiniMax H3 on the user's PC (decision 13.141): video with sound, from a
+ * start frame or from words alone. Sizes for 8 GB cards, as SimpliGen's
+ * lowest tier runs it: "fast" 640×352 for about 3 s, "best" 832×480 for
+ * about 5 s, on H3's 32 px grid and 17k+5 frames at 24 fps.
+ */
+const H3_SIZES: Record<LocalQuality, Record<string, [number, number]>> = {
+  fast: { "16:9": [640, 352], "9:16": [352, 640], "1:1": [480, 480] },
+  best: { "16:9": [832, 480], "9:16": [480, 832], "1:1": [640, 640] },
+}
+const H3_FPS = 24
+
+function h3Job(
+  prompt: string,
+  start: string | null,
+  plane: GenerationPlane,
+  options: { aspect: string; quality: LocalQuality }
+): LocalJob {
+  const sizes = H3_SIZES[options.quality]
+  const [width, height] = sizes[options.aspect] ?? sizes["9:16"]!
+  const duration = Number(plane.settings.duration ?? 5)
+  const seconds = Math.min(
+    options.quality === "fast" ? 3 : 5,
+    Number.isFinite(duration) ? duration : 5
+  )
+  const frames = Math.max(1, Math.round((seconds * H3_FPS - 5) / 17)) * 17 + 5
+  return {
+    workflow: start ? "minimax-h3-i2v" : "minimax-h3-t2v",
+    output: "video",
+    prompt: tunePrompt(prompt, "wan-video"),
+    imageUrl: start,
+    width,
+    height,
+    frames,
+    fps: H3_FPS,
+    quality: options.quality,
+    droppedReferences: 0,
   }
 }
 

@@ -146,3 +146,15 @@ test("make it move uses the image as the start frame", () => {
   assert.ok(plane.prompt.text.length > 0)
   assert.doesNotThrow(() => resolvePlane(plane))
 })
+
+test("character sheet (13.142): six views of the kept face, each resolvable", () => {
+  const planes = cast.sheetPlanes(character(), { aspectRatio: "3:4", imageSize: "1K" })
+  assert.equal(planes.length, 6)
+  assert.deepEqual(planes.map((p) => p.label).slice(0, 3), ["Sheet: Front", "Sheet: Three-quarter", "Sheet: Profile"])
+  for (const { plane } of planes) {
+    assert.equal(plane.media.reference[0].url, IMG(1), "the kept face is the first reference")
+    assert.match(plane.prompt.text, /plain light grey studio background/)
+    assert.ok(resolvePlane(plane).ok !== false)
+  }
+  assert.equal(cast.PORTRAIT_OPTIONS, 4)
+})

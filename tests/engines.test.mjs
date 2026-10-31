@@ -262,3 +262,18 @@ test("hand repair (13.92): the Impact Pack detailer after face repair, before th
   assert.equal(local.localWorkflow({ ...job, quality: "fast" }, null, 1, "j", { hd: true, handFix: true }).hf, undefined)
   assert.equal(local.localWorkflow({ ...job, workflow: "qwen-image" }, null, 1, "j", { hd: true, handFix: true }).hf, undefined)
 })
+
+test("MiniMax H3 on Your PC (13.141): with sound, from a frame or from words", () => {
+  const withFrame = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "She waves", { duration: 5 })
+  const i2v = local.localJobFor(withFrame, { surface: "video", aspect: "16:9", quality: "best", videoModel: "h3" })
+  assert.equal(i2v.workflow, "minimax-h3-i2v")
+  assert.deepEqual([i2v.width, i2v.height, i2v.frames, i2v.fps], [832, 480, 124, 24])
+  const words = { ...withFrame, media: { ...withFrame.media, start: [] } }
+  const t2v = local.localJobFor(words, { surface: "video", aspect: "9:16", quality: "fast", videoModel: "h3" })
+  assert.equal(t2v.workflow, "minimax-h3-t2v", "no start frame needed")
+  assert.deepEqual([t2v.width, t2v.height, t2v.frames], [352, 640, 73])
+  assert.ok("error" in local.localJobFor(words, { surface: "video", aspect: "9:16", quality: "fast" }), "Wan still needs a frame")
+  const graph = local.localWorkflow({ ...t2v, imageUrl: null }, null, 3, "j")
+  const latent = Object.values(graph).find((n) => n.inputs.width === 352)
+  assert.ok(latent, "the H3 graph takes the low size")
+})

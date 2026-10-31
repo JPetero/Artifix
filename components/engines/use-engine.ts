@@ -102,6 +102,7 @@ export function useEngine(runner: StudioRunner) {
         surface,
         aspect,
         quality: prefs.quality,
+        videoModel: prefs.videoModel,
       })
       if ("error" in job) return fail(job.error)
       const controller = new AbortController()
@@ -132,7 +133,7 @@ export function useEngine(runner: StudioRunner) {
         setRun(null)
       }
     },
-    [base, gate, prefs.quality]
+    [base, gate, prefs.quality, prefs.videoModel]
   )
 
   /**

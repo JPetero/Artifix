@@ -30,6 +30,8 @@ import { Button } from "@/components/ui/button"
 import { deleteCastMember, updateCastMember } from "@/lib/cast/actions"
 import {
   basePlane,
+  PORTRAIT_OPTIONS,
+  sheetPlanes,
   CAST_IMAGE_MODEL,
   CAST_KIND_LABELS,
   CAST_MODELS,
@@ -150,15 +152,28 @@ export function CastEditor({
     aspectRatio: BASE_ASPECT[member.kind],
     imageSize: "1K",
   })
+  // From scratch, a character gets several portraits to choose from (13.142).
+  const options = isCharacter && !member.images.length ? PORTRAIT_OPTIONS : 1
   const baseBuild = useMemo(
     () =>
-      finish([
-        {
-          label: isCharacter ? "Portrait" : "Reference",
+      finish(
+        Array.from({ length: options }, (_, i) => ({
+          label: isCharacter
+            ? options > 1
+              ? `Portrait option ${i + 1}`
+              : "Portrait"
+            : "Reference",
           plane: basePlane(member, base),
-        },
-      ]),
-    [base, isCharacter, member]
+        }))
+      ),
+    [base, isCharacter, member, options]
+  )
+  const sheetBuild = useMemo(
+    () =>
+      member.images.length
+        ? finish(sheetPlanes(member, { aspectRatio: "3:4", imageSize: "1K" }))
+        : { runs: [], error: "Keep a portrait first: the sheet copies its face." },
+    [member]
   )
 
   // Shoot -----------------------------------------------------------------
@@ -466,10 +481,44 @@ export function CastEditor({
             build={baseBuild}
             surface="image"
             aspect={base.aspectRatio}
-            label={isCharacter ? "Generate portrait" : "Generate reference"}
-            note="Then use “Add to” on the result and save."
+            label={
+              isCharacter
+                ? options > 1
+                  ? "Generate portrait options"
+                  : "Generate portrait"
+                : "Generate reference"
+            }
+            note={
+              options > 1
+                ? "Pick the face you like: “Add to” on it, then save."
+                : "Then use “Add to” on the result and save."
+            }
           />
         </Step>
+
+        {isCharacter ? (
+          <Step
+            index={++index}
+            title="Character sheet"
+            description="The kept face from the front, three-quarter and profile, smiling, serious and full body. Add the ones that look right, so every shot and clip keeps the same person."
+          >
+            <EngineRunsOn
+              engine={engine}
+              model={CAST_IMAGE_MODEL}
+              surface="image"
+              detail="your images go in as references"
+            />
+            <EngineGenerate
+              runner={runner}
+              engine={engine}
+              build={sheetBuild}
+              surface="image"
+              aspect="3:4"
+              label="Make the character sheet"
+              note="Then use “Add to” on the views you like and save."
+            />
+          </Step>
+        ) : null}
 
         {isCharacter ? (
           <Step

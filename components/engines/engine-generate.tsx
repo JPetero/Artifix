@@ -16,7 +16,9 @@ import { localStepLabel, type Engine } from "./use-engine"
 /**
  * Generate on the chosen engine (decision 13.81): Artifix cloud is the
  * studios' GenerateBar (price, credits, sign-in); Your PC sends the build's
- * first plane to the user's ComfyUI, shows its progress and can cancel it.
+ * planes to the user's ComfyUI one after another (portrait options, a
+ * character sheet, 13.142), shows progress and can cancel; an error or a
+ * cancel stops the rest.
  */
 export function EngineGenerate({
   runner,
@@ -49,10 +51,18 @@ export function EngineGenerate({
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          onClick={() =>
-            first &&
-            void engine.runLocal(first.plane, surface, aspect, first.label, id)
-          }
+          onClick={async () => {
+            for (const run of build.runs) {
+              const outcome = await engine.runLocal(
+                run.plane,
+                surface,
+                aspect,
+                run.label,
+                id
+              )
+              if (outcome.error) break
+            }
+          }}
           disabled={!first || busy}
         >
           {busy && mine ? (
@@ -60,7 +70,9 @@ export function EngineGenerate({
           ) : (
             <Cpu aria-hidden />
           )}
-          {`${label} on your PC`}
+          {build.runs.length > 1
+            ? `${label} on your PC (${build.runs.length})`
+            : `${label} on your PC`}
           <span className="text-xs font-normal opacity-70">Free</span>
         </Button>
         {busy && mine ? (

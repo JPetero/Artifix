@@ -3,7 +3,11 @@ import { persist } from "zustand/middleware"
 
 import { browserStorage } from "@/generation/stores/browser-storage"
 
-import { DEFAULT_ENGINE_URL, type LocalQuality } from "./local-plan"
+import {
+  DEFAULT_ENGINE_URL,
+  type LocalQuality,
+  type LocalVideoModel,
+} from "./local-plan"
 
 /**
  * The engine a viewer picked for Cast and films (decision 13.81), kept per
@@ -19,9 +23,12 @@ type EnginePrefs = {
   engine: EngineId
   url: string
   quality: LocalQuality
+  /** The PC's video model (decision 13.141): Wan 2.2, or MiniMax H3 with sound. */
+  videoModel: LocalVideoModel
   setEngine: (engine: EngineId) => void
   setUrl: (url: string) => void
   setQuality: (quality: LocalQuality) => void
+  setVideoModel: (videoModel: LocalVideoModel) => void
 }
 
 export const useEnginePrefs = create<EnginePrefs>()(
@@ -31,9 +38,11 @@ export const useEnginePrefs = create<EnginePrefs>()(
       engine: "higgsfield",
       url: DEFAULT_ENGINE_URL,
       quality: "fast",
+      videoModel: "wan",
       setEngine: (engine) => set({ engine }),
       setUrl: (url) => set({ url }),
       setQuality: (quality) => set({ quality }),
+      setVideoModel: (videoModel) => set({ videoModel }),
     }),
     {
       name: "artifix.engine.v1",
@@ -43,6 +52,7 @@ export const useEnginePrefs = create<EnginePrefs>()(
         engine: state.engine,
         url: state.url,
         quality: state.quality,
+        videoModel: state.videoModel,
       }),
       onRehydrateStorage: () => () => {
         useEnginePrefs.setState({ hydrated: true })

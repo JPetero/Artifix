@@ -144,6 +144,17 @@ export function EnginePanel({ engine }: { engine: Engine }) {
               engine.prefs.setQuality(value === "best" ? "best" : "fast")
             }
           />
+          <ChoiceChips
+            label="Video model"
+            options={[
+              { value: "wan", label: "Wan 2.2" },
+              { value: "h3", label: "MiniMax H3 (with sound)" },
+            ]}
+            value={engine.prefs.videoModel}
+            onChange={(value) =>
+              engine.prefs.setVideoModel(value === "h3" ? "h3" : "wan")
+            }
+          />
           <p className="text-xs leading-5 text-muted-foreground">
             Install the free models with the Artifix installer, then start
             ComfyUI with{" "}
@@ -151,7 +162,10 @@ export function EnginePanel({ engine }: { engine: Engine }) {
               --enable-cors-header {origin || "<this site>"}
             </code>
             . Your PC uses Z-Image for new pictures, Qwen Image Edit to keep a
-            face (from the first reference), and Wan 2.2 for clips. Results are
+            face (from the first reference), and Wan 2.2 or MiniMax H3 for clips. MiniMax H3 makes sound with the
+            picture and can start from words alone; on an 8 GB card it streams
+            from your drive and is slow. Its licence does not cover the EU, UK,
+            US or South Korea. Results are
             saved to your library. No credits are used. No strong PC? Run the
             engine on a rented RunPod GPU or Google Colab:{" "}
             <Link href="/engine" className="underline">

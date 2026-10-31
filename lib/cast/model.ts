@@ -451,6 +451,37 @@ export function basePlane(
   })
 }
 
+/** Portrait options when a character is made from scratch (13.142). */
+export const PORTRAIT_OPTIONS = 4
+
+/**
+ * A character sheet (decision 13.142): the kept face in the views and
+ * expressions every later shot leans on, each made from the character's
+ * images as references, plain background, so they can be added back as
+ * identity images.
+ */
+export const SHEET_VIEWS: readonly { label: string; scene: string }[] = [
+  { label: "Front", scene: "Head-and-shoulders portrait, facing the camera, neutral expression, plain light grey studio background, soft even light." },
+  { label: "Three-quarter", scene: "Head-and-shoulders portrait, head turned three-quarters to the left, neutral expression, plain light grey studio background, soft even light." },
+  { label: "Profile", scene: "Head-and-shoulders portrait in profile, facing right, plain light grey studio background, soft even light." },
+  { label: "Smiling", scene: "Head-and-shoulders portrait, facing the camera, smiling warmly, plain light grey studio background, soft even light." },
+  { label: "Serious", scene: "Head-and-shoulders portrait, facing the camera, serious thoughtful expression, plain light grey studio background, soft even light." },
+  { label: "Full body", scene: "Full-body photo standing, facing the camera, arms relaxed, plain light grey studio background, soft even light." },
+]
+
+export function sheetPlanes(
+  member: CastMember,
+  settings: ImageSettings
+): { label: string; plane: GenerationPlane }[] {
+  return SHEET_VIEWS.map((view) => ({
+    label: `Sheet: ${view.label}`,
+    plane: shotPlane(
+      { character: member, look: null, location: null, products: [], scene: view.scene },
+      settings
+    ),
+  }))
+}
+
 /** A look: the character's images plus the outfit's, as references. */
 export function lookPlane(
   member: CastMember,
