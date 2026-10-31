@@ -3598,3 +3598,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Owner's ask:** an option to upload reference photos of outfits on our engine and have the character wear them, in videos too.
 - **What:** the Cast page's "Shoot a scene" step gets "Outfit pictures" (up to three, uploaded or picked from results). They go in right after the character's face (`ShotInput.outfitImages`), and the prompt asks to dress the person in that outfit exactly. On Your PC the face and the first outfit picture go to Qwen Image Edit together (13.148); on Artifix cloud all references go to Nano Banana. "Make it move" on the shot keeps the outfit, as the clip starts from that frame. No Outfit member has to be made first.
 - **Status:** Built; tests pass; the field shows on the local page.
+
+### 13.150 Reference pictures of people read as candid phone photos (2026-10-31)
+- **Why:** the owner's target is GPT Image 2.5 (their Nikkita set). Our garden shot of her in a sheer summer dress looked like an AI postcard (bright, saturated, too clean) and the dress gave her a rounded belly.
+- **What:** `enhanceEditPrompt` adds `CANDID_PHOTO` (a friend's unedited iPhone photo: soft daylight, muted true colors, real skin, fabric that drapes, natural proportions, everyday imperfections) to Your PC's Qwen Image Edit prompts that show a person.
+- **Tested** on the same shot and seed: the belly went, colors and light turned natural, tourists appeared far behind, she laughs mid-step. A Z-Image img2img pass on top was also tried: at denoise 0.3 a little more skin and straw texture (+55 s), at 0.45 it changed her face; not shipped.
+- **Next:** her face is small and soft in full-body shots (~1 MP); higher resolution and face repair on reference pictures.
+- **Status:** Built.

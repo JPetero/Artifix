@@ -80,6 +80,21 @@ const CLOSE_UP = /\b(close[- ]?up|portrait|headshot|macro)\b/i
 
 const YOUNG = /\b(1[89]|2\d) years old\b|\byouthful\b/i
 
+/**
+ * The candid-photo brief for a person from a reference (decision 13.150):
+ * on the owner's GPT Image 2.5 target, "photorealistic" alone gave Qwen
+ * Image Edit a bright postcard look and a sheer dress a rounded belly; a
+ * friend's unedited phone photo with muted colors and draping fabric did not.
+ */
+export const CANDID_PHOTO =
+  "Shot on an iPhone by a friend: a candid, unedited photo, natural daylight with soft shadows, true-to-life muted colors, real skin texture, realistic fabric that drapes and moves, natural body proportions, everyday imperfections, not a studio or render look."
+
+/** An edit prompt with the candid-photo brief when it shows a person. */
+export function enhanceEditPrompt(prompt: string): string {
+  const text = tunePrompt(prompt, "edit")
+  return PEOPLE.test(text) ? `${text} ${CANDID_PHOTO}` : text
+}
+
 export function enhancePhotoPrompt(prompt: string): string {
   const text = tunePrompt(prompt, "natural-image")
   const extra: string[] = []

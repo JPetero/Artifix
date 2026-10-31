@@ -178,3 +178,9 @@ test("outfit pictures on a shot (13.149): right after the face, with a wear line
   const plain = cast.shotPlane({ character: character(), look: null, location: null, products: [], scene: "In a garden" }, { aspectRatio: "3:4", imageSize: "1K" })
   assert.doesNotMatch(plain.prompt.text, /outfit pictures/)
 })
+
+test("candid-photo brief on reference pictures of people (13.150)", async () => {
+  const t = await import("../lib/engines/prompt-tune.ts")
+  assert.match(t.enhanceEditPrompt("The woman walks in a garden."), /Shot on an iPhone by a friend/)
+  assert.doesNotMatch(t.enhanceEditPrompt("A red handbag on a marble table."), /iPhone/)
+})

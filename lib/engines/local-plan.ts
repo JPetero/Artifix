@@ -1,7 +1,12 @@
 import type { GenerationPlane } from "@/generation/catalog"
 import { checkPromptForMinors } from "@/lib/local-gpu/prompt-filter"
 
-import { enhancePhotoPrompt, tunePrompt, wanNegative } from "./prompt-tune"
+import {
+  enhanceEditPrompt,
+  enhancePhotoPrompt,
+  tunePrompt,
+  wanNegative,
+} from "./prompt-tune"
 import {
   buildWorkflow,
   resolveParams,
@@ -183,8 +188,8 @@ export function localJobFor(
     output: "image",
     prompt: references.length
       ? references.length > 1
-        ? `${tunePrompt(prompt, "edit")} ${ONE_PERSON}`
-        : tunePrompt(prompt, "edit")
+        ? `${enhanceEditPrompt(prompt)} ${ONE_PERSON}`
+        : enhanceEditPrompt(prompt)
       : enhancePhotoPrompt(prompt),
     imageUrl: references[0]?.url ?? null,
     moreImageUrls: references.slice(1).map((reference) => reference.url),
