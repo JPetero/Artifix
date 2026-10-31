@@ -122,7 +122,11 @@ export function localJobFor(
     const start = plane.media.start?.[0]?.url
     const h3 =
       options.videoModel === "h3" || (options.videoModel === "auto" && !start)
-    if (h3) return h3Job(prompt, start ?? null, plane, options)
+    if (h3)
+      return h3Job(prompt, start ?? null, plane, {
+        ...options,
+        quality: max ? "max" : options.quality,
+      })
     if (!start) return { error: "Pick the frame to animate." }
     const duration = Number(plane.settings.duration ?? 5)
     const seconds = Number.isFinite(duration) ? duration : 5
@@ -193,9 +197,11 @@ export function localJobFor(
  * lowest tier runs it: "fast" 640×352 for about 3 s, "best" 832×480 for
  * about 5 s, on H3's 32 px grid and 17k+5 frames at 24 fps.
  */
-const H3_SIZES: Record<"fast" | "best", Record<string, [number, number]>> = {
+const H3_SIZES: Record<LocalQuality, Record<string, [number, number]>> = {
   fast: { "16:9": [640, 352], "9:16": [352, 640], "1:1": [480, 480] },
   best: { "16:9": [832, 480], "9:16": [480, 832], "1:1": [640, 640] },
+  // Max (13.143): background people keep their arms and clothes; ~15 min per 5 s.
+  max: { "16:9": [1024, 576], "9:16": [576, 1024], "1:1": [768, 768] },
 }
 const H3_FPS = 24
 
@@ -205,7 +211,7 @@ function h3Job(
   plane: GenerationPlane,
   options: { aspect: string; quality: LocalQuality }
 ): LocalJob {
-  const sizes = H3_SIZES[options.quality === "fast" ? "fast" : "best"]
+  const sizes = H3_SIZES[options.quality]
   const [width, height] = sizes[options.aspect] ?? sizes["9:16"]!
   const duration = Number(plane.settings.duration ?? 5)
   const seconds = Math.min(
@@ -222,7 +228,7 @@ function h3Job(
     height,
     frames,
     fps: H3_FPS,
-    quality: options.quality,
+    quality: options.quality === "max" ? "best" : options.quality,
     droppedReferences: 0,
   }
 }

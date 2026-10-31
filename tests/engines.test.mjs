@@ -293,3 +293,10 @@ test("Auto video model (13.144): H3 from words, Wan from a picture", () => {
   assert.equal(local.localJobFor(withFrame, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" }).workflow, "wan22-14b-i2v-lightning")
   assert.equal(local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" }).workflow, "minimax-h3-t2v")
 })
+
+test("Max with H3 (13.143): 1024×576, the rest as best", () => {
+  const words = { prompt: { text: "A chef tastes a sauce" }, media: { start: [] }, settings: { duration: 5 } }
+  const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "max", videoModel: "auto" })
+  assert.equal(job.workflow, "minimax-h3-t2v")
+  assert.deepEqual([job.width, job.height, job.frames, job.quality], [1024, 576, 124, "best"])
+})
