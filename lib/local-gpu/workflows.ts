@@ -126,6 +126,11 @@ export type WorkflowParams = {
    * is pasted back, so the person stays the same.
    */
   photoPass?: boolean
+  /**
+   * Hand repair after the photo pass (decision 13.153): the Impact Pack
+   * detailer with Z-Image on each hand (denoise 0.45).
+   */
+  photoDetail?: boolean
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -801,6 +806,7 @@ export function resolveParams(
   params.upscaleInNode = video && merged.upscaleInNode === true
   params.editLightning = id === "qwen-edit" && merged.editLightning === true
   params.photoPass = id === "qwen-edit" && merged.photoPass === true
+  params.photoDetail = params.photoPass && merged.photoDetail === true
   if (!video && merged.batch && merged.batch > 1)
     params.batch = Math.round(clamp(merged.batch, 1, 4, 1))
   if (params.hd) {
@@ -944,7 +950,7 @@ export function buildWorkflow(
         node.inputs.batch_size = params.batch
   if (params.moreImages?.length) out = applyMoreReferences(out, params.moreImages)
   if (params.editLightning) out = applyEditLightning(out)
-  if (params.photoPass) out = applyPhotoPass(out, params)
+  if (params.photoPass) out = applyPhotoPass(out, params, params.photoDetail)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
   if (params.handFix) out = applyHandFix(out, params)
@@ -1060,7 +1066,8 @@ export const PHOTO_PASS_DENOISE = 0.55
  */
 export function applyPhotoPass(
   workflow: ApiWorkflow,
-  params: Pick<WorkflowParams, "prompt" | "seed">
+  params: Pick<WorkflowParams, "prompt" | "seed">,
+  detail = false
 ): ApiWorkflow {
   const out: ApiWorkflow = structuredClone(workflow)
   const save = Object.values(out).find((n) => n.class_type === "SaveImage")
@@ -1120,6 +1127,61 @@ export function applyPhotoPass(
     },
   }
   save.inputs.images = ["pp_paste", 0]
+  if (!detail) return out
+  // Hands (13.153): nothing fixed hands on reference pictures. Z-Image
+  // redraws each hand at 0.45 in 12 steps. Faces are left as pasted: a face
+  // redraw even at 0.3 made the owner's character look like someone else.
+  const sampler = out[rename(samplerId)]!
+  const positive = out[(sampler.inputs.positive as [string, number])[0]]
+  if (positive?.inputs.clip === undefined) return out
+  const detailer = (
+    image: [string, number],
+    detector: string,
+    denoise: number
+  ): ApiWorkflow[string] => ({
+    class_type: "FaceDetailer",
+    inputs: {
+      image,
+      model: sampler.inputs.model,
+      clip: positive.inputs.clip,
+      vae,
+      guide_size: 640,
+      guide_size_for: true,
+      max_size: 1024,
+      seed: params.seed,
+      steps: 12,
+      cfg: 4,
+      sampler_name: "res_multistep",
+      scheduler: "simple",
+      positive: sampler.inputs.positive,
+      negative: sampler.inputs.negative,
+      denoise,
+      feather: 8,
+      noise_mask: true,
+      force_inpaint: true,
+      bbox_threshold: 0.5,
+      bbox_dilation: 10,
+      bbox_crop_factor: 2.5,
+      sam_detection_hint: "center-1",
+      sam_dilation: 0,
+      sam_threshold: 0.93,
+      sam_bbox_expansion: 0,
+      sam_mask_hint_threshold: 0.7,
+      sam_mask_hint_use_negative: "False",
+      drop_size: 16,
+      bbox_detector: [detector, 0],
+      wildcard: "",
+      cycle: 1,
+      tiled_encode: true,
+      tiled_decode: true,
+    },
+  })
+  out.pd_hand_detector = {
+    class_type: "UltralyticsDetectorProvider",
+    inputs: { model_name: HAND_DETECTOR },
+  }
+  out.pd_hand = detailer(["pp_paste", 0], "pd_hand_detector", 0.45)
+  save.inputs.images = ["pd_hand", 0]
   return out
 }
 

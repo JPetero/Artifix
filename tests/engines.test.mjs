@@ -353,3 +353,13 @@ test("photo pass on best reference pictures (13.152): Z-Image redraw, the edit's
   assert.ok(Object.values(g).some((n) => n.class_type === "UNETLoader" && /z_image/.test(n.inputs.unet_name)))
   assert.equal(local.localWorkflow({ ...job, quality: "fast" }, "a.png", 5, "j", { photoPass: true }).pp_paste, undefined, "best only")
 })
+
+test("hand repair after the photo pass (13.153)", () => {
+  const job = { workflow: "qwen-edit", output: "image", prompt: "A woman at a café", imageUrl: null, width: 896, height: 1152, frames: 1, fps: 24, quality: "best", droppedReferences: 0 }
+  const g = local.localWorkflow(job, "a.png", 5, "j", { photoPass: true, photoDetail: true })
+  assert.equal(g.pd_face, undefined, "faces stay as pasted")
+  assert.equal(g.pd_hand.inputs.denoise, 0.45)
+  assert.deepEqual(g.pd_hand.inputs.image, ["pp_paste", 0])
+  assert.deepEqual(Object.values(g).find((n) => n.class_type === "SaveImage").inputs.images, ["pd_hand", 0])
+  assert.equal(local.localWorkflow(job, "a.png", 5, "j", { photoPass: true }).pd_hand, undefined, "off without the Impact Pack")
+})

@@ -217,6 +217,23 @@ async function engineHasPhotoPass(
   return JSON.stringify(info.UNETLoader ?? {}).includes("z_image")
 }
 
+/** True when the Impact Pack detailer and its face and hand models are there (13.153). */
+async function engineHasHandFix(
+  base: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const info = await json<Record<string, { input?: { required?: Record<string, unknown> } }>>(
+    base,
+    "/object_info",
+    { signal }
+  ).catch(() => null)
+  if (!info || !HAND_FIX_NODES.every((node) => info[node])) return false
+  const models = JSON.stringify(
+    info.UltralyticsDetectorProvider?.input?.required?.model_name ?? []
+  )
+  return models.includes(HAND_DETECTOR) && models.includes("face_yolov8m")
+}
+
 /** True when the user's ComfyUI lists a LoRA file (13.147). */
 async function engineHasLora(
   base: string,
@@ -277,6 +294,8 @@ export async function runLocalJob(
       job.workflow === "qwen-edit" &&
       job.quality === "best" &&
       (await engineHasPhotoPass(base, signal)),
+    // Skin and hands after it, with the Impact Pack's detailer (13.153).
+    photoDetail: await engineHasHandFix(base, signal),
   }
   // Best images (13.91, faster in 13.92): four quick previews, one seed
   // each; the sharpest seed is rendered again at full steps and only it
