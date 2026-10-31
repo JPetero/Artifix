@@ -3549,7 +3549,8 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Owner's ask:** video with MiniMax H3 on the PC engine, even at its lowest settings, as SimpliGen offers it.
 - **What:** the engine panel gets "Video model": Wan 2.2 or MiniMax H3 (with sound), kept per viewer (`useEnginePrefs.videoModel`). With H3, `localJobFor` uses the official H3 workflows (13.53): image to video from a start frame, or text to video without one (Wan still needs a frame). Sizes for 8 GB cards: Fast 640×352 for about 3 s (73 frames), Best 832×480 for about 5 s (124 frames), 24 fps on H3's 32 px grid and 17k+5 frames. SimpliGen's lowest tier is a Q3 GGUF that needs a third-party loader pack; we run the official pruned int8 files, streamed from disk on small cards. The panel says H3's licence does not cover the EU, UK, US or South Korea.
 - **Models:** the owner approved the download (2026-10-31): diffusion model `minimax_h3_fl2va_pruned_int8_convrot` (21 GB), encoder `qwen3vl_32b_minimax_h3_nvfp4_awq` (15.7 GB), video VAE (2.8 GB) and audio VAE (0.6 GB) from huggingface.co/Comfy-Org/MiniMax-H3.
-- **Status:** Built; planning tested. A real run on the owner's RTX 4060 follows when the download finishes.
+- **Tested** on the owner's RTX 4060 (8 GB, 16 GB RAM), fast 640×352, 3 s: text to video (fox in snow) 3½ min; image to video (the raincoat shot) finished too, its 23 min included waiting behind another render. Both have sound. Not yet run at Best (832×480, 5 s).
+- **Status:** Built.
 
 ### 13.142 Character builder: portrait options and a character sheet (2026-10-31)
 - **Owner's ask:** a character builder like SimpliGen's: create a character, then pictures and videos of it, also from a reference image.
