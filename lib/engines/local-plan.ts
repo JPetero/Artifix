@@ -52,6 +52,8 @@ export type LocalJob = {
   droppedReferences: number
   /** In place of the workflow's default negative prompt. */
   negative?: string
+  /** More references for Qwen Image Edit, after imageUrl (13.148). */
+  moreImageUrls?: string[]
 }
 
 const IMAGE_SIZES: Record<string, [number, number]> = {
@@ -170,7 +172,8 @@ export function localJobFor(
       droppedReferences: 0,
     }
   }
-  const references = plane.media.reference ?? []
+  const references = pickReferences(plane.media.reference ?? [], 3)
+  const dropped = Math.max(0, (plane.media.reference ?? []).length - references.length)
   const [width, height] = IMAGE_SIZES[options.aspect] ?? IMAGE_SIZES["3:4"]!
   // Words to be written in the picture go to Qwen-Image (13.91): Z-Image
   // draws letter-like shapes, not text.
@@ -179,15 +182,18 @@ export function localJobFor(
     workflow: references.length ? "qwen-edit" : text ? "qwen-image" : "z-image",
     output: "image",
     prompt: references.length
-      ? tunePrompt(prompt, "edit")
+      ? references.length > 1
+        ? `${tunePrompt(prompt, "edit")} ${ONE_PERSON}`
+        : tunePrompt(prompt, "edit")
       : enhancePhotoPrompt(prompt),
     imageUrl: references[0]?.url ?? null,
+    moreImageUrls: references.slice(1).map((reference) => reference.url),
     width,
     height,
     frames: 1,
     fps: WAN22_FPS,
     quality: options.quality,
-    droppedReferences: Math.max(0, references.length - 1),
+    droppedReferences: dropped,
   }
 }
 
@@ -233,6 +239,30 @@ function h3Job(
   }
 }
 
+/**
+ * The references Qwen Image Edit takes (13.148), from a plane's list: the
+ * first image of each owner (a Cast asset id starts with its member or look
+ * id), so the face, then an outfit, a location or a product. Two pictures of
+ * the same face made the model draw the person twice (owner's test).
+ */
+export function pickReferences<T extends { id: string }>(
+  references: readonly T[],
+  max: number
+): T[] {
+  const groups = new Map<string, T[]>()
+  for (const reference of references) {
+    const owner = reference.id.includes(":")
+      ? reference.id.slice(0, reference.id.indexOf(":"))
+      : reference.id
+    groups.set(owner, [...(groups.get(owner) ?? []), reference])
+  }
+  return [...groups.values()].map((group) => group[0]!).slice(0, max)
+}
+
+/** With more than one reference, so the person is drawn once (13.148). */
+export const ONE_PERSON =
+  "The first reference picture is the person; the others show what to use (an outfit, a place, a product). Show the person only once."
+
 /** A prompt asking for written words: quoted text, a sign, a label. */
 export const WANTS_TEXT =
   /["“”][^"“”]{2,}["“”]|(sign|signage|label|logo|poster|headline|caption|lettering|typography|banner|menu board|neon text|that says|that reads|with the (word|words|text))/i
@@ -263,6 +293,7 @@ export function localWorkflow(
     videoFace?: boolean
     upscaleInNode?: boolean
     editLightning?: boolean
+    moreImages?: string[]
     smooth?: SmoothInputs
     candidates?: number
     faceFix?: boolean
@@ -285,6 +316,7 @@ export function localWorkflow(
     upscale1080: job.output === "video" && extras.upscale1080 === true,
     upscaleInNode: extras.upscaleInNode,
     editLightning: job.workflow === "qwen-edit" && extras.editLightning,
+    moreImages: job.workflow === "qwen-edit" ? extras.moreImages : undefined,
     ...(job.output === "video"
       ? // Real-ESRGAN, as SimpliGen does (13.99), wins over SeedVR2, which
         // paints halos on video; SeedVR2 stays the fallback.

@@ -226,13 +226,11 @@ export async function runLocalJob(
 ): Promise<File> {
   const { signal, onProgress } = options
   const jobId = crypto.randomUUID()
-  let image: string | null = null
-  if (job.imageUrl) {
-    onProgress?.("uploading")
-    const source = await fetch(job.imageUrl, { signal })
+  const upload = async (url: string, name: string) => {
+    const source = await fetch(url, { signal })
     if (!source.ok) throw new Error("Could not read the reference image.")
     const form = new FormData()
-    form.append("image", await source.blob(), `${jobId}.png`)
+    form.append("image", await source.blob(), name)
     form.append("type", "input")
     form.append("subfolder", "artifix")
     form.append("overwrite", "true")
@@ -241,9 +239,18 @@ export async function runLocalJob(
       "/upload/image",
       { method: "POST", body: form, signal }
     )
-    image = uploaded.subfolder
+    return uploaded.subfolder
       ? `${uploaded.subfolder}/${uploaded.name}`
       : uploaded.name
+  }
+  let image: string | null = null
+  const moreImages: string[] = []
+  if (job.imageUrl) {
+    onProgress?.("uploading")
+    image = await upload(job.imageUrl, `${jobId}.png`)
+    // The face's other pictures or an outfit, beside the first (13.148).
+    for (const [index, url] of (job.moreImageUrls ?? []).entries())
+      moreImages.push(await upload(url, `${jobId}-${index + 2}.png`))
   }
   const seed = 1 + Math.floor(Math.random() * 1_000_000)
   const passes = {
@@ -252,6 +259,7 @@ export async function runLocalJob(
     editLightning:
       job.workflow === "qwen-edit" &&
       (await engineHasLora(base, EDIT_LIGHTNING_LORA, signal)),
+    moreImages,
   }
   // Best images (13.91, faster in 13.92): four quick previews, one seed
   // each; the sharpest seed is rendered again at full steps and only it

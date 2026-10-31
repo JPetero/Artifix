@@ -61,7 +61,8 @@ test("Your PC: images map to Z-Image or Qwen Edit, videos to Wan 2.2", () => {
   const edit = local.localJobFor(shot, { surface: "image", aspect: "9:16", quality: "best" })
   assert.equal(edit.workflow, "qwen-edit")
   assert.equal(edit.imageUrl, IMG("face"), "the identity image goes in")
-  assert.equal(edit.droppedReferences, 1)
+  assert.equal(edit.droppedReferences, 0, "up to three references go in (13.148)")
+  assert.deepEqual(edit.moreImageUrls, [IMG("roof")], "the location beside the face")
 
   const move = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "", { duration: 15 })
   const clip = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "fast" })
@@ -325,4 +326,16 @@ test("Qwen Edit in 4 steps with the Lightning LoRA (13.147)", () => {
   assert.ok(samplers.length && samplers.every((n) => n.inputs.steps === 4 && n.inputs.cfg === 1))
   assert.ok(!Object.entries(g).some(([k, n]) => k !== "edit_lightning" && Object.values(n.inputs).some((v) => Array.isArray(v) && v[0] === unet)), "everything reads the LoRA")
   assert.equal(local.localWorkflow(job, "ref.png", 1, "j").edit_lightning, undefined, "off without the LoRA")
+})
+
+test("references for Qwen Edit (13.148): one per member, face first", () => {
+  const ref = (owner, n) => ({ id: `${owner}:${n}:u${n}`, url: `${owner}-${n}` })
+  const picked = local.pickReferences([ref("char", 0), ref("char", 1), ref("outfit", 0), ref("place", 0), ref("product", 0)], 3)
+  assert.deepEqual(picked.map((r) => r.url), ["char-0", "outfit-0", "place-0"], "never the same face twice")
+  assert.deepEqual(local.pickReferences([ref("char", 0), ref("char", 1)], 3).map((r) => r.url), ["char-0"])
+  const g = local.localWorkflow({ workflow: "qwen-edit", output: "image", prompt: "x", imageUrl: null, width: 896, height: 1152, frames: 1, fps: 24, quality: "fast", droppedReferences: 0 }, "a.png", 1, "j", { moreImages: ["b.png", "c.png"] })
+  assert.equal(g.ref2.inputs.image, "b.png")
+  assert.equal(g.ref3.inputs.image, "c.png")
+  for (const n of Object.values(g).filter((n) => n.class_type === "TextEncodeQwenImageEditPlus"))
+    assert.deepEqual([n.inputs.image2, n.inputs.image3], [["ref2_scaled", 0], ["ref3_scaled", 0]])
 })

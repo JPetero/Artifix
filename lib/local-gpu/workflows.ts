@@ -115,6 +115,11 @@ export type WorkflowParams = {
    * 13.147), when it is installed: 2¼ min a picture instead of 10 on 8 GB.
    */
   editLightning?: boolean
+  /**
+   * Up to two more reference images for Qwen Image Edit (decision 13.148):
+   * more of the character's face, or an outfit, beside the first.
+   */
+  moreImages?: string[]
   /** Images rendered in one batch for best-of-N picking (13.91); 1–4. */
   batch?: number
   /**
@@ -800,6 +805,10 @@ export function resolveParams(
     if (!merged.image) throw new Error("This workflow needs an image.")
     params.image = fileName(merged.image, "image")
   }
+  if (id === "qwen-edit" && Array.isArray(merged.moreImages))
+    params.moreImages = merged.moreImages
+      .slice(0, 2)
+      .map((value) => fileName(value, "image"))
   return params
 }
 
@@ -926,6 +935,7 @@ export function buildWorkflow(
     for (const node of Object.values(out))
       if (node.inputs.batch_size !== undefined)
         node.inputs.batch_size = params.batch
+  if (params.moreImages?.length) out = applyMoreReferences(out, params.moreImages)
   if (params.editLightning) out = applyEditLightning(out)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
@@ -998,6 +1008,34 @@ export function applyRefine(
     },
   }
   decode.inputs.samples = ["rf", 0]
+  return out
+}
+
+/**
+ * More references for Qwen Image Edit (decision 13.148): its
+ * TextEncodeQwenImageEditPlus takes three images; ours gave it one, so a
+ * character drifted in scenes far from that picture and an outfit could not
+ * go in beside the face. Each extra image is loaded, scaled like the first
+ * and given to both prompt encoders as image2 / image3.
+ */
+export function applyMoreReferences(
+  workflow: ApiWorkflow,
+  images: readonly string[]
+): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const encoders = Object.values(out).filter(
+    (node) => node.class_type === "TextEncodeQwenImageEditPlus"
+  )
+  images.slice(0, 2).forEach((image, index) => {
+    const slot = index + 2
+    out[`ref${slot}`] = { class_type: "LoadImage", inputs: { image } }
+    out[`ref${slot}_scaled`] = {
+      class_type: "FluxKontextImageScale",
+      inputs: { image: [`ref${slot}`, 0] },
+    }
+    for (const encoder of encoders)
+      encoder.inputs[`image${slot}`] = [`ref${slot}_scaled`, 0]
+  })
   return out
 }
 

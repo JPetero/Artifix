@@ -3586,3 +3586,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** when the user's ComfyUI lists `Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors` (lightx2v, Apache-2.0, 0.85 GB; owner approved the download 2026-10-31), `applyEditLightning` puts it on the diffusion model and runs 4 steps at CFG 1, as the model card does. Optional: without the file, the 20-step graph runs as before.
 - **Tested:** the same sheet view (three-quarter) from the same kept face and seed: 4 steps 134 s, 20 steps 590 s; same face and freckles, slightly crisper.
 - **Status:** Built.
+
+### 13.148 Outfits on Your PC: the face and an outfit (or place) as references together (2026-10-31)
+- **Owner's ask:** upload an outfit picture and have the character wear it, in pictures and in videos made from them, on Artifix's own engine.
+- **Why:** Your PC gave Qwen Image Edit one reference only, so a look's outfit, a shot's location and products were dropped (the Cast "look" and "outfit" already worked on Artifix cloud, 13.78).
+- **What:** `pickReferences` takes the first picture of each Cast member (face first, then the outfit, a location, a product; up to three); `applyMoreReferences` loads the extra pictures and gives them to both Qwen prompt encoders as image2 / image3; `runLocalJob` uploads them. With more than one reference the prompt adds `ONE_PERSON` (the first picture is the person, the others what to use; show the person once). A video made from the result keeps the outfit, since it starts from that frame.
+- **Tested** on the owner's reference character (Nikkita, made-up, GPT Image 2.5) with our own Z-Image outfit pictures (a sheer white summer dress over a black bikini, 36 s): Nikkita in a botanical garden in the dress and a straw hat, alone, her face kept, 97 s (4-step Lightning). Two pictures of her face together made the model draw her twice, so the same member never goes in twice.
+- **Status:** Built. Next: face repair on reference shots (small faces in full-body shots come out soft).
