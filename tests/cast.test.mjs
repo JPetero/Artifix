@@ -89,9 +89,9 @@ test("other kinds drop traits and looks; duplicate images collapse", () => {
 test("the character description reads the traits in order", () => {
   assert.equal(
     cast.describeCharacter(character()),
-    "Maya, a woman in their twenties, long wavy red hair, green eyes. Freckles across the nose."
+    "Maya, a young woman, 25 years old, youthful face, long wavy red hair, green eyes. Freckles across the nose."
   )
-  assert.match(cast.describeCharacter(character({ traits: { age: "teen (18–19)" } })), /18 or 19 years old/)
+  assert.match(cast.describeCharacter(character({ traits: { age: "teen (18–19)" } })), /, 19 years old/)
   assert.match(cast.describeCharacter(character({ traits: { hair: "shaved" } })), /shaved head/)
 })
 
@@ -157,4 +157,14 @@ test("character sheet (13.142): six views of the kept face, each resolvable", ()
     assert.ok(resolvePlane(plane).ok !== false)
   }
   assert.equal(cast.PORTRAIT_OPTIONS, 4)
+})
+
+test("ages hold (13.146): a number, and young faces without the pores line", async () => {
+  const t = await import("../lib/engines/prompt-tune.ts")
+  const young = cast.describeCharacter(character({ traits: { age: "twenties", presentation: "woman" } }))
+  assert.match(young, /a young woman, 25 years old, youthful face/)
+  assert.doesNotMatch(t.enhancePhotoPrompt(`Portrait photo of ${young}.`), /pores/)
+  const older = cast.describeCharacter(character({ traits: { age: "forties", presentation: "man" } }))
+  assert.match(older, /a man, 45 years old/)
+  assert.match(t.enhancePhotoPrompt(`Portrait photo of ${older}.`), /pores/)
 })

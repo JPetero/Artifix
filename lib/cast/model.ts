@@ -319,17 +319,34 @@ function sentence(value: string): string {
   return !text || /[.!?]$/.test(text) ? text : `${text}.`
 }
 
+/**
+ * One age in years (decision 13.146): "in their twenties" let one batch of
+ * portraits range from twenties to forties; a number holds the age.
+ */
+const AGE_YEARS: Record<string, number> = {
+  "teen (18–19)": 19,
+  twenties: 25,
+  thirties: 35,
+  forties: 45,
+  fifties: 55,
+  "sixties and older": 65,
+}
+
 function ageText(age: string): string {
-  if (age === "teen (18–19)") return ", 18 or 19 years old"
-  if (age === "sixties and older") return " in their sixties or older"
-  return ` in their ${age}`
+  const years = AGE_YEARS[age]
+  if (!years) return ` in their ${age}`
+  // Under 30, a number alone still drifted to about 35 (13.146).
+  return years < 30 ? `, ${years} years old, youthful face` : `, ${years} years old`
 }
 
 /** The character in words: traits in order, then the description. */
 export function describeCharacter(member: CastMemberInput): string {
   const t = member.traits
   const parts: string[] = []
-  const head = [t.build, t.presentation ?? "person"].filter(Boolean).join(" ")
+  const young = t.age ? (AGE_YEARS[t.age] ?? 99) < 30 : false
+  const head = [young ? "young" : "", t.build, t.presentation ?? "person"]
+    .filter(Boolean)
+    .join(" ")
   parts.push(`${member.name}, a ${head}${t.age ? ageText(t.age) : ""}`)
   if (t.skin) parts.push(`${t.skin} skin`)
   if (t.hair || t.hairStyle)

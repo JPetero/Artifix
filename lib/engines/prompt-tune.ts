@@ -78,13 +78,18 @@ const ANIMAL = /\b(dog|cat|horse|bird|animal|retriever|puppy|kitten|fox|wolf|lio
 const ASKS_BLUR = /\b(bokeh|blurr?(ed|y)? background|shallow depth|out of focus|soft background)\b/i
 const CLOSE_UP = /\b(close[- ]?up|portrait|headshot|macro)\b/i
 
+const YOUNG = /\b(1[89]|2\d) years old\b|\byouthful\b/i
+
 export function enhancePhotoPrompt(prompt: string): string {
   const text = tunePrompt(prompt, "natural-image")
   const extra: string[] = []
   const people = PEOPLE.test(text)
   if (people)
     extra.push(
-      "Realistic skin with natural texture and pores, natural proportions, detailed eyes, relaxed natural hands."
+      // "Pores" aged a 25-year-old by about ten years (13.146).
+      YOUNG.test(text)
+        ? "Realistic skin, natural proportions, detailed eyes, relaxed natural hands."
+        : "Realistic skin with natural texture and pores, natural proportions, detailed eyes, relaxed natural hands."
     )
   if (FOOD.test(text))
     extra.push("Appetizing, crisp food detail, natural light, true colors.")

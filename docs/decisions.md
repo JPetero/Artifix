@@ -3573,3 +3573,10 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `ArtifixUpscaleFrames` takes an optional `strength`: each frame is blended with a plain bicubic resize as it is made (30%, 13.113). When the installed node has the input (`object_info`), `applyUpscale1080` sets it and leaves out `ImageBlend` (`upscaleInNode`); an older node keeps `ImageBlend`.
 - **Tested:** the H3 fox at Best, through `localWorkflow`: 1920×1108 at 48 fps with sound in 19 min on the RTX 4060, crisper fur than the plain 480p, no halos.
 - **Status:** Built.
+
+### 13.146 Character ages hold: a number of years, and young faces without "pores" (2026-10-31)
+- **Why:** four portrait options for a character in her twenties ranged from 20s to 40s (owner's review). The prompt said "in their twenties", and the photo brief's "realistic skin with natural texture and pores" aged faces.
+- **What:** each age trait becomes one age in years (19, 25, 35, 45, 55, 65). Under 30 the character is "young … years old, youthful face", and `enhancePhotoPrompt` leaves out "texture and pores" for 18–29-year-olds; older characters keep it.
+- **Tested** on the same four seeds with Z-Image on the owner's PC: "in their twenties" → 20s to 40s; "25 years old" alone → mid-20s to about 35; with "young … youthful face" and no pores line → all four early-to-mid 20s.
+- **Also verified** on the real `/cast/[id]` page (local, signed in, Your PC): four portrait options in ~30 s each, "Add to" and Save keep one, and the character sheet's views (front, three-quarter, profile, smiling, serious) all keep the kept face. Sheet views took 1½–40 min each: Qwen Image Edit (~20 GB) swaps on 16 GB RAM.
+- **Status:** Built.
