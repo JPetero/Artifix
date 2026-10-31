@@ -138,10 +138,13 @@ export function EnginePanel({ engine }: { engine: Engine }) {
             options={[
               { value: "fast", label: "Fast (modest PCs)" },
               { value: "best", label: "Best quality" },
+              { value: "max", label: "Max (slow, video 576p)" },
             ]}
             value={engine.prefs.quality}
             onChange={(value) =>
-              engine.prefs.setQuality(value === "best" ? "best" : "fast")
+              engine.prefs.setQuality(
+                value === "best" || value === "max" ? value : "fast"
+              )
             }
           />
           <ChoiceChips

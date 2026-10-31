@@ -3555,3 +3555,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Owner's ask:** a character builder like SimpliGen's: create a character, then pictures and videos of it, also from a reference image.
 - **What:** on `/cast/[id]`, a character with no images yet gets four portrait options from its traits (`PORTRAIT_OPTIONS`), to keep the one that looks right with "Add to". A new "Character sheet" step makes six views of the kept face (front, three-quarter, profile, smiling, serious, full body; `sheetPlanes`) with the character's images as references on a plain background, to add back as identity images. Your PC now runs every plane of a build in turn, stopping on an error or cancel. Uploading a reference image and making pictures and videos of it were already there (13.78, 13.81).
 - **Status:** Built. Typecheck, lint and tests pass; not yet clicked through in the browser.
+
+### 13.143 Max quality on Your PC: best video at 576p (2026-10-31)
+- **Owner's ask:** "Add a Max option" after comparing the park shot at 480p and 576p.
+- **Why:** at 480p a walking man's hands are a few dozen pixels: the hand on the leash and the free hand changed shape over the first second. At 576p (1024×576) both kept their shape; the clip took 40 min instead of 21.
+- **What:** the engine panel's Speed gets "Max (slow, video 576p)". `localJobFor` runs Max as Best (motion steps, NAG, face pass, upscale, smoothing) with Wan 14B at 1024×576, 576×1024 or 768×768. Images and H3 are the same on Max as on Best.
+- **Status:** Built; tests pass.

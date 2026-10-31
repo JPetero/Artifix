@@ -27,7 +27,8 @@ import {
  * the workflow and brings the result back.
  */
 
-export type LocalQuality = "fast" | "best"
+/** "max" (decision 13.143) is best at 576p: steadier hands, about twice the time. */
+export type LocalQuality = "fast" | "best" | "max"
 export type LocalVideoModel = "wan" | "h3"
 
 export type LocalJob = {
@@ -76,6 +77,12 @@ const VIDEO_SIZES_14B: Record<string, [number, number]> = {
   "9:16": [480, 832],
   "1:1": [624, 624],
 }
+/** Max (13.143): 576p, so hands and leashes keep their shape; 40 min per 5 s. */
+const VIDEO_SIZES_14B_MAX: Record<string, [number, number]> = {
+  "16:9": [1024, 576],
+  "9:16": [576, 1024],
+  "1:1": [768, 768],
+}
 const WAN14B_FPS = 16
 const WAN14B_MAX_FRAMES = 81
 
@@ -103,6 +110,9 @@ export function localJobFor(
   const prompt = plane.prompt.text.trim()
   const check = checkPromptForMinors(prompt)
   if (!check.ok) return { error: check.reason }
+  // Max is best with a bigger video; every other pass is the same (13.143).
+  const max = options.quality === "max"
+  if (max) options = { ...options, quality: "best" }
   if (options.surface === "video") {
     const start = plane.media.start?.[0]?.url
     if (options.videoModel === "h3") return h3Job(prompt, start ?? null, plane, options)
@@ -110,8 +120,8 @@ export function localJobFor(
     const duration = Number(plane.settings.duration ?? 5)
     const seconds = Number.isFinite(duration) ? duration : 5
     if (options.quality === "best") {
-      const [width, height] =
-        VIDEO_SIZES_14B[options.aspect] ?? VIDEO_SIZES_14B["9:16"]!
+      const sizes = max ? VIDEO_SIZES_14B_MAX : VIDEO_SIZES_14B
+      const [width, height] = sizes[options.aspect] ?? sizes["9:16"]!
       const wanted = Math.round(seconds * WAN14B_FPS) + 1
       const frames = Math.min(WAN14B_MAX_FRAMES, Math.max(17, wanted))
       return {
@@ -176,7 +186,7 @@ export function localJobFor(
  * lowest tier runs it: "fast" 640×352 for about 3 s, "best" 832×480 for
  * about 5 s, on H3's 32 px grid and 17k+5 frames at 24 fps.
  */
-const H3_SIZES: Record<LocalQuality, Record<string, [number, number]>> = {
+const H3_SIZES: Record<"fast" | "best", Record<string, [number, number]>> = {
   fast: { "16:9": [640, 352], "9:16": [352, 640], "1:1": [480, 480] },
   best: { "16:9": [832, 480], "9:16": [480, 832], "1:1": [640, 640] },
 }
@@ -188,7 +198,7 @@ function h3Job(
   plane: GenerationPlane,
   options: { aspect: string; quality: LocalQuality }
 ): LocalJob {
-  const sizes = H3_SIZES[options.quality]
+  const sizes = H3_SIZES[options.quality === "fast" ? "fast" : "best"]
   const [width, height] = sizes[options.aspect] ?? sizes["9:16"]!
   const duration = Number(plane.settings.duration ?? 5)
   const seconds = Math.min(

@@ -277,3 +277,12 @@ test("MiniMax H3 on Your PC (13.141): with sound, from a frame or from words", (
   const latent = Object.values(graph).find((n) => n.inputs.width === 352)
   assert.ok(latent, "the H3 graph takes the low size")
 })
+
+test("Max quality (13.143): best video at 576p, the rest as best", () => {
+  const move = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "He walks", { duration: 5 })
+  const max = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "max" })
+  assert.equal(max.workflow, "wan22-14b-i2v-lightning")
+  assert.deepEqual([max.width, max.height, max.frames], [1024, 576, 81])
+  assert.equal(max.quality, "best", "every best pass still runs")
+  assert.deepEqual(local.localJobFor(move, { surface: "video", aspect: "9:16", quality: "max" }).width, 576)
+})
