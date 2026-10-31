@@ -348,9 +348,9 @@ test("photo pass on best reference pictures (13.152): Z-Image redraw, the edit's
   const edited = g.pp_faces.inputs.image
   assert.deepEqual(g.pp_encode.inputs.pixels, edited, "the redraw starts from the edit")
   const zs = Object.entries(g).find(([k, n]) => k.startsWith("pp_") && n.class_type === "KSampler")[1]
-  assert.equal(zs.inputs.denoise, 0.55)
+  assert.equal(zs.inputs.denoise, 0.5)
   assert.deepEqual(zs.inputs.latent_image, ["pp_encode", 0])
-  assert.ok(Object.values(g).some((n) => n.class_type === "UNETLoader" && /z_image/.test(n.inputs.unet_name)))
+  assert.ok(Object.values(g).some((n) => n.class_type === "UNETLoader" && /krea2/.test(n.inputs.unet_name)))
   assert.equal(local.localWorkflow({ ...job, quality: "fast" }, "a.png", 5, "j", { photoPass: true }).pp_paste, undefined, "best only")
 })
 

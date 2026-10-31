@@ -1053,8 +1053,8 @@ export function applyMoreReferences(
   return out
 }
 
-/** How much the photo pass redraws (13.152): 0.55 kept the scene and added real texture. */
-export const PHOTO_PASS_DENOISE = 0.55
+/** How much the photo pass redraws (13.152, 13.154). */
+export const PHOTO_PASS_DENOISE = 0.5
 
 /**
  * The photo pass (decision 13.152). Qwen Image Edit makes the person right
@@ -1073,13 +1073,11 @@ export function applyPhotoPass(
   const save = Object.values(out).find((n) => n.class_type === "SaveImage")
   if (!save) return out
   const edited = save.inputs.images
+  // Krea 2 Turbo (13.154): the owner picked its softer, camera-like light
+  // over Z-Image's on the same Paris shot.
   const photo = buildWorkflow(
-    "z-image",
-    resolveParams("z-image", {
-      prompt: params.prompt,
-      seed: params.seed,
-      refine: false,
-    }),
+    "krea2",
+    resolveParams("krea2", { prompt: params.prompt, seed: params.seed }),
     "photo"
   )
   const decodeId = Object.keys(photo).find(
@@ -1091,7 +1089,7 @@ export function applyPhotoPass(
   if (!decodeId || !samplerId) return out
   const rename = (id: string) => `pp_${id}`
   for (const [id, node] of Object.entries(photo)) {
-    if (node.class_type === "SaveImage" || node.class_type === "EmptySD3LatentImage")
+    if (node.class_type === "SaveImage" || /^Empty.*Latent/.test(node.class_type))
       continue
     const copy = structuredClone(node)
     for (const [key, value] of Object.entries(copy.inputs))
@@ -1104,7 +1102,6 @@ export function applyPhotoPass(
   Object.assign(out[rename(samplerId)]!.inputs, {
     latent_image: ["pp_encode", 0],
     denoise: PHOTO_PASS_DENOISE,
-    steps: 20,
   })
   out.pp_faces = {
     class_type: "ArtifixFaceCrops",
@@ -1128,8 +1125,8 @@ export function applyPhotoPass(
   }
   save.inputs.images = ["pp_paste", 0]
   if (!detail) return out
-  // Hands (13.153): nothing fixed hands on reference pictures. Z-Image
-  // redraws each hand at 0.45 in 12 steps. Faces are left as pasted: a face
+  // Hands (13.153): nothing fixed hands on reference pictures. The photo
+  // pass model redraws each hand at 0.45. Faces are left as pasted: a face
   // redraw even at 0.3 made the owner's character look like someone else.
   const sampler = out[rename(samplerId)]!
   const positive = out[(sampler.inputs.positive as [string, number])[0]]
@@ -1149,9 +1146,9 @@ export function applyPhotoPass(
       guide_size_for: true,
       max_size: 1024,
       seed: params.seed,
-      steps: 12,
-      cfg: 4,
-      sampler_name: "res_multistep",
+      steps: 8,
+      cfg: 1,
+      sampler_name: "euler",
       scheduler: "simple",
       positive: sampler.inputs.positive,
       negative: sampler.inputs.negative,

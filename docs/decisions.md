@@ -3622,3 +3622,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** after the photo pass (13.152) the owner saw distorted fingers on Nikkita's hand at the Paris café; hand repair only ran on pictures drawn from scratch.
 - **What:** with the Impact Pack's detailer and `hand_yolov8s` installed, `applyPhotoPass` ends with a FaceDetailer on hands (Z-Image, denoise 0.45, 12 steps). A face redraw was tried too (Z-Image at 0.3 and 0.45: real pores) but the owner judged only the pasted face "exactly like her", so faces stay as pasted.
 - **Status:** Built; tests pass. Timing of the 12-step version on the RTX 4060 is being measured.
+
+### 13.154 The photo pass on Krea 2 Turbo (2026-10-31)
+- **Why:** the owner compared the same Paris café shot of Nikkita with the photo pass on Z-Image and on Krea 2 Turbo (13.77, already installed) and picked Krea 2: softer, camera-like light and more depth in the background.
+- **What:** `applyPhotoPass` redraws with Krea 2 Turbo (8 steps, CFG 1, euler) at denoise 0.5, faces from the edit pasted back as before; the hand detailer uses the same model at 8 steps. On when the PC lists `krea2` and our face nodes.
+- **Tested:** the Paris shot, 141 s on the RTX 4060.
+- **Status:** Built.

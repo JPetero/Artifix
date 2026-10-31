@@ -205,7 +205,7 @@ export async function engineHasH3(
   return JSON.stringify(info ?? {}).includes(H3_MODEL)
 }
 
-/** True when the user's ComfyUI has Z-Image and our face nodes (13.152). */
+/** True when the user's ComfyUI has Krea 2 and our face nodes (13.152, 13.154). */
 async function engineHasPhotoPass(
   base: string,
   signal?: AbortSignal
@@ -214,7 +214,7 @@ async function engineHasPhotoPass(
     signal,
   }).catch(() => null)
   if (!info || !FACE_FIX_NODES.every((node) => node in info)) return false
-  return JSON.stringify(info.UNETLoader ?? {}).includes("z_image")
+  return JSON.stringify(info.UNETLoader ?? {}).includes("krea2")
 }
 
 /** True when the Impact Pack detailer and its face and hand models are there (13.153). */
