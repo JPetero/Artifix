@@ -3605,3 +3605,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Tested** on the same shot and seed: the belly went, colors and light turned natural, tourists appeared far behind, she laughs mid-step. A Z-Image img2img pass on top was also tried: at denoise 0.3 a little more skin and straw texture (+55 s), at 0.45 it changed her face; not shipped.
 - **Next:** her face is small and soft in full-body shots (~1 MP); higher resolution and face repair on reference pictures.
 - **Status:** Built.
+
+### 13.151 A Heritage trait, so no model redraws a character as someone else (2026-10-31)
+- **Why:** the owner's Southeast Asian reference character came out with a double chin and, after a text-led Z-Image pass, as an older white woman (owner's review): the character's description named age, skin, hair and eyes, but not heritage, so text-led steps fell back to a default face.
+- **What:** `CHARACTER_TRAITS` gets Heritage (East Asian, Southeast Asian, Filipino, South Asian, Middle Eastern, Black, Latino, white, Pacific Islander, mixed-race), optional like every trait; `describeCharacter` names it before the presentation ("a young slim Filipino woman, 25 years old").
+- **Tested** on the garden shot (Nikkita, her car selfie and our dress picture, 4-step Your PC, ~70 s each): laughing and soft-smile versions both keep her face, heritage and slim build, and the dress now matches the outfit picture (closed V-neck dress with the slit).
+- **Status:** Built.

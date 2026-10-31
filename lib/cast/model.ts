@@ -85,6 +85,24 @@ export const CHARACTER_TRAITS: readonly Trait[] = [
     options: ["slim", "athletic", "average", "curvy", "broad", "muscular"],
   },
   {
+    // Heritage (decision 13.151): without it a model that leans on the text
+    // drew the owner's Southeast Asian character as an older white woman.
+    key: "heritage",
+    label: "Heritage",
+    options: [
+      "East Asian",
+      "Southeast Asian",
+      "Filipino",
+      "South Asian",
+      "Middle Eastern",
+      "Black",
+      "Latino",
+      "white",
+      "Pacific Islander",
+      "mixed-race",
+    ],
+  },
+  {
     key: "skin",
     label: "Skin tone",
     options: [
@@ -344,7 +362,12 @@ export function describeCharacter(member: CastMemberInput): string {
   const t = member.traits
   const parts: string[] = []
   const young = t.age ? (AGE_YEARS[t.age] ?? 99) < 30 : false
-  const head = [young ? "young" : "", t.build, t.presentation ?? "person"]
+  const head = [
+    young ? "young" : "",
+    t.build,
+    t.heritage,
+    t.presentation ?? "person",
+  ]
     .filter(Boolean)
     .join(" ")
   parts.push(`${member.name}, a ${head}${t.age ? ageText(t.age) : ""}`)

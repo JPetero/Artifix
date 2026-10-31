@@ -184,3 +184,9 @@ test("candid-photo brief on reference pictures of people (13.150)", async () => 
   assert.match(t.enhanceEditPrompt("The woman walks in a garden."), /Shot on an iPhone by a friend/)
   assert.doesNotMatch(t.enhanceEditPrompt("A red handbag on a marble table."), /iPhone/)
 })
+
+test("heritage trait (13.151): named in every character description", () => {
+  const nik = character({ name: "Nikkita", traits: { age: "twenties", presentation: "woman", build: "slim", heritage: "Filipino", hair: "black", hairStyle: "long straight", eyes: "brown" } })
+  assert.match(cast.describeCharacter(nik), /^Nikkita, a young slim Filipino woman, 25 years old, youthful face/)
+  assert.ok(cast.CHARACTER_TRAITS.some((t) => t.key === "heritage"))
+})
