@@ -8,8 +8,11 @@
 
   Usage (double-click ArtifixSetup.cmd, or):
     powershell -ExecutionPolicy Bypass -File ArtifixSetup.ps1 [-Root D:\ArtifixStudio] [-WithH3]
-      [-CacheDir C:\old\ComfyUI_windows_portable] [-Yes] [-VerifyOnly]
+      [-WithLoRAtech] [-CacheDir C:\old\ComfyUI_windows_portable] [-Yes] [-VerifyOnly]
 
+  -WithH3     adds MiniMax H3 (group "h3"); on a GPU with enough VRAM (each
+              part's minVramGb, 24 GB for group "h3pro") also its Pro extras.
+  -WithLoRAtech adds LoRAtech's node packs and models (group "loratech").
   -CacheDir   folders that already hold model files: matching files (same name
               and size) are linked or copied instead of downloaded.
   -VerifyOnly skips installing and runs only the final checks.
@@ -18,6 +21,7 @@
 param(
   [string]$Root = "C:\ArtifixStudio",
   [switch]$WithH3,
+  [switch]$WithLoRAtech,
   [string[]]$CacheDir = @(),
   [switch]$Yes,
   [switch]$VerifyOnly,
@@ -38,7 +42,20 @@ $LogFile = Join-Path $Root "install-log.txt"
 function Say([string]$text, [string]$color = "Gray") { Write-Host $text -ForegroundColor $color; Add-Content -Path $LogFile -Value $text -ErrorAction SilentlyContinue }
 function Gb([double]$bytes) { "{0:N1} GB" -f ($bytes / 1e9) }
 
-$Parts = @($Manifest.parts | Where-Object { -not $_.optional -or $WithH3 })
+# The GPU decides which parts fit (minVramGb, the "h3pro" group): nvidia-smi
+# reports MiB, so a 24 GB card (24564 MiB) rounds to 24.
+$gpu = $null
+try { $gpu = (& nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1) } catch {}
+$vramGb = 0
+if ($gpu) { $vramGb = [math]::Round([double](($gpu -split ",")[-1].Trim()) / 1024) }
+
+# Optional parts come with their switch: LoRAtech's with -WithLoRAtech, the
+# rest (h3, h3pro) with -WithH3; a part above this card's VRAM is skipped.
+$Wanted = @($Manifest.parts | Where-Object {
+  if (-not $_.optional) { $true } elseif ($_.group -eq "loratech") { [bool]$WithLoRAtech } else { [bool]$WithH3 }
+})
+$TooBig = @($Wanted | Where-Object { $_.minVramGb -and $vramGb -lt $_.minVramGb })
+$Parts = @($Wanted | Where-Object { -not ($_.minVramGb -and $vramGb -lt $_.minVramGb) })
 $Total = ($Parts | Measure-Object -Property bytes -Sum).Sum
 
 New-Item -ItemType Directory -Force -Path $Root, $Downloads | Out-Null
@@ -85,10 +102,9 @@ if (-not $VerifyOnly -and $drive.Free -lt $needed) {
   Say "(Files already downloaded count as done; re-run after freeing space.)" "Red"
   exit 1
 }
-$gpu = $null
-try { $gpu = (& nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1) } catch {}
 $ramGb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
 if ($gpu) { Say "GPU: $gpu MB VRAM.  RAM: $ramGb GB." "Green" } else { Say "No NVIDIA GPU found: tools will run on the processor (slow, same quality). RAM: $ramGb GB." "Yellow" }
+foreach ($p in $TooBig) { Say ("Skipped (needs a {0} GB+ GPU, this one has {1} GB): {2}" -f $p.minVramGb, $vramGb, $p.name) "DarkGray" }
 
 # ---------------------------------------------------------------- helpers
 function Get-PartPath($p) {
@@ -199,6 +215,53 @@ function Pip([string]$python, [string[]]$pipArgs) {
   if ($LASTEXITCODE -ne 0) { throw "pip install failed: $($pipArgs -join ' ')" }
 }
 
+function Get-PackDir($p) { Join-Path (Join-Path $Root ($p.extractTo -replace "/", "\")) $p.renameTo }
+
+# ComfyUI's own torch build (CUDA), numpy and torchvision/torchaudio, as
+# constraints: a node pack's requirements.txt may never replace them.
+function Get-EngineConstraints {
+  $file = Join-Path $Downloads "engine-constraints.txt"
+  $py = Join-Path $Comfy "python_embeded\python.exe"
+  $pins = @(& $py -m pip list --format=freeze --disable-pip-version-check 2>$null | Where-Object { $_ -match '^(torch|torchvision|torchaudio|numpy)==' })
+  Set-Content -Path $file -Value $pins -Encoding ascii
+  return $file
+}
+
+# A node pack shipped as a zip with "pip": true: its requirements.txt, into
+# ComfyUI's embedded Python (a pack without one needs nothing more).
+function Install-PackRequirements($p) {
+  $req = Join-Path (Get-PackDir $p) "requirements.txt"
+  if (-not (Test-Path $req)) { return }
+  Say "  installing its Python packages" "DarkGray"
+  Pip (Join-Path $Comfy "python_embeded\python.exe") @("-r", $req, "-c", (Get-EngineConstraints))
+}
+
+# Fixes to third-party packs, applied after every install (idempotent).
+function Apply-PackPatch($p) {
+  switch ($p.patch) {
+    "director-r2v" {
+      # ComfyUI made MiniMaxH3ReferenceToVideo.execute's vae/audio_vae
+      # keyword arguments; the Motion Director still passes them in order.
+      $file = Join-Path (Get-PackDir $p) "nodes\conditioning.py"
+      if (-not (Test-Path $file)) { throw "patch director-r2v: $file not found" }
+      $text = [IO.File]::ReadAllText($file)
+      $pattern = '(?<head>MiniMaxH3ReferenceToVideo\.execute\()\s*clip,\s*vae,\s*audio_vae,\s*prompt,\s*width,\s*height,\s*length,\s*ref_image_size,(?<ws>\s*)'
+      if ($text.Contains("clip=clip, vae=vae, audio_vae=audio_vae")) { Say "  patch director-r2v already applied" "DarkGray"; return }
+      if ($text -notmatch $pattern) { throw "patch director-r2v: the Motion Director's MiniMaxH3ReferenceToVideo call changed; update the patch" }
+      $text = ([regex]$pattern).Replace($text, {
+          param($m)
+          $indent = $m.Groups["ws"].Value
+          $m.Groups["head"].Value + "  # Artifix patch (13.163): ComfyUI moved vae/audio_vae to keywords" +
+            $indent + "clip=clip, vae=vae, audio_vae=audio_vae, prompt=prompt," +
+            $indent + "width=width, height=height, length=length, ref_image_size=ref_image_size," + $indent
+        }, 1)
+      [IO.File]::WriteAllText($file, $text, (New-Object System.Text.UTF8Encoding $false))
+      Say "  patched MiniMaxH3ReferenceToVideo call (keyword arguments)" "DarkGray"
+    }
+    default { throw "Unknown patch $($p.patch)" }
+  }
+}
+
 function Install-Venv($p) {
   $venv = Join-Path $Root ($p.venv -replace "/", "\")
   $py = Join-Path $venv "Scripts\python.exe"
@@ -279,6 +342,9 @@ if (-not $VerifyOnly) {
         "aitk-venv" { Install-AitkVenv $p }
         default { throw "Unknown part kind $($p.kind)" }
       }
+      # Also on a re-run over an existing folder, so a repair finishes them.
+      if ($p.kind -eq "zip" -and $p.pip -and $p.renameTo) { Install-PackRequirements $p }
+      if ($p.patch) { Apply-PackPatch $p }
       if ($p.id -eq "vhs") {
         & (Join-Path $Comfy "python_embeded\python.exe") -m pip install --disable-pip-version-check opencv-python imageio-ffmpeg
       }
