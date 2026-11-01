@@ -31,8 +31,27 @@ export function tunePrompt(prompt: string, family: PromptFamily): string {
   if (!text) text = prompt.trim()
   if (family === "wan-video" && !CAMERA_WORDS.test(text))
     text = `${text}${/[.!?]$/.test(text) ? "" : "."} The camera holds steady with natural, smooth motion.`
+  // An emotion holds to the end (13.158): H3 let a smile fall to a frown
+  // once the asked-for action was done. Unless the prompt changes it.
+  const feelings = new Set(
+    [...text.matchAll(EMOTION)].map((m) => m[1]!.toLowerCase().slice(0, 4))
+  )
+  if (
+    family === "wan-video" &&
+    feelings.size === 1 &&
+    !SHIFT.test(text) &&
+    !/\b(until|to) the end\b/i.test(text)
+  )
+    text = `${text}${/[.!?]$/.test(text) ? "" : "."} The expression stays the same until the end.`
   return text
 }
+
+/** Expressions, grouped by their first four letters (smile/smiling, laugh/laughs). */
+const EMOTION =
+  /\b(smil\w*|laugh\w*|grin\w*|frown\w*|sad\w*|cry|cries|crying|tear\w*|sob\w*|angr\w*|anger|furious|scowl\w*|scar\w*|afraid|fear\w*|terrified|surpris\w*|shock\w*|worri\w*|anxious|nervous|calm\w*|seren\w*|joy\w*|happ\w*|excit\w*|bored|tired|disgust\w*|confus\w*|proud|shy\w*|embarrass\w*|pensive|thoughtful|determin\w*)\b/gi
+/** Words that turn one feeling into another within the shot. */
+const SHIFT =
+  /\b(then|turns?|becomes?|fades?|changes?|shifts?|breaks? down|bursts? into|stops? (smiling|laughing|crying)|starts? to|begins? to|until|before|after|suddenly)\b/i
 
 /** A camera move the prompt asks for ("tilted" is a framing, not a move). */
 const CAMERA_MOVES =

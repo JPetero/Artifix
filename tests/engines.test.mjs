@@ -198,6 +198,17 @@ test("prompt tuning: drops SD weights and tag spam, steadies Wan's camera (13.86
   assert.equal(t.tunePrompt("She walks.", "wan-video"), "She walks. The camera holds steady with natural, smooth motion.")
   assert.equal(t.tunePrompt("Slow dolly in on her face", "wan-video"), "Slow dolly in on her face")
   assert.equal(t.tunePrompt("best quality", "edit"), "best quality")
+  // An emotion lasts to the end (13.158), unless the prompt turns it.
+  const held = "The expression stays the same until the end."
+  assert.equal(t.tunePrompt("Handheld, she looks up and smiles", "wan-video"), `Handheld, she looks up and smiles. ${held}`)
+  assert.equal(t.tunePrompt("Handheld, a worried man paces", "wan-video"), `Handheld, a worried man paces. ${held}`)
+  assert.equal(t.tunePrompt("Handheld, she smiles, her smile widening", "wan-video"), `Handheld, she smiles, her smile widening. ${held}`, "one feeling, said twice")
+  assert.equal(t.tunePrompt("Handheld, she cries and then laughs", "wan-video"), "Handheld, she cries and then laughs", "two feelings: a shift")
+  assert.equal(t.tunePrompt("Handheld, his calm face turns angry", "wan-video"), "Handheld, his calm face turns angry")
+  assert.equal(t.tunePrompt("Handheld, a dog runs", "wan-video"), "Handheld, a dog runs", "no feeling, nothing added")
+  assert.equal(t.tunePrompt("Handheld, he laughs, then frowns", "wan-video"), "Handheld, he laughs, then frowns")
+  assert.equal(t.tunePrompt("Handheld, she smiles until the end", "wan-video"), "Handheld, she smiles until the end")
+  assert.equal(t.tunePrompt("A smiling woman", "natural-image"), "A smiling woman", "pictures are left alone")
   // 13.122: camera moves go in the negative unless the prompt asks for one.
   const base = "cartoon, static frame, blurry"
   assert.equal(t.wanNegative("She texts. Camera static, tilted dutch angle.", base), "cartoon, blurry, camera movement, camera pan, camera zoom, camera shake, handheld camera, drifting camera, tracking shot")

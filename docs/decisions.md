@@ -3647,3 +3647,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Tested:** the raincoat picture with a livelier prompt, 216 s on the RTX 4060: 3.77 mean frame-to-frame change (13× the v4 clip). She laughs, pulls her hood back, and people with umbrellas pass. Auto still sends pictures to Wan (13.144) until the owner compares.
 - **Also tried:** LoRAtech's H3 Face Refine (his FL2VA subgraph without the audio-lock node, which needs a pack we lack). It adds about 3 min and sharpens only the largest face a little. Not built.
 - **Status:** Built.
+
+### 13.158 A video's emotion holds to the end unless the prompt changes it (2026-11-01)
+- **Why:** in the raincoat clip from 13.157 (four actions in one prompt), the woman dropped her phone, pulled her hood back, then frowned after smiling. Retried with one action and "keeps smiling until the end", she kept her phone and was still smiling at the last frame (`h3-raincoat-one-action.mp4`). The owner asked for that as a rule for every emotion, unless the prompt asks for a change.
+- **What:** `tunePrompt` for video (Wan and H3) adds "The expression stays the same until the end." when the prompt names exactly one feeling (smile, worry, calm, fear and so on), no change words ("then", "turns", "fades", "suddenly"…), and no "until the end" of its own.
+- **Also:** prompt one main action per 5 s clip. Several actions made H3 rush them; "lowers her phone" became a drop.
+- **Status:** Built.
