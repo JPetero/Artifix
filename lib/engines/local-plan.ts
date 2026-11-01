@@ -173,8 +173,8 @@ export function localJobFor(
   if (max) options = { ...options, quality: "best" }
   if (options.surface === "video") {
     const start = plane.media.start?.[0]?.url
-    const h3 =
-      options.videoModel === "h3" || (options.videoModel === "auto" && !start)
+    // Auto sends pictures to H3 too while the owner tests it (13.160).
+    const h3 = options.videoModel === "h3" || options.videoModel === "auto"
     if (h3)
       return h3Job(prompt, start ?? null, plane, {
         ...options,

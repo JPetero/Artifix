@@ -3660,3 +3660,8 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Tested:** the raincoat picture with the one-action prompt, 264 s on the RTX 4060 (turbo 216 s, the old 20 steps 609 s): flatness 0.30 at −25 dB, natural motion (1.47 mean frame change), she smiles and keeps smiling.
 - **Supersedes:** the turbo parts of 13.156 and 13.157.
 - **Status:** Built.
+
+### 13.160 Auto sends pictures to MiniMax H3 while the owner tests it (2026-11-01)
+- **Why:** after 13.159 the owner wants every clip on Your PC through H3 for now, Auto staying the default.
+- **What:** on Auto, `localJobFor` picks H3 for words and pictures alike; the Wan chip still forces Wan. Revisit once H3 is judged (it replaces 13.144's picture rule).
+- **Status:** Built (temporary).
