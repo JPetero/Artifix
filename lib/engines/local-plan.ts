@@ -355,7 +355,7 @@ export function localWorkflow(
     videoFace?: boolean
     upscaleInNode?: boolean
     editLightning?: boolean
-    h3Turbo?: boolean
+    h3Realism?: boolean
     moreImages?: string[]
     photoPass?: boolean
     photoDetail?: boolean
@@ -381,7 +381,7 @@ export function localWorkflow(
     upscale1080: job.output === "video" && extras.upscale1080 === true,
     upscaleInNode: extras.upscaleInNode,
     editLightning: job.workflow === "qwen-edit" && extras.editLightning,
-    h3Turbo: job.workflow.startsWith("minimax-h3") && extras.h3Turbo,
+    h3Realism: job.workflow.startsWith("minimax-h3") && extras.h3Realism,
     moreImages: job.workflow === "qwen-edit" ? extras.moreImages : undefined,
     // Best reference pictures get the Z-Image photo pass (13.152).
     photoPass:

@@ -3639,17 +3639,24 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** the owner asked to copy LoRAtech's workflows (his "MM Director" and "Face Refine" files) and get close to his results on the 8 GB card. His H3 graph runs 6 steps where ours ran 20, with realism LoRAs for people, and H3 people from a picture were our weak spot (13.144).
 - **What:** `applyH3Turbo` puts his chain between H3's model and its sampler: the v4 turbo LoRA (larryvrh/MiniMax-H3-Turbo-Lora), PlagueKind's `H3AdaLNLoRAFix` in `port` mode (ComfyUI otherwise skips the LoRA's AdaLN weights on the pruned model), better-motion 0.75, realism-people 0.75 and facial-realism close-up 1.0, `MiniMaxH3SigmaShift` 12/3, Comfy Kitchen int8 attention, er_sde at 6 steps. On when the PC lists the four LoRAs and the three nodes; otherwise H3 runs as before.
 - **Tested:** same prompt and seed at 832×480, 124 frames on the RTX 4060: 245 s with the chain against 609 s at 20 steps. The face stays clean and steady; at 20 steps it smeared mid-laugh. The 20-step street was busier. LoRAtech warns turbo costs audio quality most; not yet judged by ear. The raincoat picture through H3 image to video (the shot 13.144 judged worse than Wan) took 202 s: she stays the same person, looks up and smiles, and the camera holds; the old H3 clip changed her face and drifted. Auto still sends pictures to Wan until the owner compares.
-- **Status:** Built.
+- **Status:** Superseded by 13.159 (turbo hissed the sound).
 
 ### 13.157 H3 from a picture uses lightx2v's first-frame turbo LoRA (2026-11-01)
 - **Why:** the owner found the raincoat clip from 13.156 "creepy and looks still". It measured 0.29 mean frame-to-frame change. LoRAtech pairs the v4 turbo with text and reference video, and lightx2v's `minimax_h3_fl2v_turbo_4step_v1.1_768p` (shift 6/3, 6 steps) with first-frame video.
 - **What:** `applyH3Turbo` takes the lightx2v LoRA at sigma shift 6 for `minimax-h3-i2v`; text to video keeps v4 at 12. The realism LoRAs, AdaLN fix, attention and er_sde stay. On only when the PC has both turbo LoRAs.
 - **Tested:** the raincoat picture with a livelier prompt, 216 s on the RTX 4060: 3.77 mean frame-to-frame change (13× the v4 clip). She laughs, pulls her hood back, and people with umbrellas pass. Auto still sends pictures to Wan (13.144) until the owner compares.
 - **Also tried:** LoRAtech's H3 Face Refine (his FL2VA subgraph without the audio-lock node, which needs a pack we lack). It adds about 3 min and sharpens only the largest face a little. Not built.
-- **Status:** Built.
+- **Status:** Superseded by 13.159 (turbo hissed the sound).
 
 ### 13.158 A video's emotion holds to the end unless the prompt changes it (2026-11-01)
 - **Why:** in the raincoat clip from 13.157 (four actions in one prompt), the woman dropped her phone, pulled her hood back, then frowned after smiling. Retried with one action and "keeps smiling until the end", she kept her phone and was still smiling at the last frame (`h3-raincoat-one-action.mp4`). The owner asked for that as a rule for every emotion, unless the prompt asks for a change.
 - **What:** `tunePrompt` for video (Wan and H3) adds "The expression stays the same until the end." when the prompt names exactly one feeling (smile, worry, calm, fear and so on), no change words ("then", "turns", "fades", "suddenly"…), and no "until the end" of its own.
 - **Also:** prompt one main action per 5 s clip. Several actions made H3 rush them; "lowers her phone" became a drop.
+- **Status:** Built.
+
+### 13.159 MiniMax H3 drops the turbo LoRAs: realism LoRAs at 10 steps, clean sound (2026-11-01)
+- **Why:** the owner heard the raincoat clip's rain as static. Measured as spectral flatness (0 a pure tone, 1 white noise) on the same picture, seed and prompt: turbo 0.65 at −43 dB, the same with a fuller sound prompt 0.65, turbo with audio shift 1 or 8 0.56/0.61; no turbo at 20 steps 0.31 at −26 dB. LoRAtech warns turbo costs audio most.
+- **What:** `applyH3Realism` replaces 13.156/13.157's turbo chain: the better-motion (0.75), realism-people (0.75) and facial-realism (1.0) LoRAs, Comfy Kitchen int8 attention, the template's res_multistep sampler at 10 steps. No turbo LoRA, AdaLN fix or sigma shift. For words and pictures alike. On when the PC lists the three LoRAs and the attention node.
+- **Tested:** the raincoat picture with the one-action prompt, 264 s on the RTX 4060 (turbo 216 s, the old 20 steps 609 s): flatness 0.30 at −25 dB, natural motion (1.47 mean frame change), she smiles and keeps smiling.
+- **Supersedes:** the turbo parts of 13.156 and 13.157.
 - **Status:** Built.
