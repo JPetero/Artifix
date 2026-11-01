@@ -182,6 +182,10 @@
     <li style="border:none;padding-top:2.2mm"><b>Appendix</b><span></span></li>
     <li><span>Troubleshooting</span><span>45</span></li>
     <li><span>Glossary</span><span>46</span></li>
+    <li style="border:none;padding-top:2.2mm"><b>Part F · What's new (2 November)</b><span></span></li>
+    <li><span>The engine now: models, power and H3</span><span>47</span></li>
+    <li><span>Long videos and LoRAtech's workflows</span><span>48</span></li>
+    <li><span>Your own ComfyUI: files, add-ons, safety</span><span>49</span></li>
   </ul>
   <div class="foot"><span>Artifix Master Guide</span><span>3</span></div>
 </section>
@@ -1406,6 +1410,93 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
     <tr><td><b>Credits</b></td><td>What website customers spend per generation.</td></tr>
   </table>
   <div class="foot"><span>Artifix Master Guide</span><span>46</span></div>
+</section>
+
+<!-- NEW 1 -->
+<section class="page">
+  <div class="kicker">What's new · 2 November · part 1</div>
+  <h2>The engine now: models, power and H3</h2>
+  <div class="simple"><b>In plain words</b>The engine picks the right model for each job by itself. A new "Engine power" switch tells it how strong your graphics card is, so a bigger card later makes bigger videos with one click. MiniMax H3 now makes clips in about 4½ minutes with real-looking people.</div>
+  <h3>Which model does what</h3>
+  <table>
+    <tr><th style="width:30%">Job</th><th>Model</th><th>Notes</th></tr>
+    <tr><td>New picture from words</td><td>Z-Image</td><td>Character LoRAs work here.</td></tr>
+    <tr><td>Same character, new scene</td><td>Qwen Image Edit + Lightning</td><td>About 2 minutes. Keeps the face.</td></tr>
+    <tr><td>Make it look like a real photo</td><td>Krea 2 Turbo photo pass</td><td>Face pasted back so she stays herself.</td></tr>
+    <tr><td>Short video (Auto)</td><td>MiniMax H3</td><td>Words or a picture, with sound. About 4½ min per 5 s.</td></tr>
+    <tr><td>Video where the face must match exactly</td><td>Wan 2.2 14B</td><td>Pick the <b>Wan</b> chip. Slower, no sound.</td></tr>
+    <tr><td>Being tested</td><td>Moss Image</td><td>Very natural photos; a candidate for the engine.</td></tr>
+  </table>
+  <h3>Engine power (one click)</h3>
+  <ol>
+    <li>Open a Cast or film page → <b>Engine</b> → <b>Your PC</b>. The panel scans the card and shows, for example, "8 GB, so this PC suits Standard".</li>
+    <li>Leave it on <b>Auto</b>. After a GPU upgrade the scan sees the new card and moves up by itself: Standard (up to 11 GB), High (12–23 GB), Ultra (24 GB+).</li>
+    <li>Each step up renders video one size bigger: 480p, then 576p, then 720p. Picking more than the card has shows a warning.</li>
+  </ol>
+  <h3>Writing video prompts that work</h3>
+  <ul>
+    <li><b>One main action per 5-second clip.</b> Four actions made H3 rush them (she dropped her phone).</li>
+    <li><b>Feelings hold to the end.</b> The engine adds "The expression stays the same until the end" unless your words change the mood ("then", "turns", "fades").</li>
+    <li><b>Calm, simple movement.</b> Quick arm moves and hands near clothes or phones warp on an 8 GB card.</li>
+    <li><b>Describe the sound</b> in the same prompt: "Sound: rain on the street, distant traffic". A filter removes the hiss automatically.</li>
+  </ul>
+  <div class="foot"><span>Artifix Master Guide</span><span>47</span></div>
+</section>
+
+<!-- NEW 2 -->
+<section class="page">
+  <div class="kicker">What's new · 2 November · part 2</div>
+  <h2>Long videos and LoRAtech's workflows</h2>
+  <div class="simple"><b>In plain words</b>Long videos are made in 10-second pieces that hand their motion and sound to the next piece. It works, but on your card arms still bend on quick moves. A bigger graphics card fixes most of that.</div>
+  <h3>How a long video is made</h3>
+  <ol>
+    <li><b>Plan the story</b> in 10-second beats. Each beat starts where the last one ended and ends somewhere new. The shot director (being built) will write these for you.</li>
+    <li><b>Render with the Motion Director</b> (LoRAtech's method): each piece carries the last 22 frames of motion and the sound into the next, and a picture of her face keeps her the same.</li>
+    <li>30 seconds takes about 35 minutes on your PC. Restart ComfyUI before long renders so memory is clean.</li>
+  </ol>
+  <table>
+    <tr><th style="width:34%">What we learned</th><th>Result</th></tr>
+    <tr><td>Joining separate clips</td><td>Visible cuts and colour drift.</td></tr>
+    <tr><td>Motion Director</td><td>Smooth joins.</td></tr>
+    <tr><td>Her face as a reference</td><td>Hair and face steadier; camera can follow her.</td></tr>
+    <tr><td>More steps, calmer actions</td><td>Helped a little; arms still warp.</td></tr>
+    <tr><td>576p on 8 GB</td><td>Too slow (a day per video). Needs High power.</td></tr>
+  </table>
+  <h3>LoRAtech's workflows in ComfyUI</h3>
+  <ul>
+    <li>Open them from the <b>Workflows</b> sidebar: <code>LoRAtech</code>, <code>H3 Long-form</code>, <code>Wan Long-form</code>.</li>
+    <li>The "(Artifix)" versions run on your models. The originals in <code>LoRAtech\Originals</code> need the H3 hybrid model (for a bigger card; its download link is saved).</li>
+    <li>His recipe in short: realism LoRAs at 0.75, facial realism at 1.0, Comfy Kitchen attention. Turbo LoRAs are faster but make the sound hiss, so the engine leaves them off.</li>
+  </ul>
+  <div class="foot"><span>Artifix Master Guide</span><span>48</span></div>
+</section>
+
+<!-- NEW 3 -->
+<section class="page">
+  <div class="kicker">What's new · 2 November · part 3</div>
+  <h2>Your own ComfyUI: files, add-ons, safety</h2>
+  <div class="simple"><b>In plain words</b>Model files can never break ComfyUI: a file in the wrong folder just does not show up. Add-ons (custom nodes) can break it, so check every add-on before installing it.</div>
+  <h3>Where each file goes</h3>
+  <p>All under <code>C:\Users\josia\AI\ComfyUI_windows_portable\ComfyUI\</code></p>
+  <table>
+    <tr><th style="width:40%">File</th><th>Folder</th></tr>
+    <tr><td>LoRA (<code>.safetensors</code>, under about 2 GB)</td><td><code>models\loras</code></td></tr>
+    <tr><td>Main model (5 GB and up)</td><td><code>models\diffusion_models</code> (or <code>checkpoints</code> if the page says "checkpoint")</td></tr>
+    <tr><td>Text encoder (umt5, qwen, gemma)</td><td><code>models\text_encoders</code></td></tr>
+    <tr><td>VAE</td><td><code>models\vae</code></td></tr>
+    <tr><td>Upscaler (<code>x4</code>, ESRGAN)</td><td><code>models\upscale_models</code></td></tr>
+    <tr><td>Workflow (<code>.json</code>)</td><td><code>user\default\workflows\Mine</code></td></tr>
+  </table>
+  <h3>Rules that keep the engine safe</h3>
+  <ol>
+    <li><b>Match LoRAs to their model.</b> The Civitai page's "Base Model" must match (Krea 2 with Krea, Wan with Wan, SDXL with SDXL). SD1.5 and Flux.1 do not work with our models.</li>
+    <li><b>Never mass-install add-ons.</b> Cancel "Install Missing Custom Nodes" on big workflows; ask Claude to check each pack first.</li>
+    <li><b>Never install an add-on that downgrades <code>transformers</code></b> (it would break H3 and Qwen), or one with hidden code.</li>
+    <li><b>Do not run your own jobs while Artifix renders.</b> They share the graphics card.</li>
+    <li>Leave <code>workflows\LocalStudio</code> to Artifix; put your own workflows in <code>Mine</code>.</li>
+  </ol>
+  <div class="tip"><b>Quick fixes</b> Red node: re-pick its file from the dropdown. Out of memory: lower width, height or frames. New file not showing: press <b>R</b>.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>49</span></div>
 </section>
 
 </body>
