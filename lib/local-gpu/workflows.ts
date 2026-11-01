@@ -120,6 +120,8 @@ export type WorkflowParams = {
    * 13.159), when installed: about 4½ min a 5 s clip on 8 GB.
    */
   h3Realism?: boolean
+  /** H3's sound through our hiss filter (decision 13.161), when installed. */
+  cleanAudio?: boolean
   /**
    * Up to two more reference images for Qwen Image Edit (decision 13.148):
    * more of the character's face, or an outfit, beside the first.
@@ -811,6 +813,7 @@ export function resolveParams(
   params.upscaleInNode = video && merged.upscaleInNode === true
   params.editLightning = id === "qwen-edit" && merged.editLightning === true
   params.h3Realism = id.startsWith("minimax-h3") && merged.h3Realism === true
+  params.cleanAudio = id.startsWith("minimax-h3") && merged.cleanAudio === true
   params.photoPass = id === "qwen-edit" && merged.photoPass === true
   params.photoDetail = params.photoPass && merged.photoDetail === true
   if (!video && merged.batch && merged.batch > 1)
@@ -957,6 +960,7 @@ export function buildWorkflow(
   if (params.moreImages?.length) out = applyMoreReferences(out, params.moreImages)
   if (params.editLightning) out = applyEditLightning(out)
   if (params.h3Realism) out = applyH3Realism(out)
+  if (params.cleanAudio) out = applyCleanAudio(out)
   if (params.photoPass) out = applyPhotoPass(out, params, params.photoDetail)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
@@ -1256,6 +1260,29 @@ export function applyH3Realism(workflow: ApiWorkflow): ApiWorkflow {
   }
   for (const node of Object.values(out))
     if (node.class_type === "BasicScheduler") node.inputs.steps = 10
+  return out
+}
+
+/** Our hiss filter for H3's sound (comfyui/artifix_nodes/audio_clean.py). */
+export const CLEAN_AUDIO_NODE = "ArtifixCleanAudio"
+
+/**
+ * H3's sound through FFmpeg's FFT denoiser (decision 13.161): the decoded
+ * audio passes through our node before the video is written. 7 dB was the
+ * owner's pick by ear on the raincoat clip (4 left hiss, 12 also took the
+ * rain).
+ */
+export function applyCleanAudio(workflow: ApiWorkflow): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const decode = Object.keys(out).find((id) => out[id]!.class_type === "VAEDecodeAudio")
+  if (!decode) return out
+  for (const node of Object.values(out))
+    if (Array.isArray(node.inputs.audio) && node.inputs.audio[0] === decode)
+      node.inputs.audio = ["clean_audio", 0]
+  out.clean_audio = {
+    class_type: CLEAN_AUDIO_NODE,
+    inputs: { audio: [decode, 0], reduction: 7 },
+  }
   return out
 }
 

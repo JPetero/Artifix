@@ -9,6 +9,7 @@ import {
 } from "@/lib/local-gpu/comfy-client"
 import {
   EDIT_LIGHTNING_LORA,
+  CLEAN_AUDIO_NODE,
   FACE_FIX_NODES,
   H3_REALISM_LORAS,
   H3_REALISM_NODES,
@@ -292,6 +293,20 @@ async function engineHasH3Realism(
   return H3_REALISM_LORAS.every(([lora]) => has(lora))
 }
 
+/** True when the user's ComfyUI has a node (13.161). */
+async function engineHasNode(
+  base: string,
+  node: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const info = await json<Record<string, unknown>>(
+    base,
+    `/object_info/${node}`,
+    { signal }
+  ).catch(() => null)
+  return Boolean(info && node in info)
+}
+
 export async function runLocalJob(
   base: string,
   job: LocalJob,
@@ -336,6 +351,10 @@ export async function runLocalJob(
     h3Realism:
       job.workflow.startsWith("minimax-h3") &&
       (await engineHasH3Realism(base, signal)),
+    // H3's sound through our hiss filter (13.161).
+    cleanAudio:
+      job.workflow.startsWith("minimax-h3") &&
+      (await engineHasNode(base, CLEAN_AUDIO_NODE, signal)),
     moreImages,
     // The photo pass needs Z-Image and our face nodes (13.152).
     photoPass:

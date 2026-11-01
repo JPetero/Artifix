@@ -48,7 +48,7 @@ fi
 # face repair, the full-quality film render (FFmpeg through imageio-ffmpeg)
 # background removal (BiRefNet on onnxruntime, 13.111) and captions from
 # speech (faster-whisper, 13.117; its model downloads on first use).
-NODES="__init__.py capabilities.py face_fix.py film_render.py lora_info.py origin_guard.py reframe.py remove_background.py reverse.py speech.py stabilize.py transcribe.py video_face.py"
+NODES="__init__.py audio_clean.py capabilities.py face_fix.py film_render.py lora_info.py origin_guard.py reframe.py remove_background.py reverse.py speech.py stabilize.py transcribe.py video_face.py"
 mkdir -p custom_nodes/artifix_nodes
 for file in $NODES; do
   curl -fsSL "$ORIGIN/engine/nodes/$file" -o "custom_nodes/artifix_nodes/$file"

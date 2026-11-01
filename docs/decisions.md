@@ -3665,3 +3665,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **Why:** after 13.159 the owner wants every clip on Your PC through H3 for now, Auto staying the default.
 - **What:** on Auto, `localJobFor` picks H3 for words and pictures alike; the Wan chip still forces Wan. Revisit once H3 is judged (it replaces 13.144's picture rule).
 - **Status:** Built (temporary).
+
+### 13.161 MiniMax H3's sound through a hiss filter (2026-11-01)
+- **Why:** after 13.159 the owner still heard static under the rain, less than with turbo. FFmpeg's FFT denoiser on the raincoat clip at 12 dB took the hiss and most of the rain; the owner picked 7 dB by ear over 4 (hiss left) and 12.
+- **What:** our node `ArtifixCleanAudio` (`comfyui/artifix_nodes/audio_clean.py`) pipes the decoded sound through `highpass=f=40,afftdn=nr=7:nf=-45:tn=1` as raw float and back at the same length; `applyCleanAudio` puts it between H3's audio decode and the video writer when the PC lists the node.
+- **Tested:** on the raincoat audio the node keeps level and length (−25.2 → −25.4 dB, 227,204 samples). A live 640×352 H3 run through the node succeeded; that short clip's own sound was quiet (−50 dB).
+- **Status:** Built.

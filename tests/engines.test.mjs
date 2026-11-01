@@ -366,6 +366,17 @@ test("H3 realism (13.159): LoRAtech's realism LoRAs at 10 steps, no turbo, H3 on
   assert.equal(local.localWorkflow(wan, "f.png", 1, "j", { h3Realism: true }).h3_real0, undefined, "Wan is untouched")
 })
 
+test("H3 hiss filter (13.161): decoded sound through our node at 7 dB", () => {
+  const words = { prompt: { text: "Rain on a street" }, media: { start: [] }, settings: { duration: 5 } }
+  const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" })
+  const g = local.localWorkflow(job, null, 1, "j", { cleanAudio: true })
+  const decode = Object.keys(g).find((id) => g[id].class_type === "VAEDecodeAudio")
+  assert.deepEqual(g.clean_audio.inputs, { audio: [decode, 0], reduction: 7 })
+  const save = Object.values(g).find((n) => n.class_type === "VHS_VideoCombine")
+  assert.deepEqual(save.inputs.audio, ["clean_audio", 0])
+  assert.equal(local.localWorkflow(job, null, 1, "j").clean_audio, undefined, "off unless installed")
+})
+
 test("upscale blend in our node (13.145): no ImageBlend over the whole clip", () => {
   const words = { prompt: { text: "A fox in snow" }, media: { start: [] }, settings: { duration: 5 } }
   const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" })

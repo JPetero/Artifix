@@ -183,3 +183,8 @@ try:  # Only the allowed site may call the engine (decision 13.83).
     install_from_args()
 except Exception as error:  # pragma: no cover - only outside a ComfyUI server
     print(f"[artifix] origin guard not installed: {error}")
+
+from .audio_clean import ArtifixCleanAudio  # noqa: E402 - H3's hiss (13.161)
+
+NODE_CLASS_MAPPINGS["ArtifixCleanAudio"] = ArtifixCleanAudio
+NODE_DISPLAY_NAME_MAPPINGS["ArtifixCleanAudio"] = "Artifix: Take the hiss out of sound (FFmpeg)"
