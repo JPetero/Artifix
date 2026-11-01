@@ -956,7 +956,7 @@ export function buildWorkflow(
         node.inputs.batch_size = params.batch
   if (params.moreImages?.length) out = applyMoreReferences(out, params.moreImages)
   if (params.editLightning) out = applyEditLightning(out)
-  if (params.h3Turbo) out = applyH3Turbo(out)
+  if (params.h3Turbo) out = applyH3Turbo(out, id === "minimax-h3-i2v")
   if (params.photoPass) out = applyPhotoPass(out, params, params.photoDetail)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
@@ -1219,6 +1219,13 @@ export function applyEditLightning(workflow: ApiWorkflow): ApiWorkflow {
 
 /** LoRAtech's MiniMax H3 turbo LoRA (larryvrh/MiniMax-H3-Turbo-Lora, 13.156). */
 export const H3_TURBO_LORA = "MINIMAX\\minimax_h3_turbo_v4_step600_ema.safetensors"
+/**
+ * lightx2v's first-frame turbo LoRA (lightx2v/Minimax-h3-Turbo), for H3
+ * from a picture: v4 froze the raincoat shot (owner: "creepy and looks
+ * still"); this one moved 13× more (13.157).
+ */
+export const H3_FRAME_TURBO_LORA =
+  "MINIMAX\\minimax_h3_fl2v_turbo_4step_v1.1_768p_comfyui_bf16.safetensors"
 /** The realism stack after it, at LoRAtech's strengths (13.156). */
 export const H3_REALISM_LORAS: [string, number][] = [
   ["MINIMAX\\better_motion_h3_lora_v1_500.safetensors", 0.75],
@@ -1239,7 +1246,10 @@ export const H3_TURBO_NODES = [
  * sigma shift 12/3, int8 attention, er_sde at 6 steps. On the owner's RTX
  * 4060 a 5 s 832×480 clip took 245 s instead of about 15 min at 20 steps.
  */
-export function applyH3Turbo(workflow: ApiWorkflow): ApiWorkflow {
+export function applyH3Turbo(
+  workflow: ApiWorkflow,
+  fromFrame = false
+): ApiWorkflow {
   const out: ApiWorkflow = structuredClone(workflow)
   const unet = Object.keys(out).find((id) => out[id]!.class_type === "UNETLoader")
   if (!unet) return out
@@ -1249,7 +1259,11 @@ export function applyH3Turbo(workflow: ApiWorkflow): ApiWorkflow {
         node.inputs[key] = ["h3_attention", 0]
   out.h3_turbo = {
     class_type: "LoraLoaderModelOnly",
-    inputs: { model: [unet, 0], lora_name: H3_TURBO_LORA, strength_model: 1 },
+    inputs: {
+      model: [unet, 0],
+      lora_name: fromFrame ? H3_FRAME_TURBO_LORA : H3_TURBO_LORA,
+      strength_model: 1,
+    },
   }
   out.h3_adaln = {
     class_type: "H3AdaLNLoRAFix",
@@ -1265,7 +1279,8 @@ export function applyH3Turbo(workflow: ApiWorkflow): ApiWorkflow {
   }
   out.h3_shift = {
     class_type: "MiniMaxH3SigmaShift",
-    inputs: { model: [last, 0], shift_video: 12, shift_audio: 3 },
+    // LoRAtech's pairs: v4 at shift 12, lightx2v's 4-step LoRA at 6.
+    inputs: { model: [last, 0], shift_video: fromFrame ? 6 : 12, shift_audio: 3 },
   }
   out.h3_attention = {
     class_type: "ModelAttentionBackend",

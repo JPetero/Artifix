@@ -10,6 +10,7 @@ import {
 import {
   EDIT_LIGHTNING_LORA,
   FACE_FIX_NODES,
+  H3_FRAME_TURBO_LORA,
   H3_REALISM_LORAS,
   H3_TURBO_LORA,
   H3_TURBO_NODES,
@@ -290,7 +291,11 @@ async function engineHasH3Turbo(
   // Windows lists "MINIMAX\x"; other systems "MINIMAX/x".
   const has = (name: string) =>
     loras.some((lora) => String(lora).replace(/\//g, "\\") === name)
-  return [H3_TURBO_LORA, ...H3_REALISM_LORAS.map(([lora]) => lora)].every(has)
+  return [
+    H3_TURBO_LORA,
+    H3_FRAME_TURBO_LORA,
+    ...H3_REALISM_LORAS.map(([lora]) => lora),
+  ].every(has)
 }
 
 export async function runLocalJob(
