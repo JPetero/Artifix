@@ -186,6 +186,9 @@
     <li><span>The engine now: models, power and H3</span><span>47</span></li>
     <li><span>Long videos and LoRAtech's workflows</span><span>48</span></li>
     <li><span>Your own ComfyUI: files, add-ons, safety</span><span>49</span></li>
+    <li><span>ComfyUI: the screen and every button</span><span>50</span></li>
+    <li><span>Changing nodes: prompt, model, Wan or H3</span><span>51</span></li>
+    <li><span>Add, remove, reconnect and fix</span><span>52</span></li>
   </ul>
   <div class="foot"><span>Artifix Master Guide</span><span>3</span></div>
 </section>
@@ -1497,6 +1500,118 @@ print(urllib.request.urlopen(req).read())   <span class="c"># {"prompt_id": ...}
   </ol>
   <div class="tip"><b>Quick fixes</b> Red node: re-pick its file from the dropdown. Out of memory: lower width, height or frames. New file not showing: press <b>R</b>.</div>
   <div class="foot"><span>Artifix Master Guide</span><span>49</span></div>
+</section>
+
+<!-- NEW 50 -->
+<section class="page">
+  <div class="kicker">What's new · ComfyUI hands-on · part 1</div>
+  <h2>The screen and every button</h2>
+  <div class="simple"><b>In plain words</b>A workflow is a row of boxes (nodes) joined by wires, like a recipe. You change what a box does by clicking its settings. Nothing happens until you press <b>Run</b>, so you can try things safely.</div>
+  <h3>Getting around</h3>
+  <table>
+    <tr><th style="width:34%">You do</th><th>What happens</th></tr>
+    <tr><td>Drag empty space</td><td>Moves the whole view.</td></tr>
+    <tr><td>Scroll wheel</td><td>Zooms in and out.</td></tr>
+    <tr><td>Drag a node's title bar</td><td>Moves that node. Wires follow.</td></tr>
+    <tr><td>Click a node</td><td>Selects it (white outline).</td></tr>
+    <tr><td>Ctrl + drag on empty space</td><td>Selects several nodes in a box.</td></tr>
+    <tr><td>Double-click empty space</td><td>Opens the search box to add a node.</td></tr>
+  </table>
+  <h3>The buttons</h3>
+  <table>
+    <tr><th style="width:34%">Button</th><th>What it does</th></tr>
+    <tr><td><b>Run</b> (blue, top right)</td><td>Sends the workflow to the graphics card. The number beside it is how many times to run it.</td></tr>
+    <tr><td><b>X</b> next to Run</td><td>Stops the job that is running.</td></tr>
+    <tr><td><b>Workflows</b> (left bar)</td><td>Your saved workflows. Click one to open it in a new tab.</td></tr>
+    <tr><td><b>Queue</b> (left bar)</td><td>Jobs waiting and finished. Right-click a job to cancel it or load it again.</td></tr>
+    <tr><td><b>Model library</b> (left bar)</td><td>Every model on your PC, by folder.</td></tr>
+    <tr><td><b>Manager</b></td><td>Installs add-ons. Ask Claude before installing anything.</td></tr>
+    <tr><td>Tabs at the top</td><td>Each open workflow. A dot means unsaved changes.</td></tr>
+  </table>
+  <h3>Keys worth knowing</h3>
+  <table>
+    <tr><th style="width:34%">Key</th><th>What it does</th></tr>
+    <tr><td><b>Ctrl+S</b></td><td>Save the workflow.</td></tr>
+    <tr><td><b>Ctrl+Z</b> / <b>Ctrl+Y</b></td><td>Undo / redo.</td></tr>
+    <tr><td><b>Ctrl+B</b></td><td>Bypass the selected node: skipped but kept (turns purple). Press again to switch it back on.</td></tr>
+    <tr><td><b>Ctrl+M</b></td><td>Mute the node: it and everything after it stop.</td></tr>
+    <tr><td><b>Delete</b></td><td>Remove the selected node.</td></tr>
+    <tr><td><b>Ctrl+C</b> / <b>Ctrl+V</b></td><td>Copy / paste nodes. <b>Ctrl+Shift+V</b> keeps their wires.</td></tr>
+    <tr><td><b>R</b></td><td>Refresh model lists after adding files.</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Master Guide</span><span>50</span></div>
+</section>
+
+<!-- NEW 51 -->
+<section class="page">
+  <div class="kicker">What's new · ComfyUI hands-on · part 2</div>
+  <h2>Changing nodes: prompt, model, Wan or H3</h2>
+  <div class="simple"><b>In plain words</b>Click a setting on a node to change it. The prompt box is where you type. The loader nodes decide which model is used. In Artifix you switch Wan and H3 with one chip; in ComfyUI you open a Wan or an H3 workflow.</div>
+  <h3>Where to type the prompt</h3>
+  <ol>
+    <li>Find the node called <b>CLIP Text Encode</b>, <b>Prompt</b> or a big text box (often green).</li>
+    <li>Click inside it and type. If there are two boxes, the second (often red) is the <b>negative</b>: what to avoid.</li>
+    <li>H3 workflows have one prompt box only; describe the sound in it too.</li>
+  </ol>
+  <h3>Wan or H3</h3>
+  <table>
+    <tr><th style="width:34%">Where</th><th>How</th></tr>
+    <tr><td>In Artifix (the site)</td><td>Cast or film page → <b>Engine</b> → <b>Your PC</b> → <b>Video model</b>: Auto, MiniMax H3 or Wan 2.2.</td></tr>
+    <tr><td>In ComfyUI</td><td>They are different workflows. Open an H3 one (<code>H3 Long-form</code>, <code>LoRAtech\MM…</code>) or a Wan one (<code>Wan Long-form</code>, <code>Animate v2</code>). Swapping the model inside a workflow does not work: Wan and H3 need different nodes.</td></tr>
+  </table>
+  <h3>What happens when you change a setting</h3>
+  <table>
+    <tr><th style="width:34%">Setting (node)</th><th>Change it and…</th></tr>
+    <tr><td>Model (Load Diffusion Model)</td><td>A different model draws. It must be the same family as the workflow.</td></tr>
+    <tr><td>LoRA (Load LoRA) + strength</td><td>Adds a style or a face. 0.6–1.0 is normal; too high melts the picture.</td></tr>
+    <tr><td>Seed (KSampler)</td><td>A new version of the same idea. Same seed = same result.</td></tr>
+    <tr><td>Control after generate</td><td><b>fixed</b> keeps the seed, <b>randomize</b> changes it each run.</td></tr>
+    <tr><td>Steps</td><td>More = slower and usually finer. Lightning or turbo workflows need their low number (4–10).</td></tr>
+    <tr><td>CFG</td><td>How strictly it follows your words. Keep the workflow's number (often 1 for fast models).</td></tr>
+    <tr><td>Width / height</td><td>The size. Bigger needs more memory; on 8 GB stay near 832×480 for video.</td></tr>
+    <tr><td>Length / frames</td><td>How long the video is. More frames = more memory and time.</td></tr>
+    <tr><td>Denoise</td><td>1.0 = new picture; 0.3–0.6 = change an existing one a little.</td></tr>
+  </table>
+  <div class="tip"><b>Try safely</b> Change one thing at a time and keep the seed fixed, so you can see what that one change did. Ctrl+Z undoes anything.</div>
+  <div class="foot"><span>Artifix Master Guide</span><span>51</span></div>
+</section>
+
+<!-- NEW 52 -->
+<section class="page">
+  <div class="kicker">What's new · ComfyUI hands-on · part 3</div>
+  <h2>Add, remove, reconnect and fix</h2>
+  <div class="simple"><b>In plain words</b>Wires carry things between nodes, and each dot only accepts its own kind (same colour). To add a step, add a node and wire it in between two others. If something turns red, it is almost always a missing file or a loose wire.</div>
+  <h3>Add a node</h3>
+  <ol>
+    <li>Double-click empty space, type its name (for example "Load LoRA") and press Enter.</li>
+    <li>Or drag a wire from a dot into empty space and let go: ComfyUI offers only nodes that fit.</li>
+  </ol>
+  <h3>Connect and reconnect</h3>
+  <ol>
+    <li>Drag from an <b>output dot</b> (right side of a node) to an <b>input dot</b> (left side of another). Colours must match: purple MODEL, yellow CLIP, pink LATENT, blue IMAGE, red VAE.</li>
+    <li>To put a LoRA in: wire the model loader's MODEL into the LoRA's model input, then the LoRA's MODEL output to where the model used to go (usually KSampler).</li>
+    <li>To unplug: drag the wire's end off the dot and drop it on empty space.</li>
+    <li>One output can feed many inputs; an input takes only one wire.</li>
+  </ol>
+  <h3>Remove something</h3>
+  <ol>
+    <li>Not sure? <b>Ctrl+B</b> (bypass) first: it is skipped but stays, easy to undo.</li>
+    <li>Sure: select it, press <b>Delete</b>, then reconnect the wire around the gap.</li>
+  </ol>
+  <h3>Troubleshooting</h3>
+  <table>
+    <tr><th style="width:34%">You see</th><th>Do this</th></tr>
+    <tr><td>Node has a red outline</td><td>A missing file or input. Click its file field and re-pick from the dropdown.</td></tr>
+    <tr><td>"Missing models" panel</td><td>Download the named file into its folder (page 49), press R.</td></tr>
+    <tr><td>Red node that says its type is missing</td><td>An add-on is not installed. Send its name to Claude before installing.</td></tr>
+    <tr><td>"Required input is missing"</td><td>A wire is unplugged. Follow the node's empty dot and connect it.</td></tr>
+    <tr><td>"Out of memory"</td><td>Lower width, height or frames; close other apps; one job at a time.</td></tr>
+    <tr><td>Melted, noisy picture</td><td>LoRA too strong, wrong LoRA family, or steps/CFG changed from the workflow's.</td></tr>
+    <tr><td>Nothing happens on Run</td><td>Check the Queue; something may still be rendering (Artifix included).</td></tr>
+    <tr><td>Page blank or broken</td><td>Reload (F5). If ComfyUI is closed, start <code>run_nvidia_gpu.bat</code>.</td></tr>
+    <tr><td>Messed it up completely</td><td>Close the tab without saving and reopen the workflow from the sidebar.</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Master Guide</span><span>52</span></div>
 </section>
 
 </body>
