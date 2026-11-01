@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artifix Engine Course</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #0d0f14; --paper: #ffffff; --muted: #5b6070; --line: #e6e8ee;
+    --cyan: #19c3e6; --violet: #7b5cff; --pink: #ff3d7f; --lime: #b7f34a; --amber: #ffb02e;
+    --soft-cyan: #e8f9fd; --soft-violet: #f0ecff; --soft-pink: #fff0f5; --soft-lime: #f4fde4; --soft-amber: #fff6e5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+    font-family: "Segoe UI", Arial, sans-serif; font-size: 10.6pt; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; min-height: 297mm; padding: 16mm 17mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3 { font-family: "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif; letter-spacing: -0.02em; margin: 0; }
+  h2 { font-size: 24pt; line-height: 1.05; margin-bottom: 4mm; }
+  h3 { font-size: 12.5pt; margin: 4mm 0 1.5mm; }
+  p { margin: 0 0 2.6mm; }
+  .kicker { font-size: 8.5pt; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet); margin-bottom: 2mm; }
+  .lead { font-size: 12pt; color: #2a2e3a; margin-bottom: 5mm; }
+  .foot { position: absolute; bottom: 9mm; left: 17mm; right: 17mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 2.5mm; }
+  .step-badge { display: inline-flex; align-items: center; justify-content: center; width: 13mm; height: 13mm; border-radius: 4mm; font: 900 15pt "Segoe UI Black", sans-serif; color: #fff; margin-right: 4mm; flex: none; }
+  .step-head { display: flex; align-items: center; margin-bottom: 4mm; }
+  .step-head h2 { margin: 0; }
+  .card { border: 1px solid var(--line); border-radius: 4mm; padding: 4mm 5mm; margin-bottom: 4mm; }
+  .tip { background: var(--soft-lime); border-left: 4px solid #7cc61a; border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .warn { background: var(--soft-amber); border-left: 4px solid var(--amber); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .note { background: var(--soft-cyan); border-left: 4px solid var(--cyan); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .rule { background: var(--soft-pink); border-left: 4px solid var(--pink); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .tip b:first-child, .warn b:first-child, .note b:first-child, .rule b:first-child { display: block; font-size: 8.5pt; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1mm; }
+  .prompt { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; background: #11141c; color: #e9edf7; border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 2mm 0 3.5mm; white-space: pre-wrap; line-height: 1.45; }
+  .prompt .hl { color: var(--lime); font-weight: 700; }
+  .prompt .c { color: #8b93a8; }
+  code { font-family: Consolas, monospace; font-size: 9.2pt; background: #f1f2f6; border-radius: 1.2mm; padding: 0.3mm 1.4mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.4mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; }
+  th { text-align: left; font-size: 8.3pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--ink); padding: 1.8mm 2mm; }
+  td { border-bottom: 1px solid var(--line); padding: 2mm; vertical-align: top; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .pill { display: inline-block; border-radius: 10mm; padding: 0.6mm 3mm; font-size: 8.3pt; font-weight: 700; margin: 0 1.5mm 1.5mm 0; }
+  figure { margin: 0; }
+  figure img { width: 100%; border-radius: 3mm; display: block; }
+  figcaption { font-size: 8.3pt; color: var(--muted); margin-top: 1.5mm; }
+
+  /* Cover */
+  .cover { background: radial-gradient(120% 80% at 85% 10%, #3b1f8f 0%, #12121c 55%), #0b0b12; color: #fff; padding: 22mm 20mm; }
+  .cover .brand { display: flex; align-items: center; gap: 4mm; font: 900 13pt "Segoe UI Black", sans-serif; letter-spacing: 0.02em; }
+  .cover .logo { width: 12mm; height: 12mm; border-radius: 3.5mm; background: linear-gradient(135deg, var(--cyan), var(--violet) 60%, var(--pink)); display: flex; align-items: center; justify-content: center; font: 900 17pt "Segoe UI Black", sans-serif; }
+  .cover h1 { font-size: 46pt; line-height: 0.98; margin: 30mm 0 6mm; }
+  .cover h1 span { background: linear-gradient(90deg, var(--cyan), var(--lime)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cover .sub { font-size: 14pt; color: #c9cbe0; max-width: 140mm; }
+  .cover .faces { position: absolute; right: 20mm; bottom: 34mm; display: flex; gap: 4mm; }
+  .cover .faces img { width: 38mm; height: 52mm; object-fit: cover; border-radius: 4mm; border: 1.5mm solid rgba(255,255,255,0.08); }
+  .cover .faces img:nth-child(2) { transform: translateY(-10mm); }
+  .cover .meta { position: absolute; left: 20mm; bottom: 20mm; font-size: 9pt; color: #9a9db8; }
+  .cover .chips { margin-top: 10mm; }
+  .cover .chips span { display: inline-block; border: 1px solid rgba(255,255,255,0.18); border-radius: 10mm; padding: 1mm 3.5mm; font-size: 9pt; margin: 0 2mm 2mm 0; color: #e0e2f2; }
+
+  /* Pipeline */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0 6mm; }
+  .flow div { border-radius: 3mm; padding: 3.5mm; min-height: 30mm; position: relative; }
+  .flow div b { display: block; font: 900 9.5pt "Segoe UI Black", sans-serif; margin-bottom: 1mm; }
+  .flow div small { font-size: 8.5pt; color: #3a3f4f; line-height: 1.35; display: block; }
+  .flow div i { position: absolute; top: 2.5mm; right: 3mm; font: 900 15pt "Segoe UI Black", sans-serif; font-style: normal; opacity: 0.25; }
+  .toc a { color: inherit; text-decoration: none; }
+  .toc li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 1.6mm 0; margin: 0; list-style: none; }
+  .toc { padding: 0; }
+  .toc { font-size: 9.4pt; line-height: 1.4; }
+  .toc li { padding: 0.35mm 0; }
+  .dense .prompt { font-size: 8.6pt; padding: 2.8mm 4mm; }
+  .big-num { font: 900 26pt "Segoe UI Black", sans-serif; line-height: 1; }
+  /* Denser pages (the training chapter's tables). */
+  .dense { font-size: 9.9pt; line-height: 1.42; }
+  .dense td { padding: 1.4mm 2mm; }
+  .dense .lead { font-size: 11pt; margin-bottom: 3mm; }
+  .dense h3 { margin: 3mm 0 1.2mm; }
+  .dense li { margin-bottom: 0.9mm; }
+  .dense .card, .dense .tip, .dense .rule { margin: 2.4mm 0; padding: 2.6mm 4mm; }
+  .simple { background: #fff8d6; border: 2px solid #ffd43b; border-radius: 3mm; padding: 2.6mm 4mm; margin: 0 0 4mm; font-size: 11.5pt; line-height: 1.45; }
+  .simple b { display: block; font-size: 8.5pt; letter-spacing: 0.12em; text-transform: uppercase; color: #9a6b00; margin-bottom: 0.8mm; }
+  .tight { font-size: 9.7pt; line-height: 1.38; }
+  .tight .lead { font-size: 10.6pt; margin-bottom: 2.5mm; }
+  .tight h2 { margin-bottom: 3mm; }
+  .tight h3 { margin: 2.6mm 0 1mm; }
+  .tight td { padding: 1.2mm 2mm; }
+  .tight li { margin-bottom: 0.7mm; }
+  .tight .simple { font-size: 10.6pt; padding: 2mm 3.5mm; margin-bottom: 3mm; }
+  .tight .tip, .tight .warn, .tight .note, .tight .rule, .tight .card { margin: 2mm 0; padding: 2.4mm 3.5mm; }
+  .toc { column-count: 2; column-gap: 8mm; font-size: 9.6pt; }
+  .toc li { break-inside: avoid; padding: 0.9mm 0; }
+  .tight table { margin: 1mm 0 2.5mm; }
+</style>
+</head>
+<body>
+<section class="page cover">
+  <div class="brand"><div class="logo">A</div>ARTIFIX STUDIO</div>
+  <h1>From Zero to<br><span>Your Own AI Engine</span></h1>
+  <p class="sub">ComfyUI and Artifix, explained like you're new. Fourteen short levels, from your first picture to long films made on your own PC.</p>
+  <div class="chips"><span>14 levels</span><span>Real screenshots</span><span>A "Try it" in every level</span><span>No tech background needed</span></div>
+  <div class="meta">The Artifix Engine Course &middot; Edition of 2 November 2026</div>
+</section>
+
+<section class="page">
+  <div class="kicker">Our promise</div>
+  <h2>This course assumes nothing</h2>
+  <div class="simple"><b>In plain words</b>Most courses assume you already know ComfyUI. This one assumes nothing. If you can click a mouse, you can finish it.</div>
+  <p class="lead">We start with counting boxes and end with planning long films. Every step is small. Every level ends with something you can do with your own hands.</p>
+  <h3>By the end, you will be able to:</h3>
+  <ul>
+    <li>&#9744; Start ComfyUI and find your way around without getting lost.</li>
+    <li>&#9744; Make pictures and videos, and change them one dial at a time.</li>
+    <li>&#9744; Pick the right model and LoRA, and put new files in the right place.</li>
+    <li>&#9744; Fix the common errors yourself.</li>
+    <li>&#9744; Read anyone's workflow, and their .json and README files.</li>
+    <li>&#9744; Build your own workflow from an empty screen.</li>
+    <li>&#9744; Understand every add-on on your PC.</li>
+    <li>&#9744; Understand how the Artifix site drives your engine: characters, long videos, Engine power.</li>
+    <li>&#9744; Keep your engine safe and ready to grow.</li>
+  </ul>
+  <div class="note"><b>Good to know</b>You can't break anything by following this course. Every step tells you how to undo it.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>2</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Start here</div>
+  <h2>How this course works</h2>
+  <div class="simple"><b>In plain words</b>Each level builds on the one before, like maths at school: counting, then adding, then algebra. Do them in order, and do every "Try it" before you move on.</div>
+  <ul class="toc">
+    <li><span>1 &middot; Counting: what ComfyUI is</span><span>4</span></li>
+    <li><span>2 &middot; Adding: your first picture</span><span>7</span></li>
+    <li><span>3 &middot; Subtracting: one change at a time</span><span>9</span></li>
+    <li><span>4 &middot; Times tables: models and LoRAs</span><span>11</span></li>
+    <li><span>5 &middot; Fractions: your first video</span><span>13</span></li>
+    <li><span>6 &middot; Word problems: build and fix</span><span>15</span></li>
+    <li><span>7 &middot; Reading a workflow</span><span>18</span></li>
+    <li><span>8 &middot; Reading JSON and text files</span><span>20</span></li>
+    <li><span>9 &middot; Build your own workflow</span><span>22</span></li>
+    <li><span>10 &middot; Understanding your add-ons</span><span>25</span></li>
+    <li><span>11 &middot; Equations: the site drives ComfyUI</span><span>27</span></li>
+    <li><span>12 &middot; Graphs: characters</span><span>29</span></li>
+    <li><span>13 &middot; Algebra: long videos</span><span>30</span></li>
+    <li><span>14 &middot; Advanced: safe and growing</span><span>31</span></li>
+  </ul>
+  <h3>Every page has the same shape</h3>
+  <p>A yellow <b>In plain words</b> box tells you the idea in two or three sentences. Then the details. Each level ends with a <b>Try it</b> exercise, a <b>You should see</b> check, and a <b>You can now &#10003;</b> line so you can tick off your progress.</p>
+  <div class="tip"><b>Try it</b>A small exercise. Do it now; it takes a few minutes.</div>
+  <div class="warn"><b>Careful</b>Something that can waste time or break things.</div>
+  <div class="rule"><b>Rule</b>Always do this. No exceptions.</div>
+  <p>Take your time. Stuck? Send Claude a screenshot and the page number.</p>
+  <div class="foot"><span>Artifix Engine Course</span><span>3</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 1 &middot; Counting</div>
+  <h2>ComfyUI is a kitchen</h2>
+  <div class="simple"><b>In plain words</b>ComfyUI is the program on your PC that makes pictures and videos. It looks like boxes joined by wires. Each box does one job, and the wires carry things from box to box.</div>
+  <p>Think of a kitchen. Each box (called a <b>node</b>) is a cooking station: one gets the ingredients out, one mixes, one bakes, one puts the cake on a plate. The <b>wires</b> carry the ingredients between stations. The whole kitchen layout is called a <b>workflow</b>.</p>
+  <table>
+    <tr><th>Kitchen</th><th>ComfyUI</th></tr>
+    <tr><td>Fetch the ingredients</td><td>Loader nodes (they load the AI model files)</td></tr>
+    <tr><td>The recipe card</td><td>The prompt box (your words)</td></tr>
+    <tr><td>The oven</td><td>KSampler (it makes the picture, step by step)</td></tr>
+    <tr><td>Putting it on a plate</td><td>VAE Decode and Save Image</td></tr>
+  </table>
+  <h3>Start it</h3>
+  <ol>
+    <li>Open the folder <code>C:\Users\josia\AI\ComfyUI_windows_portable</code>.</li>
+    <li>Double-click <code>run_nvidia_gpu.bat</code>. A black window opens and fills with text. Leave it open: closing it stops ComfyUI.</li>
+    <li>When the text settles, open your browser at <code>http://127.0.0.1:8188</code>. That address means "this PC".</li>
+  </ol>
+  <div class="note"><b>Good to know</b>The black window is the engine. The browser page is only the steering wheel.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>4</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 1 &middot; Counting</div>
+  <h2>Your first look around</h2>
+  <div class="simple"><b>In plain words</b>The big dark area is the table where the boxes sit. You can slide it around and zoom in or out. Nothing breaks if you move things.</div>
+  <img src="img/course/01-first-screen.png" style="width:100%;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">The first screen: Load Diffusion Model, Load CLIP, two prompt boxes and KSampler; Run at the top, the sidebar on the left, the Workflow Overview panel on the right and a small map (minimap) at the bottom.</p>
+  <h3>Move around</h3>
+  <ul>
+    <li><b>Slide the table:</b> click empty space and drag.</li>
+    <li><b>Zoom:</b> roll the mouse wheel.</li>
+    <li><b>Lost?</b> Click empty space and press the <b>.</b> (full stop) key. Everything fits back on screen.</li>
+    <li><b>Move a box:</b> drag it by its title bar.</li>
+  </ul>
+  <div class="foot"><span>Artifix Engine Course</span><span>5</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 1 &middot; Counting</div>
+  <h2>The six buttons you need</h2>
+  <div class="simple"><b>In plain words</b>You only need six buttons to start. Learn where they are. The rest can wait.</div>
+  <img src="img/course/02-buttons-numbered.png" style="width:90%;display:block;margin:0 auto;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">The six buttons, marked 1 to 6.</p>
+  <table>
+    <tr><th>#</th><th>Button</th><th>What it does</th></tr>
+    <tr><td>1</td><td>Workflows</td><td>Opens your saved workflows (your recipe book).</td></tr>
+    <tr><td>2</td><td>Model Library</td><td>Shows the model files on your PC.</td></tr>
+    <tr><td>3</td><td>Run</td><td>Starts making the picture or video.</td></tr>
+    <tr><td>4</td><td>Red X</td><td>Stops the job that is running now.</td></tr>
+    <tr><td>5</td><td>"1 active"</td><td>The queue: how many jobs are waiting or running.</td></tr>
+    <tr><td>6</td><td>Extensions</td><td>The add-ons you have installed.</td></tr>
+  </table>
+  <div class="tip"><b>Try it</b>Start ComfyUI, drag the table, zoom in and out, then press "." and point at each of the six buttons. <b>You should see:</b> the whole workflow come back into view when you press ".".</div>
+  <div class="note"><b>You can now &#10003;</b>Start ComfyUI, move around the table and name the six main buttons.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>6</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 2 &middot; Adding</div>
+  <h2>Your first picture</h2>
+  <div class="simple"><b>In plain words</b>Open a ready-made workflow, type what you want, press Run. That is all a picture takes.</div>
+  <img src="img/course/03-workflows-panel.png" style="width:100%;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">The Workflows panel: folders H3 Long-form, H3 Music Video, LocalStudio, LoRAtech, Mine and Wan Long-form.</p>
+  <ol>
+    <li>Click <b>Workflows</b> (button 1).</li>
+    <li>Open <b>LocalStudio</b>, then click <b>Krea2-Local-512</b>. It opens in a new tab at the top.</li>
+    <li>Find the box <b>CLIP Text Encode (Prompt)</b>. Click inside its text and type what you want to see.</li>
+    <li>Press the blue <b>Run</b> button.</li>
+  </ol>
+  <div class="foot"><span>Artifix Engine Course</span><span>7</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 2 &middot; Adding</div>
+  <h2>Watch the kitchen work</h2>
+  <div class="simple"><b>In plain words</b>When you press Run, a green outline jumps from box to box. It shows which station is busy. At the end the picture appears in Save Image.</div>
+  <img src="img/course/05-krea2-workflow.png" style="width:100%;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">Krea2-Local-512: Load Diffusion Model, Load CLIP, the prompt, KSampler, Empty Latent Image (512 x 512), VAE Decode (Tiled) and Save Image.</p>
+  <ul>
+    <li>The green outline moves: loaders first, then KSampler (the longest wait), then VAE Decode, then Save Image.</li>
+    <li>Your picture shows inside the <b>Save Image</b> box.</li>
+    <li>It is also saved as a file in <code>ComfyUI\output</code> (this workflow uses a LocalStudio folder there).</li>
+  </ul>
+  <div class="tip"><b>Try it</b>Type "a red apple on a white plate, soft window light" and press Run. <b>You should see:</b> the green outline travel across the boxes and a 512 x 512 apple picture in Save Image.</div>
+  <div class="note"><b>You can now &#10003;</b>Open a workflow, write a prompt, press Run and find your picture.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>8</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 3 &middot; Subtracting</div>
+  <h2>Change one thing at a time</h2>
+  <div class="simple"><b>In plain words</b>If you change five things and the picture gets worse, you don't know which one did it. Change one thing, run, look. Then the next.</div>
+  <img src="img/course/10-ksampler.png" style="width:100%;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">KSampler up close: seed 5731, control after generate fixed, steps 8, cfg 1.0, sampler euler, scheduler simple, denoise 1.00.</p>
+  <div class="note"><b>Good to know</b>Click the little arrows to change a number, or click the number and type a new one.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>9</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 3 &middot; Subtracting</div>
+  <h2>What each dial does</h2>
+  <div class="simple"><b>In plain words</b>The seed is the "luck number". The other dials change the size, the care taken and how much gets redrawn.</div>
+  <table>
+    <tr><th>Dial</th><th>What it does</th></tr>
+    <tr><td><b>seed</b></td><td>The starting noise. Same seed + same settings = same picture. New seed = a new try.</td></tr>
+    <tr><td><b>control after generate</b></td><td><b>fixed</b> keeps the seed after each run. <b>randomize</b> picks a new one each time.</td></tr>
+    <tr><td><b>width / height</b></td><td>In Empty Latent Image. Bigger = more detail, but slower and needs more graphics memory.</td></tr>
+    <tr><td><b>steps</b></td><td>How many times the picture is cleaned up. Fast models like this one need about 8.</td></tr>
+    <tr><td><b>cfg</b></td><td>How strictly it follows your words. Fast models want 1.0; raising it often burns the colours.</td></tr>
+    <tr><td><b>denoise</b></td><td>How much to redraw. 1.00 = a brand-new picture. Lower (like 0.40) = keep most of a picture and touch it up.</td></tr>
+  </table>
+  <div class="tip"><b>Try it</b>Set control after generate to <b>fixed</b> and run once. Now change only one word ("red apple" to "green apple") and run again. <b>You should see:</b> almost the same picture, with only the apple changed.</div>
+  <div class="note"><b>You can now &#10003;</b>Change one dial at a time and know what seed, steps, cfg and denoise do.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>10</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 4 &middot; Times tables</div>
+  <h2>Models: the families</h2>
+  <div class="simple"><b>In plain words</b>A model is the "brain" file that knows how to draw. Brains come in families. Each family is good at different things.</div>
+  <table>
+    <tr><th>Family</th><th>Good at</th></tr>
+    <tr><td>Z-Image</td><td>Fast pictures (the default ComfyUI workflow uses it).</td></tr>
+    <tr><td>Krea 2</td><td>Pictures that look like real photos.</td></tr>
+    <tr><td>Qwen Image Edit</td><td>Changing a picture you give it while keeping the face.</td></tr>
+    <tr><td>Moss Image</td><td>Another picture family in your set.</td></tr>
+    <tr><td>Wan 2.2</td><td>Picture to video, no sound, keeps a face very exact.</td></tr>
+    <tr><td>MiniMax H3</td><td>Video from words or a picture, with sound.</td></tr>
+    <tr><td>SDXL</td><td>An older picture family with many add-on files.</td></tr>
+  </table>
+  <h3>What a LoRA is</h3>
+  <p>A <b>LoRA</b> is a small add-on file that teaches a model one extra thing: a face, a style, a look. Like a sticker on the brain.</p>
+  <ul>
+    <li>Strength <b>0.6 to 1.0</b> is normal. Too high melts the picture.</li>
+    <li>A LoRA must <b>match its family</b>. A Krea 2 LoRA does nothing good on Wan. On Civitai, check the <b>Base Model</b> line before downloading.</li>
+  </ul>
+  <div class="foot"><span>Artifix Engine Course</span><span>11</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 4 &middot; Times tables</div>
+  <h2>Where files go</h2>
+  <div class="simple"><b>In plain words</b>Every file type has its own drawer inside <code>ComfyUI\models</code>. Put the file in the right drawer and ComfyUI finds it.</div>
+  <img src="img/course/04-model-library.png" style="width:100%;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">The Model Library (button 2): checkpoints, loras, vae, text_encoders, diffusion_models, clip_vision, upscale_models and more.</p>
+  <table>
+    <tr><th>Drawer</th><th>What goes in</th></tr>
+    <tr><td>loras</td><td>LoRA files</td></tr>
+    <tr><td>diffusion_models</td><td>The main brains (Krea 2, Wan, H3...)</td></tr>
+    <tr><td>checkpoints</td><td>All-in-one models (often SDXL)</td></tr>
+    <tr><td>text_encoders</td><td>The part that reads your words</td></tr>
+    <tr><td>vae</td><td>The part that turns the result into a picture</td></tr>
+    <tr><td>upscale_models</td><td>Files that make pictures bigger</td></tr>
+  </table>
+  <p>Your own workflows live in <code>ComfyUI\user\default\workflows\Mine</code>.</p>
+  <div class="tip"><b>Try it</b>Put a file in a drawer, then press <b>R</b> in ComfyUI to refresh. <b>You should see:</b> it in the box's dropdown list. A model file can't break ComfyUI; at worst it just doesn't work.</div>
+  <div class="note"><b>You can now &#10003;</b>Tell model families apart, use a LoRA at the right strength and put files in the right drawer.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>12</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 5 &middot; Fractions</div>
+  <h2>Your first video: Wan or H3?</h2>
+  <div class="simple"><b>In plain words</b>A video is many pictures in a row. You have two video brains. H3 is faster and has sound. Wan is slower but keeps a face the most exact.</div>
+  <table>
+    <tr><th></th><th>MiniMax H3</th><th>Wan 2.2 14B</th></tr>
+    <tr><td>Starts from</td><td>Words or a picture</td><td>A picture</td></tr>
+    <tr><td>Sound</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Time on your PC</td><td>About 4&frac12; min per 5 seconds</td><td>About 17 to 20 min</td></tr>
+    <tr><td>Best for</td><td>Realism (with realism LoRAs), sound</td><td>Keeping a face exactly the same</td></tr>
+    <tr><td>Workflows</td><td>H3 Long-form, LoRAtech MM...</td><td>Wan Long-form, Animate v2</td></tr>
+  </table>
+  <div class="warn"><b>Careful</b>They are different kitchens. You can't open a Wan workflow and just swap in the H3 model. Open a workflow made for the model you want.</div>
+  <div class="rule"><b>Rule</b>Don't run your own jobs while Artifix is rendering. You have one graphics card, and both would fight over it.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>13</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 5 &middot; Fractions</div>
+  <h2>Writing a video prompt</h2>
+  <div class="simple"><b>In plain words</b>Tell the video one simple thing to do. Calm moves look best. Say what we hear.</div>
+  <ul>
+    <li><b>One main action per 5 seconds.</b> "She turns and smiles" is good. Five actions in 5 seconds turns into a mess.</li>
+    <li><b>Calm movement.</b> Fast arms and hands warp.</li>
+    <li><b>Describe the sound</b> (H3): add a line such as <code>Sound: soft café chatter.</code></li>
+    <li><b>Feelings hold to the end.</b> If she is sad at the start she stays sad, unless you write a change ("then she starts to laugh").</li>
+  </ul>
+  <div class="prompt">A woman sits at a café window and slowly lifts her cup, smiling.
+<span class="hl">Sound:</span> quiet café chatter, a spoon clinks on a saucer.</div>
+  <div class="tip"><b>Try it</b>Open a workflow in H3 Long-form, give it one picture and the prompt above, and press Run. <b>You should see:</b> after about 5 minutes, a short clip where she lifts the cup, with café sound.</div>
+  <div class="note"><b>You can now &#10003;</b>Choose H3 or Wan and write a calm, one-action video prompt with sound.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>14</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 6 &middot; Word problems</div>
+  <h2>Adding boxes and wires</h2>
+  <div class="simple"><b>In plain words</b>To add a box, double-click empty space and type its name. To join boxes, drag from a dot on one box to a dot on another. Wires only fit dots of the same colour.</div>
+  <h3>Add a node</h3>
+  <ul>
+    <li><b>Double-click empty space.</b> A search box opens. Type, for example, "Load LoRA" and pick it from the list of matches.</li>
+    <li>Or <b>drag a wire out into empty space</b> and let go. ComfyUI suggests boxes that fit that wire.</li>
+  </ul>
+  <h3>Dots and colours</h3>
+  <p>Output dots are on the <b>right</b> of a box. Input dots are on the <b>left</b>. One output can feed many inputs, but an input takes only one wire.</p>
+  <table>
+    <tr><th>Colour</th><th>Carries</th><th>Kitchen word</th></tr>
+    <tr><td>Purple</td><td>MODEL</td><td>The brain</td></tr>
+    <tr><td>Yellow</td><td>CLIP</td><td>The word reader</td></tr>
+    <tr><td>Orange</td><td>CONDITIONING</td><td>Your words, ready to use</td></tr>
+    <tr><td>Pink</td><td>LATENT</td><td>The unfinished picture</td></tr>
+    <tr><td>Blue</td><td>IMAGE</td><td>The finished picture</td></tr>
+    <tr><td>Red</td><td>VAE</td><td>The plating tool</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Engine Course</span><span>15</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 6 &middot; Word problems</div>
+  <h2>Put a LoRA in, take a box out</h2>
+  <div class="simple"><b>In plain words</b>A LoRA sits on the purple wire, between the model loader and KSampler. To remove a box, switch it off first, test, then delete it.</div>
+  <h3>Add a LoRA, step by step</h3>
+  <ol>
+    <li>Double-click empty space, type <b>Load LoRA</b>, pick the plain "Load LoRA".</li>
+    <li>Drag from the purple MODEL dot of <b>Load Diffusion Model</b> to the <b>model</b> input of Load LoRA.</li>
+    <li>Drag from Load LoRA's MODEL output to KSampler's <b>model</b> input. The old wire is replaced.</li>
+    <li>Pick the LoRA file in lora_name and set the strength to about 0.8.</li>
+  </ol>
+  <h3>Remove a box</h3>
+  <ol>
+    <li>Click it and press <b>Ctrl+B</b> (bypass: it turns purple and things pass straight through it). Run to test.</li>
+    <li>If all is fine, press <b>Delete</b>, then join the wires again across the gap.</li>
+  </ol>
+  <h3>Handy keys</h3>
+  <table>
+    <tr><td><b>Ctrl+S</b> save</td><td><b>Ctrl+Z</b> undo</td><td><b>Ctrl+B</b> bypass</td></tr>
+    <tr><td><b>Ctrl+M</b> mute (skip)</td><td colspan="2"><b>Ctrl+Shift+V</b> paste with the wires kept</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Engine Course</span><span>16</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 6 &middot; Word problems</div>
+  <h2>When something goes wrong</h2>
+  <div class="simple"><b>In plain words</b>Most problems have a simple cause. Find what you see in the left column and do what the right column says.</div>
+  <table>
+    <tr><th>You see</th><th>What to do</th></tr>
+    <tr><td>A red box</td><td>A file it wants isn't on your PC under that name. Click its dropdown and re-pick a file you have.</td></tr>
+    <tr><td>"Missing node type"</td><td>An add-on isn't installed. Ask Claude about it first, before installing anything.</td></tr>
+    <tr><td>"Required input missing"</td><td>A loose wire. Find the box with an empty dot and connect it.</td></tr>
+    <tr><td>"Out of memory"</td><td>Too big for your card. Lower the size or the number of frames.</td></tr>
+    <tr><td>Melted, strange picture</td><td>The LoRA is too strong or from the wrong family. Lower it or check its Base Model.</td></tr>
+    <tr><td>Nothing happens on Run</td><td>Look at the queue (button 5). Another job may be running first.</td></tr>
+  </table>
+  <div class="tip"><b>Try it</b>In Krea2-Local-512, add a Load LoRA between the model loader and KSampler with a Krea 2 LoRA at 0.8. Run. Then press Ctrl+B on it and run again. Save your copy with Ctrl+S. <b>You should see:</b> two different pictures, one with the LoRA's look and one without.</div>
+  <div class="note"><b>You can now &#10003;</b>Add boxes, connect wires by colour, add or remove a LoRA and fix common errors.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>17</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 7 &middot; Reading</div>
+  <h2>Reading someone else's workflow</h2>
+  <div class="simple"><b>In plain words</b>Big workflows look scary, but you read them like a map. Start with the big labels, find the start and the end, then follow the roads between them.</div>
+  <img src="img/course/06-loratech-overview.png" style="width:100%;border-radius:8px;border:1px solid #333">
+  <p style="font-size:8.3pt;color:#5b6070">LoRAtech's MM FL2VA Face Refine zoomed out: colour-coded groups, and "Media input missing" top right (no picture loaded yet).</p>
+  <ol>
+    <li><b>Zoom out</b> and read the group titles and notes.</li>
+    <li><b>Find the inputs:</b> Load Image, prompt boxes, settings panels.</li>
+    <li><b>Find the end:</b> Save Image or Video Combine.</li>
+    <li><b>Follow the wires backwards</b> from the end to the loaders.</li>
+  </ol>
+  <div class="foot"><span>Artifix Engine Course</span><span>18</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 7 &middot; Reading</div>
+  <h2>Check, then adapt</h2>
+  <div class="simple"><b>In plain words</b>Before you use a new workflow, list what it needs and check it is safe. Then point it at the files you already have and save it under your own name.</div>
+  <ol start="5">
+    <li><b>List its models and add-ons.</b> Look at the "Missing models" panel and any red boxes.</li>
+    <li><b>Safety check before installing anything.</b> Send Claude the pack name first.</li>
+    <li><b>Adapt it.</b> In each loader, re-pick a model you already have from the dropdown. Then use Save As with a new name.</li>
+  </ol>
+  <div class="rule"><b>Rule</b>Never press "Install Missing Custom Nodes" on huge workflows. Never install a pack that downgrades <code>transformers</code> or has hidden code.</div>
+  <h3>Worked example: MM FL2VA Face Refine (Artifix)</h3>
+  <table>
+    <tr><th>Group</th><th>What it does</th></tr>
+    <tr><td>1. Main H3 render</td><td>Makes the video from your picture and prompt.</td></tr>
+    <tr><td>2. Realism LoRA</td><td>Adds LoRAs that make it look more real.</td></tr>
+    <tr><td>3. Face Refine</td><td>Finds the face, redraws it at 768 x 768 with H3 at denoise 0.40, and pastes it back.</td></tr>
+    <tr><td>4. Save</td><td>Writes the finished video.</td></tr>
+  </table>
+  <div class="tip"><b>Try it</b>Open LoRAtech &rarr; MM FL2VA Face Refine. Press ".", read every group title, and find the Load Image box and the final save box. <b>You should see:</b> the four groups above, from left to right.</div>
+  <div class="note"><b>You can now &#10003;</b>Read a big workflow like a map and check it before installing anything.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>19</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 8 &middot; Reading files</div>
+  <h2>JSON: a labelled list</h2>
+  <div class="simple"><b>In plain words</b>A .json file is a list where every item has a label, like a shopping list: "milk": "2 bottles". A ComfyUI workflow file is just every box, its settings and its wires written down this way.</div>
+  <h3>Open it safely</h3>
+  <ol>
+    <li>Right-click the .json file &rarr; <b>Open with</b> &rarr; <b>Notepad</b>.</li>
+    <li>Press <b>Ctrl+F</b> to search. Look for:
+      <ul>
+        <li><code>.safetensors</code> or <code>.gguf</code> &mdash; the model files it needs,</li>
+        <li><code>"type": "</code> &mdash; the kinds of boxes it uses,</li>
+        <li><code>"cnr_id"</code> &mdash; which add-on pack a box comes from.</li>
+      </ul></li>
+  </ol>
+  <h3>One box, written as JSON</h3>
+  <div class="prompt">{
+  <span class="hl">"type"</span>: "LoraLoaderModelOnly",
+  <span class="hl">"widgets_values"</span>: ["Verite_realism.safetensors", 0.8]
+}</div>
+  <ul>
+    <li><code>{ }</code> &mdash; the start and end of this one box.</li>
+    <li><code>"type"</code> &mdash; what kind of box it is (here a Load LoRA box).</li>
+    <li><code>"widgets_values"</code> &mdash; its settings, in order: the LoRA file and the strength 0.8. The <code>[ ]</code> holds a list.</li>
+  </ul>
+  <div class="warn"><b>Careful</b>Read, don't edit. Change workflows in ComfyUI, not Notepad, unless Claude asks you to. One missing comma or bracket and the file won't load.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>20</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 8 &middot; Reading files</div>
+  <h2>Text and README files</h2>
+  <div class="simple"><b>In plain words</b>.txt and .md files are just notes. In a downloaded pack they tell you what it does and what it needs. Read the README first.</div>
+  <table>
+    <tr><th>File</th><th>What it tells you</th></tr>
+    <tr><td>README / INSTALL / SETTINGS</td><td>What the pack does, which models and add-ons it needs, and how to install it.</td></tr>
+    <tr><td>requirements.txt</td><td>The Python libraries (helper code) the pack will install. This is where clashes come from.</td></tr>
+    <tr><td>Wildcard .txt files</td><td>Lists of words. A wildcard node picks one at random each run.</td></tr>
+  </table>
+  <h3>Spotting a clash in requirements.txt</h3>
+  <div class="prompt">torch
+<span class="hl">transformers&lt;4.58</span>   <span class="c">&lt;- "lower than 4.58": would downgrade ours</span>
+opencv-python</div>
+  <p>A line with <code>&lt;</code> or <code>==</code> next to a big library like <code>transformers</code> or <code>torch</code> can swap out a version the engine needs.</p>
+  <div class="rule"><b>Rule</b>Send any requirements.txt to Claude before installing the pack.</div>
+  <div class="tip"><b>Try it</b>Open a workflow .json from <code>user\default\workflows\Mine</code> in Notepad. Press Ctrl+F and search <code>.safetensors</code>, pressing Enter to jump through the matches. Close without saving. <b>You should see:</b> the names of the model files that workflow uses.</div>
+  <div class="note"><b>You can now &#10003;</b>Read a workflow .json and a requirements.txt and spot what a pack needs.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>21</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 9 &middot; Build your own</div>
+  <h2>A workflow from an empty screen</h2>
+  <div class="simple"><b>In plain words</b>Now you build the kitchen yourself. You add eight boxes, one at a time, and join them with wires. It is the same Krea 2 picture workflow you used in Level 2.</div>
+  <ol>
+    <li>Click the <b>+</b> tab at the top. You get an empty table.</li>
+    <li>Double-click empty space and add each box: <b>Load Diffusion Model</b>, <b>Load CLIP</b>, <b>Load VAE</b>, two <b>CLIP Text Encode (Prompt)</b> (one for what you want, one for what you don't), <b>Empty Latent Image</b>, <b>KSampler</b>, <b>VAE Decode</b>, <b>Save Image</b>.</li>
+    <li>Pick the files: <code>krea2_turbo_fp8_scaled</code> in Load Diffusion Model; <code>qwen3vl_4b_fp8_scaled</code> with type <b>krea2</b> in Load CLIP; <code>qwen_image_vae</code> in Load VAE.</li>
+  </ol>
+  <h3>Join the wires</h3>
+  <table>
+    <tr><th>From</th><th>To</th></tr>
+    <tr><td>Load Diffusion Model &middot; MODEL (purple)</td><td>KSampler &middot; model</td></tr>
+    <tr><td>Load CLIP &middot; CLIP (yellow)</td><td>both CLIP Text Encode &middot; clip</td></tr>
+    <tr><td>First encode &middot; CONDITIONING (orange)</td><td>KSampler &middot; positive</td></tr>
+    <tr><td>Second encode &middot; CONDITIONING</td><td>KSampler &middot; negative</td></tr>
+    <tr><td>Empty Latent Image &middot; LATENT (pink)</td><td>KSampler &middot; latent_image</td></tr>
+    <tr><td>KSampler &middot; LATENT</td><td>VAE Decode &middot; samples</td></tr>
+    <tr><td>Load VAE &middot; VAE (red)</td><td>VAE Decode &middot; vae</td></tr>
+    <tr><td>VAE Decode &middot; IMAGE (blue)</td><td>Save Image &middot; images</td></tr>
+  </table>
+  <ol start="4">
+    <li>In KSampler set <b>steps 8, cfg 1, sampler euler, scheduler simple</b>. Type a prompt and press <b>Run</b>.</li>
+    <li>Save it (Workflow menu &rarr; Save As) as <code>Mine\My first workflow</code>.</li>
+  </ol>
+  <div class="foot"><span>Artifix Engine Course</span><span>22</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 9 &middot; Build your own</div>
+  <h2>Grow it, step by step</h2>
+  <div class="simple"><b>In plain words</b>A working workflow is a base. Add one piece, test it, save a new version. Then the next piece.</div>
+  <h3>1. Add a LoRA</h3>
+  <p>Put a <b>Load LoRA</b> on the purple wire between Load Diffusion Model and KSampler (Level 6). Pick <code>Verite_realism</code> at strength <b>0.8</b>.</p>
+  <h3>2. Start from a picture (image to image)</h3>
+  <ol>
+    <li>Add <b>Load Image</b> and <b>VAE Encode</b>.</li>
+    <li>Wire Load Image's IMAGE to VAE Encode's pixels, and Load VAE's VAE to VAE Encode's vae.</li>
+    <li>Wire VAE Encode's LATENT to KSampler's <b>latent_image</b> (it replaces the Empty Latent wire).</li>
+    <li>Set KSampler <b>denoise 0.5</b>: keep half, redraw half.</li>
+  </ol>
+  <h3>3. Make it tidy</h3>
+  <ul>
+    <li>Select boxes (Ctrl+drag a box around them), right-click &rarr; <b>Add Group</b>, and give it a name.</li>
+    <li>Add a <b>Note</b> box (double-click, type "Note") and write what the workflow does.</li>
+  </ul>
+  <h3>4. Save versions</h3>
+  <p>Use <b>Save As</b> with a new name each time: <code>My first workflow v2 LoRA</code>, <code>v3 img2img</code>. If a change goes wrong, the old version is still there.</p>
+  <div class="foot"><span>Artifix Engine Course</span><span>23</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 9 &middot; Build your own</div>
+  <h2>Designing your own</h2>
+  <div class="simple"><b>In plain words</b>A workflow is a recipe. Ask three questions: what goes in, what comes out, and which steps are in between. Then borrow good pieces from other people's kitchens.</div>
+  <table>
+    <tr><th>Question</th><th>Example: "fix the face in my photo"</th></tr>
+    <tr><td>What goes in?</td><td>A photo and a short prompt.</td></tr>
+    <tr><td>What comes out?</td><td>The same photo with a better face.</td></tr>
+    <tr><td>Steps in between?</td><td>Find the face, redraw it at low denoise, paste it back, save.</td></tr>
+  </table>
+  <h3>Borrow pieces</h3>
+  <ol>
+    <li>Open someone's workflow and select the boxes you like.</li>
+    <li>Press <b>Ctrl+C</b>, switch to your workflow, press <b>Ctrl+Shift+V</b>. The boxes arrive with their wires between them.</li>
+    <li>Connect the new piece to yours, matching wire colours.</li>
+  </ol>
+  <div class="rule"><b>Rule</b>Test one change at a time. Run after every new piece. If it breaks, you know exactly which piece did it.</div>
+  <div class="tip"><b>Try it</b>Build "My first workflow" from the empty + tab, run it, then save a v2 with the realism LoRA. <b>You should see:</b> a Krea 2 picture from a workflow you built yourself, and two versions in the Mine folder.</div>
+  <div class="note"><b>You can now &#10003;</b>Build a picture workflow from an empty canvas, grow it and save versions.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>24</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 10 &middot; Your add-ons</div>
+  <h2>What your add-on packs do</h2>
+  <div class="simple"><b>In plain words</b>Add-on packs (custom nodes) give ComfyUI new boxes. Here is what each of yours is for, so a strange box is never a mystery.</div>
+  <table>
+    <tr><th>Pack</th><th>What it adds</th></tr>
+    <tr><td>rgthree</td><td>Screen helpers: labels, bypass switches.</td></tr>
+    <tr><td>KJNodes</td><td>Handy tools, incl. Set/Get (send a value without a visible wire).</td></tr>
+    <tr><td>Impact Pack + Subpack</td><td>Face and hand fixers, with YOLO detectors that find faces and hands.</td></tr>
+    <tr><td>VideoHelperSuite</td><td>Load and save videos (Video Combine).</td></tr>
+    <tr><td>Frame-Interpolation</td><td>RIFE: adds in-between frames for smoother motion.</td></tr>
+    <tr><td>Easy-Use, Comfyroll, efficiency-nodes, Custom-Scripts, art-venture, propost, Image-Compare</td><td>Convenience boxes: shortcuts, effects, before/after compare.</td></tr>
+    <tr><td>RES4LYF</td><td>Extra samplers (ways KSampler cleans up the picture).</td></tr>
+    <tr><td>ComfyLiterals</td><td>Simple number and text boxes.</td></tr>
+    <tr><td>cg-use-everywhere</td><td>Invisible wires: one output sent to many boxes.</td></tr>
+    <tr><td>MiniMax H3 packs</td><td>AIToolkit-MiniMaxH3, MiniMaxH3Mod, H3-FaceRefine, Motion Director, latent Upscaler-Plus, PromptBuilder, Prompt-Rewriter, PlagueKind AdaLN fix: everything H3 video needs.</td></tr>
+    <tr><td>H3-Multishot</td><td>Long H3 chains.</td></tr>
+    <tr><td>MULTY VIDO</td><td>Wan multi-clip movies.</td></tr>
+    <tr><td>Inpaint-CropAndStitch</td><td>Redraws one area and stitches it back.</td></tr>
+    <tr><td>NativeAudio / MMAudio</td><td>H3 audio lock / makes sound for video.</td></tr>
+    <tr><td>artifix_nodes (ours)</td><td>1080p upscale, face repair, hiss filter, origin guard.</td></tr>
+  </table>
+  <div class="foot"><span>Artifix Engine Course</span><span>25</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 10 &middot; Your add-ons</div>
+  <h2>Naming an unknown file</h2>
+  <div class="simple"><b>In plain words</b>Found a file and don't know what it is? Look at its size, its drawer and its Civitai page. If still unsure, ask Claude.</div>
+  <table>
+    <tr><th>Your folders hold</th><th>Used for</th></tr>
+    <tr><td>Z-Image, Krea 2, Moss Image, SDXL</td><td>Making pictures</td></tr>
+    <tr><td>Qwen Image Edit</td><td>Editing pictures and keeping a face</td></tr>
+    <tr><td>Wan 2.2, MiniMax H3</td><td>Making videos</td></tr>
+  </table>
+  <h3>Four clues</h3>
+  <ol>
+    <li><b>Size.</b> Tens of MB to about 1 GB = usually a LoRA. Many GB = a main model.</li>
+    <li><b>Folder.</b> The drawer tells you its job (Level 4).</li>
+    <li><b>Civitai.</b> Search the name; the <b>Base Model</b> line tells you its family.</li>
+    <li><b>Ask Claude</b> with the file name and size.</li>
+  </ol>
+  <div class="note"><b>Good to know</b>The same method works for any file you add, whatever it is for.</div>
+  <div class="tip"><b>Try it</b>Open the Model Library, pick any LoRA, and find its family with the four clues. <b>You should see:</b> one clear answer, such as "Krea 2".</div>
+  <div class="note"><b>You can now &#10003;</b>Say what every add-on pack is for and identify an unknown file.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>26</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 11 &middot; Equations</div>
+  <h2>How the site drives ComfyUI</h2>
+  <div class="simple"><b>In plain words</b>The Artifix site writes a workflow, sends it to your ComfyUI, and gets the picture or video back. You don't press Run; the site does.</div>
+  <p>The site also adds extra passes by itself, but only when the files for them are installed:</p>
+  <ul>
+    <li><b>Lightning</b> for Qwen Image Edit (faster edits),</li>
+    <li>the <b>Krea 2 photo pass</b> (makes it look like a real photo),</li>
+    <li><b>hand repair</b>,</li>
+    <li>the <b>H3 realism LoRAs</b> at 10 steps,</li>
+    <li>the <b>hiss filter</b> at strength 7 (cleans hiss from the sound).</li>
+  </ul>
+  <div class="note"><b>Good to know</b>That is why the same picture can look better on the site than in a plain workflow: the site adds these steps.</div>
+  <div class="rule"><b>Rule</b>Keep ComfyUI running (the black window open) while the site renders, and don't press Run yourself at the same time.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>27</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 11 &middot; Equations</div>
+  <h2>The Engine panel</h2>
+  <div class="simple"><b>In plain words</b>On a Cast or film page, the Engine panel tells the site where your ComfyUI is and how hard it may work.</div>
+  <table>
+    <tr><th>Setting</th><th>What it means</th></tr>
+    <tr><td>Your PC</td><td>Render on your own ComfyUI.</td></tr>
+    <tr><td>ComfyUI address</td><td>Where to find it (normally <code>http://127.0.0.1:8188</code>).</td></tr>
+    <tr><td>Test connection</td><td>Checks the site can reach ComfyUI.</td></tr>
+    <tr><td>Speed</td><td>Fast / Best / Max.</td></tr>
+    <tr><td>Engine power</td><td>Auto (scans your card) / Standard (up to 11 GB) / High (12&ndash;23 GB) / Ultra (24 GB+).</td></tr>
+    <tr><td>Video model</td><td>Auto / MiniMax H3 / Wan 2.2. Auto currently sends pictures to H3 too, while testing.</td></tr>
+  </table>
+  <h3>Each power step = a bigger video</h3>
+  <table>
+    <tr><th></th><th>Standard</th><th>High</th><th>Ultra</th></tr>
+    <tr><td>Wan</td><td>480p</td><td>576p</td><td>720p</td></tr>
+    <tr><td>H3</td><td colspan="3">grows with each step, up to 1280 x 704</td></tr>
+  </table>
+  <div class="tip"><b>Try it</b>Start ComfyUI, open a Cast page's Engine panel, check the address and press Test connection. <b>You should see:</b> a success message, and Engine power on Auto picking Standard for your card.</div>
+  <div class="note"><b>You can now &#10003;</b>Explain how the site drives ComfyUI and set up the Engine panel.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>28</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 12 &middot; Graphs</div>
+  <h2>Characters: the same face every time</h2>
+  <div class="simple"><b>In plain words</b>A character is a face that must look the same in every picture. You give the engine reference pictures, and it keeps the face while changing everything else.</div>
+  <p><b>Nikkita</b> is our test character, made with GPT Image 2.5. Every character test aims to look like her.</p>
+  <table>
+    <tr><th>Step</th><th>What happens</th></tr>
+    <tr><td>1. Reference pictures</td><td>Pictures of her face go in.</td></tr>
+    <tr><td>2. Qwen Image Edit</td><td>Makes the new scene while keeping the face.</td></tr>
+    <tr><td>3. Krea 2 photo pass</td><td>Makes it look like a real photo, then pastes her face back.</td></tr>
+    <tr><td>4. Hand repair</td><td>Fixes hands.</td></tr>
+  </table>
+  <h3>The next step: a character LoRA</h3>
+  <p>A <b>character LoRA</b> is a LoRA trained on her pictures. With it, a short prompt gives the same face. The plan: train Nikkita on Z-Image first, then on Krea 2.</p>
+  <div class="tip"><b>Try it</b>Make three Nikkita pictures on the site in three different places. <b>You should see:</b> the same face in all three, with only the place and clothes changing.</div>
+  <div class="note"><b>You can now &#10003;</b>Explain how Artifix keeps a character's face the same.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>29</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 13 &middot; Algebra</div>
+  <h2>Long videos</h2>
+  <div class="simple"><b>In plain words</b>A long video is built from 10-second pieces. The hard part is making the pieces join without a jump.</div>
+  <ul>
+    <li><b>Separate clips glued together</b> show visible cuts, and the colours drift from clip to clip.</li>
+    <li><b>LoRAtech's Motion Director</b> carries the last 22 frames of motion and the sound into the next piece, and can use her face as a reference. So it flows.</li>
+    <li><b>Time:</b> 30 seconds takes about 35 minutes on your PC. Restart ComfyUI first.</li>
+    <li><b>Limit:</b> on an 8 GB card, arms and hands still warp on quick moves. Bigger cards (Engine power High or Ultra) fix most of it.</li>
+  </ul>
+  <h3>The shot director</h3>
+  <p>A local AI plans the pieces (beats) for you:</p>
+  <ul>
+    <li>one action per piece,</li>
+    <li>each piece starts where the last one ended,</li>
+    <li>and ends somewhere new.</li>
+  </ul>
+  <div class="tip"><b>Try it</b>Restart ComfyUI, then make a 30-second film with three calm beats (walk in, sit, look out of the window). <b>You should see:</b> after about 35 minutes, one smooth film without hard cuts.</div>
+  <div class="note"><b>You can now &#10003;</b>Explain how long videos are built and what makes them smooth.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>30</span></div>
+</section>
+
+<section class="page tight">
+  <div class="kicker">Level 14 &middot; Advanced algebra</div>
+  <h2>Keeping it safe and growing</h2>
+  <div class="simple"><b>In plain words</b>Protect what works, check before you add, keep space free. When you get a bigger card, the engine grows by itself.</div>
+  <ul>
+    <li><b>Restore points.</b> Make one before any big change, so you can go back.</li>
+    <li><b>Check every add-on with Claude first.</b> Send the pack name and its requirements.txt.</li>
+    <li><b>Disk space.</b> Keep 30 GB free. Delete test renders and models you don't use.</li>
+    <li><b>The installer</b> gives new users the same engine: the core, plus optional groups for H3, LoRAtech and Pro GPU extras.</li>
+    <li><b>Upgrading the graphics card</b> later: Engine power on Auto moves up by itself, so videos get bigger.</li>
+  </ul>
+  <div class="rule"><b>Rule</b>One change at a time, test, then the next. Just like Level 3, only bigger.</div>
+  <div class="tip"><b>Try it</b>Check how much free space C: has (File Explorer &rarr; This PC). <b>You should see:</b> at least 30 GB free. If not, clear old test renders from <code>ComfyUI\output</code>.</div>
+  <div class="note"><b>Well done</b>You went from counting boxes to reading big workflows and planning long films. That's the whole course.</div>
+  <div class="note"><b>You can now &#10003;</b>Keep your engine safe, tidy and ready to grow.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>31</span></div>
+</section>
+</body>
+</html>
