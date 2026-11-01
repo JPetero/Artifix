@@ -41,6 +41,43 @@ export type LocalQuality = "fast" | "best" | "max"
  */
 export type LocalVideoModel = "auto" | "wan" | "h3"
 
+/**
+ * Engine power (decision 13.155): how big a card the PC has. Each step up
+ * renders video one native size larger (480p → 576p → 720p) for the same
+ * Speed choice; Standard is the 8 GB behaviour unchanged. "auto" in the
+ * preferences follows the card ComfyUI reports.
+ */
+export type EnginePower = "standard" | "high" | "ultra"
+export type EnginePowerChoice = "auto" | EnginePower
+
+/** The least video memory each power level is meant for, in GB. */
+export const POWER_MIN_VRAM: Record<EnginePower, number> = {
+  standard: 0,
+  high: 12,
+  ultra: 24,
+}
+
+/** The power a card supports: under 12 GB Standard, under 24 GB High, else Ultra. */
+export function powerForVram(vramGb: number | null): EnginePower {
+  // ComfyUI reports a 12 GB card as about 11.9 GB, a 24 GB one as 23.9.
+  if (vramGb === null || vramGb < POWER_MIN_VRAM.high - 0.5) return "standard"
+  return vramGb < POWER_MIN_VRAM.ultra - 0.5 ? "high" : "ultra"
+}
+
+/** The power to render with: the choice, or the card's own on Auto. */
+export function resolvePower(
+  choice: EnginePowerChoice,
+  vramGb: number | null
+): EnginePower {
+  return choice === "auto" ? powerForVram(vramGb) : choice
+}
+
+const POWER_BOOST: Record<EnginePower, number> = {
+  standard: 0,
+  high: 1,
+  ultra: 2,
+}
+
 export type LocalJob = {
   workflow: WorkflowId
   output: "image" | "video"
@@ -95,6 +132,13 @@ const VIDEO_SIZES_14B_MAX: Record<string, [number, number]> = {
   "9:16": [576, 1024],
   "1:1": [768, 768],
 }
+/** 720p, Wan 14B's native top size, for High and Ultra power (13.155). */
+const VIDEO_SIZES_14B_HD: Record<string, [number, number]> = {
+  "16:9": [1280, 720],
+  "9:16": [720, 1280],
+  "1:1": [960, 960],
+}
+const WAN14B_LADDER = [VIDEO_SIZES_14B, VIDEO_SIZES_14B_MAX, VIDEO_SIZES_14B_HD]
 const WAN14B_FPS = 16
 const WAN14B_MAX_FRAMES = 81
 
@@ -117,8 +161,10 @@ export function localJobFor(
     aspect: string
     quality: LocalQuality
     videoModel?: LocalVideoModel
+    power?: EnginePower
   }
 ): LocalJob | { error: string } {
+  const boost = POWER_BOOST[options.power ?? "standard"]
   const prompt = plane.prompt.text.trim()
   const check = checkPromptForMinors(prompt)
   if (!check.ok) return { error: check.reason }
@@ -133,12 +179,14 @@ export function localJobFor(
       return h3Job(prompt, start ?? null, plane, {
         ...options,
         quality: max ? "max" : options.quality,
+        boost,
       })
     if (!start) return { error: "Pick the frame to animate." }
     const duration = Number(plane.settings.duration ?? 5)
     const seconds = Number.isFinite(duration) ? duration : 5
     if (options.quality === "best") {
-      const sizes = max ? VIDEO_SIZES_14B_MAX : VIDEO_SIZES_14B
+      const sizes =
+        WAN14B_LADDER[Math.min(WAN14B_LADDER.length - 1, (max ? 1 : 0) + boost)]!
       const [width, height] = sizes[options.aspect] ?? sizes["9:16"]!
       const wanted = Math.round(seconds * WAN14B_FPS) + 1
       const frames = Math.min(WAN14B_MAX_FRAMES, Math.max(17, wanted))
@@ -214,19 +262,28 @@ const H3_SIZES: Record<LocalQuality, Record<string, [number, number]>> = {
   // Max (13.143): background people keep their arms and clothes; ~15 min per 5 s.
   max: { "16:9": [1024, 576], "9:16": [576, 1024], "1:1": [768, 768] },
 }
+/** 720p on H3's 32 px grid, for High and Ultra power (13.155). */
+const H3_HD: Record<string, [number, number]> = {
+  "16:9": [1280, 704],
+  "9:16": [704, 1280],
+  "1:1": [960, 960],
+}
+const H3_LADDER = [H3_SIZES.fast, H3_SIZES.best, H3_SIZES.max, H3_HD]
 const H3_FPS = 24
 
 function h3Job(
   prompt: string,
   start: string | null,
   plane: GenerationPlane,
-  options: { aspect: string; quality: LocalQuality }
+  options: { aspect: string; quality: LocalQuality; boost?: number }
 ): LocalJob {
-  const sizes = H3_SIZES[options.quality]
+  const step = { fast: 0, best: 1, max: 2 }[options.quality]
+  const level = Math.min(H3_LADDER.length - 1, step + (options.boost ?? 0))
+  const sizes = H3_LADDER[level]!
   const [width, height] = sizes[options.aspect] ?? sizes["9:16"]!
   const duration = Number(plane.settings.duration ?? 5)
   const seconds = Math.min(
-    options.quality === "fast" ? 3 : 5,
+    level === 0 ? 3 : 5,
     Number.isFinite(duration) ? duration : 5
   )
   const frames = Math.max(1, Math.round((seconds * H3_FPS - 5) / 17)) * 17 + 5

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Check, Cpu, Loader2, Plug, Sparkles, X } from "lucide-react"
 
@@ -10,7 +10,18 @@ import { ChoiceChips } from "@/components/studios/controls"
 import { Button } from "@/components/ui/button"
 import { checkEngine, type EngineStatus } from "@/lib/engines/comfy-browser"
 import { checkGpu } from "@/lib/engines/gpu-check"
+import {
+  POWER_MIN_VRAM,
+  powerForVram,
+  type EnginePower,
+} from "@/lib/engines/local-plan"
 import type { EngineId } from "@/lib/engines/prefs"
+
+const POWER_LABEL: Record<EnginePower, string> = {
+  standard: "Standard (up to 11 GB)",
+  high: "High (12–23 GB)",
+  ultra: "Ultra (24 GB+)",
+}
 
 import type { Engine } from "./use-engine"
 
@@ -58,6 +69,24 @@ export function EnginePanel({ engine }: { engine: Engine }) {
     void engine.loadFeatures(true)
     setTesting(false)
   }
+
+  // Scan the PC as soon as Your PC is on, so Auto power shows its pick (13.155).
+  const local = engine.engine === "local"
+  const base = engine.base
+  useEffect(() => {
+    if (!local || !base) return
+    let live = true
+    void checkEngine(base).then((next) => {
+      if (live) setStatus((current) => current ?? next)
+    })
+    return () => {
+      live = false
+    }
+  }, [local, base])
+
+  const vramGb = status?.ok ? status.vramGb : null
+  const detected = status?.ok ? powerForVram(vramGb) : null
+  const chosen = engine.prefs.power
 
   return (
     <section
@@ -147,6 +176,44 @@ export function EnginePanel({ engine }: { engine: Engine }) {
               )
             }
           />
+          <ChoiceChips
+            label="Engine power"
+            options={[
+              {
+                value: "auto",
+                label: detected
+                  ? `Auto (${POWER_LABEL[detected].split(" ")[0]})`
+                  : "Auto",
+              },
+              { value: "standard", label: POWER_LABEL.standard },
+              { value: "high", label: POWER_LABEL.high },
+              { value: "ultra", label: POWER_LABEL.ultra },
+            ]}
+            value={chosen}
+            onChange={(value) =>
+              engine.prefs.setPower(
+                value === "standard" || value === "high" || value === "ultra"
+                  ? value
+                  : "auto"
+              )
+            }
+          />
+          <p className="-mt-1 text-xs leading-5 text-muted-foreground">
+            {detected
+              ? `Scanned: ${vramGb ?? "?"} GB of video memory, so this PC suits ${POWER_LABEL[detected].split(" ")[0]}. `
+              : "Test the connection to scan this PC. "}
+            More power renders video at a bigger native size (480p, 576p,
+            then 720p) for the same Speed choice.
+          </p>
+          {chosen !== "auto" &&
+          vramGb !== null &&
+          vramGb < POWER_MIN_VRAM[chosen] - 0.5 ? (
+            <p role="alert" className="-mt-1 text-xs text-amber-200">
+              {POWER_LABEL[chosen].split(" ")[0]} is meant for{" "}
+              {POWER_MIN_VRAM[chosen]} GB or more; this card has {vramGb} GB.
+              Videos may run out of memory or take hours. Auto is safer.
+            </p>
+          ) : null}
           <ChoiceChips
             label="Video model"
             options={[

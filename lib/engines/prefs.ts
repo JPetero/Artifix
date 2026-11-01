@@ -5,6 +5,7 @@ import { browserStorage } from "@/generation/stores/browser-storage"
 
 import {
   DEFAULT_ENGINE_URL,
+  type EnginePowerChoice,
   type LocalQuality,
   type LocalVideoModel,
 } from "./local-plan"
@@ -25,10 +26,13 @@ type EnginePrefs = {
   quality: LocalQuality
   /** The PC's video model (13.141, 13.144): Auto, Wan 2.2 or MiniMax H3. */
   videoModel: LocalVideoModel
+  /** Engine power (13.155): Auto follows the card ComfyUI reports. */
+  power: EnginePowerChoice
   setEngine: (engine: EngineId) => void
   setUrl: (url: string) => void
   setQuality: (quality: LocalQuality) => void
   setVideoModel: (videoModel: LocalVideoModel) => void
+  setPower: (power: EnginePowerChoice) => void
 }
 
 export const useEnginePrefs = create<EnginePrefs>()(
@@ -40,10 +44,12 @@ export const useEnginePrefs = create<EnginePrefs>()(
       quality: "fast",
       // H3 from words, Wan from a picture (13.144).
       videoModel: "auto",
+      power: "auto",
       setEngine: (engine) => set({ engine }),
       setUrl: (url) => set({ url }),
       setQuality: (quality) => set({ quality }),
       setVideoModel: (videoModel) => set({ videoModel }),
+      setPower: (power) => set({ power }),
     }),
     {
       name: "artifix.engine.v1",
@@ -54,6 +60,7 @@ export const useEnginePrefs = create<EnginePrefs>()(
         url: state.url,
         quality: state.quality,
         videoModel: state.videoModel,
+        power: state.power,
       }),
       onRehydrateStorage: () => () => {
         useEnginePrefs.setState({ hydrated: true })

@@ -100,6 +100,29 @@ export async function readEngineFeatures(
   return info ? engineFeatures(info, parseCapabilities(caps)) : null
 }
 
+const vramByBase = new Map<string, Promise<number | null>>()
+
+/**
+ * The card's video memory in GB, for Auto engine power (13.155); null when
+ * ComfyUI cannot be reached. Read once per address and page load.
+ */
+export function readVramGb(base: string): Promise<number | null> {
+  let cached = vramByBase.get(base)
+  if (!cached) {
+    cached = json<SystemStats>(base, "/system_stats")
+      .then((stats) => {
+        const total = stats.devices?.[0]?.vram_total
+        return total ? Math.round((total / 1024 ** 3) * 10) / 10 : null
+      })
+      .catch(() => {
+        vramByBase.delete(base)
+        return null
+      })
+    vramByBase.set(base, cached)
+  }
+  return cached
+}
+
 export async function checkEngine(base: string): Promise<EngineStatus> {
   try {
     const stats = await json<SystemStats>(base, "/system_stats")

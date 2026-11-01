@@ -16,6 +16,7 @@ import {
   readEngineFeatures,
   runTranscribe,
   engineHasH3,
+  readVramGb,
   runLocalJob,
   type LocalProgress,
   type VideoBackground,
@@ -23,7 +24,7 @@ import {
 import type { ClipFinish } from "@/lib/engines/clip-finish"
 import type { EngineFeature } from "@/lib/engines/features"
 import type { Word } from "@/lib/clipper/transcript"
-import { localJobFor } from "@/lib/engines/local-plan"
+import { localJobFor, resolvePower } from "@/lib/engines/local-plan"
 import { useEnginePrefs } from "@/lib/engines/prefs"
 import { normalizeEngineUrl } from "@/lib/engines/local-plan"
 import { uploadAsset } from "@/lib/studio/uploads"
@@ -106,11 +107,17 @@ export function useEngine(runner: StudioRunner) {
         !(await engineHasH3(base))
           ? "wan"
           : prefs.videoModel
+      // Auto power follows the card ComfyUI reports (13.155).
+      const power = resolvePower(
+        prefs.power,
+        prefs.power === "auto" ? await readVramGb(base) : null
+      )
       const job = localJobFor(plane, {
         surface,
         aspect,
         quality: prefs.quality,
         videoModel,
+        power,
       })
       if ("error" in job) return fail(job.error)
       const controller = new AbortController()
@@ -141,7 +148,7 @@ export function useEngine(runner: StudioRunner) {
         setRun(null)
       }
     },
-    [base, gate, prefs.quality, prefs.videoModel]
+    [base, gate, prefs.quality, prefs.videoModel, prefs.power]
   )
 
   /**

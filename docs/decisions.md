@@ -3628,3 +3628,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `applyPhotoPass` redraws with Krea 2 Turbo (8 steps, CFG 1, euler) at denoise 0.5, faces from the edit pasted back as before; the hand detailer uses the same model at 8 steps. On when the PC lists `krea2` and our face nodes.
 - **Tested:** the Paris shot, 141 s on the RTX 4060.
 - **Status:** Built.
+
+### 13.155 Engine power: a bigger card renders bigger video (2026-11-01)
+- **Why:** the owner plans to upgrade from the RTX 4060 (8 GB) and wants the engine to scan the PC and change power with one click, so a 16 GB or 32 GB card is not held to 8 GB settings.
+- **What:** an Engine power choice on Your PC: Auto (default), Standard (up to 11 GB), High (12–23 GB), Ultra (24 GB+). Auto reads the card's video memory from ComfyUI's `/system_stats` (`readVramGb`, `powerForVram`); the panel scans when Your PC is picked, names the level it found, and warns when a manual pick is above the card. Each step up renders video one native size larger for the same Speed: Wan 14B 480p → 576p → 720p, MiniMax H3 640×352 → 832×480 → 1024×576 → 1280×704 (and a full 5 s clip once above the lowest size). Standard is the 8 GB behaviour unchanged; images, models and passes are the same on every level.
+- **Tested:** unit tests for the levels and sizes. High and Ultra are not run on real 12 GB+ cards yet; 720p on the 4060 is the hours-long case 13.99 ruled out.
+- **Status:** Built.

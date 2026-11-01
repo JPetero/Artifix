@@ -302,6 +302,36 @@ test("Max with H3 (13.143): 1024×576, the rest as best", () => {
   assert.deepEqual([job.width, job.height, job.frames, job.quality], [1024, 576, 124, "best"])
 })
 
+test("engine power (13.155): Auto follows the card, each step a bigger native size", () => {
+  assert.equal(local.powerForVram(8), "standard")
+  assert.equal(local.powerForVram(null), "standard")
+  assert.equal(local.powerForVram(11.9), "high", "a 12 GB card reports about 11.9")
+  assert.equal(local.powerForVram(16), "high")
+  assert.equal(local.powerForVram(31.8), "ultra", "a 5090")
+  assert.equal(local.resolvePower("auto", 23.9), "ultra")
+  assert.equal(local.resolvePower("high", 8), "high", "a manual pick wins")
+  const move = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "He walks", { duration: 5 })
+  const size = (opts) => {
+    const job = local.localJobFor(move, { surface: "video", aspect: "16:9", ...opts })
+    return [job.width, job.height]
+  }
+  assert.deepEqual(size({ quality: "best" }), [832, 480], "Standard is unchanged")
+  assert.deepEqual(size({ quality: "best", power: "standard" }), [832, 480])
+  assert.deepEqual(size({ quality: "best", power: "high" }), [1024, 576])
+  assert.deepEqual(size({ quality: "max", power: "high" }), [1280, 720])
+  assert.deepEqual(size({ quality: "best", power: "ultra" }), [1280, 720])
+  assert.deepEqual(size({ quality: "max", power: "ultra" }), [1280, 720], "720p is Wan's top")
+  const words = { prompt: { text: "A fox in snow" }, media: { start: [] }, settings: { duration: 5 } }
+  const h3 = (opts) => {
+    const job = local.localJobFor(words, { surface: "video", aspect: "16:9", videoModel: "auto", ...opts })
+    return [job.width, job.height, job.frames]
+  }
+  assert.deepEqual(h3({ quality: "fast" }), [640, 352, 73])
+  assert.deepEqual(h3({ quality: "fast", power: "high" }), [832, 480, 124], "a bigger card gets the full 5 s")
+  assert.deepEqual(h3({ quality: "max", power: "high" }), [1280, 704, 124])
+  assert.deepEqual(h3({ quality: "best", power: "ultra" }), [1280, 704, 124])
+})
+
 test("upscale blend in our node (13.145): no ImageBlend over the whole clip", () => {
   const words = { prompt: { text: "A fox in snow" }, media: { start: [] }, settings: { duration: 5 } }
   const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" })
