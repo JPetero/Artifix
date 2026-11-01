@@ -136,16 +136,16 @@
     <li><span>2 &middot; Adding: your first picture</span><span>7</span></li>
     <li><span>3 &middot; Subtracting: one change at a time</span><span>9</span></li>
     <li><span>4 &middot; Times tables: models and LoRAs</span><span>11</span></li>
-    <li><span>5 &middot; Fractions: your first video</span><span>13</span></li>
-    <li><span>6 &middot; Word problems: build and fix</span><span>15</span></li>
-    <li><span>7 &middot; Reading a workflow</span><span>18</span></li>
-    <li><span>8 &middot; Reading JSON and text files</span><span>20</span></li>
-    <li><span>9 &middot; Build your own workflow</span><span>22</span></li>
-    <li><span>10 &middot; Understanding your add-ons</span><span>25</span></li>
-    <li><span>11 &middot; Equations: the site drives ComfyUI</span><span>27</span></li>
-    <li><span>12 &middot; Graphs: characters</span><span>29</span></li>
-    <li><span>13 &middot; Algebra: long videos</span><span>30</span></li>
-    <li><span>14 &middot; Advanced: safe and growing</span><span>31</span></li>
+    <li><span>5 &middot; Fractions: your first video</span><span>16</span></li>
+    <li><span>6 &middot; Word problems: build and fix</span><span>18</span></li>
+    <li><span>7 &middot; Reading a workflow</span><span>21</span></li>
+    <li><span>8 &middot; Reading JSON and text files</span><span>23</span></li>
+    <li><span>9 &middot; Build your own workflow</span><span>25</span></li>
+    <li><span>10 &middot; Understanding your add-ons</span><span>28</span></li>
+    <li><span>11 &middot; Equations: the site drives ComfyUI</span><span>30</span></li>
+    <li><span>12 &middot; Graphs: characters</span><span>32</span></li>
+    <li><span>13 &middot; Algebra: long videos</span><span>33</span></li>
+    <li><span>14 &middot; Advanced: safe and growing</span><span>34</span></li>
   </ul>
   <h3>Every page has the same shape</h3>
   <p>A yellow <b>In plain words</b> box tells you the idea in two or three sentences. Then the details. Each level ends with a <b>Try it</b> exercise, a <b>You should see</b> check, and a <b>You can now &#10003;</b> line so you can tick off your progress.</p>
@@ -318,6 +318,72 @@
 </section>
 
 <section class="page">
+  <div class="kicker">Level 4 &middot; Times tables</div>
+  <h2>Adding a new model file, step by step</h2>
+  <div class="simple"><b>In plain words</b>A new model or LoRA is just a file. Check it fits your models, download it, put it in the right drawer, press R, pick it in a loader. A file in the wrong drawer never breaks anything: it simply does not show up.</div>
+  <h3>1 &middot; Before you download: will it work?</h3>
+  <ol>
+    <li>On the download page (Civitai or Hugging Face), find <b>Base Model</b>.</li>
+    <li>It must match a family you have: <b>Krea 2, Z-Image, Qwen Image, Moss Image, Wan 2.2, MiniMax H3, SDXL, Flux.2 Klein</b>. <b>SD1.5 and Flux.1 will not work.</b></li>
+    <li>Write down any <b>trigger word</b>: some LoRAs only work when it is in your prompt.</li>
+    <li>Keep at least 30 GB free on C: after the download.</li>
+  </ol>
+  <h3>2 &middot; Add it</h3>
+  <ol>
+    <li>Download it. Wait until it has its real name: <code>Unconfirmed &hellip;.crdownload</code> means it is not finished.</li>
+    <li>Move it from <code>Downloads</code> into its drawer (next page). You may make your own subfolder, e.g. <code>loras\Nikkita</code>.</li>
+    <li>In ComfyUI press <b>R</b> (refresh).</li>
+    <li>Click the right loader (Load LoRA, Load Diffusion Model&hellip;) and pick it from the dropdown.</li>
+    <li>Test it: same seed and prompt, once without and once with it (LoRA strength 0.8). Keep it only if it helps.</li>
+  </ol>
+  <h3>3 &middot; Replace or remove it later</h3>
+  <ul>
+    <li><b>New version:</b> put it next to the old one with its version in the name (<code>&hellip;_v2</code>), test, then delete the old.</li>
+    <li><b>Remove:</b> delete the file, or move it to <code>C:\Users\josia\AI\_to_delete</code> first to be safe. Workflows that used it show a red loader until you pick another file.</li>
+  </ul>
+  <div class="tip"><b>Try it</b>Add any Krea 2 LoRA, press R and find it in Load LoRA. <b>You should see:</b> its name in the dropdown.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>13</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 4 &middot; Times tables</div>
+  <h2>Every kind of file, and where it goes</h2>
+  <div class="simple"><b>In plain words</b>The end of a file's name (after the dot) tells you what it is. Models go in a <code>models</code> drawer, workflows in <code>workflows\Mine</code>, pictures for workflows in <code>input</code>. Add-on packs and anything that runs code: ask Claude first.</div>
+  <p>Drawers are under <code>C:\Users\josia\AI\ComfyUI_windows_portable\ComfyUI\</code></p>
+  <table>
+    <tr><th style="width:24%">File</th><th style="width:33%">What it is</th><th>Where it goes</th></tr>
+    <tr><td><code>.safetensors</code></td><td>A model, LoRA, VAE or text encoder</td><td><code>models\loras</code> (LoRA, under ~2 GB), <code>diffusion_models</code> (big model), <code>checkpoints</code> (all-in-one), <code>text_encoders</code>, <code>vae</code></td></tr>
+    <tr><td><code>.gguf</code></td><td>A squeezed model for small graphics cards</td><td><code>models\diffusion_models</code> or <code>text_encoders</code>. Needs the ComfyUI-GGUF add-on (ask first)</td></tr>
+    <tr><td><code>.pth</code>, <code>.pt</code></td><td>Upscaler, detector or older model</td><td><code>models\upscale_models</code> (x2/x4/ESRGAN), <code>models\ultralytics\bbox</code> (face/hand detectors), <code>models\sams</code> (SAM)</td></tr>
+    <tr><td><code>.onnx</code></td><td>A small helper model (detectors, background removal)</td><td>Where the README says (e.g. <code>models\detection</code>)</td></tr>
+  </table>
+  <p>Workflows, text files, add-on packs and pictures: next page.</p>
+  <div class="foot"><span>Artifix Engine Course</span><span>14</span></div>
+</section>
+
+<section class="page">
+  <div class="kicker">Level 4 &middot; Times tables</div>
+  <h2>Workflows, text, add-ons and media files</h2>
+  <div class="simple"><b>In plain words</b>Workflows go in <code>workflowsMine</code>. Text files are notes and lists: read them, keep them with their pack. Anything with code (<code>.zip</code> packs, <code>.py</code> files, <code>requirements.txt</code>): ask Claude before installing.</div>
+  <table>
+    <tr><th style="width:24%">File</th><th style="width:33%">What it is</th><th>Where it goes</th></tr>
+    <tr><td><code>.json</code> workflow</td><td>A recipe: nodes, settings, wires</td><td><code>user\default\workflows\Mine</code>, or drag it onto ComfyUI to open</td></tr>
+    <tr><td>Other <code>.json</code></td><td>Settings or presets that come with a pack</td><td>Leave them inside the pack's folder</td></tr>
+    <tr><td><code>.txt</code> wildcards</td><td>Word lists a wildcard node picks from</td><td>The wildcard folder of the add-on that uses them (its README says)</td></tr>
+    <tr><td><code>.txt</code> prompts / notes</td><td>Prompts or notes to copy from</td><td>Anywhere you like (e.g. <code>Documents</code>); open in Notepad</td></tr>
+    <tr><td><code>README.md</code>, <code>INSTALL.md</code></td><td>Instructions</td><td>Read first, keep with the pack</td></tr>
+    <tr><td><code>requirements.txt</code></td><td>Python libraries a pack installs</td><td>Stays in the pack. <b>Send it to Claude before installing</b> (conflicts start here)</td></tr>
+    <tr><td><code>.zip</code> add-on pack</td><td>New nodes (code)</td><td>Unzip to <code>custom_nodes\PackName</code>, restart ComfyUI. <b>Ask Claude first</b></td></tr>
+    <tr><td><code>.py</code> files</td><td>Code (a small add-on)</td><td><code>custom_nodes</code>, restart. <b>Ask Claude first</b></td></tr>
+    <tr><td><code>.png</code>, <code>.jpg</code>, <code>.webp</code></td><td>A picture to start from (reference, start frame)</td><td>Upload in a <b>Load Image</b> node (it lands in <code>input</code>)</td></tr>
+    <tr><td><code>.mp4</code>, <code>.wav</code>, <code>.mp3</code></td><td>A video or sound to use</td><td>Upload in <b>Load Video</b> / <b>Load Audio</b> (lands in <code>input</code>)</td></tr>
+  </table>
+  <div class="note"><b>Tip</b>A PNG made by ComfyUI often has its whole workflow inside: drag it onto ComfyUI to open the recipe that made it.</div>
+  <div class="tip"><b>Try it</b>Open any downloaded pack folder and find its README and requirements.txt. <b>You should see:</b> what it needs, before you install anything.</div>
+  <div class="foot"><span>Artifix Engine Course</span><span>15</span></div>
+</section>
+
+<section class="page">
   <div class="kicker">Level 5 &middot; Fractions</div>
   <h2>Your first video: Wan or H3?</h2>
   <div class="simple"><b>In plain words</b>A video is many pictures in a row. You have two video brains. H3 is faster and has sound. Wan is slower but keeps a face the most exact.</div>
@@ -331,7 +397,7 @@
   </table>
   <div class="warn"><b>Careful</b>They are different kitchens. You can't open a Wan workflow and just swap in the H3 model. Open a workflow made for the model you want.</div>
   <div class="rule"><b>Rule</b>Don't run your own jobs while Artifix is rendering. You have one graphics card, and both would fight over it.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>13</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>16</span></div>
 </section>
 
 <section class="page">
@@ -348,7 +414,7 @@
 <span class="hl">Sound:</span> quiet café chatter, a spoon clinks on a saucer.</div>
   <div class="tip"><b>Try it</b>Open a workflow in H3 Long-form, give it one picture and the prompt above, and press Run. <b>You should see:</b> after about 5 minutes, a short clip where she lifts the cup, with café sound.</div>
   <div class="note"><b>You can now &#10003;</b>Choose H3 or Wan and write a calm, one-action video prompt with sound.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>14</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>17</span></div>
 </section>
 
 <section class="page tight">
@@ -371,7 +437,7 @@
     <tr><td>Blue</td><td>IMAGE</td><td>The finished picture</td></tr>
     <tr><td>Red</td><td>VAE</td><td>The plating tool</td></tr>
   </table>
-  <div class="foot"><span>Artifix Engine Course</span><span>15</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>18</span></div>
 </section>
 
 <section class="page tight">
@@ -395,7 +461,7 @@
     <tr><td><b>Ctrl+S</b> save</td><td><b>Ctrl+Z</b> undo</td><td><b>Ctrl+B</b> bypass</td></tr>
     <tr><td><b>Ctrl+M</b> mute (skip)</td><td colspan="2"><b>Ctrl+Shift+V</b> paste with the wires kept</td></tr>
   </table>
-  <div class="foot"><span>Artifix Engine Course</span><span>16</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>19</span></div>
 </section>
 
 <section class="page tight">
@@ -413,7 +479,7 @@
   </table>
   <div class="tip"><b>Try it</b>In Krea2-Local-512, add a Load LoRA between the model loader and KSampler with a Krea 2 LoRA at 0.8. Run. Then press Ctrl+B on it and run again. Save your copy with Ctrl+S. <b>You should see:</b> two different pictures, one with the LoRA's look and one without.</div>
   <div class="note"><b>You can now &#10003;</b>Add boxes, connect wires by colour, add or remove a LoRA and fix common errors.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>17</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>20</span></div>
 </section>
 
 <section class="page tight">
@@ -428,7 +494,7 @@
     <li><b>Find the end:</b> Save Image or Video Combine.</li>
     <li><b>Follow the wires backwards</b> from the end to the loaders.</li>
   </ol>
-  <div class="foot"><span>Artifix Engine Course</span><span>18</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>21</span></div>
 </section>
 
 <section class="page tight">
@@ -451,7 +517,7 @@
   </table>
   <div class="tip"><b>Try it</b>Open LoRAtech &rarr; MM FL2VA Face Refine. Press ".", read every group title, and find the Load Image box and the final save box. <b>You should see:</b> the four groups above, from left to right.</div>
   <div class="note"><b>You can now &#10003;</b>Read a big workflow like a map and check it before installing anything.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>19</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>22</span></div>
 </section>
 
 <section class="page tight">
@@ -479,7 +545,7 @@
     <li><code>"widgets_values"</code> &mdash; its settings, in order: the LoRA file and the strength 0.8. The <code>[ ]</code> holds a list.</li>
   </ul>
   <div class="warn"><b>Careful</b>Read, don't edit. Change workflows in ComfyUI, not Notepad, unless Claude asks you to. One missing comma or bracket and the file won't load.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>20</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>23</span></div>
 </section>
 
 <section class="page tight">
@@ -500,7 +566,7 @@ opencv-python</div>
   <div class="rule"><b>Rule</b>Send any requirements.txt to Claude before installing the pack.</div>
   <div class="tip"><b>Try it</b>Open a workflow .json from <code>user\default\workflows\Mine</code> in Notepad. Press Ctrl+F and search <code>.safetensors</code>, pressing Enter to jump through the matches. Close without saving. <b>You should see:</b> the names of the model files that workflow uses.</div>
   <div class="note"><b>You can now &#10003;</b>Read a workflow .json and a requirements.txt and spot what a pack needs.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>21</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>24</span></div>
 </section>
 
 <section class="page tight">
@@ -528,7 +594,7 @@ opencv-python</div>
     <li>In KSampler set <b>steps 8, cfg 1, sampler euler, scheduler simple</b>. Type a prompt and press <b>Run</b>.</li>
     <li>Save it (Workflow menu &rarr; Save As) as <code>Mine\My first workflow</code>.</li>
   </ol>
-  <div class="foot"><span>Artifix Engine Course</span><span>22</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>25</span></div>
 </section>
 
 <section class="page tight">
@@ -551,7 +617,7 @@ opencv-python</div>
   </ul>
   <h3>4. Save versions</h3>
   <p>Use <b>Save As</b> with a new name each time: <code>My first workflow v2 LoRA</code>, <code>v3 img2img</code>. If a change goes wrong, the old version is still there.</p>
-  <div class="foot"><span>Artifix Engine Course</span><span>23</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>26</span></div>
 </section>
 
 <section class="page tight">
@@ -573,7 +639,7 @@ opencv-python</div>
   <div class="rule"><b>Rule</b>Test one change at a time. Run after every new piece. If it breaks, you know exactly which piece did it.</div>
   <div class="tip"><b>Try it</b>Build "My first workflow" from the empty + tab, run it, then save a v2 with the realism LoRA. <b>You should see:</b> a Krea 2 picture from a workflow you built yourself, and two versions in the Mine folder.</div>
   <div class="note"><b>You can now &#10003;</b>Build a picture workflow from an empty canvas, grow it and save versions.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>24</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>27</span></div>
 </section>
 
 <section class="page tight">
@@ -598,7 +664,7 @@ opencv-python</div>
     <tr><td>NativeAudio / MMAudio</td><td>H3 audio lock / makes sound for video.</td></tr>
     <tr><td>artifix_nodes (ours)</td><td>1080p upscale, face repair, hiss filter, origin guard.</td></tr>
   </table>
-  <div class="foot"><span>Artifix Engine Course</span><span>25</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>28</span></div>
 </section>
 
 <section class="page">
@@ -621,7 +687,7 @@ opencv-python</div>
   <div class="note"><b>Good to know</b>The same method works for any file you add, whatever it is for.</div>
   <div class="tip"><b>Try it</b>Open the Model Library, pick any LoRA, and find its family with the four clues. <b>You should see:</b> one clear answer, such as "Krea 2".</div>
   <div class="note"><b>You can now &#10003;</b>Say what every add-on pack is for and identify an unknown file.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>26</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>29</span></div>
 </section>
 
 <section class="page">
@@ -638,7 +704,7 @@ opencv-python</div>
   </ul>
   <div class="note"><b>Good to know</b>That is why the same picture can look better on the site than in a plain workflow: the site adds these steps.</div>
   <div class="rule"><b>Rule</b>Keep ComfyUI running (the black window open) while the site renders, and don't press Run yourself at the same time.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>27</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>30</span></div>
 </section>
 
 <section class="page tight">
@@ -662,7 +728,7 @@ opencv-python</div>
   </table>
   <div class="tip"><b>Try it</b>Start ComfyUI, open a Cast page's Engine panel, check the address and press Test connection. <b>You should see:</b> a success message, and Engine power on Auto picking Standard for your card.</div>
   <div class="note"><b>You can now &#10003;</b>Explain how the site drives ComfyUI and set up the Engine panel.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>28</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>31</span></div>
 </section>
 
 <section class="page tight">
@@ -681,7 +747,7 @@ opencv-python</div>
   <p>A <b>character LoRA</b> is a LoRA trained on her pictures. With it, a short prompt gives the same face. The plan: train Nikkita on Z-Image first, then on Krea 2.</p>
   <div class="tip"><b>Try it</b>Make three Nikkita pictures on the site in three different places. <b>You should see:</b> the same face in all three, with only the place and clothes changing.</div>
   <div class="note"><b>You can now &#10003;</b>Explain how Artifix keeps a character's face the same.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>29</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>32</span></div>
 </section>
 
 <section class="page tight">
@@ -703,7 +769,7 @@ opencv-python</div>
   </ul>
   <div class="tip"><b>Try it</b>Restart ComfyUI, then make a 30-second film with three calm beats (walk in, sit, look out of the window). <b>You should see:</b> after about 35 minutes, one smooth film without hard cuts.</div>
   <div class="note"><b>You can now &#10003;</b>Explain how long videos are built and what makes them smooth.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>30</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>33</span></div>
 </section>
 
 <section class="page tight">
@@ -721,7 +787,7 @@ opencv-python</div>
   <div class="tip"><b>Try it</b>Check how much free space C: has (File Explorer &rarr; This PC). <b>You should see:</b> at least 30 GB free. If not, clear old test renders from <code>ComfyUI\output</code>.</div>
   <div class="note"><b>Well done</b>You went from counting boxes to reading big workflows and planning long films. That's the whole course.</div>
   <div class="note"><b>You can now &#10003;</b>Keep your engine safe, tidy and ready to grow.</div>
-  <div class="foot"><span>Artifix Engine Course</span><span>31</span></div>
+  <div class="foot"><span>Artifix Engine Course</span><span>34</span></div>
 </section>
 </body>
 </html>
