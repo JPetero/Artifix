@@ -332,6 +332,27 @@ test("engine power (13.155): Auto follows the card, each step a bigger native si
   assert.deepEqual(h3({ quality: "best", power: "ultra" }), [1280, 704, 124])
 })
 
+test("H3 turbo (13.156): LoRAtech's 6-step chain on H3 only", () => {
+  const words = { prompt: { text: "A fox in snow" }, media: { start: [] }, settings: { duration: 5 } }
+  const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" })
+  const g = local.localWorkflow(job, null, 1, "j", { h3Turbo: true })
+  const unet = Object.keys(g).find((id) => g[id].class_type === "UNETLoader")
+  assert.deepEqual(g.h3_turbo.inputs.model, [unet, 0])
+  assert.equal(g.h3_adaln.inputs.mode, "port")
+  assert.deepEqual([g.h3_real0, g.h3_real1, g.h3_real2].map((n) => n.inputs.strength_model), [0.75, 0.75, 1])
+  assert.deepEqual([g.h3_shift.inputs.shift_video, g.h3_shift.inputs.shift_audio], [12, 3])
+  const sampler = Object.values(g).find((n) => n.class_type === "KSamplerSelect")
+  const sched = Object.values(g).find((n) => n.class_type === "BasicScheduler")
+  assert.equal(sampler.inputs.sampler_name, "er_sde")
+  assert.equal(sched.inputs.steps, 6)
+  assert.deepEqual(sched.inputs.model, ["h3_attention", 0], "the sampler takes the patched model")
+  assert.equal(Object.values(g).filter((n) => Array.isArray(n.inputs.model) && n.inputs.model[0] === unet).length, 1, "only the turbo LoRA reads the raw model")
+  assert.equal(local.localWorkflow(job, null, 1, "j").h3_turbo, undefined, "off unless installed")
+  const move = cast.movePlane({ id: "a", url: IMG("f"), kind: "image" }, "He walks", { duration: 5 })
+  const wan = local.localJobFor(move, { surface: "video", aspect: "16:9", quality: "best" })
+  assert.equal(local.localWorkflow(wan, "f.png", 1, "j", { h3Turbo: true }).h3_turbo, undefined, "Wan is untouched")
+})
+
 test("upscale blend in our node (13.145): no ImageBlend over the whole clip", () => {
   const words = { prompt: { text: "A fox in snow" }, media: { start: [] }, settings: { duration: 5 } }
   const job = local.localJobFor(words, { surface: "video", aspect: "16:9", quality: "best", videoModel: "auto" })

@@ -10,6 +10,9 @@ import {
 import {
   EDIT_LIGHTNING_LORA,
   FACE_FIX_NODES,
+  H3_REALISM_LORAS,
+  H3_TURBO_LORA,
+  H3_TURBO_NODES,
   VIDEO_FACE_NODES,
   HAND_DETECTOR,
   HAND_FIX_NODES,
@@ -271,6 +274,25 @@ async function engineHasLora(
   return JSON.stringify(info ?? {}).includes(name)
 }
 
+/** True when the H3 turbo LoRA, its realism stack and their nodes are there (13.156). */
+async function engineHasH3Turbo(
+  base: string,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const info = await json<Record<string, { input?: { required?: Record<string, unknown> } }>>(
+    base,
+    "/object_info",
+    { signal }
+  ).catch(() => null)
+  if (!info || !H3_TURBO_NODES.every((node) => info[node])) return false
+  const listed = info.LoraLoaderModelOnly?.input?.required?.lora_name
+  const loras = Array.isArray(listed) && Array.isArray(listed[0]) ? listed[0] : []
+  // Windows lists "MINIMAX\x"; other systems "MINIMAX/x".
+  const has = (name: string) =>
+    loras.some((lora) => String(lora).replace(/\//g, "\\") === name)
+  return [H3_TURBO_LORA, ...H3_REALISM_LORAS.map(([lora]) => lora)].every(has)
+}
+
 export async function runLocalJob(
   base: string,
   job: LocalJob,
@@ -311,6 +333,10 @@ export async function runLocalJob(
     editLightning:
       job.workflow === "qwen-edit" &&
       (await engineHasLora(base, EDIT_LIGHTNING_LORA, signal)),
+    // H3 in 6 steps with LoRAtech's turbo and realism LoRAs (13.156).
+    h3Turbo:
+      job.workflow.startsWith("minimax-h3") &&
+      (await engineHasH3Turbo(base, signal)),
     moreImages,
     // The photo pass needs Z-Image and our face nodes (13.152).
     photoPass:

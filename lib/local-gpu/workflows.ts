@@ -116,6 +116,11 @@ export type WorkflowParams = {
    */
   editLightning?: boolean
   /**
+   * MiniMax H3 in 6 steps with the turbo LoRA and LoRAtech's realism stack
+   * (decision 13.156), when installed: about 4 min a 5 s clip on 8 GB.
+   */
+  h3Turbo?: boolean
+  /**
    * Up to two more reference images for Qwen Image Edit (decision 13.148):
    * more of the character's face, or an outfit, beside the first.
    */
@@ -805,6 +810,7 @@ export function resolveParams(
   params.videoFace = video && merged.videoFace === true
   params.upscaleInNode = video && merged.upscaleInNode === true
   params.editLightning = id === "qwen-edit" && merged.editLightning === true
+  params.h3Turbo = id.startsWith("minimax-h3") && merged.h3Turbo === true
   params.photoPass = id === "qwen-edit" && merged.photoPass === true
   params.photoDetail = params.photoPass && merged.photoDetail === true
   if (!video && merged.batch && merged.batch > 1)
@@ -950,6 +956,7 @@ export function buildWorkflow(
         node.inputs.batch_size = params.batch
   if (params.moreImages?.length) out = applyMoreReferences(out, params.moreImages)
   if (params.editLightning) out = applyEditLightning(out)
+  if (params.h3Turbo) out = applyH3Turbo(out)
   if (params.photoPass) out = applyPhotoPass(out, params, params.photoDetail)
   if (params.refine) out = applyRefine(out, params)
   if (params.faceFix) out = applyFaceFix(out, params)
@@ -1207,6 +1214,67 @@ export function applyEditLightning(workflow: ApiWorkflow): ApiWorkflow {
   for (const node of Object.values(out))
     if (node.inputs.steps !== undefined && node.inputs.cfg !== undefined)
       Object.assign(node.inputs, { steps: 4, cfg: 1 })
+  return out
+}
+
+/** LoRAtech's MiniMax H3 turbo LoRA (larryvrh/MiniMax-H3-Turbo-Lora, 13.156). */
+export const H3_TURBO_LORA = "MINIMAX\\minimax_h3_turbo_v4_step600_ema.safetensors"
+/** The realism stack after it, at LoRAtech's strengths (13.156). */
+export const H3_REALISM_LORAS: [string, number][] = [
+  ["MINIMAX\\better_motion_h3_lora_v1_500.safetensors", 0.75],
+  ["MINIMAX\\h3-realism-people-t2v-i2v-r2v.safetensors", 0.75],
+  ["MINIMAX\\minimax-h3-facial-realism-closeup-cp2000.safetensors", 1],
+]
+/** Nodes the turbo chain needs: PlagueKind's AdaLN fix and ComfyUI's own. */
+export const H3_TURBO_NODES = [
+  "H3AdaLNLoRAFix",
+  "MiniMaxH3SigmaShift",
+  "ModelAttentionBackend",
+]
+
+/**
+ * MiniMax H3 turbo (decision 13.156), as LoRAtech runs it: the v4 turbo
+ * LoRA with PlagueKind's AdaLN fix (on the pruned model ComfyUI otherwise
+ * skips its AdaLN weights), the motion, people and facial realism LoRAs,
+ * sigma shift 12/3, int8 attention, er_sde at 6 steps. On the owner's RTX
+ * 4060 a 5 s 832×480 clip took 245 s instead of about 15 min at 20 steps.
+ */
+export function applyH3Turbo(workflow: ApiWorkflow): ApiWorkflow {
+  const out: ApiWorkflow = structuredClone(workflow)
+  const unet = Object.keys(out).find((id) => out[id]!.class_type === "UNETLoader")
+  if (!unet) return out
+  for (const node of Object.values(out))
+    for (const [key, value] of Object.entries(node.inputs))
+      if (Array.isArray(value) && value[0] === unet && value[1] === 0)
+        node.inputs[key] = ["h3_attention", 0]
+  out.h3_turbo = {
+    class_type: "LoraLoaderModelOnly",
+    inputs: { model: [unet, 0], lora_name: H3_TURBO_LORA, strength_model: 1 },
+  }
+  out.h3_adaln = {
+    class_type: "H3AdaLNLoRAFix",
+    inputs: { model: ["h3_turbo", 0], mode: "port" },
+  }
+  let last = "h3_adaln"
+  for (const [i, [lora, strength]] of H3_REALISM_LORAS.entries()) {
+    out[`h3_real${i}`] = {
+      class_type: "LoraLoaderModelOnly",
+      inputs: { model: [last, 0], lora_name: lora, strength_model: strength },
+    }
+    last = `h3_real${i}`
+  }
+  out.h3_shift = {
+    class_type: "MiniMaxH3SigmaShift",
+    inputs: { model: [last, 0], shift_video: 12, shift_audio: 3 },
+  }
+  out.h3_attention = {
+    class_type: "ModelAttentionBackend",
+    inputs: { model: ["h3_shift", 0], attention: "comfy kitchen attention" },
+  }
+  for (const node of Object.values(out)) {
+    if (node.class_type === "KSamplerSelect") node.inputs.sampler_name = "er_sde"
+    if (node.class_type === "BasicScheduler") node.inputs.steps = 6
+  }
   return out
 }
 
