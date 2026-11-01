@@ -3671,3 +3671,9 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** our node `ArtifixCleanAudio` (`comfyui/artifix_nodes/audio_clean.py`) pipes the decoded sound through `highpass=f=40,afftdn=nr=7:nf=-45:tn=1` as raw float and back at the same length; `applyCleanAudio` puts it between H3's audio decode and the video writer when the PC lists the node.
 - **Tested:** on the raincoat audio the node keeps level and length (−25.2 → −25.4 dB, 227,204 samples). A live 640×352 H3 run through the node succeeded; that short clip's own sound was quiet (−50 dB).
 - **Status:** Built.
+
+### 13.162 Shot director for long videos; prompt tidy keeps sentence spaces (2026-11-01)
+- **Why:** the owner wants an AI that writes prompts, above all for long videos. The 30 s tests showed what a segment prompt needs: one action, an opening that matches the last frame, a story that moves on, the same character text, and no actions H3 draws badly.
+- **What:** `lib/local-ai/shot-planner.ts`: `planShots` asks the local AI (Ollama, Qwen3-VL 8B, JSON schema output) for one beat per 10 s segment (opening, action, ending, camera, sound) and re-plans when a beat names a known-bad action (sand, bare feet, stairs, clothes on or off, acrobatics). `composeShot` writes each prompt in code: "Facial Realism.", style, the character word for word, opening, action, camera, through `tunePrompt` (emotion hold), then the sound. Not yet wired into a page.
+- **Fixed:** `tunePrompt`'s comma tidy also removed the space after every full stop ("She waves.He laughs.") in every tuned prompt. The emotion hold (13.158) no longer treats a body turning ("she turns and walks") as a change of feeling.
+- **Status:** Built (planner); page and Motion Director wiring next.

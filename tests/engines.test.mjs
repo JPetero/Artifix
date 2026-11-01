@@ -205,6 +205,7 @@ test("prompt tuning: drops SD weights and tag spam, steadies Wan's camera (13.86
   assert.equal(t.tunePrompt("Handheld, she smiles, her smile widening", "wan-video"), `Handheld, she smiles, her smile widening. ${held}`, "one feeling, said twice")
   assert.equal(t.tunePrompt("Handheld, she cries and then laughs", "wan-video"), "Handheld, she cries and then laughs", "two feelings: a shift")
   assert.equal(t.tunePrompt("Handheld, his calm face turns angry", "wan-video"), "Handheld, his calm face turns angry")
+  assert.equal(t.tunePrompt("Handheld, she turns and walks away smiling", "wan-video"), `Handheld, she turns and walks away smiling. ${held}`, "a body turning is not a feeling changing")
   assert.equal(t.tunePrompt("Handheld, a dog runs", "wan-video"), "Handheld, a dog runs", "no feeling, nothing added")
   assert.equal(t.tunePrompt("Handheld, he laughs, then frowns", "wan-video"), "Handheld, he laughs, then frowns")
   assert.equal(t.tunePrompt("Handheld, she smiles until the end", "wan-video"), "Handheld, she smiles until the end")
@@ -437,4 +438,10 @@ test("hand repair after the photo pass (13.153)", () => {
   assert.deepEqual(g.pd_hand.inputs.image, ["pp_paste", 0])
   assert.deepEqual(Object.values(g).find((n) => n.class_type === "SaveImage").inputs.images, ["pd_hand", 0])
   assert.equal(local.localWorkflow(job, "a.png", 5, "j", { photoPass: true }).pd_hand, undefined, "off without the Impact Pack")
+})
+
+test("prompt tidy keeps the space after a full stop (13.162)", async () => {
+  const t = await import("../lib/engines/prompt-tune.ts")
+  assert.equal(t.tunePrompt("She waves. He laughs.", "natural-image"), "She waves. He laughs.")
+  assert.equal(t.tunePrompt("best quality, A fox. , snow", "natural-image"), "A fox. snow")
 })

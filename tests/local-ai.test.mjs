@@ -240,3 +240,27 @@ test("clip headlines: short teasers, never a line of dialogue (13.62)", async ()
   const down = async () => { throw new Error("ECONNREFUSED") }
   assert.equal(await hl.writeHeadline(said, { url: "http://ai", model: "m" }, down), null)
 })
+
+test("shot director (13.162): beats in, one H3 prompt per 10 s segment", async () => {
+  const sp = await import("../lib/local-ai/shot-planner.ts")
+  assert.equal(sp.segmentCount(30), 3)
+  assert.equal(sp.segmentCount(60), 6)
+  assert.equal(sp.segmentCount(4), 1)
+  assert.equal(sp.segmentCount(9999), sp.MAX_SEGMENTS)
+  assert.ok(sp.hardAction("She walks barefoot on the sand"))
+  assert.ok(sp.hardAction("he takes off his jacket"))
+  assert.ok(!sp.hardAction("She sits on the bench and smiles"))
+  assert.equal(sp.parseBeats("not json", 2), null)
+  assert.equal(sp.parseBeats('{"shots":[{"opening":"a","action":"b"}]}', 2), null, "too few shots")
+  const beat = { opening: "medium shot, she stands at the boardwalk railing", action: "she turns and walks slowly toward the camera, smiling", ending: "walking", camera: "handheld, moving back with her", sound: "waves and gulls" }
+  const prompt = sp.composeShot(beat, { character: "A young woman with shoulder-length brown hair and a denim jacket", style: "photoreal, sunny afternoon" })
+  assert.match(prompt, /^Facial Realism\. Photoreal, sunny afternoon\. A young woman with shoulder-length brown hair and a denim jacket\. Medium shot/)
+  assert.match(prompt, /The expression stays the same until the end\. Sound: Waves and gulls\.$/)
+  const reply = JSON.stringify({ shots: [beat, { ...beat, action: "she walks barefoot on the sand" }] })
+  let calls = 0
+  const fake = async () => { calls++; return new Response(JSON.stringify({ message: { content: calls < 2 ? reply : JSON.stringify({ shots: [beat, beat] }) } })) }
+  const shots = await sp.planShots({ idea: "A walk", seconds: 20, character: "A woman" }, { url: "http://x", model: "m" }, fake)
+  assert.equal(calls, 2, "a beat H3 cannot draw is planned again")
+  assert.equal(shots.length, 2)
+  assert.equal(shots[0].frames, 243)
+})

@@ -24,7 +24,10 @@ export function tunePrompt(prompt: string, family: PromptFamily): string {
     .replace(TAG_SPAM, "")
     // Tidy what the removals left behind.
     .replace(/\s*,\s*(,\s*)+/g, ", ")
-    .replace(/(^|[.!?]\s*)[,\s]+/g, "$1")
+    // Commas left at the start or after a full stop (13.162: this once
+    // ate the space after every full stop too).
+    .replace(/^[,\s]+/, "")
+    .replace(/([.!?])\s*,[,\s]*/g, "$1 ")
     .replace(/[,\s]+([.!?]|$)/g, "$1")
     .replace(/\s{2,}/g, " ")
     .trim()
@@ -51,7 +54,7 @@ const EMOTION =
   /\b(smil\w*|laugh\w*|grin\w*|frown\w*|sad\w*|cry|cries|crying|tear\w*|sob\w*|angr\w*|anger|furious|scowl\w*|scar\w*|afraid|fear\w*|terrified|surpris\w*|shock\w*|worri\w*|anxious|nervous|calm\w*|seren\w*|joy\w*|happ\w*|excit\w*|bored|tired|disgust\w*|confus\w*|proud|shy\w*|embarrass\w*|pensive|thoughtful|determin\w*)\b/gi
 /** Words that turn one feeling into another within the shot. */
 const SHIFT =
-  /\b(then|turns?|becomes?|fades?|changes?|shifts?|breaks? down|bursts? into|stops? (smiling|laughing|crying)|starts? to|begins? to|until|before|after|suddenly)\b/i
+  /\b(then|turns? (in)?to|turns? (angry|sad|serious|pale|red|cold|happy)|becomes?|fades?|changes? (to|into)|shifts? (to|into)|breaks? down|bursts? into|stops? (smiling|laughing|crying)|starts? to (cry|laugh|smile|frown)|begins? to (cry|laugh|smile|frown)|until|before|after|suddenly)\b/i
 
 /** A camera move the prompt asks for ("tilted" is a framing, not a move). */
 const CAMERA_MOVES =
