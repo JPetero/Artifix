@@ -3677,3 +3677,13 @@ Packs: small $10, medium $25, large $50, one-time, never expiring.
 - **What:** `lib/local-ai/shot-planner.ts`: `planShots` asks the local AI (Ollama, Qwen3-VL 8B, JSON schema output) for one beat per 10 s segment (opening, action, ending, camera, sound) and re-plans when a beat names a known-bad action (sand, bare feet, stairs, clothes on or off, acrobatics). `composeShot` writes each prompt in code: "Facial Realism.", style, the character word for word, opening, action, camera, through `tunePrompt` (emotion hold), then the sound. Not yet wired into a page.
 - **Fixed:** `tunePrompt`'s comma tidy also removed the space after every full stop ("She waves.He laughs.") in every tuned prompt. The emotion hold (13.158) no longer treats a body turning ("she turns and walks") as a change of feeling.
 - **Status:** Built (planner); page and Motion Director wiring next.
+
+### 13.163 Long videos with LoRAtech's Motion Director: what works on 8 GB (2026-11-01)
+- **Why:** the owner wants 30 s now and minutes-long videos next. Three-segment chains were tested on the RTX 4060, same boardwalk story each time, each reviewed by the owner.
+- **Found:**
+  - Chaining separate 10 s clips from each last frame: joins matched frame-for-frame, but motion restarted at each cut (visible), and hair and colour drifted. Crossfading the joins ghosted (two images). Colour matching each segment to its first frame fixed the tint.
+  - The Motion Director (j955229, 22 frames of motion and the audio carried over, colour re-anchor, VRAM cleared between segments): smoother joins, 30 s in 34 min at 832×480, 10 steps. Reference mode (ref2va, her face as a reference in every segment) kept her hair and face steadier and, with "the camera tilts down with her", kept her face in frame as she sat.
+  - Still wrong: arms, hands and quick movements warp (sitting down, taking out a phone). 20 steps did not fix it. 1024×576 in reference mode does not fit 8 GB (28 min a step); it waits for High or Ultra engine power (13.155).
+  - The Director pack calls ComfyUI's MiniMaxH3ReferenceToVideo with positional arguments ComfyUI no longer accepts; patched to keyword arguments on the owner's PC and in the installer (13.164).
+- **Next:** the same story with slow, simple actions (hands on lap, phone in both hands) to see if calmer motion stops the warping; then the shot director (13.162) writes that way for every segment.
+- **Status:** Testing.
