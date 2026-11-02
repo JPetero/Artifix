@@ -50,3 +50,19 @@ test("links point at the public folder, and the page needs a session", () => {
   assert.equal(lib.workflowHref("a.json"), "/engine/workflows/a.json")
   assert.ok(paths.isProtectedPath("/workflows"))
 })
+
+test("the installer fetches every library file, model and add-on (13.165)", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "installer", "manifest.json"), "utf8")
+  )
+  const step = manifest.parts.find((p) => p.kind === "workflows")
+  assert.ok(step, "manifest has a workflows part")
+  const files = lib.WORKFLOW_LIBRARY.flatMap((w) => [w.file, ...(w.licenceFile ? [w.licenceFile] : [])])
+  assert.deepEqual([...step.files].sort(), [...new Set(files)].sort())
+  const installed = new Set(manifest.parts.filter((p) => p.dest).map((p) => p.dest.split("/").pop()))
+  const packs = new Set(manifest.parts.map((p) => p.renameTo).filter(Boolean))
+  for (const w of lib.WORKFLOW_LIBRARY) {
+    for (const m of w.models) assert.ok(installed.has(m), `${w.id}: installer lacks model ${m}`)
+    for (const a of w.addOns) assert.ok(packs.has(a), `${w.id}: installer lacks add-on ${a}`)
+  }
+})

@@ -457,6 +457,35 @@
       "bytes": 5242467968
     },
     {
+      "id": "krea2edit",
+      "group": "aiofm",
+      "name": "Krea 2 Identity Edit nodes (comfyui-krea2edit by Lars Bouaraba, Apache 2.0)",
+      "kind": "zip",
+      "url": "https://github.com/lbouaraba/comfyui-krea2edit/archive/13ef60f20828949becada815d3cbc371eb5ccaab.zip",
+      "bytes": 0,
+      "extractTo": "ComfyUI_windows_portable/ComfyUI/custom_nodes",
+      "renameFrom": "comfyui-krea2edit-13ef60f20828949becada815d3cbc371eb5ccaab",
+      "renameTo": "comfyui-krea2edit"
+    },
+    {
+      "id": "krea2-identity-lora",
+      "group": "aiofm",
+      "name": "Krea 2 Identity Edit LoRA v1.2 (keeps the face; Krea 2 Community License)",
+      "kind": "file",
+      "url": "https://huggingface.co/conradlocke/krea2-identity-edit/resolve/main/krea2_identity_edit_v1_2.safetensors",
+      "dest": "models/loras/krea2_identity_edit_v1_2.safetensors",
+      "bytes": 1828256432
+    },
+    {
+      "id": "workflow-library",
+      "group": "aiofm",
+      "name": "Artifix workflow library (ComfyUI workflows from the site, decision 13.165)",
+      "kind": "workflows",
+      "bytes": 0,
+      "extractTo": "ComfyUI_windows_portable/ComfyUI/user/default/workflows/Artifix",
+      "files": ["krea2-picture.json", "krea2-identity-edit.json", "KREA2-IDENTITY-EDIT-LICENSE.pdf"]
+    },
+    {
       "id": "qwen-edit-lightning",
       "group": "aiofm",
       "name": "Qwen Image Edit 4-step Lightning LoRA (reference pictures in about 2 minutes)",

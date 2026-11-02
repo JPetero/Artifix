@@ -262,6 +262,29 @@ function Apply-PackPatch($p) {
   }
 }
 
+# The site's workflow library (decision 13.165): every file it lists, from
+# {SiteOrigin}/engine/workflows/, into ComfyUI's workflows\Artifix folder.
+# Fetched fresh on every run, so a re-run brings the library's updates.
+function Install-Workflows($p) {
+  if ($SiteOrigin -notmatch '^https://[A-Za-z0-9.-]+(:[0-9]+)?$') { throw "SiteOrigin must be an https origin, got $SiteOrigin" }
+  $target = Join-Path $Root ($p.extractTo -replace "/", "\")
+  New-Item -ItemType Directory -Force -Path $target | Out-Null
+  foreach ($name in $p.files) {
+    $out = Join-Path $target $name
+    $tmp = "$out.download"
+    Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+    $ok = $false
+    for ($attempt = 1; $attempt -le 5 -and -not $ok; $attempt++) {
+      & curl.exe -L --fail -s -S -o $tmp "$SiteOrigin/engine/workflows/$name"
+      $ok = ($LASTEXITCODE -eq 0 -and (Test-Path $tmp) -and (Get-Item $tmp).Length -gt 0)
+      if (-not $ok) { Start-Sleep -Seconds (5 * $attempt) }
+    }
+    if (-not $ok) { throw "Could not download workflow $name from $SiteOrigin" }
+    Move-Item -Force $tmp $out
+    Say "  $name" "DarkGray"
+  }
+}
+
 function Install-Venv($p) {
   $venv = Join-Path $Root ($p.venv -replace "/", "\")
   $py = Join-Path $venv "Scripts\python.exe"
@@ -340,6 +363,7 @@ if (-not $VerifyOnly) {
         "venv" { Install-Venv $p }
         "whisper" { Install-Whisper $p }
         "aitk-venv" { Install-AitkVenv $p }
+        "workflows" { Install-Workflows $p }
         default { throw "Unknown part kind $($p.kind)" }
       }
       # Also on a re-run over an existing folder, so a repair finishes them.
@@ -397,6 +421,9 @@ function Check([string]$name, [scriptblock]$test) {
 
 foreach ($p in $Parts | Where-Object { $_.kind -in @("file", "voice") }) {
   Check $p.name { $f = Get-PartPath $p; if (-not (Test-Path $f)) { throw "missing $f" }; $len = (Get-Item $f).Length; if ($p.bytes -gt 0 -and $len -ne $p.bytes) { throw "size $len, expected $($p.bytes)" }; Gb $len }
+}
+foreach ($p in $Parts | Where-Object { $_.kind -eq "workflows" }) {
+  Check $p.name { $dir = Join-Path $Root ($p.extractTo -replace "/", "\"); $gone = @($p.files | Where-Object { -not (Test-Path (Join-Path $dir $_)) }); if ($gone.Count) { throw "missing $($gone -join ', ')" }; "$($p.files.Count) files" }
 }
 Check "FFmpeg" { $ff = Join-Path $Root "tools\ffmpeg\bin\ffmpeg.exe"; (& $ff -hide_banner -version | Select-Object -First 1) }
 Check "Clipper speech-to-text on GPU" {
