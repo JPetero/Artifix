@@ -87,6 +87,13 @@ export default function EnginePage() {
             <strong>Allow</strong>.
           </li>
         </ol>
+        <p className="text-q-text-secondary">
+          Want to work in ComfyUI yourself? The installer adds our{" "}
+          <Link href="/workflows" className="underline underline-offset-2">
+            ready-made workflows
+          </Link>{" "}
+          under Workflows → Artifix.
+        </p>
       </section>
 
       <section aria-labelledby="runpod" className="flex flex-col gap-3">
